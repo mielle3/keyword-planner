@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-172"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-173"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3185,6 +3185,8 @@ class Handler(BaseHTTPRequestHandler):
             if not f.exists():
                 return self._send(404, {"error": "not found"})
             return self._send(200, f.read_bytes(), "image/jpeg")
+        if path == "/api/index/topics":
+            return self._send(200, index_topics())
         if path == "/api/state":
             return self._send(200, app_state())
         if path == "/api/status":
@@ -3285,6 +3287,27 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length) or b"{}") if length else {}
         except ValueError:
             return self._send(400, {"error": "잘못된 요청"})
+        if path == "/api/index/import":  # INDEX MASTER 목록(index_master.csv) 불러오기 → 이 PC에만 저장
+            import csv as _csv, io as _io
+            text = str(body.get("csv") or "").lstrip("\ufeff")
+            try:
+                rows = list(_csv.DictReader(_io.StringIO(text)))
+            except Exception:
+                return self._send(400, {"error": "CSV를 읽지 못했어요"})
+            g = lambda r, *ks: next((str(r.get(k) or "").strip() for k in ks if str(r.get(k) or "").strip()), "")
+            items = []
+            for r in rows:
+                name = g(r, "국문_지수명", "지수명", "name")
+                if not name:
+                    continue
+                items.append({"id": g(r, "ID", "id") or name, "name": name, "name_en": g(r, "영문_공식명"), "cat": g(r, "대분류"), "sub": g(r, "세부분류"),
+                              "org": g(r, "발표_기관"), "scope": g(r, "측정_대상_범위"), "cycle": g(r, "갱신_주기"), "summary": g(r, "핵심_요약"),
+                              "url": g(r, "원본_링크"), "conf": g(r, "신뢰도(높음/추정)", "신뢰도"), "tags": g(r, "태그"), "hook": g(r, "블로그_소재"),
+                              "posted": g(r, "블로그_발행일")})
+            if not items:
+                return self._send(400, {"error": "INDEX MASTER 목록 형식(국문_지수명 열)이 아니에요"})
+            (DATA / "index_topics.json").write_text(json.dumps({"imported_at": datetime.now(KST).isoformat(timespec="seconds"), "items": items}, ensure_ascii=False), encoding="utf-8")
+            return self._send(200, index_topics())
         if path == "/api/visit/photo":  # 방문 후기 사진 1장 (화면에서 방향·크기·살짝 보정까지 마친 JPG)
             import base64
             vid, idx, data = str(body.get("vid") or ""), body.get("idx"), str(body.get("data") or "")
@@ -3701,6 +3724,19 @@ _dq_lock = threading.Lock()
 _dq_wake = threading.Event()
 
 
+def index_topics():
+    """불러온 INDEX MASTER 목록 + 이 프로그램에서 이미 초안을 쓴 글감 표시."""
+    p = DATA / "index_topics.json"
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        d = {"imported_at": "", "items": []}
+    used = {r.get("index_id") for r in WRITER.index() if r.get("index_id")}
+    for it in d.get("items", []):
+        it["drafted"] = it.get("id") in used
+    return d
+
+
 def enqueue_draft(item, auto=False):
     with _dq_lock:
         k = norm(item.get("keyword", ""))
@@ -3776,7 +3812,9 @@ def draft_worker():
                     say("검색 데이터 모으는 중")
                     try:
                         main = analyze_keyword(job["item"]["keyword"])["items"][0]
-                        keep = {k: job["item"][k] for k in ("user_note", "concept_plan", "target_id", "style") if job["item"].get(k)}
+                        keep = {k: job["item"][k] for k in ("user_note", "concept_plan", "target_id", "style", "index_topic") if job["item"].get(k)}
+                        if job["item"].get("index_topic"):  # 지수 글감: 분야는 「지수」 그대로
+                            keep["topic"] = job["item"].get("topic") or "지수"
                         job["item"] = {**main, **keep}
                     except Exception:
                         traceback.print_exc()

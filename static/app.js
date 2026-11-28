@@ -1750,19 +1750,21 @@ function openFix(source, opts = {}) {
 function setWMode(mode, from) {
   W_MODE = mode;
   $$("#wMode [data-wm]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.wm === mode)));
-  $("#wNewBox").hidden = mode !== "new"; $("#wFixBox").hidden = mode !== "fix"; $("#wVisitBox").hidden = mode !== "visit";
-  $("#wStyleBox").hidden = mode === "visit";
-  $("#wTitle").textContent = { new: "글 기획", fix: "네이버에 올린 글 고치기", visit: "방문 후기 쓰기" }[mode];
+  $("#wNewBox").hidden = mode !== "new"; $("#wFixBox").hidden = mode !== "fix"; $("#wVisitBox").hidden = mode !== "visit"; $("#wIndexBox").hidden = mode !== "index";
+  $("#wStyleBox").hidden = mode === "visit" || mode === "index";
+  $("#wTitle").textContent = { new: "글 기획", fix: "네이버에 올린 글 고치기", visit: "방문 후기 쓰기", index: "지수 글감으로 쓰기" }[mode];
+  if (mode === "index") loadIndexTopics();
   $("#wSub").textContent = (from ? `출발: ${from} · ` : "") + {
     new: "키워드·글 종류·내 생각을 확인하고 쓰세요. 검색 데이터와 내 사이트 도구 연결은 프로그램이 알아서 합니다.",
-    fix: "네이버에 이미 올린 글의 주소나 본문을 넣으면 지금 지침으로 고쳐서 초안에 보관합니다. 말투만 고치려면 고칠 방향에 '구성은 그대로, 말투만'이라고 적어 주세요. (프로그램 초안함의 글은 초안 화면의 '고치기'를 쓰세요)",
+    fix: "네이버에 이미 올린 글의 주소나 본문을 넣으면 지금 지침으로 고쳐서 초안에 보관합니다. 말투만 고치려면 고칠 방향에 '구성은 그대로, 말투만'이라고 적어 주세요. (프로그램 초안함의 글은 초안 화면의 '부분 수정·전체 수정'을 쓰세요)",
+    index: "INDEX MASTER 목록에서 글감을 고르면 네이버 블로그 「지수」 카테고리 글을 씁니다. 최신 발표값은 발표 기관의 공식 자료로 확인해 기준 시점과 함께 적습니다.",
     visit: "직접 쓴 글과 찍은 사진을 넣으면, 사진을 보며 네이버 후기 글로 완성하고 글 속에 사진 자리(사진 1, 2 …)를 표시합니다." }[mode];
-  $("#wGo").textContent = mode === "fix" ? "고치기 시작" : mode === "visit" ? "후기 초안 쓰기 ✍" : "AI 초안 쓰기 ✍";
+  $("#wGo").textContent = mode === "fix" ? "고치기 시작" : mode === "visit" ? "후기 초안 쓰기 ✍" : mode === "index" ? "지수 글 초안 쓰기 ✍" : "AI 초안 쓰기 ✍";
   if (mode === "visit" && !$("#vDate").value) $("#vDate").value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 function openWrite(mode, from) {
   setWMode(mode, from);
-  openDialog($("#writeDialog")); setTimeout(() => ({ new: $("#wKeyword"), fix: $("#rwSource"), visit: $("#vName") }[mode]).focus(), 50);
+  openDialog($("#writeDialog")); setTimeout(() => ({ new: $("#wKeyword"), fix: $("#rwSource"), visit: $("#vName"), index: $("#ixSearch") }[mode]).focus(), 50);
 }
 $$("#wMode [data-wm]").forEach(b => b.onclick = () => setWMode(b.dataset.wm));
 
@@ -1867,6 +1869,7 @@ $("#writeNew").addEventListener("click", () => { FIX_TARGET = null; });
 $("#wSwitch").onclick = () => setWMode(W_MODE === "new" ? "fix" : "new");
 $("#wGo").onclick = async () => {
   if (W_MODE === "visit") return goVisit();
+  if (W_MODE === "index") return goIndex();
   if (W_MODE === "new") {
     const kw = $("#wKeyword").value.trim(), note = $("#wConcept").value.trim();
     if (/https?:\/\/(chatgpt\.com|chat\.openai\.com|gemini\.google\.com|g\.co\/gemini|claude\.ai)\S*/.test(note) && note.replace(/https?:\/\/\S+/g, "").trim().length < 200) {
@@ -2222,3 +2225,48 @@ document.addEventListener("toggle", e => {
   m.style.maxHeight = ""; const top = m.getBoundingClientRect().top;
   m.style.maxHeight = Math.max(160, Math.floor(innerHeight - top - 12)) + "px";
 }, true);
+
+/* ---------- 지수 글감 (INDEX MASTER → 네이버 블로그 「지수」 카테고리) ---------- */
+let IX = { items: [], imported_at: "" }, IX_SEL = null;
+async function loadIndexTopics() {
+  try { IX = await api("/api/index/topics"); } catch { IX = { items: [], imported_at: "" }; }
+  const cats = [...new Set(IX.items.map(x => x.cat).filter(Boolean))];
+  const cur = $("#ixCat").value;
+  $("#ixCat").innerHTML = `<option value="">전체 분류</option>` + cats.map(c => `<option ${c === cur ? "selected" : ""}>${esc(c)}</option>`).join("");
+  renderIndexTopics();
+}
+function renderIndexTopics() {
+  const q = $("#ixSearch").value.trim().toLowerCase(), cat = $("#ixCat").value, fresh = $("#ixFresh").checked;
+  const all = IX.items || [];
+  const list = all.filter(x => (!cat || x.cat === cat) && (!fresh || (!x.posted && !x.drafted))
+    && (!q || `${x.name} ${x.name_en} ${x.org} ${x.hook} ${x.summary} ${x.tags}`.toLowerCase().includes(q)));
+  const left = all.filter(x => !x.posted && !x.drafted).length;
+  $("#ixMeta").textContent = all.length ? `${all.length}개 중 안 쓴 글감 ${left}개 · ${fmtTime(IX.imported_at)} 불러옴` : "아직 불러온 목록이 없어요 — INDEX MASTER가 보낸 index_master.csv를 불러오세요";
+  $("#ixList").innerHTML = list.slice(0, 200).map(x => `<button type="button" class="ix-row${IX_SEL && IX_SEL.id === x.id ? " on" : ""}" data-ix="${esc(x.id)}">
+      <b>${esc(x.name)}</b><span class="ix-org">${esc(x.org || "")}</span><span class="ix-cat">${esc(x.cat || "")}</span>
+      <span class="ix-hook">${esc(x.hook || x.summary || "")}</span>${x.posted ? `<i class="ix-tag">발행 ${esc(x.posted)}</i>` : x.drafted ? `<i class="ix-tag">초안 있음</i>` : ""}</button>`).join("")
+    || `<p class="muted" style="padding:12px">${all.length ? "조건에 맞는 글감이 없어요" : "목록을 불러오면 여기에 글감이 나와요"}</p>`;
+  const s = IX_SEL;
+  $("#ixPick").hidden = !s;
+  if (s) $("#ixPick").innerHTML = `<b>${esc(s.name)}</b>${s.name_en ? ` <small>${esc(s.name_en)}</small>` : ""}<p>${esc(s.summary || "")}</p>
+    <p class="muted">발표: ${esc(s.org || "확인 필요")} · 주기: ${esc(s.cycle || "확인 필요")} · 신뢰도: ${esc(s.conf || "-")}${s.url ? ` · <a href="${esc(s.url)}" target="_blank" rel="noopener">원본 링크</a>` : ""}</p>
+    ${s.hook ? `<p>글의 각도: ${esc(s.hook)}</p>` : ""}`;
+}
+if ($("#wIndexBox")) {
+  $("#ixSearch").addEventListener("input", renderIndexTopics);
+  $("#ixCat").onchange = renderIndexTopics; $("#ixFresh").onchange = renderIndexTopics;
+  $("#ixList").addEventListener("click", e => { const b = e.target.closest("[data-ix]"); if (!b) return; IX_SEL = IX.items.find(x => x.id === b.dataset.ix) || null; renderIndexTopics(); });
+  $("#ixFile").onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    try { IX = await api("/api/index/import", { csv: await f.text() }); IX_SEL = null; await loadIndexTopics(); toast(`INDEX MASTER 글감 ${IX.items.length}개를 불러왔어요`); }
+    catch (err) { toast(err.message); }
+  };
+}
+async function goIndex() {
+  const s = IX_SEL;
+  if (!s) { toast("글감을 하나 골라 주세요"); return; }
+  $("#writeDialog").close();
+  await writeDraft({ id: "ix-" + Date.now(), keyword: s.name.slice(0, 40), topic: "지수", style: "info", brief: {}, metrics: {}, src: {}, enrich: true,
+                     index_topic: { id: s.id, name: s.name, name_en: s.name_en, cat: s.cat, sub: s.sub, org: s.org, scope: s.scope, cycle: s.cycle, summary: s.summary, url: s.url, conf: s.conf, hook: s.hook } });
+  IX_SEL = null;
+}

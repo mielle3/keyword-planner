@@ -413,6 +413,19 @@ def draft_request(item, cfg, today):
         out += ["", "## 사용자 메모 = 이 글의 기획 의도 (최우선 반영)",
                 "작가 지침 '0. 사용자 의도와 콘셉트' 규칙에 따라, 이 메모가 지침의 기본 틀(구성·각도·문체·이미지)을 변형합니다. 메모에 없는 부분은 지침대로 쓰고, 사실 확인·출처·지어낸 경험 금지·출력 순서는 지킵니다.",
                 note[:2000]]
+    ix = item.get("index_topic")
+    if isinstance(ix, dict) and ix.get("name"):  # INDEX MASTER 글감 → 네이버 블로그 「지수」 카테고리 글
+        out += ["", "## INDEX MASTER 글감 (네이버 블로그 「지수」 카테고리 글)",
+                f"- 지수: {ix.get('name', '')}" + (f" ({ix['name_en']})" if ix.get("name_en") else ""),
+                f"- 분류: {ix.get('cat', '')}" + (f" · {ix['sub']}" if ix.get("sub") else ""),
+                f"- 발표 기관: {ix.get('org', '') or '(확인 필요)'} · 갱신 주기: {ix.get('cycle', '') or '(확인 필요)'}",
+                f"- 측정 대상: {ix.get('scope', '')}" if ix.get("scope") else None,
+                f"- 핵심 요약(INDEX MASTER): {ix.get('summary', '')}",
+                f"- 원본 링크: {ix.get('url', '') or '(없음)'} · INDEX MASTER 신뢰도: {ix.get('conf', '') or '미표시'}",
+                f"- 글의 각도(블로그 소재): {ix.get('hook', '')}" if ix.get("hook") else None,
+                "- 쓰는 원칙: 최신 발표값·순위·발표일은 위 원본 링크 등 발표 기관의 공식 자료로 직접 확인하고, 본문에 '(○○ 발표, ○년 ○월 기준)'처럼 기준 시점을 붙이며 '■ 참고한 공식 자료'에 적습니다. INDEX MASTER 신뢰도가 '추정'인 항목(주기·링크 등)은 공식 자료로 확인되면 쓰고, 확인되지 않으면 '(확인 필요)'로 표시합니다. 다른 지수와 헷갈리기 쉬운 이름은 발표 기관을 함께 씁니다.",
+                "- 구성: 이 지수가 무엇을 재는지 → 최신 결과(한국 순위·점수가 있으면 반드시) → 어떻게 계산하는지 → 읽을 때 주의할 점(한계·논란) → 다음 발표 시기. 글감의 '블로그 소재'를 제목과 도입의 각도로 씁니다."]
+        out = [x for x in out if x is not None]
     tool = item.get("tool")
     if isinstance(tool, dict) and tool.get("name"):
         site = (cfg.get("site") or {}).get("name") or "내 사이트"
@@ -1055,6 +1068,8 @@ def save_draft(store, cfg, item, saved, text, provider, model, web, sources=None
            "web": web, "sources": (sources or sources_from_text(text))[:12], "chars": body_chars(text),
            "seconds": seconds, "item_id": item.get("id"), "style": style or pick_style(item),
            "check": check_draft(text, style or pick_style(item))}
+    if isinstance(item.get("index_topic"), dict) and item["index_topic"].get("id"):
+        rec["index_id"] = item["index_topic"]["id"]
     v = item.get("visit") or {}
     if v.get("vid"):
         rec["visit"] = {"vid": v["vid"], "name": v.get("name", ""), "photos": [{"file": p.get("file"), "note": p.get("note", "")} for p in v.get("photos") or []]}

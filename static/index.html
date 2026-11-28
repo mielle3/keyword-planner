@@ -528,6 +528,7 @@
       <div class="seg w-mode" id="wMode" role="radiogroup" aria-label="쓰는 방식">
         <button type="button" role="radio" aria-checked="true" data-wm="new">새 글 (키워드)</button>
         <button type="button" role="radio" aria-checked="false" data-wm="visit">방문 후기 (내 사진)</button>
+        <button type="button" role="radio" aria-checked="false" data-wm="index">지수 글감</button>
         <button type="button" role="radio" aria-checked="false" data-wm="fix">올린 글 고치기</button>
       </div>
     </div>
@@ -567,6 +568,19 @@
       </div>
       <label class="switch v-rel"><input type="checkbox" id="vTone" checked><span>밝기·색 아주 살짝만 보정 (원본 파일은 그대로 · 방향·크기 맞춤과 위치 정보 지우기는 항상)</span></label>
       <div class="v-photos" id="vPhotos"></div>
+    </div>
+    <div class="mine-body" id="wIndexBox" hidden>
+      <div class="ix-bar">
+        <label class="btn sm"><input type="file" id="ixFile" accept=".csv,text/csv" hidden>INDEX MASTER 목록 불러오기 (CSV)</label>
+        <span class="muted" id="ixMeta">아직 불러온 목록이 없어요</span>
+      </div>
+      <div class="ix-filter">
+        <input id="ixSearch" placeholder="지수 이름·기관·소재로 찾기" autocomplete="off">
+        <select id="ixCat" aria-label="분류"><option value="">전체 분류</option></select>
+        <label class="switch"><input type="checkbox" id="ixFresh" checked><span>안 쓴 글감만</span></label>
+      </div>
+      <div class="ix-list" id="ixList" role="listbox" aria-label="지수 글감"></div>
+      <div class="ix-pick" id="ixPick" hidden></div>
     </div>
     <div class="mine-body" id="wFixBox" hidden>
       <label class="inline-label">고칠 글 (블로그 글 주소 또는 본문)</label>
