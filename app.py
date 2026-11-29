@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-181"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-182"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3295,7 +3295,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             return self._send(200, rec)
         if path == "/api/memory":
-            return self._send(200, {"guide": WRITER.guide(), "guide_essay": WRITER.guide("essay"), "guide_deal": WRITER.guide("deal"),
+            return self._send(200, {"guide": WRITER.guide(), "guide_copy": _writer.fill_palette(WRITER.guide()), "guide_essay": WRITER.guide("essay"), "guide_deal": WRITER.guide("deal"),
                                     "guide_deal_path": str(WRITER.guide_file("deal")),
                                     "memory": _writer.build_memory(WRITER, load_config(), load_saved()),
                                     "guide_path": str(WRITER.guide_path), "guide_essay_path": str(WRITER.guide_file("essay")),

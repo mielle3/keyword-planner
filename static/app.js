@@ -1155,7 +1155,7 @@ $("#autoDrafts").onchange = async e => { STATE = await api("/api/prefs", { auto_
 $("#agyPath").onchange = async e => { STATE = await api("/api/prefs", { agy_path: e.target.value.trim() }); renderAI(); };
 $("#agyModel").onchange = async e => { STATE = await api("/api/prefs", { agy_model: e.target.value.trim() }); renderAI(); };
 $("#claudeCodePath").onchange = async e => { STATE = await api("/api/prefs", { claude_code_path: e.target.value.trim() }); renderAI(); };
-$("#copyGuideOnly").onclick = async () => { const d = await api("/api/memory"); copy(d.guide); toast("작가 지침을 복사했어요 · Claude 프로젝트 지침이나 Gemini Gems에 붙여 넣으세요"); };
+$("#copyGuideOnly").onclick = async () => { const d = await api("/api/memory"); copy(d.guide_copy || d.guide); toast("작가 지침을 복사했어요 · Claude 프로젝트 지침이나 Gemini Gems에 붙여 넣으세요"); };
 $("#geminiModel").onchange = async e => { STATE = await api("/api/prefs", { gemini_model: e.target.value.trim() }); renderAI(); };
 $("#aiCheck").onclick = async () => {
   await saveKeys();

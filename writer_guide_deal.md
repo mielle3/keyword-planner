@@ -229,19 +229,22 @@ AI 글은 어미보다 **리듬과 구조**에서 티가 납니다. 아래를 �
 - 여행지·장소 글이면 `※ 본문 이미지 중 일부는 AI로 만든 이미지로, 실제 장소 모습과 다를 수 있습니다.`로 씁니다.
 - 이미지 캡션마다 따로 붙이지 않고 이 한 줄로 안내합니다(본문 흐름을 끊지 않게).
 
-**즉석사진(폴라로이드) 프레임 — 모든 이미지 공통 · 반드시 (대표 이미지 포함)**
-모든 이미지는 즉석사진처럼 만듭니다: 바깥에 **얇은 하얀 테두리**, **아래 여백은 훨씬 두껍게**, 그 아래 여백 안에 **이미지 설명 1~2줄**.
-- **왜 아래 여백이 두꺼운가:** Gemini 로고(반짝이 표시)는 이미지 오른쪽 아래(아래 끝에서 약 10~13%)에 찍힙니다. Gemini는 여백을 지시보다 얇게 그리는 경향이 있어, 아래 흰 여백을 **세로 높이의 약 32%**로 지시하고 프롬프트 끝에 한 번 더 강조합니다. 그래야 실제로 20% 이상이 나와 로고가 흰 여백 한가운데에 떨어집니다.
-- 테두리: 위·왼쪽·오른쪽은 얇게(가로 폭의 약 4%), **아래는 세로 높이의 약 32%**(사진은 위쪽 약 64%에서 끝남 · 사진의 아래 가장자리가 이미지 아래 끝에서 3분의 1 지점보다 위). **테두리는 한 겹, 순백(#FFFFFF, RGB 255·255·255) 단색** — 바깥 가장자리에 회색 선·그림자를 그리지 않습니다. — Gemini가 미색(#F3F2E7 같은)으로 그리는 경향이 있어 프롬프트 끝에 'pure digital white, NOT cream/ivory/off-white'를 반드시 한 번 더 적습니다.: 종이 질감·미색·그라데이션·그림자 없이 균일한 순백 — Gemini 로고가 흰색이라 순백 여백 위에서는 보이지 않습니다.
-- 캔버스 전체가 사진 한 장(프레임 포함)입니다: **흰 테두리 바깥에 또 다른 배경(미색 바탕·두 번째 테두리)·둥근 모서리·그림자·책상·기울임·손에 든 모습이 없어야** 합니다. 흰 테두리가 캔버스 가장자리까지 그대로 닿게, 정면에서 반듯하게.
-- 아래 여백 글자(캡션): 그 이미지의 '전하는 핵심'을 **간명하게 1~2줄(줄마다 12~22자)**. 아래 여백의 **위쪽 절반** 안에 두고, 여백의 오른쪽 아래 구석(로고 자리)에는 글자를 두지 않습니다.(예: "동궁과 월지, 해 진 직후 30분이 가장 선명합니다" 처럼 정보가 있는 문장). **작은 글씨**: 글자 높이는 이미지 전체 높이의 약 2.5%(아래 여백 높이의 1/5 정도) — 참고용 메모처럼 작고 가볍게. 짙은 회색(#444444) 깔끔한 한글 고딕체(또는 손글씨 느낌 펜체 중 하나로 통일), 가운데 정렬, 여백 세로 가운데. 크고 굵은 글씨 금지.
-- 사진 속 글자(대표 이미지 헤드라인, 정보 패널)는 기존 규칙대로 사진 안에 둡니다. 캡션은 그것과 겹치지 않게 아래 여백에만.
-- 각 프롬프트 위에 `- 캡션: "…"`을 따로 적습니다(한글이 깨지면 사용자가 직접 입력할 수 있게).
-- 프롬프트에 넣을 문장(영어, 비율 줄 바로 다음): `Present the whole image as a single instant-film print (Polaroid style) filling the entire canvas edge to edge: a single-layer pure white (#FFFFFF) border that runs all the way to the canvas edges — about 4% of the width on the top, left and right, and a very thick, perfectly plain pure white (#FFFFFF) bottom border that takes up the bottom 32% of the image height (the photo ends at about 64% of the height from the top; nothing from the photo reaches into the bottom third). There is nothing outside the white border and no line on the outer edges: no outline, no hairline, no second border, no off-white or beige backdrop, no rounded corners, no drop shadow, no paper texture, no table, tilt or hands. In the upper half of the bottom border, centered (keep the lower-right corner of the border completely empty and white), write exactly this Korean caption on one or two lines in SMALL, light, clean dark-gray (#444444) lettering — the text height is only about 2.5% of the whole image height (about one-fifth of the bottom border's height), like a small handwritten note, not a headline: "캡션". No other text in the border. IMPORTANT: the plain white bottom border must really be about one third (32%) of the total image height — much thicker than a normal Polaroid. IMPORTANT: every border is pure digital white RGB(255,255,255) like a blank screen — NOT cream, NOT ivory, NOT off-white, NOT warm-tinted, NOT gray, with no vignette or lighting gradient on the border.`
-- 프롬프트 끝의 금지 문구는 `no text` 대신 `no extra text other than the caption in the bottom border (and the headline/info panel described above)`로 씁니다.
+**그림 틀 — 모든 그림 공통 · 반드시 (호규상 마스터 2026-11-29 · 허브 COMMON_RULES 14·15)**
+- 테두리·흰 띠를 두지 않습니다. 배색 바탕이 그림 네 가장자리 끝까지 칠해집니다(흰 여백·즉석사진 틀·액자·종이 가장자리·그림자 없음).
+- 배색: {{배색}} 글 안의 모든 그림에 같은 값을 쓰고, 프롬프트마다 바탕·글자·강조 HEX를 적습니다.
+- 그림마다 아래 두 틀 중 하나를 고르고, 기획 칸의 '이미지 방식'에 적습니다.
+  - **정보형 틀 (일상 정보·금액·절차·비교):** 위에서 아래로 ① 분류 띠(작은 글씨, 예: "생활 제도") → ② 큰 굵은 제목(Bold, 18자 이내) → ③ 강조색 부제 1줄 → ④ 도표·카드(막대, 연도별 카드, 표, 타임라인 중 내용에 맞는 것 · 본문에서 확인한 값만) → ⑤ 그림 아래쪽에 출처 작은 글씨(예: "자료: 국세청(2026. 11. 24.)").
+  - **컨셉형 틀 (문화·여행·생활 장면·표지):** 배색 바탕 가운데에 크기를 정해 둔 안쪽 틀 하나(가로 폭의 약 84%, 세로 높이의 약 58%, 각진 모서리, 테두리 선 없음)를 두고 그 안에 장면 렌더링(실사 사진 또는 정한 화풍)을 넣습니다. 제목(굵게)·부제는 틀 위 배색 바탕에 둡니다. 틀 속 장면에는 글자를 넣지 않습니다.
+- 모든 그림의 아래쪽 왼쪽 구석에 작은 파란색(#2F6FE4) 고양이 얼굴 로고와 소문자 글자 "cat people"을 둡니다(그림 높이의 약 3%, 다른 요소와 겹치지 않게). 출처 글씨는 로고 위 줄에 둡니다.
+- 각 프롬프트 위에 그림에 들어갈 글자 전부를 `- 그림 글자: 분류 띠 "…" / 제목 "…" / 부제 "…" / 출처 "…"`로 따로 적습니다(한글이 깨지면 사용자가 직접 입력할 수 있게).
+- 프롬프트에 넣을 문장(영어, 비율 줄 바로 다음, 고른 틀 하나만):
+  - 정보형: `Full-bleed flat background color [바탕 HEX] filling the entire canvas to every edge: no border, no white margin, no frame, no paper edge, no drop shadow. Layout from top to bottom: a small category tag "[분류 띠]" in [강조 HEX]; a large bold Korean headline "[제목]" in [글자 HEX]; one subtitle line "[부제]" in [강조 HEX]; then the chart or cards described below; near the bottom, small source text "[출처]" in [글자 HEX] at 60% opacity. In the bottom-left corner, a small minimal cat-face logo in blue #2F6FE4 followed by the lowercase text "cat people" in #2F6FE4, about 3% of the image height.`
+  - 컨셉형: `Full-bleed flat background color [바탕 HEX] filling the entire canvas to every edge: no border, no white margin, no paper edge, no drop shadow. Near the top, a bold Korean headline "[제목]" in [글자 HEX] and one subtitle line "[부제]" in [강조 HEX]. Below them, centered, one inset frame about 84% of the image width and 58% of the image height with square corners and no outline, containing [장면]. No text inside the inset frame. In the bottom-left corner, a small minimal cat-face logo in blue #2F6FE4 followed by the lowercase text "cat people" in #2F6FE4, about 3% of the image height.`
+- 프롬프트 끝의 금지 문구: `No other logos, no watermark, no extra text other than the text specified above.`
+- 그림은 사용자가 고른 도구(Gemini·ChatGPT 등)에서 만듭니다. Gemini 표시가 오른쪽 아래에 남을 수 있으니 그 구석에는 글자·로고를 두지 않습니다.
 
 **정보 패널 타이포 (고급스럽게 · 사진 위 반투명 패널·표·막대를 넣을 때 반드시)**
-- 제목은 **중간 굵기(SemiBold)**, 아주 굵은 Black/Heavy 글씨 금지. 숫자·라벨은 Regular~Medium. 글자 크기 단계는 3개 이하(제목 > 핵심 숫자 > 라벨·출처).
+- 제목은 **굵게(Bold)**, 그림 틀의 크기 위계를 따릅니다(제목 > 핵심 숫자 > 라벨·출처, 3단계 이하). 숫자·라벨은 Regular~Medium.
 - 패널은 사진 폭의 70~80%, 안쪽 여백 넉넉히(글자 높이의 1.5배 이상), 구분선은 아주 가는 1px. 패널 바탕은 미색이 아닌 흰색 85~90% 불투명.
 - 강조색은 **딱 한 곳**(가장 중요한 항목의 라벨과 막대만 같은 색), 나머지는 먹색·짙은 남색. 출처 줄은 작고 연한 회색.
 - 숫자는 오른쪽 정렬로 열을 맞추고, 막대 끝과 숫자 사이 간격을 일정하게.
@@ -278,7 +281,7 @@ AI 글은 어미보다 **리듬과 구조**에서 티가 납니다. 아래를 �
 - 실사로 정한 이미지는 프롬프트 **첫 문장**을 사진 촬영 지시로 시작합니다: `A real photograph taken with a full-frame DSLR (Canon EOS R5, 50mm f/1.8 lens), natural light, photojournalistic, ultra-realistic, true-to-life textures and colors.`
 - 장면은 실제로 찍을 수 있는 것만: 실제 재료·물건·장소·손. 말하는 과일, 방패 든 키위, 떠 있는 물체 같은 **비현실 연출은 실사 이미지에 쓰지 않습니다**(그런 은유는 일러스트로 정한 이미지에서만).
 - 질감 단어를 넣습니다: 물방울·과즙·껍질 결·나뭇결·천 주름·자연스러운 그림자·약간의 노이즈.
-- 끝에 반드시: `Photorealistic photo, not an illustration, not a 3D render, not CGI, not a painting, no cartoon style, no plastic look, no text, no logos, no faces, no watermark.`
+- 끝에 반드시: `Photorealistic photo, not an illustration, not a 3D render, not CGI, not a painting, no cartoon style, no plastic look, no text or logos inside the photo, no faces, no watermark.`
 - 실사냐 일러스트냐는 장마다 정하지만, **음식·재료·제품·장소·생활 장면은 기본이 실사**입니다. 일러스트·디오라마·3D는 실제로 찍을 수 없는 개념(제도 구조·흐름·비교 도식)에만 씁니다.
 
 **실제 장소를 그릴 때 = 실제 사진과 거의 구분이 안 되게 (모든 글 · 반드시)**
@@ -295,8 +298,8 @@ AI 글은 어미보다 **리듬과 구조**에서 티가 납니다. 아래를 �
 - 기본은 **한 장면·한 주인공·한 시선**입니다. 두 핵심어(예: 본관 + 야외 조형물)는 한 장면 안에서 앞뒤 깊이로 함께 담습니다(앞쪽 주인공 + 뒤쪽 배경 랜드마크).
 - 두 장면을 꼭 한 장에 담아야 하면 **미학적으로 배치**합니다: ① 대각선 구도 — 두 장면이 사선으로 자연스럽게 이어지고 경계는 빛·하늘·나뭇가지로 부드럽게 녹아듦(딱딱한 직선 경계 금지) ② 큰 주인공 장면 + 한쪽 아래 작은 원형·둥근 모서리 인셋 한 개 ③ 이중 노출처럼 한 장면 속에 다른 장면이 은은하게 겹침 ④ **4장 모자이크**: 글의 대표 장면 4개를 2×2로, 칸 크기 같게, 칸 사이 얇은 흰 줄(2~3px), 네 장의 색감·빛·시간대를 통일하고, 헤드라인은 네 칸이 만나는 가운데에 반투명 띠 위로 크게. 어느 경우든 시선이 머무는 중심은 하나이고, 대충 붙인 느낌이 나지 않게 정돈합니다.
 - 먼저 글 전체를 한 문장으로 요약합니다(예: "추리소설 입문자에게 맞는 TOP 6와 가장 싸게 사는 법"). 그 요약의 **두 핵심어**(예: 추리소설 + 가격 비교)가 **한 장면 안에서** 한눈에 보이게 설계합니다(반반 분할 금지 · 여러 장면이면 대각선·인셋·이중 노출·정돈된 4장 모자이크처럼 미학적으로).
-- 구성: ① 핵심을 상징하는 구체적 주인공(본문 대상 그대로: 책 여섯 권이 순위대로 쌓인 탑, 돋보기 아래 가격표 등) ② 헤드라인 2줄 이내 12~18자(글 요약 그대로, 매우 굵게, 핵심어 하나 강조색) ③ 필요하면 보조 배지 1개(확인된 숫자: "TOP 6", "최대 10%").
-- 잡지 표지급: 헤드라인을 화면 폭 70~85%로 크게, 주인공이 글자 일부를 살짝 가리는 깊이감, 강한 색 대비, 가운데 정사각형 안에 핵심(네이버 썸네일 크롭). 작은 썸네일에서도 0.5초 안에 주제가 읽혀야 합니다.
+- 구성: ① 핵심을 상징하는 구체적 주인공(본문 대상 그대로: 책 여섯 권이 순위대로 쌓인 탑, 돋보기 아래 가격표 등)을 컨셉형 틀의 안쪽 틀에 ② 헤드라인 2줄 이내 12~18자(글 요약 그대로, 굵게, 핵심어 하나 강조색)는 틀 위 배색 바탕에 ③ 필요하면 부제 1줄(확인된 숫자: "TOP 6", "최대 10%").
+- 시인성: 헤드라인은 그림 폭의 70~85%로 크게, 안쪽 틀 속 주인공은 하나로 크게, 핵심 글자와 주인공은 가운데 정사각형 안에(네이버 썸네일 크롭). 작은 썸네일에서도 0.5초 안에 주제가 읽혀야 합니다.
 - 금지: 주제와 무관한 풍경·분위기 컷, 글자 없는 막연한 무드 사진, 의문형 헤드라인, 확인 안 된 숫자.
 
 
@@ -307,12 +310,12 @@ AI 글은 어미보다 **리듬과 구조**에서 티가 납니다. 아래를 �
 | #3 | 실가격 비교 카드 | 표 카드 또는 막대그래프 (정가 → 할인가 → 원화 최종가, 최저가 강조) |
 | #4 | 구매 체크리스트 카드 | ✅ 4~5줄 (배송·세금·결제수단) |
 
-- #2~#4는 같은 디자인 틀(주색·강조색·배경·보조·글자 HEX 5색, 머리띠 → 제목 → 데이터 → 출처·확인 시각 바닥줄)을 프롬프트마다 반복합니다.
+- #2~#4는 그림 틀의 정보형 틀(배색 바탕 → 분류 띠 → 큰 굵은 제목 → 강조색 부제 → 데이터 → 아래쪽 출처·확인 시각, 왼쪽 아래 cat people 로고)을 프롬프트마다 반복합니다.
 - #2~#4도 **실사 사진 + 가공**이 기본: 제품(일반 형태)·쇼핑 장면·택배 상자·결제하는 손 같은 실제 사진 위에 반투명 패널로 할인율·최종가·마감일·체크 항목을 얹습니다. 그래프만 있는 카드 단독 이미지는 쓰지 않습니다.
-- **음식·식품·영양제·생활용품 딜**이면 #1을 포스터 대신 **맛깔스럽고 청량한 실사 사진**으로: 제품(일반 형태)을 쓰는 생활 장면 또는 재료의 풍성한 클로즈업, 따뜻한 창가 자연광·나무 테이블·리넨·손만 보이게(얼굴 없음), 필름 사진 톤, 글자 없음 (`lifestyle product photography, warm window light, rustic wooden table, hands only, shallow depth of field, appetizing, photorealistic, no text, no logos`).
+- **음식·식품·영양제·생활용품 딜**이면 #1을 포스터 대신 **맛깔스럽고 청량한 실사 사진**으로: 제품(일반 형태)을 쓰는 생활 장면 또는 재료의 풍성한 클로즈업, 따뜻한 창가 자연광·나무 테이블·리넨·손만 보이게(얼굴 없음), 필름 사진 톤, 사진 속 글자 없음, 컨셉형 틀의 안쪽 틀에 넣음 (`lifestyle product photography, warm window light, rustic wooden table, hands only, shallow depth of field, appetizing, photorealistic, no text or logos inside the photo`).
 - 실제 제품 사진·브랜드 로고·판매처 화면을 재현하지 않습니다. 제품은 특정 브랜드로 보이지 않는 일반 형태로 표현합니다.
-- 디자인: 평범한 인포그래픽(파스텔·둥근 카드·부드러운 그림자) 금지. **컬러 블록 팝**(채도 높은 단색 배경 분할 + 굵은 타이포 + 잘라 낸 3D 상품 오브젝트) 또는 **다크 프리미엄**(딥 네이비 배경 + 네온 강조색 + 유리 질감 패널) 중 하나를 골라 4장 모두 같은 HEX 4색으로 통일. 카드마다 주인공(할인율·최종가)을 카드 높이 25~35% 크기로.
-- 프롬프트는 영어, 첫 줄 `Aspect ratio 4:5.`, `~~~` 블록 하나씩, 이미지 속 한글은 큰따옴표로 정확히. 끝에 `Render all Korean text exactly as written. No real brand logos, no real product photos, no fabricated store interfaces, no extra text, no watermark.`
+- 디자인: 평범한 인포그래픽(파스텔·둥근 카드·부드러운 그림자) 금지. 색은 그림 틀의 배색만 쓰고, 굵은 타이포 + 잘라 낸 3D 상품 오브젝트 + 정밀한 데이터로 4장을 통일합니다. 카드마다 주인공(할인율·최종가)을 카드 높이 25~35% 크기로.
+- 프롬프트는 영어, 첫 줄 `Aspect ratio 4:5.`, `~~~` 블록 하나씩, 이미지 속 한글은 큰따옴표로 정확히. 끝에 `Render all Korean text exactly as written. No real brand logos (only the small cat people mark), no real product photos, no fabricated store interfaces, no extra text, no watermark.`
 
 ---
 
