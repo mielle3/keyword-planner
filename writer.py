@@ -1618,7 +1618,8 @@ def image_prompt_issues(text, style="info"):
             bad.append(f"#{i} 맨 위 머스터드 분류 띠 빠짐")
         if re.search(r"polaroid|instant[- ]?film|즉석사진|흰 테두리를|white border|bottom border|손글씨 캡션|캡션:", b, re.I):
             bad.append(f"#{i} 테두리·흰 띠·캡션")
-        if re.search(r"달력|calendar|시계|clock|영수증|receipt", b, re.I):
+        draw = " ".join(s for s in re.split(r"(?<=[.!?。])\s+|\n", b) if not re.search(r"않|없음|없이|금지|빼|\bno\b|\bnot\b|without", s, re.I))  # '달력은 그리지 않음' 같은 금지 문장은 빼고 봄
+        if re.search(r"달력|calendar|시계|clock|영수증|receipt", draw, re.I):
             bad.append(f"#{i} 숫자 많은 물건(달력·시계·영수증)")
         if re.search(r"\b20\d\d\.\d{1,2}\.\d{1,2}\b", b):
             bad.append(f"#{i} 날짜 표기(2026. 11. 30. 꼴로)")
