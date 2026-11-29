@@ -570,6 +570,16 @@
       <div class="v-photos" id="vPhotos"></div>
     </div>
     <div class="mine-body" id="wIndexBox" hidden>
+      <div class="seg ix-src" role="radiogroup" aria-label="글감 가져오는 방법">
+        <button type="button" role="radio" data-ixsrc="req" aria-checked="true">요청문으로 쓰기</button>
+        <button type="button" role="radio" data-ixsrc="list" aria-checked="false">목록에서 고르기</button>
+      </div>
+      <div class="ix-req" id="ixReqBox">
+        <div class="ix-bar"><label class="btn sm"><input type="file" id="ixReqFile" accept=".md,.txt,text/markdown,text/plain" hidden>요청문 파일 불러오기 (prompts/날짜.md)</label><span class="muted" id="ixReqMeta">INDEX MASTER가 매일 만드는 파일을 고르거나, A칸 요청문을 아래에 붙여 넣으세요</span></div>
+        <div class="ix-pick" id="ixReqSum" hidden></div>
+        <textarea id="ixReq" rows="7" placeholder="[글 종류] 문화(읽을거리형) · …&#10;[메인 키워드] …&#10;[사용자 메모 · 기획 의도]&#10;…&#10;[확인된 데이터 · 이 표 밖의 수치·날짜는 쓰지 말 것]&#10;…"></textarea>
+      </div>
+      <div class="ix-listbox" id="ixListBox" hidden>
       <div class="ix-bar">
         <label class="btn sm"><input type="file" id="ixFile" accept=".csv,text/csv" hidden>INDEX MASTER 목록 불러오기 (CSV)</label>
         <span class="muted" id="ixMeta">아직 불러온 목록이 없어요</span>
@@ -581,6 +591,7 @@
       </div>
       <div class="ix-list" id="ixList" role="listbox" aria-label="지수 글감"></div>
       <div class="ix-pick" id="ixPick" hidden></div>
+      </div>
     </div>
     <div class="mine-body" id="wFixBox" hidden>
       <label class="inline-label">고칠 글 (블로그 글 주소 또는 본문)</label>

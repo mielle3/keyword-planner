@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-177"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-178"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3294,18 +3294,22 @@ class Handler(BaseHTTPRequestHandler):
                 rows = list(_csv.DictReader(_io.StringIO(text)))
             except Exception:
                 return self._send(400, {"error": "CSV를 읽지 못했어요"})
-            g = lambda r, *ks: next((str(r.get(k) or "").strip() for k in ks if str(r.get(k) or "").strip()), "")
+            # 열 이름은 띄어쓰기·밑줄을 빼고 비교(INDEX MASTER가 11/29 표 머리를 '국문_지수명'→'지표명'처럼 바꿈). 옛 이름·새 이름을 한 표에 둠
+            key = lambda k: re.sub(r"[\s_]", "", str(k or "").lstrip("\ufeff"))
+            COLS = {"id": ("ID", "id"), "name": ("국문지수명", "지수명", "지표명", "name"), "name_en": ("영문공식명", "영문명"),
+                    "cat": ("대분류",), "sub": ("세부분류",), "org": ("발표기관",), "scope": ("측정대상범위", "측정대상"), "cycle": ("갱신주기",),
+                    "summary": ("핵심요약", "내용"), "url": ("원본링크", "출처"), "conf": ("신뢰도(높음/추정)", "신뢰도"), "tags": ("태그",),
+                    "hook": ("블로그소재", "소재"), "posted": ("블로그발행일", "발행일"), "state": ("운영상태", "상태")}
             items = []
             for r in rows:
-                name = g(r, "국문_지수명", "지수명", "name")
-                if not name:
+                r = {key(k): str(v or "").strip() for k, v in r.items()}
+                it = {f: next((r[k] for k in ks if r.get(k)), "") for f, ks in COLS.items()}
+                if not it["name"]:
                     continue
-                items.append({"id": g(r, "ID", "id") or name, "name": name, "name_en": g(r, "영문_공식명"), "cat": g(r, "대분류"), "sub": g(r, "세부분류"),
-                              "org": g(r, "발표_기관"), "scope": g(r, "측정_대상_범위"), "cycle": g(r, "갱신_주기"), "summary": g(r, "핵심_요약"),
-                              "url": g(r, "원본_링크"), "conf": g(r, "신뢰도(높음/추정)", "신뢰도"), "tags": g(r, "태그"), "hook": g(r, "블로그_소재"),
-                              "posted": g(r, "블로그_발행일")})
+                it["id"] = it["id"] or it["name"]
+                items.append(it)
             if not items:
-                return self._send(400, {"error": "INDEX MASTER 목록 형식(국문_지수명 열)이 아니에요"})
+                return self._send(400, {"error": "INDEX MASTER 목록 형식(지표명 열)이 아니에요"})
             (DATA / "index_topics.json").write_text(json.dumps({"imported_at": datetime.now(KST).isoformat(timespec="seconds"), "items": items}, ensure_ascii=False), encoding="utf-8")
             return self._send(200, index_topics())
         if path == "/api/visit/photo":  # 방문 후기 사진 1장 (화면에서 방향·크기·살짝 보정까지 마친 JPG)
@@ -3844,7 +3848,7 @@ def index_topics():
         d = json.loads(p.read_text(encoding="utf-8"))
     except Exception:
         d = {"imported_at": "", "items": []}
-    used = {r.get("index_id") for r in WRITER.index() if r.get("index_id")}
+    used = {i for r in WRITER.index() for i in ([r.get("index_id")] + (r.get("index_ids") or [])) if i}
     for it in d.get("items", []):
         it["drafted"] = it.get("id") in used
     return d
@@ -3925,7 +3929,7 @@ def draft_worker():
                     say("검색 데이터 모으는 중")
                     try:
                         main = analyze_keyword(job["item"]["keyword"])["items"][0]
-                        keep = {k: job["item"][k] for k in ("user_note", "concept_plan", "target_id", "style", "index_topic") if job["item"].get(k)}
+                        keep = {k: job["item"][k] for k in ("user_note", "concept_plan", "target_id", "style", "index_topic", "index_request") if job["item"].get(k)}
                         if job["item"].get("index_topic"):  # 지수 글감: 분야는 「지수」 그대로
                             keep["topic"] = job["item"].get("topic") or "지수"
                         job["item"] = {**main, **keep}

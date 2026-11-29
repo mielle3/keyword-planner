@@ -1760,7 +1760,7 @@ function setWMode(mode, from) {
   $("#wSub").textContent = (from ? `출발: ${from} · ` : "") + {
     new: "키워드·글 종류·내 생각을 확인하고 쓰세요. 검색 데이터와 내 사이트 도구 연결은 프로그램이 알아서 합니다.",
     fix: "네이버에 이미 올린 글의 주소나 본문을 넣으면 지금 지침으로 고쳐서 초안에 보관합니다. 말투만 고치려면 고칠 방향에 '구성은 그대로, 말투만'이라고 적어 주세요. (프로그램 초안함의 글은 초안 화면의 '부분 수정·전체 수정'을 쓰세요)",
-    index: "INDEX MASTER 목록에서 글감을 고르면 네이버 블로그 「지수」 카테고리 글을 씁니다. 최신 발표값은 발표 기관의 공식 자료로 확인해 기준 시점과 함께 적습니다.",
+    index: "INDEX MASTER가 매일 만드는 요청문(확인된 데이터 포함)이나 목록의 글감 하나로 네이버 블로그 「지수」 카테고리 글을 씁니다.",
     visit: "직접 쓴 글과 찍은 사진을 넣으면, 사진을 보며 네이버 후기 글로 완성하고 글 속에 사진 자리(사진 1, 2 …)를 표시합니다." }[mode];
   $("#wGo").textContent = mode === "fix" ? "고치기 시작" : mode === "visit" ? "후기 초안 쓰기 ✍" : mode === "index" ? "지수 글 초안 쓰기 ✍" : "AI 초안 쓰기 ✍";
   if (mode === "visit" && !$("#vDate").value) $("#vDate").value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -2330,7 +2330,53 @@ if ($("#wIndexBox")) {
     catch (err) { toast(err.message); }
   };
 }
+// INDEX MASTER 요청문(prompts/날짜.md): 파일 전체를 넣어도 A칸(첫 코드 블록)만 요청문으로 씀, 글감 ID는 파일 전체에서 찾음
+let IX_SRC = "req", IX_FILE_IDS = [];  // 파일에서 읽은 글감 ID(A칸만 칸에 넣으므로 따로 보관)
+function parseIndexRequest(raw) {
+  raw = (raw || "").replace(/\r/g, "");
+  const a = raw.includes("## A.") ? raw.split("## A.")[1].split(/\n## [B-Z]\./)[0] : raw;
+  const fence = a.match(/```[^\n]*\n([\s\S]*?)```/);
+  const req = (fence ? fence[1] : a).trim();
+  const kw = (req.match(/\[메인 키워드\]\s*([^\n]+)/) || [])[1] || "";
+  const kind = (req.match(/\[글 종류\]\s*([^\n]+)/) || [])[1] || "";
+  const style = /문화/.test(kind) ? "culture" : /읽을거리/.test(kind) ? "essay" : /할인|구매/.test(kind) ? "deal" : "info";
+  const ids = [...new Set([...IX_FILE_IDS, ...(raw.match(/\b[A-Z]{2,5}-\d{3}\b/g) || [])])];
+  const known = ids.filter(id => (IX.items || []).some(x => x.id === id));
+  return { req, kw: kw.trim(), kind: kind.trim(), style, ids, known, data: /\[확인된 데이터/.test(req) };
+}
+const STYLE_KO = { info: "정보형", essay: "읽을거리형", culture: "문화", deal: "할인·구매형" };
+function renderIndexReq() {
+  const p = parseIndexRequest($("#ixReq").value), box = $("#ixReqSum");
+  box.hidden = !p.req;
+  if (!p.req) { IX_FILE_IDS = []; return; }
+  box.innerHTML = `<b>${esc(p.kw || "메인 키워드를 찾지 못했어요 — [메인 키워드] 줄을 확인해 주세요")}</b>
+    <p class="muted">글 종류: ${esc(STYLE_KO[p.style])}${p.kind ? ` (${esc(p.kind)})` : ""} · 요청문 ${p.req.length.toLocaleString()}자 · 확인된 데이터 표 ${p.data ? "있음" : "없음"}</p>
+    <p class="muted">INDEX MASTER 글감: ${p.ids.length ? p.ids.map(id => esc(id) + (p.known.includes(id) ? "" : "(목록에 없음)")).join(", ") : "ID 없음 · 파일로 불러오면 ‘쓴 글감’ 표시까지 돼요"}</p>`;
+}
+function setIxSrc(s) {
+  IX_SRC = s;
+  $$("[data-ixsrc]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.ixsrc === s)));
+  $("#ixReqBox").hidden = s !== "req"; $("#ixListBox").hidden = s !== "list";
+}
+if ($("#wIndexBox")) {
+  $$("[data-ixsrc]").forEach(b => b.onclick = () => setIxSrc(b.dataset.ixsrc));
+  $("#ixReq").addEventListener("input", renderIndexReq);
+  $("#ixReqFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    const raw = await f.text(); IX_FILE_IDS = [...new Set(raw.match(/\b[A-Z]{2,5}-\d{3}\b/g) || [])];
+    $("#ixReq").value = parseIndexRequest(raw).req; $("#ixReqMeta").textContent = `${f.name}에서 A칸 요청문만 가져왔어요`; renderIndexReq(); };
+}
 async function goIndex() {
+  if (IX_SRC === "req") {
+    const p = parseIndexRequest($("#ixReq").value);
+    if (!p.req) { toast("INDEX MASTER 요청문을 붙여 넣거나 파일을 골라 주세요"); return; }
+    if (!p.kw) { toast("요청문에서 [메인 키워드] 줄을 찾지 못했어요"); return; }
+    const first = (IX.items || []).find(x => x.id === p.known[0]);
+    $("#writeDialog").close();
+    await writeDraft({ id: "ix-" + Date.now(), keyword: p.kw.slice(0, 40), topic: "지수", style: p.style, brief: {}, metrics: {}, src: {}, enrich: true,
+                       index_request: p.req, index_topic: p.ids.length ? { id: p.ids[0], ids: p.ids, name: first ? first.name : p.kw } : undefined });
+    $("#ixReq").value = ""; IX_FILE_IDS = []; renderIndexReq();
+    return;
+  }
   const s = IX_SEL;
   if (!s) { toast("글감을 하나 골라 주세요"); return; }
   $("#writeDialog").close();

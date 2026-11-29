@@ -414,9 +414,16 @@ def draft_request(item, cfg, today):
     if note:  # 기획안의 '내 생각 반영' 칸
         out += ["", "## 사용자 메모 = 이 글의 기획 의도 (최우선 반영)",
                 "작가 지침 '0. 사용자 의도와 콘셉트' 규칙에 따라, 이 메모가 지침의 기본 틀(구성·각도·문체·이미지)을 변형합니다. 메모에 없는 부분은 지침대로 쓰고, 사실 확인·출처·지어낸 경험 금지·출력 순서는 지킵니다.",
-                note[:2000]]
+                note[:8000]]
+    ixr = (item.get("index_request") or "").strip()
+    if ixr:  # INDEX MASTER가 확인을 마친 요청문(prompts/날짜.md A칸) — 글감 여러 개·확인된 데이터 표·출처·주의가 들어 있음
+        out += ["", "## INDEX MASTER 요청문 (네이버 블로그 「지수」 카테고리 글 · 최우선 반영)",
+                "INDEX MASTER가 공식 자료·보도로 확인해 넘긴 글감입니다. 글 종류·키워드·기획 의도·소제목 구성·이미지·주의는 이 요청문을 따르고, 요청문에 없는 부분만 작가 지침대로 씁니다.",
+                "- [확인된 데이터] 표 밖의 수치·날짜·순위는 쓰지 않습니다. 표의 '확인 수준'이 보도(2차)인 값은 본문에 '○○ 보도에 따르면'처럼 밝히고, 미확인·발표 전 항목은 짐작해 채우지 않습니다.",
+                "- [참고한 자료]는 '■ 참고한 공식 자료'에 옮기되, 직접 열어 확인한 것과 보도로만 확인한 것을 구분해 적습니다.",
+                ixr[:12000]]
     ix = item.get("index_topic")
-    if isinstance(ix, dict) and ix.get("name"):  # INDEX MASTER 글감 → 네이버 블로그 「지수」 카테고리 글
+    if isinstance(ix, dict) and ix.get("name") and not ixr:  # INDEX MASTER 글감 한 줄(CSV)만 고른 경우 → 네이버 블로그 「지수」 카테고리 글
         out += ["", "## INDEX MASTER 글감 (네이버 블로그 「지수」 카테고리 글)",
                 f"- 지수: {ix.get('name', '')}" + (f" ({ix['name_en']})" if ix.get("name_en") else ""),
                 f"- 분류: {ix.get('cat', '')}" + (f" · {ix['sub']}" if ix.get("sub") else ""),
@@ -487,7 +494,7 @@ def materials_request(item, cfg, today):
         out.append("- 읽지 못한 파일(글에 쓰지 않음): " + ", ".join(m["skipped"]))
     note = (item.get("user_note") or "").strip()
     if note:
-        out += ["", "## 사용자가 덧붙인 말 (최우선)", note[:2000]]
+        out += ["", "## 사용자가 덧붙인 말 (최우선)", note[:8000]]
     for d in m.get("docs") or []:
         if d.get("kind") == "안내문":
             continue
@@ -1102,6 +1109,8 @@ def save_draft(store, cfg, item, saved, text, provider, model, web, sources=None
            "check": check_draft(text, style or pick_style(item))}
     if isinstance(item.get("index_topic"), dict) and item["index_topic"].get("id"):
         rec["index_id"] = item["index_topic"]["id"]
+        if item["index_topic"].get("ids"):  # 요청문 하나에 글감 여러 개(예: 사전 3곳 올해의 단어)
+            rec["index_ids"] = [str(x) for x in item["index_topic"]["ids"]][:20]
     v = item.get("visit") or {}
     if v.get("vid"):
         rec["visit"] = {"vid": v["vid"], "name": v.get("name", ""), "photos": [{"file": p.get("file"), "note": p.get("note", "")} for p in v.get("photos") or []],
