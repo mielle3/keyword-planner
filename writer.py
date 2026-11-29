@@ -42,9 +42,9 @@ IMAGE_FRAME = """# 그림 틀 (고정 · 허브 공통 규칙 · 프로그램이
   - 공통 뒤(모든 꼴): `오른쪽 아래 모서리에서 그림 폭 4%만큼 띄워 아주 작은 파란 Pretendard 글자 "cat people"({{로고색}}), 글자 높이는 그림 높이의 약 2%로 그림에서 가장 작은 글자, 보통 굵기, 고양이 그림 없음. 로고·실존 인물·적지 않은 숫자는 넣지 않음.`
 - 그림은 Gemini 표시가 남지 않는 도구(ChatGPT 등)로 만드는 편이 좋습니다("cat people"이 오른쪽 아래라 Gemini 표시와 겹칠 수 있음).
 - **장수: 적어도 3장, 많아야 6장(늘 · 호규상 2026-11-29 "이미지는 충분할수록 좋아. 내용이 있다면 소제목마다 이미지가 필요할 수도", "소제목이든 이미지든 최대 6개씩"):** 대표 1장 + 보여 줄 내용(숫자·단계·장소·비교)이 있는 소제목마다 1장씩. 정해 둔 기본 장수는 없고, 장식 그림으로 수를 채우지 않습니다. 본문의 그림 자리(`[📸 이미지 #N 삽입 위치: …]`)와 하단 프롬프트의 번호·개수를 똑같이 맞춥니다.
-- **대표 이미지(#1)는 역동적이고 멀리서도 읽히게, 글의 주제의식을 그림 구조로(호규상 2026-11-30 "이미지도 너무 lazy해. 다이나믹하고 시인성이 높은 주제의식을 반영한 대표 이미지로", 허브 14④-2):** 위 틀은 그대로 두고 그 안에서
-  ① 글의 핵심 하나(마감·금액·순위·변화)를 정해 그림에서 가장 큰 요소로 둡니다(큰 숫자·굵은 핵심 낱말·화살표·마감 도장처럼).
-  ② 크기 대비(큰 것 하나 + 작은 것 둘 이하)·대각선·겹침으로 움직임을 줍니다. 같은 크기 칸만 줄지어 놓지 않습니다.
+- **대표 이미지(#1)는 역동적이고 멀리서도 읽히게, 글의 주제의식을 그림 구조로 — 모든 글 종류(정보·문화·여행·지수·특별 이벤트 상품)에 늘 적용(호규상 2026-11-30 "이미지도 너무 lazy해. 다이나믹하고 시인성이 높은 주제의식을 반영한 대표 이미지로", "이 글만이 아니라 앞으로 모든 글", 허브 14④-2):** 위 틀은 그대로 두고 그 안에서
+  ① 글의 핵심 하나(마감·금액·순위·변화)를 정해 그림에서 가장 큰 요소로, 그림의 절반 넘게 둡니다(큰 숫자·굵은 핵심 낱말·화살표·마감 도장처럼). 일정 글이면 가장 가까운 날짜 하나가 주인공입니다. 지시문에 '가장 크게'·'절반 넘게'를 그대로 적습니다.
+  ② 크기 대비(큰 것 하나 + 작은 것 둘 이하)·대각선·겹침으로 움직임을 줍니다. 대표 이미지에는 같은 크기 카드를 세로로 늘어놓지 않습니다.
   ③ 휴대폰 검색 썸네일(가로 약 100px)에서도 제목과 핵심 숫자가 읽히게 아주 굵게, 명도 대비를 크게 합니다.
   ④ 탁상 달력·만년필·계산기·돈 더미·빈 책상처럼 어느 글에나 붙는 소품 정물은 쓰지 않습니다.
   ⑤ 그림 속 숫자는 본문에서 확인한 값만 넣고, 달력·표는 그리지 않습니다.
@@ -518,7 +518,8 @@ def draft_request(item, cfg, today):
     if item.get("event"):  # 할인·구매형 안의 '특별 이벤트 상품' (그림만 예외 꼴)
         out += ["", "## 이번 글 = 특별 이벤트 상품 (그림만 예외)",
                 "- 작가 지침의 '특별 이벤트 상품 그림' 칸을 '그림 틀' 대신 적용합니다(배색 4번·A 틀·cat people 표시 없음, 요란한 전통시장·전단 느낌). 글의 구성·문체·사실 확인은 할인·구매형 지침 그대로입니다.",
-                "- 그림 속 가격·할인율은 본문에서 확인한 값만, 지어낸 상호·간판 글자는 넣지 않습니다."]
+                "- 그림 속 가격·할인율은 본문에서 확인한 값만, 지어낸 상호·간판 글자는 넣지 않습니다.",
+                "- 배색·틀·cat people만 예외입니다. '그림 틀(고정)'의 대표 이미지 기준(핵심 하나를 가장 크게, 크기 대비·대각선, 썸네일에서 읽히게, 아무 글에나 붙는 소품 정물 금지)은 그대로 지킵니다."]
     ix = item.get("index_topic")
     if isinstance(ix, dict) and ix.get("name") and not ixr:  # INDEX MASTER 글감 한 줄(CSV)만 고른 경우 → 네이버 블로그 「지수」 카테고리 글
         out += ["", "## INDEX MASTER 글감 (네이버 블로그 「지수」 카테고리 글)",
@@ -1229,7 +1230,7 @@ def check_draft(text, style="info"):
     r["items"].append({"name": "'~습니까?·~입니까?' 같은 딱딱한 질문 없음", "ok": n == 0, "note": f"{n}곳" if n else ""})
     ip = image_prompt_issues(text, style)
     if ip is not None:
-        r["items"].append({"name": "그림 지시문: 배색 코드·cat people·테두리 없음(허브 14번)", "ok": not ip, "note": " · ".join(ip[:4])})
+        r["items"].append({"name": "그림 지시문: 대표 핵심 크게·배색 코드·cat people·테두리 없음(허브 14번)", "ok": not ip, "note": " · ".join(ip[:4])})
     c = coined_left(text)
     r["items"].append({"name": "'돈 일정' 같은 지어낸 묶음말 없음(제목·소제목)", "ok": not c, "note": "·".join(c)})
     r["total"] = len(r["items"]); r["passed"] = sum(1 for x in r["items"] if x["ok"]); r["ok"] = r["passed"] == r["total"]
@@ -1602,12 +1603,20 @@ def prompt_blocks(text):
 def image_prompt_issues(text, style="info"):
     """그림 지시문 점검(허브 COMMON_RULES 14번): 배색 코드·cat people·테두리/띠·숫자 많은 물건·날짜 표기."""
     blocks = prompt_blocks(text)
-    if not blocks or style in ("visit",) or "■ 스틸컷 목록" in (text or "") and not blocks:
+    if not blocks or style in ("visit",):
         return None
     event = "특별 이벤트" in (text or "")[:4000] or any("traditional-market" in b for b in blocks)
     travel = bool(re.search(r"여행|숙소|숙박|가볼만한|가볼 곳|명소|관광|나들이|코스", (text or "")[:3000]))
     need_band = not travel and style in ("info", "deal", "essay", "culture")  # A·G 꼴은 맨 위 분류 띠, T2는 없음
     bad = []
+    lead = blocks[0]
+    lead_draw = " ".join(s for s in re.split(r"(?<=[.!?。])\s+|\n", lead) if not re.search(r"않|없음|없이|금지|빼|\bno\b|\bnot\b|without", s, re.I))
+    if not re.search(r"가장 크|가장 큰|아주 큰|거대한|절반 넘|절반을 넘|huge|largest|dominant|giant", lead, re.I):  # 허브 14④-2: 모든 글
+        bad.append("#1 대표: 핵심 하나를 가장 크게 지정 없음")
+    if re.search(r"같은 크기[^.]*(카드|칸)[^.]*(세로|네 장|4장|다섯|여섯)", lead_draw):
+        bad.append("#1 대표: 같은 크기 카드 나열")
+    if re.search(r"만년필|계산기|돈 더미|지폐 더미|빈 책상|fountain pen|calculator|pile of (money|cash|coins)|empty desk", lead_draw, re.I):
+        bad.append("#1 대표: 아무 글에나 붙는 소품 정물")
     for i, b in enumerate(blocks, 1):
         if event:
             continue
