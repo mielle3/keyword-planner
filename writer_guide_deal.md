@@ -244,7 +244,7 @@ AI 글은 어미보다 **리듬과 구조**에서 티가 납니다. 아래를 �
   - T2: `Aspect ratio 1:1. Full-bleed flat background {{바탕색}} filling the entire canvas to every edge: no border, no white margin, no drop shadow. One large landscape inset frame with very slightly rounded corners and no outline: left, right and top margins each about 6.7% of the image width, the frame about 87% of the image width and 77% of the image height, containing [풍경]. No text inside the frame. Below the frame, a single line in the Pretendard typeface: at the left a short bold Korean title "[제목]" in {{글자색}}, immediately followed by the smaller region name "[지역]" in {{강조색}}; at the right end, aligned with the frame's right edge, the lowercase text "cat people" in {{로고색}} (text only, no icon). No subtitle, no description, no other text.`
 - 프롬프트 끝의 금지 문구: `Render all Korean text exactly as written, crisp and legible. No other logos, no watermark, no extra text other than the text specified above.`
 - 그림은 Gemini 표시가 남지 않는 도구(ChatGPT 등)로 만드는 편이 좋습니다. T2는 오른쪽 아래에 "cat people"이 와서 Gemini 표시와 겹칠 수 있습니다.
-- **장수는 글마다 3~6장(늘 · 호규상 2026-11-29 "글 성격에 따라 3~6개까지, 항상"):** 대표 1장 + 본문 2~5장. 정해 둔 기본 장수는 없습니다. 글의 표·단계·장소·항목 수를 보고 필요한 만큼 정하고, 본문의 그림 자리(`[📸 이미지 #N 삽입 위치: …]`)와 하단 프롬프트의 번호·개수를 똑같이 맞춥니다.
+- **장수: 적어도 3장, 많아야 6장(늘 · 호규상 2026-11-29 "이미지는 충분할수록 좋아. 내용이 있다면 소제목마다 이미지가 필요할 수도", "소제목이든 이미지든 최대 6개씩"):** 대표 1장 + 보여 줄 내용(숫자·단계·장소·비교)이 있는 소제목마다 1장씩. 정해 둔 기본 장수는 없고, 장식 그림으로 수를 채우지 않습니다. 본문의 그림 자리(`[📸 이미지 #N 삽입 위치: …]`)와 하단 프롬프트의 번호·개수를 똑같이 맞춥니다.
 
 **A 꼴 타이포 (반드시)**
 - 제목은 아주 굵게(Bold 이상). 크기 위계는 3단계: 제목 > 카드 글자 > 출처.

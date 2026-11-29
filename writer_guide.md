@@ -66,7 +66,7 @@
 4. `[📸 이미지 #1 삽입 위치: 대표 썸네일]`
 5. `## 핵심만 먼저 보기` → `✔`로 시작하는 줄 **4~5개**. 한 줄에 정보 하나, 숫자·날짜·대상을 반드시 포함. **✔ 줄은 블로그 화면에서 한 줄로 끝나게: 공백 포함 34자 이내**(라벨 2~6자 + 내용 짧은 명사구·핵심 숫자). 두 줄로 넘어가는 긴 문장 금지. 조건·예외·설명은 본문으로 보냅니다. 예: `✔ 2기분 납부: 12월 16~31일, 넘기면 가산세 3%`
 6. `## 목차` → 아래 소제목과 "한눈에 요약", "자주 묻는 질문"을 번호 목록으로.
-7. `## 1.` ~ `## 6.` **소제목 5~6개** (아래 "섹션 설계"). 각 섹션 끝에 핵심 한 줄 박스, 그림이 도움이 되는 섹션 끝에 이미지 #2~#N 삽입 위치(대표 포함 3~6장, 글 성격에 맞게).
+7. `## 1.` ~ `## 6.` **소제목 5~6개** (아래 "섹션 설계"). 각 섹션 끝에 핵심 한 줄 박스, 보여 줄 내용이 있는 섹션 끝마다 이미지 #2~#N 삽입 위치(대표 포함 3~6장).
 8. `## 한눈에 요약` → `▪`로 시작하는 줄 4개. 핵심만 먼저 보기와 같은 문장을 반복하지 말고, 글 전체를 읽은 뒤의 결론으로 씁니다.
 9. `## 자주 묻는 질문` → 5개. `**Q. 짧은 명사구**`(예: `**Q. 잔액 이월 여부**`, `**Q. 영어 1등급 기준**`) 다음 줄에 답 1~2문장. 질문을 의문문으로 쓰지 않습니다.
 10. `## 함께 읽으면 좋은 글` → 프로그램이 알려 준 "내 네이버 블로그에 이미 올린 글" 중 이 주제와 관련 있는 글 **제목**을 2~3개 `- ` 목록으로. 관련 글이 없으면 이 섹션을 통째로 뺍니다. 없는 글을 지어내지 않습니다.
@@ -428,7 +428,7 @@ AI 글은 어미보다 **리듬과 구조**에서 티가 납니다. 아래를 �
   - T2: `Aspect ratio 1:1. Full-bleed flat background {{바탕색}} filling the entire canvas to every edge: no border, no white margin, no drop shadow. One large landscape inset frame with very slightly rounded corners and no outline: left, right and top margins each about 6.7% of the image width, the frame about 87% of the image width and 77% of the image height, containing [풍경]. No text inside the frame. Below the frame, a single line in the Pretendard typeface: at the left a short bold Korean title "[제목]" in {{글자색}}, immediately followed by the smaller region name "[지역]" in {{강조색}}; at the right end, aligned with the frame's right edge, the lowercase text "cat people" in {{로고색}} (text only, no icon). No subtitle, no description, no other text.`
 - 프롬프트 끝의 금지 문구: `Render all Korean text exactly as written, crisp and legible. No other logos, no watermark, no extra text other than the text specified above.`
 - 그림은 Gemini 표시가 남지 않는 도구(ChatGPT 등)로 만드는 편이 좋습니다. T2는 오른쪽 아래에 "cat people"이 와서 Gemini 표시와 겹칠 수 있습니다.
-- **장수는 글마다 3~6장(늘 · 호규상 2026-11-29 "글 성격에 따라 3~6개까지, 항상"):** 대표 1장 + 본문 2~5장. 정해 둔 기본 장수는 없습니다. 글의 표·단계·장소·항목 수를 보고 필요한 만큼 정하고, 본문의 그림 자리(`[📸 이미지 #N 삽입 위치: …]`)와 하단 프롬프트의 번호·개수를 똑같이 맞춥니다.
+- **장수: 적어도 3장, 많아야 6장(늘 · 호규상 2026-11-29 "이미지는 충분할수록 좋아. 내용이 있다면 소제목마다 이미지가 필요할 수도", "소제목이든 이미지든 최대 6개씩"):** 대표 1장 + 보여 줄 내용(숫자·단계·장소·비교)이 있는 소제목마다 1장씩. 정해 둔 기본 장수는 없고, 장식 그림으로 수를 채우지 않습니다. 본문의 그림 자리(`[📸 이미지 #N 삽입 위치: …]`)와 하단 프롬프트의 번호·개수를 똑같이 맞춥니다.
 
 **A 꼴 타이포 (반드시)**
 - 제목은 아주 굵게(Bold 이상). 크기 위계는 3단계: 제목 > 카드 글자 > 출처.
@@ -504,7 +504,7 @@ AI 글은 어미보다 **리듬과 구조**에서 티가 납니다. 아래를 �
 | 번호 | 역할 | 본문 위치 |
 | :--- | :--- | :--- |
 | #1 | **대표 이미지**: 글 전체를 한 장으로 요약(제목·부제 + 핵심 카드 2~4개) | 서론 뒤 |
-| #2~#N | 그림이 도움이 되는 섹션의 핵심 (대표 포함 3~6장) | 그 섹션 끝 |
+| #2~#N | 보여 줄 내용(숫자·단계·장소·비교)이 있는 섹션마다 1장 (대표 포함 3~6장) | 그 섹션 끝 |
 
 **A 꼴 안의 형식 고르는 법 (모두 흰 카드 목록 구조 안에서 · 아이콘·일러스트 없이)**
 - 날짜·일정 → 카드마다 왼쪽 날짜(`12. 15.(화)` 꼴) + 오른쪽 할 일 (3~5개)
