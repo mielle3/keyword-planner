@@ -1368,6 +1368,9 @@ function visitBarHTML(d) {
   const miss = seen.filter(x => /열어 보지 못|못 봄/.test(x.s)).length;
   const state = !seen.length ? "AI가 사진 확인 결과를 남기지 않았어요 — 사진을 직접 봤는지 알 수 없어요 (메모만 보고 썼을 수 있음)"
     : miss ? `AI가 ${seen.length}장 중 ${miss}장을 열어 보지 못했어요 — 그 사진은 메모만 보고 배치했어요` : `AI가 사진 ${seen.length}장을 모두 직접 보고 썼어요`;
+  if (v.imported) return `<section class="visit-bar ok">
+    <div class="vb-head"><b>가져온 이미지 ${v.photos.length}장</b><span>글 속 '사진 N' 자리 = 이미지 폴더의 N번 파일 · 네이버에서 사진 버튼으로 순서대로 넣으세요${v.photos.some(p => /^대표/.test(p.note || "")) ? " · 01번이 대표 이미지" : ""}</span><button class="btn sm dark" type="button" data-vopen="${esc(v.vid)}">이미지 폴더 열기</button></div>
+  </section>`;
   return `<section class="visit-bar ${!seen.length || miss ? "warn" : "ok"}">
     <div class="vb-head"><b>내 사진 ${v.photos.length}장</b><span>글 속 '사진 N' 자리 = 사진 폴더의 N번 파일 (01.jpg, 02.jpg …) · 네이버에서 사진 버튼으로 순서대로 넣으세요</span><button class="btn sm dark" type="button" data-vopen="${esc(v.vid)}">사진 폴더 열기</button></div>
     <details><summary>${esc(state)}</summary><ul>${seen.map(x => `<li>사진 ${x.n}: ${esc(x.s)}</li>`).join("") || "<li>확인 칸 없음</li>"}</ul></details>
@@ -1866,9 +1869,58 @@ async function goVisit() {
 $("#writeNew").onclick = () => openPlan(null, {});
 $("#rewriteBtn").onclick = () => openFix("", {});
 /* ---------- 원고 가져오기: 다른 세션·사람이 쓴 원고(.md)를 초안함으로 → '본문 복사'로 네이버 서식 ---------- */
-$("#importBtn").onclick = () => { $("#impText").value = ""; $("#impMeta").textContent = "또는 아래 칸에 원고를 붙여 넣으세요"; openDialog($("#importDialog")); };
-$("#impFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; $("#impText").value = await f.text(); $("#impMeta").textContent = `${f.name} 불러옴`; };
+let IMP_ZIP = null;
+function impReset() {
+  IMP_ZIP = null; $("#impPack").hidden = true; $("#impPack").innerHTML = "";
+  $("#impText").disabled = false; $("#impText").rows = 12; $("#impText").value = "";
+  $("#impText").placeholder = "[블로그 포스팅 기획]\n■ 메인 키워드: …\n…\n[본문 시작]\n…";
+  $("#impMeta").textContent = "zip이면 안의 파일(원고·메모·표·이미지)을 살펴보고 글을 씁니다 · 글만 있으면 아래 칸에 붙여 넣어도 돼요";
+  $("#impGo").textContent = "초안함에 넣기";
+}
+$("#importBtn").onclick = () => { impReset(); openDialog($("#importDialog")); };
+$("#impFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (!/\.zip$/i.test(f.name)) { impReset(); $("#impText").value = await f.text(); $("#impMeta").textContent = `${f.name} 불러옴`; return; }
+  const data = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
+  let pk; try { pk = await api("/api/draft/import_zip", { mode: "inspect", data }); } catch (err) { toast(err.message); return; }
+  IMP_ZIP = { name: f.name, data, pack: pk };
+  const docs = pk.docs.map(d => `<li><b>${esc(d.name)}</b> · ${esc(d.kind)} · ${d.chars.toLocaleString()}자</li>`).join("");
+  const tbl = pk.tables.map(t => `<li><b>${esc(t.name)}</b> · 데이터 표 · ${t.rows}줄</li>`).join("");
+  const img = pk.images.length ? `<li><b>이미지 ${pk.images.length}장</b> · ${pk.images.map(i => esc(i.name)).join(", ")}</li>` : "";
+  const skip = pk.skipped.length ? `<li class="muted">읽지 못하는 파일 ${pk.skipped.length}개 · ${pk.skipped.map(esc).join(", ")}</li>` : "";
+  $("#impMeta").textContent = `${f.name} — 안의 파일을 살펴봤어요`;
+  $("#impPack").hidden = false;
+  $("#impPack").innerHTML = `<ul class="imp-files">${docs}${tbl}${img}${skip}</ul>
+    <div class="seg imp-way" role="radiogroup" aria-label="가져오는 방법">
+      <button type="button" role="radio" data-way="write" aria-checked="${!pk.has_manuscript}">AI가 자료로 글쓰기</button>
+      <button type="button" role="radio" data-way="as_is" aria-checked="${pk.has_manuscript}" ${pk.has_manuscript ? "" : "disabled"}>완성 원고 그대로 넣기</button>
+    </div>
+    <div class="imp-opts"><label><span>글 종류</span><select id="impStyle"><option value="">자동</option><option value="info">정보형</option><option value="essay">읽을거리형</option><option value="culture">문화</option><option value="deal">할인·구매형</option></select></label>
+      <label><span>주제(키워드)</span><input id="impKw" value="${esc(pk.topic_guess || "")}" placeholder="비우면 자료에서 정함"></label></div>`;
+  $("#impText").value = ""; $("#impText").rows = 3; $("#impText").placeholder = "AI에게 덧붙일 말 (선택) · 예) 수험생 학부모 눈높이로, 표는 30위까지";
+  const setWay = w => { $$("#impPack [data-way]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.way === w))); IMP_ZIP.way = w;
+    $("#impText").hidden = w === "as_is"; $("#impGo").textContent = w === "as_is" ? "초안함에 넣기" : "AI 초안 쓰기 ✍"; };
+  $$("#impPack [data-way]").forEach(b => b.onclick = () => { if (!b.disabled) setWay(b.dataset.way); });
+  setWay(pk.has_manuscript ? "as_is" : "write");
+};
 $("#impGo").onclick = async () => {
+  if (IMP_ZIP) {
+    const way = IMP_ZIP.way, style = $("#impStyle").value, keyword = $("#impKw").value.trim(), note = $("#impText").value.trim();
+    try {
+      if (way === "as_is") {
+        const rec = await api("/api/draft/import_zip", { mode: "as_is", data: IMP_ZIP.data, style });
+        $("#importDialog").close(); impReset();
+        DRAFTS = await api("/api/drafts"); DRAFT = await api("/api/drafts/" + rec.id); renderDrafts();
+        toast(`‘${rec.keyword}’ 원고와 이미지 ${rec.imported_images}장을 넣었어요 · '본문 복사' 뒤 사진 자리마다 같은 번호 이미지를 넣으세요`);
+      } else {
+        const r = await api("/api/draft/import_zip", { mode: "write", data: IMP_ZIP.data, style, keyword, note });
+        $("#importDialog").close(); impReset();
+        WAIT_JOBS.add(r.job); DQ = r.status; renderDock(); watchDrafts();
+        toast(`‘${r.keyword}’ 자료를 AI에게 넘겼어요 · 다 쓰면 초안함에 들어가요`);
+      }
+    } catch (err) { toast(err.message); }
+    return;
+  }
   const text = $("#impText").value.replace(/<!--[\s\S]*?-->\s*/g, "").trim();   // 원고 맨 위 작업 메모(<!-- -->)는 넣지 않음
   if (text.length < 200) { toast("원고가 너무 짧아요. 원고 전체를 넣어 주세요"); return; }
   const kw = ((text.match(/메인 키워드\s*[:：]\s*([^\n]+)/) || [])[1] || (text.match(/^#\s+(.+)$/m) || [])[1] || "가져온 원고").trim().slice(0, 40);
@@ -2047,7 +2099,8 @@ function smartHtml(md) {
     }
     else if (s.startsWith("[📸")) out.push(P(esc(s), 13, "color:#999"));
     else if (/^\[🎬\s*스틸\s*\d+/.test(s)) out.push(P(`🎬 스틸 ${s.match(/스틸\s*(\d+)/)[1]} 넣는 자리 (목록 ${s.match(/스틸\s*(\d+)/)[1]}번)`, 13, "color:#999"));
-    else if (/^\[📷\s*사진\s*\d+/.test(s)) out.push(P(`📷 사진 ${s.match(/사진\s*(\d+)/)[1]} 넣는 자리 (사진 폴더의 ${String(s.match(/사진\s*(\d+)/)[1]).padStart(2, "0")}.jpg)`, 13, "color:#999"));
+    else if (/^\[📷\s*사진\s*\d+/.test(s)) { const n = +s.match(/사진\s*(\d+)/)[1], ph = DRAFT && DRAFT.visit && DRAFT.visit.photos[n - 1];
+      out.push(P(`📷 사진 ${n} 넣는 자리 (폴더의 ${ph ? ph.file : String(n).padStart(2, "0") + ".jpg"}${ph && /^대표/.test(ph.note || "") ? " · 대표 이미지" : ""})`, 13, "color:#999")); }
     else if (/^\*\*Q[.．]/.test(s)) out.push(P(inl(s), FS.body, "font-weight:bold;color:#184f84"));  // 질문 줄은 목록과 같은 진한 파랑, 답은 본문 색
     else if (/^\d{1,2}\.\s/.test(s)) {  // "1. …" 줄(목차 등): 네이버가 붙여 넣을 때 자동 번호 목록으로 바꾸며 바로 다음 소제목(01) 크기를 잃는 것을 막으려고 "01  …" 모양으로
       const m = s.match(/^(\d{1,2})\.\s+(.*)$/);

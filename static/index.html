@@ -646,11 +646,12 @@
 <dialog id="importDialog" aria-labelledby="importTitle">
   <form method="dialog">
     <div class="dlg-head">
-      <div><h2 id="importTitle">원고 가져오기</h2><p class="muted">다른 곳에서 받은 원고(.md 파일이나 글)를 초안함에 넣습니다. 넣은 뒤 '본문 복사'를 누르면 네이버 서식으로 복사됩니다.</p></div>
+      <div><h2 id="importTitle">원고 가져오기</h2><p class="muted">완성 원고는 그대로 초안함에 넣고, 메모·표·이미지 묶음(zip)은 AI가 읽고 글을 씁니다. 넣은 뒤 '본문 복사'를 누르면 네이버 서식으로 복사됩니다.</p></div>
       <button class="x-fixed" value="cancel" aria-label="닫기 (ESC)" title="닫기 (ESC)">✕</button>
     </div>
     <div class="mine-body">
-      <div class="ix-bar"><label class="btn sm"><input type="file" id="impFile" accept=".md,.txt,text/markdown,text/plain" hidden>파일 고르기 (.md · .txt)</label><span class="muted" id="impMeta">또는 아래 칸에 원고를 붙여 넣으세요</span></div>
+      <div class="ix-bar"><label class="btn sm"><input type="file" id="impFile" accept=".zip,.md,.txt,application/zip,text/markdown,text/plain" hidden>파일 고르기 (.zip · .md · .txt)</label><span class="muted" id="impMeta">zip이면 원고와 이미지를 함께 가져와요 · 글만 있으면 아래 칸에 붙여 넣어도 돼요</span></div>
+      <div class="imp-pack" id="impPack" hidden></div>
       <textarea id="impText" rows="12" placeholder="[블로그 포스팅 기획]&#10;■ 메인 키워드: …&#10;…&#10;[본문 시작]&#10;…"></textarea>
     </div>
     <div class="dlg-foot"><button class="btn primary" type="button" id="impGo">초안함에 넣기</button></div>

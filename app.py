@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-175"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-176"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3179,12 +3179,12 @@ class Handler(BaseHTTPRequestHandler):
             if not re.fullmatch(r"(fonts/)?[\w.-]+", name) or not f.exists() or f.suffix not in types:
                 return self._send(404, {"error": "not found"})
             return self._send(200, f.read_bytes(), types[f.suffix])
-        m = re.fullmatch(r"/api/visit/([\w\-]{4,60})/(\d{2}\.jpg)", path)
+        m = re.fullmatch(r"/api/visit/([\w\-]{4,60})/(\d{2}\.(?:jpg|png))", path)
         if m:
             f = DATA / "visits" / m.group(1) / m.group(2)
             if not f.exists():
                 return self._send(404, {"error": "not found"})
-            return self._send(200, f.read_bytes(), "image/jpeg")
+            return self._send(200, f.read_bytes(), "image/png" if f.suffix == ".png" else "image/jpeg")
         if path == "/api/index/topics":
             return self._send(200, index_topics())
         if path == "/api/state":
@@ -3421,6 +3421,46 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/draft/prompt":
             item = body.get("item") or {}
             return self._send(200, _writer.manual_prompt(WRITER, cfg_with_posts(), item, load_saved(), datetime.now(KST).date()))
+        if path == "/api/draft/import_zip":  # 자료 묶음(zip): mode=inspect(살펴보기) · as_is(완성 원고 그대로) · write(AI가 자료로 글쓰기)
+            try:
+                pack = read_zip_pack(str(body.get("data") or ""))
+            except ValueError as e:
+                return self._send(400, {"error": str(e)})
+            mode = body.get("mode") or "inspect"
+            if mode == "inspect":
+                return self._send(200, {k: v for k, v in pack.items() if k != "_zip"})
+            style = body.get("style") if body.get("style") in ("info", "essay", "deal", "culture") else ""
+            vid = "imp" + datetime.now(KST).strftime("%Y%m%d-%H%M%S")
+            if mode == "as_is":
+                doc = next((d for d in pack["docs"] if d["kind"] == "완성 원고"), None)
+                if not doc:
+                    return self._send(400, {"error": "zip 안에 완성 원고가 없어요. 'AI가 자료로 글쓰기'를 골라 주세요"})
+                text, photos = place_pack_images(pack, vid, doc["text"])
+                kw = (re.search(r"메인 키워드\s*[:：]\s*([^\n]+)", text) or re.search(r"^#\s+(.+)$", text, re.M))
+                kw = (kw.group(1).strip() if kw else pack["name"])[:40]
+                item = {"id": "imp-" + vid, "keyword": kw, "topic": "가져온 원고", "style": style or "info", "brief": {}, "metrics": {}, "src": {},
+                        "visit": {"vid": vid, "name": kw, "photos": photos, "imported": True}}
+                try:
+                    rec = _writer.save_draft(WRITER, load_config(), item, load_saved(), _writer.local_fix(text), "manual", "원고 가져오기(zip)", None)
+                except _writer.WriterError as e:
+                    return self._send(400, {"error": str(e)})
+                return self._send(200, {**rec, "imported_images": len(photos)})
+            # write: 자료(글·표·이미지)를 AI에게 주고 작가 지침대로 초안을 쓰게 함
+            cfg = load_config()
+            if cfg.get("ai_provider") == "manual":
+                return self._send(400, {"error": "붙여넣기 방식에서는 AI가 자료를 직접 읽을 수 없어요. 설정 → AI 글쓰기에서 Antigravity나 Claude를 골라 주세요"})
+            if not ai_ready(cfg):
+                return self._send(400, {"error": "글을 쓸 AI가 연결되지 않았어요. 설정 → AI 글쓰기를 확인해 주세요"})
+            _, photos = place_pack_images(pack, vid, "")
+            kw = str(body.get("keyword") or "").strip() or pack["topic_guess"] or pack["name"]
+            item = {"id": "mat-" + vid, "keyword": kw[:40], "topic": "자료로 쓰기", "brief": {}, "metrics": {}, "src": {},
+                    "style": style or _writer.pick_style({"keyword": kw, "topic": ""}),
+                    "user_note": str(body.get("note") or "").strip(),
+                    "materials": {"name": pack["name"], "docs": [{"name": d["name"], "kind": d["kind"], "text": d["text"][:12000]} for d in pack["docs"]],
+                                  "tables": pack["tables"], "skipped": pack["skipped"]},
+                    "visit": {"vid": vid, "name": kw, "photos": photos, "imported": True}}
+            job = enqueue_draft(item)
+            return self._send(200, {"queued": True, "job": abs(job), "keyword": item["keyword"], "status": draft_status()})
         if path == "/api/draft/import":
             item = body.get("item") or {}
             try:
@@ -3723,6 +3763,78 @@ def cfg_with_posts():
 DRAFT_Q = {"queue": [], "current": None, "events": [], "seq": 0}
 _dq_lock = threading.Lock()
 _dq_wake = threading.Event()
+
+
+def read_zip_pack(data_url):
+    """zip을 풀어 파일마다 성격을 가림: 완성 원고 / 자료 글 / 표(CSV) / 이미지 / 읽지 못하는 파일."""
+    import base64, io as _io, zipfile, csv as _csv
+    try:
+        zf = zipfile.ZipFile(_io.BytesIO(base64.b64decode(data_url.split(",", 1)[-1])))
+    except Exception:
+        raise ValueError("zip 파일을 열지 못했어요")
+    for zi in zf.infolist():  # UTF-8 표시가 없는 이름(윈도 탐색기·리눅스 zip)은 파이썬이 cp437로 읽음 → 원래 바이트로 되돌려 UTF-8, 안 되면 cp949(윈도 한글)
+        if not zi.flag_bits & 0x800:
+            raw = zi.filename.encode("cp437", "replace")
+            for enc in ("utf-8", "cp949"):
+                try:
+                    zi.filename = raw.decode(enc)
+                    break
+                except UnicodeDecodeError:
+                    pass
+    zf.NameToInfo = {zi.filename: zi for zi in zf.infolist()}
+    names = [n for n in zf.namelist() if not n.endswith("/") and "__MACOSX" not in n and not n.rsplit("/", 1)[-1].startswith(".")]
+    docs, tables, images, skipped = [], [], [], []
+    for n in names:
+        base, low = n.rsplit("/", 1)[-1], n.lower()
+        if low.endswith((".md", ".txt")):
+            t = re.sub(r"<!--.*?-->\s*", "", zf.read(n).decode("utf-8", "replace").lstrip("\ufeff"), flags=re.S).strip()
+            if "사용법" in base or base.lower().startswith("readme"):
+                kind = "안내문"
+            elif "[본문 시작]" in t or (len(re.findall(r"(?m)^##\s", t)) >= 3 and len(t) >= 1500):
+                kind = "완성 원고"
+            else:
+                kind = "자료 글"
+            docs.append({"name": base, "kind": kind, "chars": len(t), "text": t})
+        elif low.endswith((".csv", ".tsv")):
+            raw = zf.read(n).decode("utf-8-sig", "replace")
+            rows = list(_csv.reader(_io.StringIO(raw), delimiter="\t" if low.endswith(".tsv") else ","))
+            tables.append({"name": base, "rows": len(rows), "text": "\n".join(" | ".join(r) for r in rows[:80])})
+        elif low.endswith((".png", ".jpg", ".jpeg")):
+            images.append({"name": base, "path": n, "size": zf.getinfo(n).file_size})
+        else:
+            skipped.append(base)
+    if not docs and not tables and not images:
+        raise ValueError("zip 안에 쓸 수 있는 파일(글·표·이미지)이 없어요")
+    docs.sort(key=lambda d: ({"완성 원고": 0, "자료 글": 1, "안내문": 2}[d["kind"]], d["name"]))
+    images.sort(key=lambda i: i["name"])
+    first = next((d["text"] for d in docs if d["kind"] != "안내문"), "")
+    guess = (re.search(r"메인 키워드\s*[:：]\s*([^\n]+)", first) or re.search(r"^#\s+(.+)$", first, re.M))
+    return {"name": (names[0].split("/")[0] if "/" in names[0] else "자료")[:40], "docs": docs, "tables": tables, "images": images, "skipped": skipped,
+            "topic_guess": guess.group(1).strip()[:40] if guess else "", "has_manuscript": any(d["kind"] == "완성 원고" for d in docs), "_zip": zf}
+
+
+def place_pack_images(pack, vid, text):
+    """이미지를 이미지 폴더에 01·02… 번호로 넣고, 글 속 [대표 이미지: 파일]·[이미지: 파일] 자리를 [📷 사진 N]으로 바꿈."""
+    zf, by = pack["_zip"], {i["name"]: i["path"] for i in pack["images"]}
+    d = DATA / "visits" / vid
+    photos, seen = [], {}
+    def put(fname, note):
+        if fname in seen:
+            return seen[fname]
+        d.mkdir(parents=True, exist_ok=True)
+        ext = "png" if fname.lower().endswith(".png") else "jpg"
+        n = len(photos) + 1
+        (d / f"{n:02d}.{ext}").write_bytes(zf.read(by[fname]))
+        photos.append({"file": f"{n:02d}.{ext}", "note": note})
+        seen[fname] = n
+        return n
+    def sub(m):
+        fname = m.group(2).strip()
+        return f"[📷 사진 {put(fname, ('대표 이미지 · ' if m.group(1) else '') + fname)}]" if fname in by else m.group(0)
+    text = re.sub(r"\[(대표\s*)?이미지\s*[:：]\s*([^\]\n]+)\]", sub, text)
+    for fname in sorted(by):  # 글에 자리가 없는 이미지도 번호를 붙여 폴더에 넣음
+        put(fname, fname)
+    return text, photos
 
 
 def index_topics():

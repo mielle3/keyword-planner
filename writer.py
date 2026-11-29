@@ -366,6 +366,8 @@ def draft_request(item, cfg, today):
                            "- 설명이나 변경 목록을 덧붙이지 않습니다.", "",
                            "## 수정 요청 (최우선)", item["revise_instruction"][:2000], "",
                            "## 지금 초안", item["revise_source"][:30000]])
+    if item.get("materials"):
+        return materials_request(item, cfg, today)
     if item.get("visit"):
         return visit_request(item, cfg, today)
     if item.get("rewrite_source"):  # 내 글 다듬기: 이미 올린 글을 지침 형식으로 고쳐 쓰기
@@ -465,6 +467,36 @@ def draft_request(item, cfg, today):
     return "\n".join(out)
 
 
+def materials_request(item, cfg, today):
+    """호규상이 준 자료 묶음(zip: 글·표·이미지)을 읽고 작가 지침대로 쓰는 요청문."""
+    m = item.get("materials") or {}
+    photos = (item.get("visit") or {}).get("photos") or []
+    out = [f"오늘 날짜: {today.isoformat()} (한국 시간).", "",
+           f"## 이번 글: 사용자가 준 자료 묶음「{m.get('name', '')}」으로 쓰는 네이버 블로그 글",
+           f"- 주제(키워드): {item.get('keyword', '')}",
+           "- 아래 자료를 모두 읽고 파일마다 성격(완성 원고·메모·데이터 표·이미지)을 파악한 뒤, 작가 지침의 출력 양식대로 글 한 편을 완성합니다.",
+           "- 완성 원고가 들어 있으면 그 내용과 사실을 뼈대로 삼아 지침의 형식·문체로 다듬습니다. 메모만 있으면 메모를 뼈대로 씁니다.",
+           "- 사실(숫자·날짜·순위·이름)은 자료에 있는 것만 씁니다. 자료끼리 다르면 공식 출처로 확인하고, 확인되지 않으면 '(확인 필요)'로 표시합니다. 자료에 없는 사실을 지어내지 않습니다.",
+           "- 데이터 표가 있으면 표를 새로 정리해 넣고(원래 표를 그대로 베끼지 않음), 출처를 적습니다."]
+    if photos:
+        out += [f"- 이미지 {len(photos)}장이 작업 폴더의 photos 폴더에 있습니다: " + ", ".join(f"photos/{p['file']}({p.get('note', '')})" for p in photos) + ". 각 파일을 직접 열어 무엇을 담은 이미지인지 확인하세요.",
+                "- 본문에 '[📷 사진 N]' 한 줄로 이미지 자리를 표시해 모든 이미지를 알맞은 문단 아래 한 번씩 배치합니다(N = 위 번호). 파일 이름에 '대표'가 있으면 사진 1을 본문 맨 앞에 둡니다.",
+                "- 제공된 이미지로 채울 수 없는 자리에만 지침의 '■ Gemini 이미지 프롬프트'를 씁니다.",
+                "- 본문 다음, '■ 참고한 공식 자료' 앞에 '■ 사진 확인' 칸을 만들고 사진마다 '사진 N: (실제로 본 내용 15자 안팎)' 또는 '사진 N: 열어 보지 못함'을 적습니다(블로그에 올리지 않는 확인용)."]
+    if m.get("skipped"):
+        out.append("- 읽지 못한 파일(글에 쓰지 않음): " + ", ".join(m["skipped"]))
+    note = (item.get("user_note") or "").strip()
+    if note:
+        out += ["", "## 사용자가 덧붙인 말 (최우선)", note[:2000]]
+    for d in m.get("docs") or []:
+        if d.get("kind") == "안내문":
+            continue
+        out += ["", f"## 자료: {d['name']} ({d['kind']})", d.get("text", "")]
+    for t in m.get("tables") or []:
+        out += ["", f"## 데이터 표: {t['name']} (앞 80줄)", t.get("text", "")]
+    return "\n".join(out)
+
+
 def visit_request(item, cfg, today):
     """방문 후기: 사용자가 쓴 글 + 직접 찍은 사진(번호·메모)으로 네이버 후기 글을 쓰게 하는 요청문."""
     v = item.get("visit") or {}
@@ -517,7 +549,7 @@ def stage_visit_photos(store, item):
     if not re.fullmatch(r"[\w\-]{4,60}", vid):
         return 0
     src = Path(store.data) / "visits" / vid
-    files = [p.get("file") for p in (v.get("photos") or []) if re.fullmatch(r"\d{2}\.jpg", str(p.get("file") or ""))]
+    files = [p.get("file") for p in (v.get("photos") or []) if re.fullmatch(r"\d{2}\.(?:jpg|png)", str(p.get("file") or ""))]
     n = 0
     for name in VISIT_WORKS:
         d = Path(store.data) / name / "photos"
@@ -687,7 +719,7 @@ def call_claude_code(system, user, web=True, exe="", work_dir=None, model="opus"
            "--output-format", "json", "--system-prompt-file", str(sys_file), "--permission-mode", "dontAsk", "--max-turns", "30"]
     if model:
         cmd += ["--model", model]
-    tools = (["WebSearch", "WebFetch"] if web else []) + (["Read"] if any((work / "photos").glob("*.jpg")) else [])
+    tools = (["WebSearch", "WebFetch"] if web else []) + (["Read"] if any((work / "photos").glob("*.jpg")) or any((work / "photos").glob("*.png")) else [])
     if tools:
         cmd += ["--tools", ",".join(tools), "--allowedTools", ",".join(tools)]
     else:
@@ -1072,7 +1104,8 @@ def save_draft(store, cfg, item, saved, text, provider, model, web, sources=None
         rec["index_id"] = item["index_topic"]["id"]
     v = item.get("visit") or {}
     if v.get("vid"):
-        rec["visit"] = {"vid": v["vid"], "name": v.get("name", ""), "photos": [{"file": p.get("file"), "note": p.get("note", "")} for p in v.get("photos") or []]}
+        rec["visit"] = {"vid": v["vid"], "name": v.get("name", ""), "photos": [{"file": p.get("file"), "note": p.get("note", "")} for p in v.get("photos") or []],
+                        **({"imported": True} if v.get("imported") else {})}
     store.add(rec, text)
     build_memory(store, cfg, saved)  # 방금 쓴 초안까지 기억에 반영
     return {**rec, "text": text}

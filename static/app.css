@@ -663,7 +663,6 @@ body[data-tab="today"]:has(#todayMain:not([hidden])) #view-today { flex: 1; min-
 
 /* 대화상자: 유입어 */
 #mineDialog { width: min(640px, calc(100vw - 32px)); }
-#mineDialog .mine-body { padding: 10px 32px 22px; display: grid; gap: 14px; max-width: none; margin: 0; }
 
 /* 화면 높이가 낮은 노트북 (1366×768 등) */
 @media (max-height: 820px) {
@@ -1015,6 +1014,7 @@ dialog .dlg-head { position: relative; padding-right: 84px; flex: none; }
 dialog .dlg-head .x-fixed { position: absolute; top: 18px; right: 20px; }
 dialog .dlg-foot { flex: none; }
 dialog .mine-body, dialog .topic-picker { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+dialog .mine-body { padding: 10px 32px 22px; gap: 14px; max-width: none; margin: 0; }  /* 대화상자 안 본문은 모두 제목과 같은 32px 여백 */
 @media (max-width: 720px) {
   .x-fixed { width: 40px; height: 40px; top: 10px; right: 10px; }
   .drawer > .x-fixed { top: 10px; right: 12px; }
@@ -1765,3 +1765,13 @@ html { overflow-y: scroll; scrollbar-gutter: stable; }
 .ix-pick { margin-top: 8px; padding: 10px 12px; border: 2px solid var(--ink); background: var(--sheet); font-size: 13px; }
 .ix-pick p { margin: 4px 0 0; }
 @media (max-width: 640px) { .ix-filter { grid-template-columns: 1fr 1fr; } .ix-filter .switch { grid-column: 1 / -1; } .ix-row { grid-template-columns: minmax(0, 1fr) 70px; grid-template-areas: "name cat" "org org" "hook tag"; } }
+
+/* v176: 자료 묶음(zip) 가져오기 */
+.imp-pack { display: grid; gap: 10px; }
+.imp-files { margin: 0; padding: 10px 12px 10px 28px; border: 1px solid var(--rule); background: var(--sheet); font-size: 13px; display: grid; gap: 4px; }
+.imp-way { width: 100%; }
+.imp-way button:disabled { opacity: .4; cursor: default; }
+.imp-opts { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 10px; }
+.imp-opts label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 700; min-width: 0; }
+#importDialog .imp-opts select, #importDialog .imp-opts input { height: 40px; border: 2px solid var(--ink); padding: 0 10px; font: 14px var(--sans); background: var(--sheet); box-sizing: border-box; width: 100%; }
+@media (max-width: 640px) { .imp-opts { grid-template-columns: 1fr; } }
