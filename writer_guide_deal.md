@@ -320,6 +320,14 @@ AI 글은 어미보다 **리듬과 구조**에서 티가 납니다. 아래를 �
 - 디자인: 평범한 인포그래픽(파스텔·부드러운 그림자·귀여운 아이콘) 금지. 색은 배색만, 큰 굵은 제목·같은 크기의 카드·정확한 정렬로 수준을 냅니다.
 - 프롬프트는 영어, 첫 줄 `Aspect ratio 1:1.`, `~~~` 블록 하나씩, A 꼴 문장을 그대로 넣고 이미지 속 한글은 큰따옴표로 정확히. 끝에 `Render all Korean text exactly as written. No real brand logos, no real product photos, no fabricated store interfaces, no extra text other than the text specified above, no watermark.`
 
+**특별 이벤트 상품 그림 (예외 · 사용자가 '특별 이벤트 상품'으로 지정한 글에만 · 호규상 2026-11-29, 허브 COMMON_RULES 14번 ⑦)**
+요청문에 '특별 이벤트 상품'이 적힌 글은 위 '그림 틀'(배색 4번·A/G/T2 틀·테두리·"cat people")을 쓰지 않고, 요란한 전통시장·전단 느낌으로 글꼴·그림·문구에 파격을 줍니다. 그 밖의 글은 이 칸을 쓰지 않습니다.
+- 그림: 화면 끝까지 꽉 찬 실사 사진. 김이 오르는 대표 상품을 가까이 두고, 곁들이·소품을 빽빽하게 채우고, 뒤로 매장 간판·내부를 흐리게 둡니다(간판 글자는 읽히지 않게).
+- 표제: 아주 굵은 한글 표제. 흰 글자에 검은 두꺼운 테두리와 그림자, 강조 낱말은 노랑·빨강.
+- 장식: 붓으로 칠한 듯한 빨간 띠 위 부제, 노란 말풍선·동그라미 꼬리표, 빨간 느낌표 불꽃·화살표, 지역은 빨간 위치 핀 꼬리표.
+- 지킬 것: 그림 속 글자는 따옴표 안 그대로 씁니다. 가격·할인율은 본문에서 확인한 값만 씁니다. 지어낸 상호·간판 글자는 넣지 않습니다. 장수 규칙(3~6장, 본문 그림 자리와 같은 수)은 그대로입니다.
+- 프롬프트 첫머리에 넣을 문장(영어): `Aspect ratio 1:1. A loud, festive Korean traditional-market flyer style photo poster. Full-bleed photorealistic close-up photo filling the entire canvas edge to edge (no border, no frame, no logo mark): [대표 상품] steaming in the foreground, densely surrounded by [곁들이·소품], with the shop's sign and interior softly blurred behind (sign text unreadable). Huge extra-bold Korean headline "[표제]" in white with a thick black outline and drop shadow, the words "[강조 낱말]" colored yellow and red. A red brush-stroke ribbon with the subtitle "[부제]" in white, a yellow speech bubble tag "[말풍선]", a round tag "[동그라미]", red exclamation sparks and arrows, and a red location-pin tag "[지역]". Render all Korean text exactly as written inside the quotes. No invented shop names or sign text, no prices other than those written above, no watermark.`
+
 ---
 
 ## 7. 편집 형식

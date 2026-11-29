@@ -1556,23 +1556,22 @@ function renderDrafts() {
   $("#dvDelete").onclick = async () => { if (!confirm("이 초안을 삭제할까요?")) return; DRAFTS = await api("/api/drafts/" + d.id, { action: "delete" }); DRAFT = null; await loadDrafts(); toast("삭제했어요"); };
   $("#dvRevise").onclick = () => { $("#dvReviseBox").hidden = false; $("#dvReviseText").focus(); };
   $("#dvReviseCancel").onclick = () => { $("#dvReviseBox").hidden = true; };
+  const base = () => ({ id: "rv-" + Date.now(), keyword: d.keyword, topic: d.topic || "", style: d.style || "info", ...(d.event ? { event: true } : {}), brief: {}, metrics: {}, src: {}, target_id: d.id });
   const imgRedo = async () => {
     if (!confirm("전체 수정: 본문은 그대로 두고 이미지 프롬프트 전체를 새로 쓸까요? (이 초안을 덮어쓰고, 되돌리기 가능)")) return;
-    await writeDraft({ id: "rv-" + Date.now(), keyword: d.keyword, topic: d.topic || "", style: d.style || "info", brief: {}, metrics: {}, src: {}, target_id: d.id,
-      revise_instruction: "본문·참고한 공식 자료·태그는 한 글자도 바꾸지 말고 그대로 두세요. '■ Gemini 이미지 프롬프트' 부분만 작가 지침의 '이미지 최우선 원칙'과 대표 이미지 규칙에 따라 전면 다시 쓰세요: 이미지마다 '전하는 핵심'(본문 문장)을 먼저 정하고, 본문의 고유 대상이 주인공인 이미지로, 장마다 다른 표현 방식(일러스트·플랫레이·디오라마·분할 비교·콜라주 등)으로, 대표 이미지는 글 전체 요약의 두 핵심어가 보이는 잡지 표지급으로. 내용과 상관없는 분위기 이미지는 빼고, 보여 줄 핵심이 없으면 그 이미지는 생략하세요. 본문 속 [📸 이미지 #N …] 자리 표시도 새 프롬프트와 맞게 고치세요." });
+    await writeDraft({ ...base(),
+      revise_instruction: "본문·참고한 공식 자료·태그는 한 글자도 바꾸지 말고 그대로 두세요. '■ Gemini 이미지 프롬프트' 부분만 작가 지침의 '그림 틀'(이 글 종류의 꼴: 일상 정보·할인 A, 문화·읽을거리 G, 여행 T2 · 특별 이벤트 상품이면 '특별 이벤트 상품 그림')과 장수 규칙에 따라 전면 다시 쓰세요: 대표 1장 + 보여 줄 내용이 있는 소제목마다 1장(3~6장), 이미지마다 '전하는 핵심'(본문 문장)을 먼저 정하고, 본문의 고유 대상이 주인공이며, 그림 글자는 꼴이 정한 것만 씁니다. 내용과 상관없는 분위기 이미지는 빼세요. 본문 속 [📸 이미지 #N …] 자리 표시도 새 프롬프트와 번호·개수를 맞추세요." });
   };
   $("#dvReviseGo").onclick = async () => {
     const ins = $("#dvReviseText").value.trim();
     if (!ins) { toast("고칠 내용을 적어 주세요"); return; }
     $("#dvReviseBox").hidden = true;
-    await writeDraft({ id: "rv-" + Date.now(), keyword: d.keyword, topic: d.topic || "", style: d.style || "info", brief: {}, metrics: {}, src: {},
-                       target_id: d.id, revise_instruction: ins });
+    await writeDraft({ ...base(), revise_instruction: ins });
   };
   const toneFix = async () => {
     const ins = "구성·소제목·내용·숫자·날짜·출처·이미지 프롬프트는 그대로 두고, 문장의 말투만 작가 지침의 '읽는 사람'·'사람이 쓴 문장' 규칙에 맞게 고쳐 주세요: '도움이 됩니다' 같은 자기 평가와 장담하는 말, '~하세요' 명령형(→ '~해 보시길 권합니다'), 줄임말·신조어, 번역투, 하십시오체 질문.";
     if (!confirm("전체 수정: 구성·내용은 그대로 두고 글 전체의 말투를 지금 지침대로 고칠까요? (이 초안을 덮어쓰고, 되돌리기 가능)")) return;
-    await writeDraft({ id: "rv-" + Date.now(), keyword: d.keyword, topic: d.topic || "", style: d.style || "info", brief: {}, metrics: {}, src: {},
-                       target_id: d.id, revise_instruction: ins });
+    await writeDraft({ ...base(), revise_instruction: ins });
   };
   if ($("#dvUndo")) $("#dvUndo").onclick = async () => {
     if (!confirm("덮어쓰기 전 내용으로 되돌릴까요?")) return;
@@ -1831,7 +1830,11 @@ if ($("#saveTools")) $("#saveTools").onclick = async () => {
 
 /* ---------- '새 글' 창: 키워드 + 내 생각 → 초안 (또는 이미 쓴 글 고치기) ---------- */
 let W_MODE = "new", PLAN_BASE = null;
-function setWStyle(st) { $$("#wStyle [data-ws]").forEach(x => x.setAttribute("aria-checked", String((x.dataset.ws || "") === (st || "")))); }
+function setWStyle(st) { $$("#wStyle [data-ws]").forEach(x => x.setAttribute("aria-checked", String((x.dataset.ws || "") === (st || "")))); syncEventBox(); }
+function syncEventBox() {  // '특별 이벤트 상품'은 할인·구매형 안의 표시(허브 COMMON_RULES 14번 ⑦)
+  const deal = ($("#wStyle [aria-checked=true]")?.dataset.ws || "") === "deal";
+  $("#wEventBox").hidden = !deal; if (!deal) $("#wEvent").checked = false;
+}
 /* 모든 글 기획의 단일 루트: 어디서 출발하든 이 창에서 키워드·글 종류·내 생각을 확인하고 쓴다 */
 function openPlan(base, opts = {}) {
   PLAN_BASE = base ? JSON.parse(JSON.stringify(base)) : null;
@@ -2047,12 +2050,13 @@ $("#wGo").onclick = async () => {
     noteSet(kw, note);
     let it;
     if (PLAN_BASE && norm2(PLAN_BASE.keyword) === norm2(kw)) {  // 분석된 글감에서 출발: 수치·기획을 그대로 씀
-      it = PLAN_BASE; it.user_note = note; delete it.style; if (st) it.style = st;
+      it = PLAN_BASE; it.user_note = note; delete it.style; delete it.event; if (st) it.style = st;
     } else {  // 키워드만: 서버가 검색 데이터를 먼저 모음
       it = { id: "new-" + Date.now(), keyword: kw.slice(0, 40), topic: "내 기획", brief: {}, metrics: {}, src: {}, user_note: note, enrich: true, ...(st ? { style: st } : {}) };
       if (PLAN_BASE?.concept_plan) it.concept_plan = PLAN_BASE.concept_plan;
       if (PLAN_BASE?.target_id) it.target_id = PLAN_BASE.target_id;
     }
+    if (st === "deal" && $("#wEvent").checked) it.event = true;
     PLAN_BASE = null;
     await writeDraft(it);
     $("#wKeyword").value = ""; $("#wConcept").value = "";
@@ -2082,7 +2086,7 @@ function wStyleHint() { const kw = $("#wKeyword").value.trim(); $("#wStyleHint")
 $("#wKeyword").addEventListener("input", wStyleHint);
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-ws]");
-  if (b) { $$("#wStyle [data-ws]").forEach(x => x.setAttribute("aria-checked", String(x === b))); wStyleHint(); }
+  if (b) { $$("#wStyle [data-ws]").forEach(x => x.setAttribute("aria-checked", String(x === b))); wStyleHint(); syncEventBox(); }
   const d = e.target.closest("[data-ds]");
   if (d) { $$("#dStyle [data-ds]").forEach(x => x.setAttribute("aria-checked", String(x === d))); }
 });
