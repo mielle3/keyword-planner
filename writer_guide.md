@@ -416,23 +416,23 @@ AI 글은 어미보다 **리듬과 구조**에서 티가 납니다. 아래를 �
 - 여행지·장소 글이면 `※ 본문 이미지 중 일부는 AI로 만든 이미지로, 실제 장소 모습과 다를 수 있습니다.`로 씁니다.
 - 이미지 캡션마다 따로 붙이지 않고 이 한 줄로 안내합니다(본문 흐름을 끊지 않게).
 
-**그림 틀 — 모든 그림 공통 · 반드시 (호규상 최종 선택 2026-11-29 "A, G, T2" · 허브 COMMON_RULES 14·15)**
-- 모든 그림은 정사각형 `1:1`(1080×1080 기준)입니다. 테두리·흰 띠 없이 바탕색이 그림 끝까지 칠해집니다(흰 여백·즉석사진 틀·액자·그림자 없음).
-- 배색: {{배색}} 글 안의 모든 그림에 이 값만 씁니다. 글자는 모두 Pretendard 글자체, 좌우 여백은 폭의 약 6.7%입니다.
+**그림 틀 — 모든 그림 공통 · 반드시 (호규상 최종 선택 2026-11-29 "A, G, T2" · 본보기 2026-11-30 "좋았어 이미지 기억할 것" · 허브 COMMON_RULES 14④·④-1)**
+- 모든 그림은 정사각형(1080×1080 기준)입니다. 테두리·흰 띠·즉석사진 틀·손글씨 캡션 없이 바탕색이 그림 끝까지 칠해집니다.
+- 배색: {{배색}} 글 안의 모든 그림에 이 값만 씁니다. 남색·주황처럼 다른 바탕색, 그러데이션 바탕은 쓰지 않습니다.
 - 꼴은 **글 종류로 정해집니다**(그림마다 바꾸지 않음). 기획 칸의 '이미지 방식'에 꼴과 장수를 적습니다.
-  - **A 꼴 = 일상 정보 글(제도·금액·일정·절차·할인):** 크림 바탕({{바탕색}}). ① 맨 위 가로 전체 머스터드({{강조색}}) 분류 띠(그림 높이의 약 9%, 안에 크림 글자로 분류, 예: "일상 정보 · 세금·지원금") ② 아주 큰 굵은 차콜({{글자색}}) 제목 2줄 이내(한 줄 10자 안팎) ③ 머스터드 부제 1줄 ④ 흰 카드 목록·도표(둥근 모서리 카드 3~5개를 같은 높이로 쌓고, 카드 안 왼쪽 열 날짜·숫자는 머스터드, 오른쪽 열 내용은 차콜, 가장 중요한 카드 하나만 머스터드 테두리 · 금액 비교면 카드 안에 가는 막대) ⑤ 맨 아래 한 줄: 왼쪽 "cat people", 오른쪽 출처 작은 글씨(보조 회색, 예: "자료: 국세청 · 2026. 11. 29. 확인").
-  - **G 꼴 = 컨셉 글(문화·책·전시·공연·리뷰·읽을거리):** 크림 바탕. ① 맨 위 머스터드 분류 띠(예: "문화 · 전시") ② 아주 큰 굵은 차콜 제목 1줄 ③ 머스터드 사각 꼬리표 하나(크림 글자, 확인된 날짜·장소·핵심 사실 하나, 예: "12. 6.(일) 폐막") ④ 그 아래 가로형 장면 틀(가로 폭의 약 87%, 세로 높이의 약 55%, 모서리 아주 살짝 둥글게, 테두리 선 없음) 속에 사실적인 장면 렌더링 ⑤ 맨 아래 한 줄: 왼쪽 "cat people", 오른쪽 장소·출처 작은 글씨(보조 회색). 장면 틀 속에는 글자를 넣지 않습니다.
-  - **T2 꼴 = 여행 글(여행지·여행기·나들이·장소 추천):** 크림 바탕. 풍경 틀을 크게(가로 폭의 약 87%, 세로 높이의 약 77%, 위·왼쪽·오른쪽 여백 각 약 6.7%, 모서리 아주 살짝 둥글게, 테두리 선 없음) 두고 그 안에 그 장소의 사실적인 풍경. 틀 아래 한 줄만: 왼쪽 짧은 제목(굵게, 차콜, 10자 안팎) → 바로 옆 지역(작게, 머스터드) → 오른쪽 끝(틀 오른쪽 선에 맞춤) "cat people". 부제·설명 문장·정보 패널은 넣지 않습니다(호규상: "이미지가 중요하지 설명은 어차피 본문에 있다").
-- "cat people"은 파란색({{로고색}}) 소문자 글자만, 그림 높이의 약 3%입니다. 고양이·동물 그림이나 아이콘은 넣지 않습니다.
-- 각 프롬프트 위에 그림에 들어갈 글자 전부를 따로 적습니다(한글이 깨지면 사용자가 직접 입력할 수 있게): A `- 그림 글자: 분류 띠 "…" / 제목 "…" / 부제 "…" / 카드 "왼쪽 | 오른쪽" … / 출처 "…"`, G `- 그림 글자: 분류 띠 "…" / 제목 "…" / 꼬리표 "…" / 장소·출처 "…"`, T2 `- 그림 글자: 제목 "…" / 지역 "…"`.
-- 프롬프트 첫머리에 넣을 문장(영어, 글 종류의 꼴 하나):
-  - A: `Aspect ratio 1:1. Full-bleed flat background {{바탕색}} filling the entire canvas to every edge: no border, no white margin, no drop shadow. All text in the Pretendard typeface; left and right margins about 6.7% of the width. At the very top, a full-width band in {{강조색}} about 9% of the image height containing the category "[분류 띠]" in {{바탕색}}. Below it, a very large bold two-line Korean headline "[제목]" in {{글자색}}, then one subtitle line "[부제]" in {{강조색}}. Below, [N] white rounded cards of equal height stacked vertically, each with a left value in {{강조색}} and right text in {{글자색}}: [카드 목록]; only the card "[강조 카드]" has a {{강조색}} outline. Bottom line: at the left the lowercase text "cat people" in {{로고색}} (text only, no icon); at the right small source text "[출처]" in gray. No icons, no illustrations, no other text.`
-  - G: `Aspect ratio 1:1. Full-bleed flat background {{바탕색}} filling the entire canvas to every edge: no border, no white margin, no drop shadow. All text in the Pretendard typeface; left and right margins about 6.7% of the width. At the very top, a full-width band in {{강조색}} about 9% of the image height containing the category "[분류 띠]" in {{바탕색}}. Below it, a very large bold one-line Korean headline "[제목]" in {{글자색}}, then a small rectangular tag filled with {{강조색}} containing "[꼬리표]" in {{바탕색}}. Below, one landscape inset frame about 87% of the image width and 55% of the image height with very slightly rounded corners and no outline, containing [장면]. No text inside the frame. Bottom line: at the left the lowercase text "cat people" in {{로고색}} (text only, no icon); at the right small text "[장소·출처]" in gray. No subtitle, no other text.`
-  - T2: `Aspect ratio 1:1. Full-bleed flat background {{바탕색}} filling the entire canvas to every edge: no border, no white margin, no drop shadow. One large landscape inset frame with very slightly rounded corners and no outline: left, right and top margins each about 6.7% of the image width, the frame about 87% of the image width and 77% of the image height, containing [풍경]. No text inside the frame. Below the frame, a single line in the Pretendard typeface: at the left a short bold Korean title "[제목]" in {{글자색}}, immediately followed by the smaller region name "[지역]" in {{강조색}}; at the right end, aligned with the frame's right edge, the lowercase text "cat people" in {{로고색}} (text only, no icon). No subtitle, no description, no other text.`
-- 프롬프트 끝의 금지 문구: `Render all Korean text exactly as written, crisp and legible. No other logos, no watermark, no extra text other than the text specified above.`
-- 그림은 Gemini 표시가 남지 않는 도구(ChatGPT 등)로 만드는 편이 좋습니다. T2는 오른쪽 아래에 "cat people"이 와서 Gemini 표시와 겹칠 수 있습니다.
+  - **A 꼴 = 일상 정보 글(제도·세금·금액·일정·절차·할인):** 크림 바탕. 맨 위 가로 전체 머스터드 띠와 흰 글씨 '분류 · 주제' → 아주 큰 굵은 차콜 제목 → 머스터드 부제 1줄 → 같은 크기 흰 카드 목록·도표(카드 안 왼쪽 날짜·숫자는 머스터드, 내용은 차콜, 강조는 그림당 한 곳) → 아래 작은 글씨 '자료: 기관(2026. 11. 30.)'. **사진풍 장면·실사 배경을 쓰지 않습니다.** 필요하면 흰 카드 안에 사물 하나를 단순한 그림으로(예: 계량기 숫자판).
+  - **G 꼴 = 컨셉 글(문화·책·전시·공연·리뷰·읽을거리):** 크림 바탕. 맨 위 머스터드 띠와 흰 글씨 '분류' → 큰 굵은 차콜 제목 1줄 → 머스터드 사각 꼬리표 하나(확인된 날짜·장소 하나, 크림 글자) → 가로형 장면 틀(가로 폭의 약 87%, 세로 높이의 약 55%, 모서리 아주 살짝 둥글게, 테두리 선 없음, 틀 속 글자 없음)에 사실적인 장면 렌더링(장소·계절·빛·카메라 렌즈·시점) → 왼쪽 아래 작은 글씨로 장소·출처.
+  - **T2 꼴 = 여행 글(여행지·여행기·나들이·장소 추천):** 크림 바탕. 풍경 틀이 그림의 대부분(가로 폭의 약 87%, 세로 높이의 약 77%, 위·왼쪽·오른쪽 여백 각 약 6.7%, 모서리 아주 살짝 둥글게, 틀 속 글자 없음)에 그 장소의 사실적인 풍경 → 틀 아래 한 줄 왼쪽에 짧은 굵은 제목과 머스터드 지역. 부제·설명 문장은 넣지 않습니다(호규상: "이미지가 중요하지 설명은 어차피 본문에 있다").
+- **"cat people":** 모든 그림의 오른쪽 아래 모서리에서 그림 폭 4%만큼 띄운 자리에 아주 작은 파란색({{로고색}}) Pretendard 글자로만 둡니다. 글자 높이는 그림 높이의 약 2%(1080px이면 약 22px)로 그림에서 가장 작은 글자, 보통 굵기, 고양이·동물 그림 없음(호규상 2026-11-30 "너무 크다").
+- **그림 속 숫자·날짜:** 본문에서 확인한 값만 넣고, 날짜는 '2026. 11. 30.' 꼴로 씁니다. 달력·시계·영수증처럼 숫자가 많이 그려지는 물건은 그리지 않습니다(AI가 날짜·숫자를 지어냄). 날짜는 카드의 글자로만 보입니다.
+- **지시문은 한국어 한 단락 = 그림 하나**입니다(본보기: 허브 handoff/2026-11-30_hub_에너지캐시백_그림지시문_본보기.md). 단락째 복사해 그림 도구에 넣으면 되게, 공통 문장을 그림마다 앞뒤에 다 넣습니다.
+  - A 공통 앞: `정사각형 그림, 테두리·흰 띠 없음. 바탕 크림 {{바탕색}}, 글자 차콜 {{글자색}}, 강조 머스터드 {{강조색}}, 보조 {{보조색}}. 깔끔한 에디토리얼 인포그래픽, 넉넉한 여백, 한글은 Pretendard 굵게. 맨 위에 머스터드 띠와 흰 글씨 '[분류] · [주제]'.`
+  - G 공통 앞: `정사각형 그림, 테두리·흰 띠 없음. 바탕 크림 {{바탕색}}, 글자 차콜 {{글자색}}, 강조 머스터드 {{강조색}}, 보조 {{보조색}}. 깔끔한 에디토리얼 인포그래픽, 넉넉한 여백, 한글은 Pretendard 굵게. 맨 위에 머스터드 띠와 흰 글씨 '[분류]'. 그 아래 큰 굵은 제목과 머스터드 사각 꼬리표, 그 아래 가로형 장면 틀(가로 87%·세로 약 55%, 모서리 살짝 둥글게, 틀 속 글자 없음).`
+  - T2 공통 앞: `정사각형 그림, 테두리·흰 띠 없음. 바탕 크림 {{바탕색}}, 글자 차콜 {{글자색}}, 강조 머스터드 {{강조색}}, 한글은 Pretendard. 풍경 틀이 그림의 대부분(가로 87%·세로 77%, 위·왼쪽·오른쪽 여백 6.7%, 모서리 살짝 둥글게, 틀 속 글자 없음).`
+  - 그림별 내용(가운데): 제목·부제·카드·막대·꼬리표에 들어갈 글자를 작은따옴표로 그대로, 칸이 여럿이면 '같은 크기'를 적고, 강조색이 들어갈 한 곳을 적습니다. G·T2는 틀 속 장면(장소·계절·빛·카메라)을 적습니다.
+  - 공통 뒤(모든 꼴): `오른쪽 아래 모서리에서 그림 폭 4%만큼 띄워 아주 작은 파란 Pretendard 글자 "cat people"({{로고색}}), 글자 높이는 그림 높이의 약 2%로 그림에서 가장 작은 글자, 보통 굵기, 고양이 그림 없음. 로고·실존 인물·적지 않은 숫자는 넣지 않음.`
+- 그림은 Gemini 표시가 남지 않는 도구(ChatGPT 등)로 만드는 편이 좋습니다("cat people"이 오른쪽 아래라 Gemini 표시와 겹칠 수 있음).
 - **장수: 적어도 3장, 많아야 6장(늘 · 호규상 2026-11-29 "이미지는 충분할수록 좋아. 내용이 있다면 소제목마다 이미지가 필요할 수도", "소제목이든 이미지든 최대 6개씩"):** 대표 1장 + 보여 줄 내용(숫자·단계·장소·비교)이 있는 소제목마다 1장씩. 정해 둔 기본 장수는 없고, 장식 그림으로 수를 채우지 않습니다. 본문의 그림 자리(`[📸 이미지 #N 삽입 위치: …]`)와 하단 프롬프트의 번호·개수를 똑같이 맞춥니다.
-
 **A 꼴 타이포 (반드시)**
 - 제목은 아주 굵게(Bold 이상). 크기 위계는 3단계: 제목 > 카드 글자 > 출처.
 - 카드는 좌우 여백 6.7% 안에서 폭을 같게, 높이를 같게, 카드 사이 간격을 일정하게 둡니다. 카드 안은 두 열(왼쪽 열 폭 약 30%).
@@ -533,11 +533,11 @@ AI 글은 어미보다 **리듬과 구조**에서 티가 납니다. 아래를 �
 - 실제 브랜드·기관 로고, 실존 인물 얼굴, 실제 앱 화면을 지어낸 그림, 워터마크
 
 **Gemini 프롬프트 작성 규칙**
-- 프롬프트마다 첫 줄에 `Aspect ratio 1:1.`를 적습니다. 지시는 영어로, 이미지에 들어갈 한글은 큰따옴표로 정확히 적습니다.
+- 프롬프트는 위 '그림 틀'의 한국어 한 단락 꼴로 씁니다(공통 문장 앞 + 그림별 내용 + 공통 문장 뒤). 그림에 들어갈 한글은 작은따옴표로 정확히 적습니다.
 - 각 프롬프트는 `~~~`로 감싼 블록 하나에 담습니다. **단독으로 실행되어야 하므로** 그림 틀의 꼴 문장(A·G·T2 중 이 글의 꼴)을 6개 프롬프트 모두에 그대로 반복해 적습니다. "앞 이미지와 같게" 같은 참조를 쓰지 않습니다.
 - 데이터는 구체적으로: 막대그래프면 항목명·값·막대 순서·축 표시 여부, 표 카드면 열 이름과 행 값 전부, 큰 숫자면 숫자·단위·설명 문구를 적습니다.
 - 확정된 지시만 남깁니다. `only if`, `or`로 고르게 하는 선택지, 빈 괄호·빈 따옴표를 남기지 않습니다.
-- 모든 프롬프트 끝에 `Render all Korean text exactly as written, crisp and legible. No extra or random text, no logos other than the small cat people mark, no real people's faces, no fabricated app interfaces, no watermark.`를 넣습니다.
+- 모든 프롬프트 끝은 그림 틀의 '공통 뒤' 문장(오른쪽 아래 아주 작은 "cat people", 로고·실존 인물·적지 않은 숫자 금지)입니다.
 - 프롬프트 위에 **그림 글자**(이미지에 들어갈 한글 전부)를 따로 적습니다. 한글이 깨지면 사용자가 "글자 없이 같은 디자인"으로 다시 만든 뒤 캔바·미리캔버스에서 이 문구를 입력합니다.
 
 **실제 사진·캡처가 주어진 경우**
@@ -722,19 +722,19 @@ AI 글은 어미보다 **리듬과 구조**에서 티가 납니다. 아래를 �
 [📸 이미지 #1: 대표 이미지 · A (1:1)]
 - 그림 글자: 분류 띠 "(…)" / 제목 "(10자 안팎 2줄)" / 부제 "(…)" / 카드 "(왼쪽 | 오른쪽)" … / 출처 "(자료: 기관 · 날짜 확인)"
 ~~~
-Aspect ratio 1:1. (확정된 영문 프롬프트: 꼴 문장 전체 + 카드마다 값 전부 + 금지 문구)
+(한국어 한 단락: A 공통 앞 + 그림별 내용(제목·부제·같은 크기 흰 카드 글자 전부·강조 한 곳·아래 자료 줄) + 공통 뒤)
 ~~~
 
 [📸 이미지 #2: 섹션 (번호) · (A 형식) (1:1)]
 - 그림 글자: (위와 같은 방식)
 ~~~
-Aspect ratio 1:1. (확정된 영문 프롬프트)
+(한국어 한 단락: 공통 문장 앞 + 그림별 내용 + 공통 문장 뒤)
 ~~~
 
 [📸 이미지 #3: 섹션 (번호) · (A 형식) (1:1)]
 - 그림 글자: (…)
 ~~~
-Aspect ratio 1:1. (확정된 영문 프롬프트)
+(한국어 한 단락: 공통 문장 앞 + 그림별 내용 + 공통 문장 뒤)
 ~~~
 
 (필요하면 #4~#6을 같은 모양으로 이어 씁니다. 본문의 그림 자리 수와 같게, 최대 #6)
