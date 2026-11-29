@@ -560,8 +560,25 @@ function openDrawer(it) {
   else navPush({ drawer: it.id });
   renderDrawer(it);
 }
+async function loadOverlap(kw) {  // 기획안: 최근 7일 같은 대상 글(내 블로그 전체 글 + 콘텐츠 장부)
+  const box = $("#dOverlap"); if (!box) return;
+  let d; try { d = await api("/api/overlap?kw=" + encodeURIComponent(kw)); } catch { return; }
+  if ($("#dKeyword")?.textContent.replace(/\s+/g, "") !== undefined && box !== $("#dOverlap")) return;
+  const row = h => `<li><span>${esc(h.date)}</span> <a href="${esc(h.url || "#")}" target="_blank" rel="noopener">${esc(h.title)}</a>${h.section && h.section !== "내 블로그" ? ` <small>${esc(h.section)}${h.state === "예정" ? " · 예정" : ""}</small>` : ""}</li>`;
+  const src = `내 블로그 전체 글 ${d.blog_posts.toLocaleString()}편${d.ledger ? ` + 콘텐츠 장부 ${d.ledger}줄` : ""}과 대조`;
+  box.hidden = false;
+  if (!d.blog_id && !d.ledger) { box.className = "d-overlap"; box.innerHTML = `<b>같은 대상 글 확인</b><span class="muted">설정에 내 블로그 ID를 넣으면 최근 7일 같은 대상 글을 여기서 보여 줘요</span>`; return; }
+  if (d.recent.length) {
+    box.className = "d-overlap warn";
+    box.innerHTML = `<b>최근 7일 같은 대상 글 ${d.recent.length}편 · 새 글보다 이 글에 덧붙이기를 권합니다</b><ul>${d.recent.map(row).join("")}</ul><span class="muted">${src}</span>`;
+  } else {
+    box.className = "d-overlap ok";
+    box.innerHTML = `<b>최근 7일 같은 대상 글 없음</b>${d.older.length ? `<ul>${d.older.map(row).join("")}</ul><span class="muted">예전 글이 있으니 쓴다면 서로 링크하고 다른 각도로 · ${src}</span>` : `<span class="muted">${src}</span>`}`;
+  }
+}
 function renderDrawer(it) {
   if (!it) return;
+  setTimeout(() => loadOverlap(it.keyword), 0);
   const b = it.brief, m = it.metrics || {}, p = it.parts || {};
   const saved = SAVED.some(s => s.item.keyword === it.keyword);
   const site = STATE?.site?.name || "내 사이트";
@@ -571,6 +588,7 @@ function renderDrawer(it) {
     ${metaHTML(it)}
     <h2 id="dKeyword">${esc(it.keyword)}${siteBadge(it)}</h2>
     <p class="d-deck">${esc(b.one_line)}</p>
+    <div class="d-overlap" id="dOverlap" hidden></div>
     <div class="d-write"><button class="btn primary" id="dDraftTop">AI 초안 쓰기 ✍</button><span class="muted">작가 지침대로 네이버 블로그 초안을 써서 초안 탭에 보관해요</span></div>
 
     ${figuresHTML(it)}
@@ -1288,18 +1306,99 @@ async function loadDrafts(openId) {
   if (id) DRAFT = await api("/api/drafts/" + id); else DRAFT = null;
   renderDrafts();
 }
+/* 표 그림(PNG): naver-blog scripts/make_mobile.py의 table_html과 같은 틀(A 꼴 · 배색 4번 · Pretendard)을 캔버스로 그림 */
+async function tablePng(t, tag = "정리") {
+  const F = "'Pretendard Variable', Pretendard, sans-serif";
+  try { await Promise.all(["800 44px", "700 26px", "800 27px", "400 27px", "400 22px", "700 24px"].map(w => document.fonts.load(`${w} ${F}`, "가A1"))); } catch {}
+  const W = 1080, PADX = 56, CARD = W - PADX * 2, CELLX = 10, INNER = CARD - 48;
+  const c = document.createElement("canvas"), x = c.getContext("2d");
+  const font = (w, s) => { x.font = `${w} ${s}px ${F}`; };
+  const wrap = (txt, maxW) => {  // 낱말 단위 줄바꿈(word-break: keep-all), 낱말이 칸보다 길면 글자 단위
+    const out = []; let line = "";
+    for (const word of String(txt).split(/\s+/).filter(Boolean)) {
+      const cand = line ? line + " " + word : word;
+      if (x.measureText(cand).width <= maxW) { line = cand; continue; }
+      if (line) out.push(line);
+      if (x.measureText(word).width <= maxW) { line = word; continue; }
+      line = ""; for (const ch of word) { if (x.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; } else line += ch; }
+    }
+    if (line || !out.length) out.push(line);
+    return out;
+  };
+  const head = t.rows[0] || [], body = t.rows.slice(1), ncol = Math.max(...t.rows.map(r => r.length));
+  // 열 너비: 브라우저 자동 표 배치처럼 최소폭(긴 낱말·머리글)·최대폭(한 줄)을 재서 나눔
+  const minW = [], maxW = [];
+  for (let ci = 0; ci < ncol; ci++) {
+    font(800, 27); let mn = x.measureText(head[ci] || "").width, mx = mn;
+    font(400, 27);
+    for (const r of body) { const v = r[ci] || ""; mx = Math.max(mx, x.measureText(v).width); for (const wd of v.split(/\s+/)) mn = Math.max(mn, x.measureText(wd).width); }
+    minW.push(mn + CELLX * 2); maxW.push(mx + CELLX * 2);
+  }
+  const sMin = minW.reduce((a, b) => a + b, 0), sMax = maxW.reduce((a, b) => a + b, 0);
+  const colW = sMax <= INNER ? maxW.map(v => v + (INNER - sMax) * v / sMax)
+    : minW.map((v, ci) => v + (INNER - sMin) * (maxW[ci] - v) / Math.max(1, sMax - sMin));
+  font(800, 27); const headH = 33 + 32 + 3;  // 머리글 줄 + 위아래 여백 + 머스터드 선 3px (make_mobile 측정값)
+  font(400, 27); const bodyLines = body.map(r => colW.map((w, ci) => wrap(r[ci] || "", w - CELLX * 2)));
+  const rowH = bodyLines.map((cells, ri) => Math.max(...cells.map(l => l.length)) * 27 * 1.35 + 32 + (ri < bodyLines.length - 1 ? 1 : 0));
+  const BAND = Math.ceil(24 * 1.2) + 28, cardH = 20 + headH + rowH.reduce((a, b) => a + b, 0);
+  const H = Math.round(BAND + 36 + 53 + 10 + (t.unit ? 31 : 0) + 24 + cardH + (t.source ? 18 + 27 : 0) + 20 + 29 + 40);
+  c.width = W; c.height = H;
+  x.fillStyle = "#F4EFE0"; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#C98A12"; x.fillRect(0, 0, W, BAND);
+  x.textBaseline = "middle"; x.fillStyle = "#222222"; font(800, 24); x.fillText(tag, PADX, BAND / 2);
+  x.textBaseline = "top"; let y = BAND + 36;
+  font(800, 44); x.fillText(t.caption, PADX, y + 7); y += 53 + 10;
+  if (t.unit) { x.fillStyle = "#C98A12"; font(700, 26); x.fillText(t.unit, PADX, y + 2); y += 31; }
+  y += 24;
+  x.fillStyle = "#FFFFFF"; x.beginPath(); x.roundRect(PADX, y, CARD, cardH, 14); x.fill();
+  let ty = y + 10, cx0 = PADX + 24;
+  x.fillStyle = "#222222"; font(800, 27);
+  colW.reduce((cx, w, ci) => { x.fillText(head[ci] || "", cx + CELLX, ty + 16 + 4); return cx + w; }, cx0);
+  ty += headH; x.fillStyle = "#C98A12"; x.fillRect(cx0, ty - 3, INNER, 3);
+  font(400, 27);
+  bodyLines.forEach((cells, ri) => {
+    x.fillStyle = "#222222";
+    colW.reduce((cx, w, ci) => { cells[ci].forEach((ln, li) => x.fillText(ln, cx + CELLX, ty + 16 + li * 27 * 1.35 + 5)); return cx + w; }, cx0);
+    ty += rowH[ri];
+    if (ri < bodyLines.length - 1) { x.fillStyle = "#E6DFCB"; x.fillRect(cx0, Math.round(ty) - 1, INNER, 1); }
+  });
+  y += cardH;
+  if (t.source) { y += 18; x.fillStyle = "#7A7462"; font(400, 22); x.fillText(t.source, PADX, y + 2); y += 27; }
+  y += 20; x.fillStyle = "#2F6FE4"; font(700, 24); x.fillText("cat people", PADX, y + 2);
+  return new Promise(ok => c.toBlob(ok, "image/png"));
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-tblpng]"); if (!b) return;
+  try {
+    const t = JSON.parse(b.dataset.tblpng);
+    const blob = await tablePng(t);
+    const n = [...document.querySelectorAll("[data-tblpng]")].indexOf(b) + 1;
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `표${n}_${(t.caption || "표").replace(/[\\/:*?"<>|]/g, "").slice(0, 20)}.png`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast(`표 그림 ${n}을 내려받았어요 · 네이버 휴대폰 앱에서는 이 그림을 표 자리에 넣으세요`);
+  } catch (err) { toast("표 그림을 만들지 못했어요: " + err.message); }
+});
 function draftMd(md) {  // 간단한 마크다운 → 보기용 HTML
   const lines = (md || "").replace(/\r/g, "").split("\n"); let out = [], i = 0;
   const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
   while (i < lines.length) {
     const s = lines[i].trim();
     if (s.startsWith("|") && s.endsWith("|")) {
-      const rows = [];
+      const rows = [], i0 = i;
       while (i < lines.length && lines[i].trim().startsWith("|")) {
         const cells = lines[i].trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
         if (!cells.every(c => /^:?-{2,}:?$/.test(c) || !c)) rows.push(cells);
         i++;
       }
+      // 표 그림(PNG) 자료: 소제목 = 표 제목, 바로 위 '(단위 …)' 줄, 바로 아래 '자료:·출처:' 줄 (naver-blog make_mobile.py와 같은 규칙)
+      let k = i0 - 1; while (k >= 0 && !lines[k].trim()) k--;
+      const unit = k >= 0 && /^\(단위/.test(lines[k].trim()) ? lines[k].trim() : "";
+      let h = i0 - 1; while (h >= 0 && !/^##\s/.test(lines[h].trim())) h--;
+      const caption = h >= 0 ? lines[h].trim().replace(/^##\s*/, "").replace(/^\d+[.)]\s*/, "").replace(/\*\*/g, "") : (DRAFT?.title || "");
+      let nx = i; while (nx < lines.length && !lines[nx].trim()) nx++;
+      const source = nx < lines.length && /^(자료|출처)\s*[:：]/.test(lines[nx].trim()) ? lines[nx].trim() : "";
+      const tbl = { caption, unit, source, rows: rows.map(r => r.map(c => c.replace(/\*\*/g, ""))) };
+      out.push(`<div class="dv-table-bar"><button type="button" class="btn sm" data-tblpng="${esc(JSON.stringify(tbl))}">표 그림 내려받기</button></div>`);
       out.push(`<table class="dv-table">${rows.map((r, ri) => `<tr>${r.map(c => ri ? `<td>${inline(c)}</td>` : `<th>${inline(c)}</th>`).join("")}</tr>`).join("")}</table>`);
       continue;
     }

@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-186"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-187"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -1634,8 +1634,22 @@ def site_plan(it, offer, cfg):
 _myblog_cache = {"at": 0, "id": "", "posts": [], "error": ""}
 
 
+def _naver_add_date(s):
+    """네이버 전체 글 목록의 addDate: '2026. 11. 28.' 또는 '8분 전'·'3시간 전'."""
+    m = re.match(r"(\d{4})\. (\d{1,2})\. (\d{1,2})\.", s or "")
+    if m:
+        return date(*map(int, m.groups())).isoformat()
+    now = datetime.now(KST)
+    m = re.match(r"(\d+)(분|시간) 전", s or "")
+    if m:
+        n = int(m.group(1))
+        return (now - (timedelta(minutes=n) if m.group(2) == "분" else timedelta(hours=n))).date().isoformat()
+    return now.date().isoformat()
+
+
 def my_blog_posts(cfg, refresh=False):
-    """내 네이버 블로그 최근 글(공개 RSS). 이미 쓴 주제를 알아서 추천·초안에 반영. 1시간 캐시."""
+    """내 네이버 블로그 글. 공개 전체 글 목록(PostTitleListAsync)을 기준으로 하고, 안 되면 RSS(최근 50편). 1시간 캐시.
+    전체 목록을 쓰는 까닭: RSS 50편만 보면 그보다 오래된 같은 주제 글을 놓친다(naver blog 실제 실수 · 허브 COMMON_RULES 13번)."""
     bid = re.sub(r"[^\w\-]", "", (cfg.get("blog_id") or "").strip().split("/")[-1])
     if not bid:
         return []
@@ -1643,21 +1657,36 @@ def my_blog_posts(cfg, refresh=False):
         return _myblog_cache["posts"]
     posts, err = [], ""
     try:
-        root = ET.fromstring(http_get(f"https://rss.blog.naver.com/{bid}.xml", timeout=10))
-        for it in root.iter("item"):
-            t = strip_tags(it.findtext("title") or "").strip()
-            if t:
-                pub = ""
-                try:
-                    pub = parsedate_to_datetime(it.findtext("pubDate")).astimezone(KST).date().isoformat()
-                except Exception:
-                    pass
-                posts.append({"title": t, "date": pub, "link": (it.findtext("link") or "").strip(),
-                              "category": strip_tags(it.findtext("category") or "").strip()})
-    except Exception as e:
-        err = f"내 블로그 글을 읽지 못했어요({type(e).__name__}). 블로그 ID와 공개 설정을 확인해 주세요."
-    _myblog_cache.update(at=time.time(), id=bid, posts=posts[:50], error=err)
-    return posts[:50]
+        for page in range(1, 41):  # 30편씩 최대 1,200편
+            raw = http_get(f"https://blog.naver.com/PostTitleListAsync.naver?blogId={bid}&currentPage={page}&countPerPage=30", timeout=12)
+            d = json.loads(raw.replace("\\'", "'"))
+            lst = d.get("postList") or []
+            for p in lst:
+                t = urllib.parse.unquote_plus(p.get("title") or "").strip()
+                if t:
+                    posts.append({"title": html.unescape(t), "date": _naver_add_date(p.get("addDate", "")),
+                                  "link": f"https://blog.naver.com/{bid}/{p.get('logNo', '')}", "category": ""})
+            if not lst or page * 30 >= int(d.get("totalCount") or 0):
+                break
+    except Exception:
+        posts = []
+    if not posts:
+        try:
+            root = ET.fromstring(http_get(f"https://rss.blog.naver.com/{bid}.xml", timeout=10))
+            for it in root.iter("item"):
+                t = strip_tags(it.findtext("title") or "").strip()
+                if t:
+                    pub = ""
+                    try:
+                        pub = parsedate_to_datetime(it.findtext("pubDate")).astimezone(KST).date().isoformat()
+                    except Exception:
+                        pass
+                    posts.append({"title": t, "date": pub, "link": (it.findtext("link") or "").strip(),
+                                  "category": strip_tags(it.findtext("category") or "").strip()})
+        except Exception as e:
+            err = f"내 블로그 글을 읽지 못했어요({type(e).__name__}). 블로그 ID와 공개 설정을 확인해 주세요."
+    _myblog_cache.update(at=time.time(), id=bid, posts=posts, error=err)
+    return posts
 
 
 # ---------- 네이버 블로그 글 읽기 (스마트에디터 ONE → 초안 형식) ----------
@@ -1745,6 +1774,16 @@ def load_ledger():
         return {"imported_at": "", "rows": []}
 
 
+def overlap_rows(cfg):
+    """겹침을 볼 목록 하나로: 허브 콘텐츠 장부(불러온 경우, 다른 섹션·예정 글 포함) + 내 블로그 전체 글(공개 목록)."""
+    rows = list(load_ledger().get("rows") or [])
+    seen = {r.get("url") for r in rows if r.get("url")}
+    for p in my_blog_posts(cfg):
+        if p.get("link") not in seen and p.get("date"):
+            rows.append({"date": p["date"], "state": "발행", "section": "내 블로그", "channel": "네이버 블로그", "title": p["title"], "targets": "", "url": p.get("link", "")})
+    return rows
+
+
 def ledger_hits(keyword, rows, today=None):
     """키워드와 같은 대상을 다룬 장부 줄. 대상 이름이 키워드에 들어 있거나, 키워드 낱말이 모두 제목에 있으면 같은 대상으로 봄.
     7일 안(또는 앞으로 예정)이면 recent=True — 허브 공통 규칙 13번: 새 글 대신 그 글에 덧붙임."""
@@ -1769,7 +1808,7 @@ def apply_learning(items, cfg):
     """공부한 것 반영: 관심 없음(−), 내 블로그에 이미 쓴 주제(−), 저장·발행한 분야(+)."""
     dislikes = [norm(d) for d in cfg.get("dislikes", []) if d]
     posts = my_blog_posts(cfg)
-    ledger = load_ledger().get("rows") or []
+    ledger = overlap_rows(cfg)
     my_titles = [norm(p["title"]) for p in posts]
     liked_topics = {}
     try:
@@ -3230,6 +3269,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, f.read_bytes(), "image/png" if f.suffix == ".png" else "image/jpeg")
         if path == "/api/index/topics":
             return self._send(200, index_topics())
+        if path == "/api/overlap":  # 기획안 화면: 이 키워드와 같은 대상 글(최근 7일·그 전)
+            kw = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("kw", [""])[0].strip()[:60]
+            cfg = load_config()
+            rows = overlap_rows(cfg)
+            hits = ledger_hits(kw, rows) if kw else []
+            led = len(load_ledger().get("rows") or [])
+            return self._send(200, {"recent": [h for h in hits if h["recent"]][:5], "older": [h for h in hits if not h["recent"]][:3],
+                                    "checked": len(rows), "blog_posts": len(_myblog_cache["posts"]) if _myblog_cache["id"] else 0, "ledger": led,
+                                    "blog_id": bool((cfg.get("blog_id") or "").strip())})
         if path == "/api/ledger":
             d = load_ledger()
             return self._send(200, {"imported_at": d.get("imported_at", ""), "n": len(d.get("rows") or []),
