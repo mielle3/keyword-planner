@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-173"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-174"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3425,7 +3425,8 @@ class Handler(BaseHTTPRequestHandler):
             item = body.get("item") or {}
             try:
                 where = str(body.get("where", "붙여넣기"))[:30]
-                rec = _writer.save_draft(WRITER, load_config(), item, load_saved(), str(body.get("text", "")),
+                # 붙여 넣은 원고도 AI가 쓴 초안과 똑같이 정리(태그 위치·제목 말투·소제목 모양 등)한 뒤 저장
+                rec = _writer.save_draft(WRITER, load_config(), item, load_saved(), _writer.local_fix(str(body.get("text", ""))),
                                          "manual", where, None)
                 return self._send(200, rec)
             except _writer.WriterError as e:

@@ -1865,6 +1865,21 @@ async function goVisit() {
 }
 $("#writeNew").onclick = () => openPlan(null, {});
 $("#rewriteBtn").onclick = () => openFix("", {});
+/* ---------- 원고 가져오기: 다른 세션·사람이 쓴 원고(.md)를 초안함으로 → '본문 복사'로 네이버 서식 ---------- */
+$("#importBtn").onclick = () => { $("#impText").value = ""; $("#impMeta").textContent = "또는 아래 칸에 원고를 붙여 넣으세요"; openDialog($("#importDialog")); };
+$("#impFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; $("#impText").value = await f.text(); $("#impMeta").textContent = `${f.name} 불러옴`; };
+$("#impGo").onclick = async () => {
+  const text = $("#impText").value.replace(/<!--[\s\S]*?-->\s*/g, "").trim();   // 원고 맨 위 작업 메모(<!-- -->)는 넣지 않음
+  if (text.length < 200) { toast("원고가 너무 짧아요. 원고 전체를 넣어 주세요"); return; }
+  const kw = ((text.match(/메인 키워드\s*[:：]\s*([^\n]+)/) || [])[1] || (text.match(/^#\s+(.+)$/m) || [])[1] || "가져온 원고").trim().slice(0, 40);
+  const st = /■\s*스틸컷 목록/.test(text) ? "culture" : /\[📷\s*사진/.test(text) ? "visit" : guessStyle(kw);
+  try {
+    const rec = await api("/api/draft/import", { item: { id: "imp-" + Date.now(), keyword: kw, topic: "가져온 원고", style: st, brief: {}, metrics: {}, src: {} }, text, where: "원고 가져오기" });
+    $("#importDialog").close();
+    DRAFTS = await api("/api/drafts"); DRAFT = rec; renderDrafts();
+    toast(`‘${kw}’ 원고를 초안함에 넣었어요 · '본문 복사'로 네이버에 붙여 넣으세요`);
+  } catch (err) { toast(err.message); }
+};
 $("#writeNew").addEventListener("click", () => { FIX_TARGET = null; });
 $("#wSwitch").onclick = () => setWMode(W_MODE === "new" ? "fix" : "new");
 $("#wGo").onclick = async () => {
