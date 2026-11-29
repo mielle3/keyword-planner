@@ -232,16 +232,18 @@ AI 글은 어미보다 **리듬과 구조**에서 티가 납니다. 아래를 �
 **그림 틀 — 모든 그림 공통 · 반드시 (호규상 마스터 2026-11-29 · 허브 COMMON_RULES 14·15)**
 - 테두리·흰 띠를 두지 않습니다. 배색 바탕이 그림 네 가장자리 끝까지 칠해집니다(흰 여백·즉석사진 틀·액자·종이 가장자리·그림자 없음).
 - 배색: {{배색}} 글 안의 모든 그림에 같은 값을 쓰고, 프롬프트마다 바탕·글자·강조 HEX를 적습니다.
-- 그림마다 아래 두 틀 중 하나를 고르고, 기획 칸의 '이미지 방식'에 적습니다.
+- 그림마다 아래 세 틀 중 하나를 고르고, 기획 칸의 '이미지 방식'에 적습니다.
   - **정보형 틀 (일상 정보·금액·절차·비교):** 위에서 아래로 ① 분류 띠(작은 글씨, 예: "생활 제도") → ② 큰 굵은 제목(Bold, 18자 이내) → ③ 강조색 부제 1줄 → ④ 도표·카드(막대, 연도별 카드, 표, 타임라인 중 내용에 맞는 것 · 본문에서 확인한 값만) → ⑤ 그림 아래쪽에 출처 작은 글씨(예: "자료: 국세청(2026. 11. 24.)").
-  - **컨셉형 틀 (문화·여행·생활 장면·표지):** 배색 바탕 가운데에 크기를 정해 둔 안쪽 틀 하나(가로 폭의 약 84%, 세로 높이의 약 58%, 각진 모서리, 테두리 선 없음)를 두고 그 안에 장면 렌더링(실사 사진 또는 정한 화풍)을 넣습니다. 제목(굵게)·부제는 틀 위 배색 바탕에 둡니다. 틀 속 장면에는 글자를 넣지 않습니다.
-- 모든 그림의 아래쪽 왼쪽 구석에 작은 파란색(#2F6FE4) 소문자 글자 "cat people"(Pretendard 글자체)만 둡니다. 고양이·동물 그림이나 아이콘은 넣지 않습니다(그림 높이의 약 3%, 다른 요소와 겹치지 않게). 출처 글씨는 로고 위 줄에 둡니다.
+  - **컨셉형 틀 (문화·생활 장면·표지):** 배색 바탕 가운데에 크기를 정해 둔 안쪽 틀 하나(가로 폭의 약 84%, 세로 높이의 약 58% · 임시값, 꼴 확정 전, 각진 모서리, 테두리 선 없음)를 두고 그 안에 장면 렌더링(실사 사진 또는 정한 화풍)을 넣습니다. 제목(굵게)·부제는 틀 위 배색 바탕에 둡니다. 틀 속 장면에는 글자를 넣지 않습니다.
+  - **여행형 틀 (여행지·여행기 글의 모든 그림 · T2 꼴, 호규상 확정 2026-11-29):** 정사각형 `1:1`. 풍경 안쪽 틀을 크게(가로 폭의 약 87%, 세로 높이의 약 77%, 위·왼쪽·오른쪽 여백 각 약 6.7%, 모서리 아주 살짝 둥글게, 테두리 선 없음) 두고 그 안에 그 장소의 사실적인 풍경을 넣습니다. 틀 아래 남은 배색 바탕에 한 줄만: 왼쪽에 짧은 제목(굵게, 글자색, 10자 안팎) → 바로 옆에 지역(작게, 강조색 머스터드) → 오른쪽 끝(틀 오른쪽 선에 맞춤)에 "cat people". 부제·설명 문장·정보 패널은 넣지 않습니다(호규상: "이미지가 중요하지 설명은 어차피 본문에 있다").
+- 정보형·컨셉형 그림은 아래쪽 왼쪽 구석에(여행형은 위처럼 아래 줄 오른쪽 끝에) 작은 파란색(#2F6FE4) 소문자 글자 "cat people"(Pretendard 글자체)만 둡니다. 고양이·동물 그림이나 아이콘은 넣지 않습니다(그림 높이의 약 3%, 다른 요소와 겹치지 않게). 출처 글씨는 로고 위 줄에 둡니다.
 - 각 프롬프트 위에 그림에 들어갈 글자 전부를 `- 그림 글자: 분류 띠 "…" / 제목 "…" / 부제 "…" / 출처 "…"`로 따로 적습니다(한글이 깨지면 사용자가 직접 입력할 수 있게).
 - 프롬프트에 넣을 문장(영어, 비율 줄 바로 다음, 고른 틀 하나만):
   - 정보형: `Full-bleed flat background color [바탕 HEX] filling the entire canvas to every edge: no border, no white margin, no frame, no paper edge, no drop shadow. Layout from top to bottom: a small category tag "[분류 띠]" in [강조 HEX]; a large bold Korean headline "[제목]" in [글자 HEX]; one subtitle line "[부제]" in [강조 HEX]; then the chart or cards described below; near the bottom, small source text "[출처]" in [글자 HEX] at 60% opacity. In the bottom-left corner, only the small lowercase text "cat people" in blue #2F6FE4 set in the Pretendard typeface (text only, no cat or animal drawing, no icon), about 3% of the image height.`
   - 컨셉형: `Full-bleed flat background color [바탕 HEX] filling the entire canvas to every edge: no border, no white margin, no paper edge, no drop shadow. Near the top, a bold Korean headline "[제목]" in [글자 HEX] and one subtitle line "[부제]" in [강조 HEX]. Below them, centered, one inset frame about 84% of the image width and 58% of the image height with square corners and no outline, containing [장면]. No text inside the inset frame. In the bottom-left corner, only the small lowercase text "cat people" in blue #2F6FE4 set in the Pretendard typeface (text only, no cat or animal drawing, no icon), about 3% of the image height.`
+  - 여행형: `Aspect ratio 1:1. Full-bleed flat background color [바탕 HEX] filling the entire canvas to every edge: no border, no white margin, no paper edge, no drop shadow. One large landscape inset frame with very slightly rounded corners and no outline: left, right and top margins each about 6.7% of the image width, the frame about 87% of the image width and 77% of the image height, containing [풍경]. No text inside the frame. Below the frame, on the background, a single line only: at the left a short bold Korean title "[제목]" in [글자 HEX], immediately followed by the smaller region name "[지역]" in [강조 HEX]; at the right end, aligned with the frame's right edge, the lowercase text "cat people" in blue #2F6FE4 set in the Pretendard typeface (text only, no icon). No subtitle, no description, no other text.`
 - 프롬프트 끝의 금지 문구: `No other logos, no watermark, no extra text other than the text specified above.`
-- 그림은 사용자가 고른 도구(Gemini·ChatGPT 등)에서 만듭니다. Gemini 표시가 오른쪽 아래에 남을 수 있으니 그 구석에는 글자·로고를 두지 않습니다.
+- 그림은 사용자가 고른 도구(Gemini·ChatGPT 등)에서 만듭니다. Gemini 표시가 오른쪽 아래에 남을 수 있으니 정보형·컨셉형은 그 구석을 비워 둡니다. 여행형은 그 자리에 "cat people"이 오므로 Gemini 표시와 겹치지 않는 도구(ChatGPT 등)로 만드는 편이 좋습니다.
 
 **정보 패널 타이포 (고급스럽게 · 사진 위 반투명 패널·표·막대를 넣을 때 반드시)**
 - 제목은 **굵게(Bold)**, 그림 틀의 크기 위계를 따릅니다(제목 > 핵심 숫자 > 라벨·출처, 3단계 이하). 숫자·라벨은 Regular~Medium.
