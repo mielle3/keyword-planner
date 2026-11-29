@@ -1,4 +1,4 @@
 {
-  "version": "2026.11.21-183",
-  "notes": "그림 지시문의 로고 글자 'cat people'을 Pretendard 글자체로 지정"
+  "version": "2026.11.21-184",
+  "notes": "그림 로고에서 고양이 그림을 빼고 파란 글자 'cat people'(Pretendard)만 왼쪽 아래에 넣도록 그림 지시문을 고침"
 }
