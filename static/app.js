@@ -2161,6 +2161,17 @@ async function loadVoice() {
     return v;
   } catch {}
 }
+// 통합 허브 콘텐츠 장부: 불러오면 추천 점수에서 겹치는 주제를 거름
+async function loadLedgerMeta() {
+  try { const d = await api("/api/ledger");
+    if (d.n) $("#ledgerMeta").textContent = `${d.n}줄 · 가장 최근 ${d.latest} · ${fmtTime(d.imported_at)} 불러옴 · 7일 안 같은 대상은 추천에서 크게 낮춰요`; } catch {}
+}
+if ($("#ledgerFile")) {
+  loadLedgerMeta();
+  $("#ledgerFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    try { const d = await api("/api/ledger/import", { csv: await f.text() }); await loadLedgerMeta(); toast(`콘텐츠 장부 ${d.n}줄을 불러왔어요 · 다음 추천부터 반영돼요`); }
+    catch (err) { toast(err.message); } };
+}
 if ($("#voiceLoad")) {
   $("#voiceLoad").onclick = async () => {
     const b = $("#voiceLoad"); b.disabled = true; b.textContent = "불러오는 중…";

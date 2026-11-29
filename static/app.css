@@ -1752,6 +1752,7 @@ html { overflow-y: scroll; scrollbar-gutter: stable; }
 .ix-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ix-bar .btn { cursor: pointer; }
 .ix-bar .muted { font-size: 12.5px; }
+.ledger-bar { margin: 0 0 8px; }
 .ix-src { width: 100%; }
 .ix-req, .ix-listbox { display: grid; gap: 8px; }
 #ixReq { width: 100%; box-sizing: border-box; font: 13px/1.5 var(--mono, monospace); }

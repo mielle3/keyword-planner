@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-180"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-181"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -1737,10 +1737,39 @@ def fetch_naver_post(url):
     return {"title": title, "text": text, "stats": st, "url": f"https://blog.naver.com/{bid}/{no}"}
 
 
+def load_ledger():
+    """통합 허브 콘텐츠 장부(content/ledger.csv)를 불러온 것. 모든 섹션이 만든·만들 글·쪽 목록."""
+    try:
+        return json.loads((DATA / "ledger.json").read_text(encoding="utf-8"))
+    except Exception:
+        return {"imported_at": "", "rows": []}
+
+
+def ledger_hits(keyword, rows, today=None):
+    """키워드와 같은 대상을 다룬 장부 줄. 대상 이름이 키워드에 들어 있거나, 키워드 낱말이 모두 제목에 있으면 같은 대상으로 봄.
+    7일 안(또는 앞으로 예정)이면 recent=True — 허브 공통 규칙 13번: 새 글 대신 그 글에 덧붙임."""
+    today = today or datetime.now(KST).date()
+    k = norm(keyword)
+    words = [norm(w) for w in keyword.split() if len(w) >= 2]
+    out = []
+    for r in rows:
+        targets = [norm(t) for t in re.split(r"[,·/]", r.get("targets", "")) if len(t.strip()) >= 2]
+        title = norm(r.get("title", ""))
+        if not (any(t and t in k for t in targets) or (words and all(w in title for w in words))):
+            continue
+        try:
+            d = datetime.strptime(r.get("date", "")[:10], "%Y-%m-%d").date()
+        except ValueError:
+            continue
+        out.append({**r, "recent": abs((today - d).days) <= 7 or (r.get("state") == "예정" and d >= today)})
+    return sorted(out, key=lambda r: r.get("date", ""), reverse=True)
+
+
 def apply_learning(items, cfg):
     """공부한 것 반영: 관심 없음(−), 내 블로그에 이미 쓴 주제(−), 저장·발행한 분야(+)."""
     dislikes = [norm(d) for d in cfg.get("dislikes", []) if d]
     posts = my_blog_posts(cfg)
+    ledger = load_ledger().get("rows") or []
     my_titles = [norm(p["title"]) for p in posts]
     liked_topics = {}
     try:
@@ -1759,6 +1788,20 @@ def apply_learning(items, cfg):
             c["score"] = round(max(0.0, c["score"] - 25), 1)
             c["score_notes"].append("‘관심 없음’으로 표시한 글감과 비슷해 −25점 (내 선택 반영)")
             c["learned"] = "dislike"
+            continue
+        hits = ledger_hits(c["keyword"], ledger) if ledger else []
+        if hits:  # 허브 콘텐츠 장부(모든 섹션) — 내 블로그 RSS보다 넓고, 예정 글까지 봄
+            h = hits[0]
+            where = f"{h['date']} {h.get('state', '')} · {h.get('section', '')} · 「{h['title'][:40]}」"
+            if h["recent"]:
+                c["score"] = round(max(0.0, c["score"] - 30), 1)
+                c["score_notes"].append(f"7일 안에 같은 대상 글이 있어 −30점: {where} — 새 글보다 그 글에 덧붙이기(허브 공통 규칙 13번)")
+                c["learned"] = "ledger7"
+            else:
+                c["score"] = round(max(0.0, c["score"] - 10), 1)
+                c["score_notes"].append(f"예전에 같은 대상 글이 있어 −10점: {where} — 쓴다면 서로 링크하고 다른 각도(계산·사례·후속 소식)로")
+                c["learned"] = "written"
+            c["ledger"] = [{k: x.get(k, "") for k in ("date", "state", "section", "channel", "title", "url")} for x in hits[:3]]
             continue
         words = [norm(w) for w in c["keyword"].split() if len(w) >= 2]
         if my_titles and words and any(all(w in t for w in words) for t in my_titles):
@@ -3187,6 +3230,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, f.read_bytes(), "image/png" if f.suffix == ".png" else "image/jpeg")
         if path == "/api/index/topics":
             return self._send(200, index_topics())
+        if path == "/api/ledger":
+            d = load_ledger()
+            return self._send(200, {"imported_at": d.get("imported_at", ""), "n": len(d.get("rows") or []),
+                                    "latest": max((r.get("date", "") for r in d.get("rows") or []), default="")})
         if path == "/api/state":
             return self._send(200, app_state())
         if path == "/api/status":
@@ -3287,6 +3334,24 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length) or b"{}") if length else {}
         except ValueError:
             return self._send(400, {"error": "잘못된 요청"})
+        if path == "/api/ledger/import":  # 통합 허브 콘텐츠 장부(content/ledger.csv) → 이 PC에만 저장, 추천에서 겹침을 거름
+            import csv as _csv, io as _io
+            try:
+                rows = list(_csv.DictReader(_io.StringIO(str(body.get("csv") or "").lstrip("\ufeff"))))
+            except Exception:
+                return self._send(400, {"error": "CSV를 읽지 못했어요"})
+            key = lambda k: re.sub(r"[\s_]", "", str(k or "").lstrip("\ufeff"))
+            COLS = {"date": ("날짜",), "state": ("상태",), "section": ("섹션",), "channel": ("채널",), "title": ("제목",), "targets": ("대상",), "url": ("주소",)}
+            out = []
+            for r in rows:
+                r = {key(k): str(v or "").strip() for k, v in r.items()}
+                it = {f: next((r[k] for k in ks if r.get(k)), "") for f, ks in COLS.items()}
+                if it["title"] and re.match(r"\d{4}-\d{2}-\d{2}", it["date"]):
+                    out.append(it)
+            if not out:
+                return self._send(400, {"error": "콘텐츠 장부 형식(날짜·상태·섹션·채널·제목·대상·주소)이 아니에요"})
+            (DATA / "ledger.json").write_text(json.dumps({"imported_at": datetime.now(KST).isoformat(timespec="seconds"), "rows": out}, ensure_ascii=False), encoding="utf-8")
+            return self._send(200, {"imported_at": datetime.now(KST).isoformat(timespec="seconds"), "n": len(out), "latest": max(r["date"] for r in out)})
         if path == "/api/index/import":  # INDEX MASTER 목록(index_master.csv) 불러오기 → 이 PC에만 저장
             import csv as _csv, io as _io
             text = str(body.get("csv") or "").lstrip("\ufeff")
