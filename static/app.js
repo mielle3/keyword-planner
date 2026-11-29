@@ -565,7 +565,7 @@ async function loadOverlap(kw) {  // 기획안: 최근 7일 같은 대상 글(�
   let d; try { d = await api("/api/overlap?kw=" + encodeURIComponent(kw)); } catch { return; }
   if ($("#dKeyword")?.textContent.replace(/\s+/g, "") !== undefined && box !== $("#dOverlap")) return;
   const row = h => `<li><span>${esc(h.date)}</span> <a href="${esc(h.url || "#")}" target="_blank" rel="noopener">${esc(h.title)}</a>${h.section && h.section !== "내 블로그" ? ` <small>${esc(h.section)}${h.state === "예정" ? " · 예정" : ""}</small>` : ""}</li>`;
-  const src = `내 블로그 전체 글 ${d.blog_posts.toLocaleString()}편${d.ledger ? ` + 콘텐츠 장부 ${d.ledger}줄` : ""}과 대조`;
+  const src = `내 블로그 전체 글 ${d.blog_posts.toLocaleString()}편${d.ledger ? ` + 콘텐츠 장부 ${d.ledger}줄(자동)` : ""}과 대조`;
   box.hidden = false;
   if (!d.blog_id && !d.ledger) { box.className = "d-overlap"; box.innerHTML = `<b>같은 대상 글 확인</b><span class="muted">설정에 내 블로그 ID를 넣으면 최근 7일 같은 대상 글을 여기서 보여 줘요</span>`; return; }
   if (d.recent.length) {
@@ -2263,7 +2263,9 @@ async function loadVoice() {
 // 통합 허브 콘텐츠 장부: 불러오면 추천 점수에서 겹치는 주제를 거름
 async function loadLedgerMeta() {
   try { const d = await api("/api/ledger");
-    if (d.n) $("#ledgerMeta").textContent = `${d.n}줄 · 가장 최근 ${d.latest} · ${fmtTime(d.imported_at)} 불러옴 · 7일 안 같은 대상은 추천에서 크게 낮춰요`; } catch {}
+    $("#ledgerMeta").textContent = d.public ? `허브 장부 ${d.public}줄을 자동으로 받아 겹침을 봐요${d.n ? ` · 직접 불러온 ${d.n}줄도 함께` : ""} · 7일 안 같은 대상은 추천에서 크게 낮춰요`
+      : d.n ? `${d.n}줄 · 가장 최근 ${d.latest} · ${fmtTime(d.imported_at)} 불러옴 · 7일 안 같은 대상은 추천에서 크게 낮춰요`
+      : `허브 장부를 받지 못했어요${d.public_error ? `(${d.public_error})` : ""} · 인터넷 연결을 확인하거나 ledger.csv를 직접 불러오세요`; } catch {}
 }
 if ($("#ledgerFile")) {
   loadLedgerMeta();

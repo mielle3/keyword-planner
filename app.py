@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-188"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-189"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -1766,6 +1766,37 @@ def fetch_naver_post(url):
     return {"title": title, "text": text, "stats": st, "url": f"https://blog.naver.com/{bid}/{no}"}
 
 
+def parse_ledger_csv(text):
+    """콘텐츠 장부 CSV(허브 ledger.csv · 공개 사본 ledger_public.csv) → 줄 목록. 열 이름은 띄어쓰기·밑줄 무시."""
+    import csv as _csv, io as _io
+    key = lambda k: re.sub(r"[\s_]", "", str(k or "").lstrip("\ufeff"))
+    COLS = {"date": ("날짜",), "state": ("상태",), "section": ("섹션",), "channel": ("채널",), "title": ("제목",), "targets": ("대상",), "url": ("주소",)}
+    out = []
+    for r in _csv.DictReader(_io.StringIO(str(text or "").lstrip("\ufeff"))):
+        r = {key(k): str(v or "").strip() for k, v in r.items()}
+        it = {f: next((r[k] for k in ks if r.get(k)), "") for f, ks in COLS.items()}
+        if it["title"] and re.match(r"\d{4}-\d{2}-\d{2}", it["date"]):
+            it["section"] = it["section"] or it["channel"]
+            out.append(it)
+    return out
+
+
+PUBLIC_LEDGER_URL = "https://raw.githubusercontent.com/mielle3/keyword-planner/main/data/ledger_public.csv"
+_public_ledger = {"at": 0, "rows": [], "error": ""}
+
+
+def public_ledger(refresh=False):
+    """허브가 매일 갱신하는 콘텐츠 장부 공개 사본(호규상 결정 2026-11-29). 손으로 불러오지 않아도 됨. 1시간 캐시, 못 받으면 마지막 값."""
+    if not refresh and time.time() - _public_ledger["at"] < 3600:
+        return _public_ledger["rows"]
+    try:
+        rows = parse_ledger_csv(http_get(PUBLIC_LEDGER_URL + f"?t={int(time.time()) // 600}", timeout=12))
+        _public_ledger.update(at=time.time(), rows=rows, error="")
+    except Exception as e:
+        _public_ledger.update(at=time.time(), error=type(e).__name__)
+    return _public_ledger["rows"]
+
+
 def load_ledger():
     """통합 허브 콘텐츠 장부(content/ledger.csv)를 불러온 것. 모든 섹션이 만든·만들 글·쪽 목록."""
     try:
@@ -1776,8 +1807,13 @@ def load_ledger():
 
 def overlap_rows(cfg):
     """겹침을 볼 목록 하나로: 허브 콘텐츠 장부(불러온 경우, 다른 섹션·예정 글 포함) + 내 블로그 전체 글(공개 목록)."""
-    rows = list(load_ledger().get("rows") or [])
-    seen = {r.get("url") for r in rows if r.get("url")}
+    rows, seen = [], set()
+    for r in public_ledger() + list(load_ledger().get("rows") or []):  # 공개 사본(자동) + 손으로 불러온 장부(있으면)
+        k = r.get("url") or (r.get("date"), norm(r.get("title", "")))
+        if k in seen:
+            continue
+        seen.add(k)
+        rows.append(r)
     for p in my_blog_posts(cfg):
         if p.get("link") not in seen and p.get("date"):
             rows.append({"date": p["date"], "state": "발행", "section": "내 블로그", "channel": "네이버 블로그", "title": p["title"], "targets": "", "url": p.get("link", "")})
@@ -3274,13 +3310,13 @@ class Handler(BaseHTTPRequestHandler):
             cfg = load_config()
             rows = overlap_rows(cfg)
             hits = ledger_hits(kw, rows) if kw else []
-            led = len(load_ledger().get("rows") or [])
+            led = len(public_ledger()) or len(load_ledger().get("rows") or [])
             return self._send(200, {"recent": [h for h in hits if h["recent"]][:5], "older": [h for h in hits if not h["recent"]][:3],
                                     "checked": len(rows), "blog_posts": len(_myblog_cache["posts"]) if _myblog_cache["id"] else 0, "ledger": led,
                                     "blog_id": bool((cfg.get("blog_id") or "").strip())})
         if path == "/api/ledger":
             d = load_ledger()
-            return self._send(200, {"imported_at": d.get("imported_at", ""), "n": len(d.get("rows") or []),
+            return self._send(200, {"imported_at": d.get("imported_at", ""), "n": len(d.get("rows") or []), "public": len(public_ledger()), "public_error": _public_ledger["error"],
                                     "latest": max((r.get("date", "") for r in d.get("rows") or []), default="")})
         if path == "/api/state":
             return self._send(200, app_state())
@@ -3383,19 +3419,10 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             return self._send(400, {"error": "잘못된 요청"})
         if path == "/api/ledger/import":  # 통합 허브 콘텐츠 장부(content/ledger.csv) → 이 PC에만 저장, 추천에서 겹침을 거름
-            import csv as _csv, io as _io
             try:
-                rows = list(_csv.DictReader(_io.StringIO(str(body.get("csv") or "").lstrip("\ufeff"))))
+                out = parse_ledger_csv(str(body.get("csv") or ""))
             except Exception:
                 return self._send(400, {"error": "CSV를 읽지 못했어요"})
-            key = lambda k: re.sub(r"[\s_]", "", str(k or "").lstrip("\ufeff"))
-            COLS = {"date": ("날짜",), "state": ("상태",), "section": ("섹션",), "channel": ("채널",), "title": ("제목",), "targets": ("대상",), "url": ("주소",)}
-            out = []
-            for r in rows:
-                r = {key(k): str(v or "").strip() for k, v in r.items()}
-                it = {f: next((r[k] for k in ks if r.get(k)), "") for f, ks in COLS.items()}
-                if it["title"] and re.match(r"\d{4}-\d{2}-\d{2}", it["date"]):
-                    out.append(it)
             if not out:
                 return self._send(400, {"error": "콘텐츠 장부 형식(날짜·상태·섹션·채널·제목·대상·주소)이 아니에요"})
             (DATA / "ledger.json").write_text(json.dumps({"imported_at": datetime.now(KST).isoformat(timespec="seconds"), "rows": out}, ensure_ascii=False), encoding="utf-8")
