@@ -307,7 +307,20 @@ class Store:
         if not rec:
             return None
         p = self.drafts_dir / f"{did}.md"
-        return {**rec, "text": p.read_text(encoding="utf-8") if p.exists() else ""}
+        text = p.read_text(encoding="utf-8") if p.exists() else ""
+        return {**rec, "text": text, "img_issues": draft_img_issues(rec, text)}
+
+    def index_checked(self):
+        """초안 목록 + 저장된 그림 지시문이 지금 그림 규칙에 맞는지(img_old). 옛 지침으로 쓴 초안을 목록에서 바로 보이게(허브 2026-11-30)."""
+        out = []
+        for r in self.index():
+            p = self.drafts_dir / f"{r['id']}.md"
+            try:
+                bad = draft_img_issues(r, p.read_text(encoding="utf-8")) if p.exists() else None
+            except Exception:
+                bad = None
+            out.append({**r, "img_old": bool(bad)})
+        return out
 
     def add(self, rec, text):
         self.drafts_dir.mkdir(parents=True, exist_ok=True)
@@ -1628,6 +1641,13 @@ def prompt_blocks(text):
 FOREIGN_COLOR = (r"(남색|네이비|감색|군청|짙은 파랑|파란|하늘색|주황|오렌지|빨간|붉은|보라|분홍|핑크|초록|녹색|민트|검은|검정|흑색|회색|금색|골드|베이지)\s*(색\s*)?(그라데이션|바탕|배경|강조|면|톤)"
                  r"|(바탕|배경)\s*(은|는|을|색)?\s*(남색|네이비|주황|오렌지|빨강|보라|초록|검정|금색)"
                  r"|\b(navy|orange|red|purple|pink|green|teal|black|gold|beige|dark blue|blue)\s+(background|gradient|backdrop|accent)")
+
+
+def draft_img_issues(rec, text):
+    """저장된 초안의 그림 지시문을 '지금' 규칙으로 검사(저장 때 검사 결과가 아니라 열 때마다). 방문 후기·특별 이벤트는 그림 규칙 예외."""
+    if rec.get("visit") or rec.get("style") == "visit" or rec.get("event"):
+        return None
+    return image_prompt_issues(text, rec.get("style") or "info")
 
 
 def image_prompt_issues(text, style="info"):

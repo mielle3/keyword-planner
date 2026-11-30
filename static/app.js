@@ -1487,12 +1487,17 @@ document.addEventListener("click", async e => {
   try { const r = await api("/api/visit/open", { vid: b.dataset.vopen }); if (!r.opened) { copy(r.path); toast("이 PC에서는 폴더를 바로 열 수 없어 경로를 복사했어요: " + r.path); } }
   catch (err) { toast(err.message); }
 });
-function promptCardsHTML(md) {
+function promptCardsHTML(md, issues) {
   const ps = imagePrompts(md);
   if (!ps.length) return "";
+  // 지금 그림 규칙(배색 4번·cat people·대표 기준)으로 다시 검사한 결과: 어긴 카드는 복사 칸을 닫고 '다시 쓰기'로 (허브 2026-11-30, 옛 초안의 남색 지시문)
+  const why = {}; (issues || []).forEach(s => { const m = s.match(/^#(\d+)\s*(.*)/); if (m) (why[+m[1]] = why[+m[1]] || []).push(m[2].replace(/^대표:\s*/, "")); });
+  const nBad = Object.keys(why).length;
   return `<section class="img-prompts"><div class="ip-head"><b>Gemini 이미지 프롬프트</b><span>복사해서 Gemini에 붙여 넣으면 이미지가 만들어져요</span><a class="btn sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini 열기 ↗</a></div>
+    ${nBad ? `<div class="ip-old"><b>옛 지침 그림 ${nBad}장</b><span>지금 그림 규칙(배색 4번·cat people·대표 이미지 기준)과 달라 복사 칸을 닫았어요. 다시 쓰면 본문은 그대로 두고 이 글의 그림 지시문만 지금 규칙으로 새로 써요.</span><button class="btn dark sm ip-redo">옛 지침 그림 — 다시 쓰기</button></div>` : ""}
     <div class="ip-grid">${ps.map((x, i) => `<article class="ip-card"><div class="ip-no">#${i + 1}</div><h4>${esc(x.head)}</h4>${x.what ? `<p class="ip-what">${esc(x.what)}</p>` : ""}${x.ko ? `<p class="ip-ko">${esc(x.ko)}</p>` : ""}
-      <pre class="ip-pre">${esc(x.prompt)}</pre><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button></article>`).join("")}</div></section>`;
+      ${why[i + 1] ? `<p class="ip-bad">✕ ${esc(why[i + 1].slice(0, 3).join(" · "))}</p><button class="btn sm ip-redo">옛 지침 그림 — 다시 쓰기</button>`
+        : `<pre class="ip-pre">${esc(x.prompt)}</pre><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>`}</article>`).join("")}</div></section>`;
 }
 function refsPart(md) { const m = (md || "").match(/■\s*참고한 공식 자료[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 참고한 공식 자료\n" + m[1].trim()) : ""; }
 function tagsPart(md) { const m = (md || "").match(/■\s*네이버 블로그[^\n]*\n+([^\n]+)/); return m ? m[1].trim() : ""; }
@@ -1503,7 +1508,7 @@ function renderDrafts() {
   if ($("#draftTidy")) $("#draftTidy").textContent = TIDY ? "정리 끝내기" : "정리하기";
   const tidyBar = TIDY ? `<div class="tidy-bar"><b>${TIDY_SEL.size}개 선택</b><button class="btn sm" type="button" id="tidyAll">${list.length && list.every(d => TIDY_SEL.has(d.id)) ? "선택 해제" : "모두 선택"}</button><button class="btn sm danger-btn" type="button" id="tidyDel" ${TIDY_SEL.size ? "" : "disabled"}>선택한 초안 삭제</button></div>` : "";
   $("#draftList").innerHTML = tidyBar + (list.length ? list.map(d => `<button class="dl-item ${TIDY ? "tidy" : ""} ${TIDY && TIDY_SEL.has(d.id) ? "sel" : ""} ${!TIDY && DRAFT && d.id === DRAFT.id ? "on" : ""}" data-did="${esc(d.id)}">${TIDY ? `<span class="dl-box" aria-hidden="true">${TIDY_SEL.has(d.id) ? "✓" : ""}</span>` : ""}
-      <span class="dl-meta"><i class="dl-st s${DRAFT_STATUSES.indexOf(d.status)}">${esc(d.status)}</i>${d.auto ? `<i class="dl-auto">자동</i>` : ""}${d.check ? `<i class="dl-chk ${d.check.ok ? "ok" : ""}">양식 ${d.check.passed}/${d.check.total}</i>` : ""}${esc(fmtTime(d.created_at))}</span>
+      <span class="dl-meta"><i class="dl-st s${DRAFT_STATUSES.indexOf(d.status)}">${esc(d.status)}</i>${d.auto ? `<i class="dl-auto">자동</i>` : ""}${d.check ? `<i class="dl-chk ${d.check.ok ? "ok" : ""}">양식 ${d.check.passed}/${d.check.total}</i>` : ""}${d.img_old ? `<i class="dl-imgold" title="그림 지시문이 지금 그림 규칙과 달라요 · 열어서 '옛 지침 그림 — 다시 쓰기'">옛 그림</i>` : ""}${esc(fmtTime(d.created_at))}</span>
       <b>${esc(d.title || d.keyword)}</b><span class="dl-kw">${esc(d.keyword)} · ${d.chars ? d.chars.toLocaleString() + "자" : ""}</span></button>`).join("")
     : `<div class="dl-empty">${DRAFTS.length ? "이 상태의 초안이 없어요." : "아직 초안이 없어요.<br>추천 글감의 기획안에서 <b>AI 초안 쓰기</b>를 누르면 프로그램이 작가 지침대로 써서 여기에 보관해요. 자동 분석 때 상위 글감은 미리 써 두기도 해요."}</div>`);
   if (!DRAFT) { $("#draftView").innerHTML = `<div class="dv-empty"><h2>초안을 고르세요</h2><p class="muted">왼쪽 목록에서 초안을 누르면 여기에서 보고 고칠 수 있어요.</p></div>`; return; }
@@ -1550,7 +1555,7 @@ function renderDrafts() {
       <textarea id="dvReviseText" rows="3" placeholder="예) 소제목 2를 더 짧게, 마무리 문단을 담백하게, 대표 이미지 프롬프트를 겨울 분위기로 다시"></textarea>
       <div class="row-end"><button class="btn" type="button" id="dvReviseCancel">닫기</button><button class="btn dark" type="button" id="dvReviseGo">고치기 시작 ✍</button></div>
     </div>
-    ${d.visit ? visitBarHTML(d) : promptCardsHTML(d.text)}
+    ${d.visit ? visitBarHTML(d) : promptCardsHTML(d.text, d.img_issues)}
     ${d.sources?.length ? `<details class="dv-sources"><summary>AI가 확인한 웹 자료 ${d.sources.length}개</summary><ul>${d.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join("")}</ul></details>` : ""}
     ${DRAFT_MODE === "edit"
       ? `<textarea id="dvText" class="dv-text" spellcheck="false">${esc(d.text)}</textarea><div class="row-end"><span class="muted" id="dvSaved"></span><button class="btn dark" id="dvSave">고친 내용 저장</button></div>`
@@ -1597,6 +1602,7 @@ function renderDrafts() {
   const menuAct = f => () => { $(".dv-more").open = false; f(); };
   $("#dvTone").onclick = menuAct(toneFix);
   if ($("#dvImgRedo")) $("#dvImgRedo").onclick = menuAct(imgRedo);
+  document.querySelectorAll("#draftView .ip-redo").forEach(b => { b.onclick = imgRedo; });
   $("#dvRestyle").onclick = menuAct(restyle);
   $("#dvRedo").onclick = menuAct(redo);
   if (DRAFT_MODE === "edit") {

@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-198"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-199"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3360,7 +3360,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/draft/status":
             return self._send(200, draft_status())
         if path == "/api/drafts":
-            return self._send(200, WRITER.index())
+            return self._send(200, WRITER.index_checked())
         m = re.fullmatch(r"/api/drafts/([\w\-]+)(/docx)?", path)
         if m:
             rec = WRITER.get(m.group(1))
@@ -3655,7 +3655,7 @@ class Handler(BaseHTTPRequestHandler):
             act = body.get("action")
             if act == "delete":
                 WRITER.delete(m.group(1))
-                return self._send(200, WRITER.index())
+                return self._send(200, WRITER.index_checked())
             if act == "undo":
                 if not WRITER.undo(m.group(1)):
                     return self._send(400, {"error": "되돌릴 이전 버전이 없어요"})
