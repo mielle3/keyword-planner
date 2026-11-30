@@ -1860,7 +1860,7 @@ if ($("#saveTools")) $("#saveTools").onclick = async () => {
 
 /* ---------- '새 글' 창: 키워드 + 내 생각 → 초안 (또는 이미 쓴 글 고치기) ---------- */
 let W_MODE = "new", PLAN_BASE = null;
-const TRAVEL_IMG_RE = /여행|숙소|숙박|가볼만한|가볼만|가볼곳|갈만한|명소|관광|나들이|코스|맛집|카페|식당|음식점|먹거리|빵집|베이커리|노포/;  // writer.TRAVEL_RE와 같음(띄어쓰기 지우고)
+const TRAVEL_IMG_RE = /여행|숙소|숙박|가볼만한|가볼만|가볼곳|갈만한|볼거리|핫플|명소|관광|나들이|코스|맛집|카페|식당|음식점|먹거리|빵집|베이커리|노포/;  // writer.TRAVEL_RE와 같음(띄어쓰기 지우고)
 function guessImg(kw, style) { if (TRAVEL_IMG_RE.test(String(kw || "").replace(/\s+/g, ""))) return "travel"; const st = style || guessStyle(kw); return st === "essay" || st === "culture" ? "concept" : "info"; }
 const IMG_NAME = { info: "정보", travel: "여행·맛집", concept: "문화·컨셉" };
 function wImgHint() { const kw = $("#wKeyword").value.trim(); const sel = $("#wImg [aria-checked=true]")?.dataset.wi || ""; $("#wImgHint").textContent = kw && !sel ? `자동 → ${IMG_NAME[guessImg(kw, $("#wStyle [aria-checked=true]")?.dataset.ws || "")]}` : "여행·맛집: 흰 테두리 안 사진만, 아래 칸에 짧은 설명"; }

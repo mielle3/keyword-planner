@@ -81,7 +81,7 @@ t4 = TRAVB + sec([tp4] * 3) + TAGS
 s4 = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛집"}, t4) or ""
 ok("about 6% of the height" in s4 and "칼국수" in s4 and issues(t4[:writer.img_section_span(t4)[0]] + s4 + TAGS, "essay") == [], "옛 12% 지시문은 AI 없이 6%로 바꾸고 내용 그대로")
 # 띄어쓰기를 무시하고 여행·맛집 판정(호규상 예 '가평 가볼만한 곳')
-ok(all(writer.is_travel_fmt(k) for k in ("가평 가볼 만한 곳", "가평 가볼만한 곳", "서울 갈 만한 곳", "성수 카페")) and not writer.is_travel_fmt("12월 세금 마감"), "여행·맛집 판정: 띄어쓰기 무시")
+ok(all(writer.is_travel_fmt(k) for k in ("가평 가볼 만한 곳", "가평 가 볼 만한 곳", "가평 가볼만한 곳", "서울 갈 만한 곳", "부산 볼거리", "성수 핫플", "홍대 데이트 코스", "성수 카페")) and not writer.is_travel_fmt("12월 세금 마감"), "여행·맛집 판정: 띄어쓰기 무시")
 # 새로 쓰는 지시문이 한국어 위주면 실패(저장된 옛 초안 검사에는 걸지 않음)
 KO = "정사각형 그림, 배색 #FEFDFA #E2A72A. 가운데에 사실적인 계량기 그림을 크게 두고 그 아래 한 줄 설명을 둡니다. 서명은 넣지 않음."
 ok(any("한국어 위주" in x for x in writer.image_prompt_issues(sec([KO] * 3), "info", None, lang=True) or []), "새 지시문 한국어 위주 → 실패")
