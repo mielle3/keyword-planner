@@ -20,7 +20,7 @@ CLAUDE_MODEL = "claude-opus-5-5"
 APP_DIR = Path(__file__).parent
 # 예전 버전의 기본 작가 지침(sha256). 사용자가 손대지 않았으면 새 지침으로 올려 줌
 # 그림 배색 (호규상 고유 색 · 허브 COMMON_RULES 15번 ⑤). 작가 지침의 {{배색}} 자리에 들어감 — 색이 정해지면 이 한 곳만 고친다.
-PALETTE = {"name": "4번 밝은 판 — 겨자·차콜·밝은 크림(호규상 확정 2026-11-29, 2026-11-30 \"좀 더 밝은 겨자색\", \"전체적으로 좀 더 밝았으면 해, 너무 칙칙해\", 허브 e2ca4f6)", "bg": "#FEFDFA", "bg_prev": "#FBF8F2", "text": "#2B2B2B", "accent": "#E2A72A", "sub": "#ECE5D3", "pair": "#D6E7F5", "pair_line": "#3F78B0"}
+PALETTE = {"name": "4번 흰 판 — 겨자 띠·차콜 글자·순백 바탕(호규상 확정 2026-11-29 배색 4번, 2026-11-30 13:45 \"배색 화이트로 할 것\", \"배색 근본 변경\", \"표 선은 안보이고 뒤 배색 때문에\", 허브 f96d81c)", "bg": "#FFFFFF", "text": "#2B2B2B", "accent": "#E2A72A", "sub": "#F3F4F6", "line": "#C8C8C8", "pair": "#D6E7F5", "pair_line": "#3F78B0"}
 
 
 # 그림 틀(고정): 허브 공통 그림 규칙은 사용자가 고칠 수 있는 작가 지침에 두지 않고 여기 한 곳에 둔다.
@@ -35,11 +35,11 @@ IMAGE_FRAME = """# 그림 틀 (고정 · 모든 그림에 고정하는 규격만
 - **④ 여백·정렬의 완성도:** 넉넉한 여백, 같은 성격의 덩어리는 끝선·열을 맞춥니다(오와 열). 구성은 자유지만 정렬은 엉성하면 안 됩니다(호규상 2026-11-30 "오와 열도 안 맞고 디자인도 엉망진창").
 - **⑤ 출처:** 그림 아래 작은 차콜 글씨 '자료: 기관(YYYY. M. D.)'. 본문에서 확인한 기관·날짜만.
 - **지시문의 고정 문장:** 그림마다 지시문 앞뒤에 아래 문장을 그대로 넣습니다(단락째 복사해 그림 도구에 넣으면 되게).
-  - 공통 앞(모든 그림): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Premium presentation-slide design at the level of a high-end Keynote or top-tier consulting deck: clean modern editorial layout, generous whitespace, strict grid alignment with consistent margins. Visuals are rich and three-dimensional, not flat clip-art: soft 3D rendered objects or photorealistic subjects with realistic materials and textures, soft studio lighting, gentle shadows and depth, bright and clean tone. Color palette (fixed): near-white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} used only as filled shapes (bands, bars, badges, number backplates) with charcoal text on top, light beige {{보조색}} for cards and panels, and pale blue {{구분색}} (lines and small shapes {{구분선색}}) to set different items apart from the mustard ones. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes.`
+  - 공통 앞(모든 그림): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Premium presentation-slide design at the level of a high-end Keynote or top-tier consulting deck: clean modern editorial layout, generous whitespace, strict grid alignment with consistent margins. Visuals are rich and three-dimensional, not flat clip-art: soft 3D rendered objects or photorealistic subjects with realistic materials and textures, soft studio lighting, gentle shadows and depth, bright and clean tone. Color palette (fixed): pure white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} used only as filled shapes (bands, bars, badges, number backplates) with charcoal text on top, very light gray {{보조색}} for cards and panels, table and cell lines in light gray {{선색}} so they stay visible on white, and pale blue {{구분색}} (lines and small shapes {{구분선색}}) to set different items apart from the mustard ones. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes.`
   - 공통 뒤(모든 꼴): `No signature, logo or watermark text, no real people, no numbers other than those written above.`
 - **참고 꼴(강제하지 않음, 호규상 2026-11-30 "모든 대표 이미지에 동일한 카드 구조를 강제하지 않음"):** 내용에 맞으면 골라 씁니다. 공통 앞 문장 뒤에 이어 붙입니다.
-  - A 공통 앞(일상 정보 견본: 분류 띠 → 큰 제목 → 부제 → 카드·도표, 승인 본보기 에너지캐시백 — 편집 품질의 최소 기준): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Premium presentation-slide design at the level of a high-end Keynote or top-tier consulting deck: clean modern editorial layout, generous whitespace, strict grid alignment with consistent margins. Visuals are rich and three-dimensional, not flat clip-art: soft 3D rendered objects or photorealistic subjects with realistic materials and textures, soft studio lighting, gentle shadows and depth, bright and clean tone. Color palette (fixed): near-white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} used only as filled shapes (bands, bars, badges, number backplates) with charcoal text on top, light beige {{보조색}} for cards and panels, and pale blue {{구분색}} (lines and small shapes {{구분선색}}) to set different items apart from the mustard ones. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. At the top, a full-width mustard band about 11% of the image height with the charcoal label '[분류] · [주제]' centered in it.`
-  - G 공통 앞(문화 견본: 띠·제목 아래 가로 장면 틀): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Premium presentation-slide design at the level of a high-end Keynote or top-tier consulting deck: clean modern editorial layout, generous whitespace, strict grid alignment with consistent margins. Visuals are rich and three-dimensional, not flat clip-art: soft 3D rendered objects or photorealistic subjects with realistic materials and textures, soft studio lighting, gentle shadows and depth, bright and clean tone. Color palette (fixed): near-white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} used only as filled shapes (bands, bars, badges, number backplates) with charcoal text on top, light beige {{보조색}} for cards and panels, and pale blue {{구분색}} (lines and small shapes {{구분선색}}) to set different items apart from the mustard ones. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. At the top, a full-width mustard band about 11% of the image height with the charcoal label '[분류]' centered; below it a large SemiBold charcoal title and a small mustard badge with charcoal text; below that a wide landscape scene frame (87% wide, about 55% tall, slightly rounded corners, no text inside).`
+  - A 공통 앞(일상 정보 견본: 분류 띠 → 큰 제목 → 부제 → 카드·도표, 승인 본보기 에너지캐시백 — 편집 품질의 최소 기준): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Premium presentation-slide design at the level of a high-end Keynote or top-tier consulting deck: clean modern editorial layout, generous whitespace, strict grid alignment with consistent margins. Visuals are rich and three-dimensional, not flat clip-art: soft 3D rendered objects or photorealistic subjects with realistic materials and textures, soft studio lighting, gentle shadows and depth, bright and clean tone. Color palette (fixed): pure white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} used only as filled shapes (bands, bars, badges, number backplates) with charcoal text on top, very light gray {{보조색}} for cards and panels, table and cell lines in light gray {{선색}} so they stay visible on white, and pale blue {{구분색}} (lines and small shapes {{구분선색}}) to set different items apart from the mustard ones. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. At the top, a full-width mustard band about 11% of the image height with the charcoal label '[분류] · [주제]' centered in it.`
+  - G 공통 앞(문화 견본: 띠·제목 아래 가로 장면 틀): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Premium presentation-slide design at the level of a high-end Keynote or top-tier consulting deck: clean modern editorial layout, generous whitespace, strict grid alignment with consistent margins. Visuals are rich and three-dimensional, not flat clip-art: soft 3D rendered objects or photorealistic subjects with realistic materials and textures, soft studio lighting, gentle shadows and depth, bright and clean tone. Color palette (fixed): pure white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} used only as filled shapes (bands, bars, badges, number backplates) with charcoal text on top, very light gray {{보조색}} for cards and panels, table and cell lines in light gray {{선색}} so they stay visible on white, and pale blue {{구분색}} (lines and small shapes {{구분선색}}) to set different items apart from the mustard ones. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. At the top, a full-width mustard band about 11% of the image height with the charcoal label '[분류]' centered; below it a large SemiBold charcoal title and a small mustard badge with charcoal text; below that a wide landscape scene frame (87% wide, about 55% tall, slightly rounded corners, no text inside).`
   - T2 공통 앞(여행·맛집 포맷: 흰 테두리 안은 사진만, 위·왼쪽·오른쪽 같은 두께, 아래만 두껍게 짧은 설명 한 줄, 네 면 아주 얇은 그림자): `Square 1:1 image (1080×1080), one single flat layer: the whole canvas itself is a plain white mat, and exactly one photograph sits on it with an even white margin of about 8% of the width on all four sides; one short caption is centered in the bottom margin. The photograph has a very thin, soft shadow on all four sides, and a hairline light-gray line of the same thickness on all four sides runs about 1.8% inside the canvas edge, framing the mat. There is nothing else: no card or paper under the photo, no second frame, no stacked sheets, no background or table around the mat. Inside the photo area there is only the photograph — no text, no labels, no badges, no bands, no graphics. The photograph is a bright, high-quality photorealistic image with realistic materials, natural light and depth, toned to stay bright and clean with the near-white palette. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. In the thicker bottom white margin, one short caption line (place or dish name and area, about 20 Korean characters or fewer) in small Regular charcoal Noto Sans KR, centered.`
 """
 
@@ -78,7 +78,7 @@ def image_rules():
 def palette_text():
     p = PALETTE  # 배색 4번 확정(호규상 2026-11-29). 다른 색을 정할 여지를 두지 않음(허브 2026-11-30)
     return (f"{p.get('name', '')} — 바탕 {p['bg']} · 글자 {p['text']} · 강조 {p['accent']}(면으로만, 그 위 글자는 차콜)"
-            + (f" · 보조 {p['sub']}(카드·칸 바탕)" if p.get('sub') else "")
+            + (f" · 칸·카드 바탕 {p['sub']}" if p.get('sub') else "") + (f" · 표·칸 선 {p['line']}" if p.get('line') else "")
             + (f" · 구분색 옅은 푸른 {p['pair']}(면)·{p['pair_line']}(선·작은 도형)" if p.get('pair') else "") + ".")
 
 
@@ -86,7 +86,7 @@ def fill_palette(guide):
     """작가 지침 속 {{배색}}·{{바탕색}}·{{글자색}}·{{강조색}}·{{보조색}}·{{로고색}} 자리를 지금 배색으로 채움(AI에게 보낼 때·복사할 때)."""
     p = PALETTE or {}
     out = str(guide or "").replace("{{배색}}", palette_text())
-    for key, tok in (("bg", "{{바탕색}}"), ("text", "{{글자색}}"), ("accent", "{{강조색}}"), ("sub", "{{보조색}}"), ("pair", "{{구분색}}"), ("pair_line", "{{구분선색}}"), ("logo", "{{로고색}}")):
+    for key, tok in (("bg", "{{바탕색}}"), ("text", "{{글자색}}"), ("accent", "{{강조색}}"), ("sub", "{{보조색}}"), ("pair", "{{구분색}}"), ("pair_line", "{{구분선색}}"), ("line", "{{선색}}"), ("logo", "{{로고색}}")):
         out = out.replace(tok, p.get(key) or "[정한 HEX]")
     return out
 
@@ -132,7 +132,7 @@ VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에
 # 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
 # (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
 # rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
-RULES_VER = "2026-11-30-01"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+RULES_VER = "2026-11-30-02"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
 REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE")
 REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md")
 REMOTE = {"checked": 0.0, "ok": None, "rules_ver": RULES_VER, "src": "프로그램 안 규칙", "guides": [], "error": ""}
@@ -1944,7 +1944,7 @@ FOREIGN_COLOR = (r"(남색|네이비|감색|군청|주황|오렌지|빨간|붉�
 TRAVEL_RE = re.compile(r"여행|숙소|숙박|가볼만한|가볼만|가볼곳|갈만한|볼거리|핫플|명소|관광|나들이|코스|맛집|카페|식당|음식점|먹거리|빵집|베이커리|노포")  # 띄어쓰기를 지우고 봄('가볼 만한 곳'·'갈 만한')  # 맛집도 여행과 같은 꼴(호규상 11/30 "맛집/여행용")
 IMG_SEC_HEAD = re.compile(r"■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드)")
 IMG_REDO_MAX = 2  # 옛 그림 지시문 자동 새로 쓰기: 한 초안에 두 번까지만(되돌린 초안을 다시 바꾸지 않게)
-IMG_RULES_VER = "2026-11-30k"  # k: 여행·맛집 대표는 표지(제목·핵심 표현·실사), 후속만 흰 매트  # j: 승인 본보기 비율(여백 네 변 8%·바깥 선 1.8% 안쪽)  # i: 여행·맛집 한 겹(카드·바깥 그림자 금지)  # h: 여행·맛집 흰 테두리(아래만 두껍게·사진만)·포맷 선택  # g: 맛집·여행 구성 고정(호규상 11/30)  # f: 밝은 판 배색·Noto Sans KR(허브 e2ca4f6)  # e: 레이아웃 검사 뺌·시각 요소 필수(허브 4c70f57·8d6a8b0)  # c: 강조 #E2A72A·구성 자유(허브 546799b·4c70f57)  # 그림 규칙 판(허브 927d7e9 가운데 정렬 격자). 바뀌면 이미 바꾼 초안도 새 규칙으로 다시(횟수 새로)
+IMG_RULES_VER = "2026-11-30l"  # l: 바탕 순백 #FFFFFF·칸 #F3F4F6·선 #C8C8C8(호규상 13:45 "배색 화이트로", 허브 f96d81c)  # k: 여행·맛집 대표는 표지(제목·핵심 표현·실사), 후속만 흰 매트  # j: 승인 본보기 비율(여백 네 변 8%·바깥 선 1.8% 안쪽)  # i: 여행·맛집 한 겹(카드·바깥 그림자 금지)  # h: 여행·맛집 흰 테두리(아래만 두껍게·사진만)·포맷 선택  # g: 맛집·여행 구성 고정(호규상 11/30)  # f: 밝은 판 배색·Noto Sans KR(허브 e2ca4f6)  # e: 레이아웃 검사 뺌·시각 요소 필수(허브 4c70f57·8d6a8b0)  # c: 강조 #E2A72A·구성 자유(허브 546799b·4c70f57)  # 그림 규칙 판(허브 927d7e9 가운데 정렬 격자). 바뀌면 이미 바꾼 초안도 새 규칙으로 다시(횟수 새로)
 
 
 def _img_try(rec):
@@ -2045,7 +2045,9 @@ OLD_T2_V220 = 'Square 1:1 image (1080×1080), one single flat layer: the whole c
 OLD_STYLE_MAP = [(re.escape(OLD_T2_V220), NEW_T2_V219), (re.escape(OLD_T2_V217), NEW_T2_V219), (re.escape(OLD_T2_V216), NEW_T2_V219),
                  (r"on the top, left and right \(about 4% of the width\)", "on the top, left and right (about 1.5% of the width)"),
                  (r"at the bottom \(about 12% of the height\)", "at the bottom (about 6% of the height)"),
-                 (r"#F4EFE0", "#FBF8F2"), (r"#222222", "#2B2B2B"), (r"#CFC6AA", "#ECE5D3"), (r"#C98A12", "#E2A72A"), (r"바탕 크림", "바탕 밝은 크림"),
+                 (r"#F4EFE0|#FBF8F2|#FEFDFA", "#FFFFFF"), (r"#222222", "#2B2B2B"), (r"#CFC6AA|#ECE5D3", "#F3F4F6"), (r"#C98A12", "#E2A72A"),
+                 (r"near-white background", "pure white background"), (r"light beige (#F3F4F6) for cards and panels,", r"very light gray \1 for cards and panels, table and cell lines in light gray #C8C8C8 so they stay visible on white,"),
+                 (r"바탕 (?:밝은 )?크림", "바탕 순백"),
                  (r"Pretendard(?: Variable)?", "Noto Sans KR"), (r"아주 굵은", "SemiBold"), (r"아주 굵게", "Bold로"), (r"Extra ?Bold|Black", "Bold"),
                  (r"머스터드", "겨자"), (r"(겨자[^.。,]{0,10}(?:띠|면|꼬리표|도장)[^.。,]{0,10})흰 ?(글씨|글자)", r"\1차콜 \2"), (r"\(크림 글자\)", "(차콜 글자)"), (r"크림 글자", "차콜 글자")]
 
@@ -2272,7 +2274,7 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=Non
         tb = travel and i > 1  # 여행·맛집: 흰 매트 틀은 후속 그림만, 대표(#1)는 일반 표지 기준(호규상 11/30 "대표 이미지는 그렇게 만들면 안되지")
         if event:
             continue
-        miss = [] if (PALETTE["bg"] in b or PALETTE.get("bg_prev", "") in b) else [PALETTE["bg"]]  # 바로 앞 판 바탕도 인정(다음 그림부터 적용 · 호규상 11/30)
+        miss = [] if PALETTE["bg"] in b else [PALETTE["bg"]]  # 미색 바탕(#FEFDFA·#FBF8F2)은 폐기(호규상 11/30 13:45 "누리끼리") → 옛 초안은 켤 때 흰 바탕으로 바꿈
         miss += [c for c in (PALETTE["accent"],) if c not in b]
         if miss and not tb:  # 여행·맛집은 흰 테두리 안이 사진뿐이라 배색 값을 쓰지 않음(호규상 11/30)
             bad.append(f"#{i} 배색 코드 빠짐")
@@ -2296,7 +2298,7 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=Non
             bad.append(f"#{i} 평면 클립아트(입체·실사 수준으로)")
         if re.search(r"Pretendard|ExtraBold|Extra Bold|extra-bold|ultra-?bold|heavy weight|\bBlack (weight|font|typeface)|font-weight:? ?(800|900)|아주 굵|가장 굵|극굵|초굵|\b(800|900)\b", draw, re.I):  # 그림 틀 ③ Noto Sans KR·굵기 한도(허브 e2ca4f6)
             bad.append(f"#{i} 옛 서체·너무 굵은 글자(Noto Sans KR, Bold까지)")
-        if re.search(r"#F4EFE0|#222222|#C98A12|#CFC6AA", b, re.I):
+        if re.search(r"#F4EFE0|#222222|#C98A12|#CFC6AA|#FEFDFA|#FBF8F2|#ECE5D3", b, re.I):
             bad.append(f"#{i} 옛 배색 값(밝은 판으로)")
         if re.search(r"오늘 마감|내일 마감|오늘까지|긴급|마감 임박|지금 바로", draw):  # 그림 내용 ⑥
             bad.append(f"#{i} 때에 묶인 말(오늘 마감·긴급)")
