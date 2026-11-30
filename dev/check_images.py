@@ -75,6 +75,17 @@ tp2 = tp.replace("a very thin, soft drop shadow evenly on all four sides", "a sh
 ok(any("그림자" in x for x in issues(TRAVB + sec([tp2] * 3) + TAGS, "essay")), "맛집: 네 면 그림자를 안 적으면 실패")
 tp3 = tp.replace("Inside the white border there is only the photograph — no text, no labels, no badges, no bands, no graphics.", "Inside the border, the photo with a title card.")
 ok(any("사진만" in x for x in issues(TRAVB + sec([tp3] * 3) + TAGS, "essay")), "맛집: 테두리 안에 글자 카드 → 실패")
+tp4 = tp.replace("about 6% of the height", "about 12% of the height")
+ok(any("너무 큼" in x for x in issues(TRAVB + sec([tp4] * 3) + TAGS, "essay")), "맛집: 아래 흰 칸 12% → 실패")
+t4 = TRAVB + sec([tp4] * 3) + TAGS
+s4 = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛집"}, t4) or ""
+ok("about 6% of the height" in s4 and "칼국수" in s4 and issues(t4[:writer.img_section_span(t4)[0]] + s4 + TAGS, "essay") == [], "옛 12% 지시문은 AI 없이 6%로 바꾸고 내용 그대로")
+# 띄어쓰기를 무시하고 여행·맛집 판정(호규상 예 '가평 가볼만한 곳')
+ok(all(writer.is_travel_fmt(k) for k in ("가평 가볼 만한 곳", "가평 가볼만한 곳", "서울 갈 만한 곳", "성수 카페")) and not writer.is_travel_fmt("12월 세금 마감"), "여행·맛집 판정: 띄어쓰기 무시")
+# 새로 쓰는 지시문이 한국어 위주면 실패(저장된 옛 초안 검사에는 걸지 않음)
+KO = "정사각형 그림, 배색 #FEFDFA #E2A72A. 가운데에 사실적인 계량기 그림을 크게 두고 그 아래 한 줄 설명을 둡니다. 서명은 넣지 않음."
+ok(any("한국어 위주" in x for x in writer.image_prompt_issues(sec([KO] * 3), "info", None, lang=True) or []), "새 지시문 한국어 위주 → 실패")
+ok(not any("한국어 위주" in x for x in writer.image_prompt_issues(sec([KO] * 3), "info") or []), "저장된 옛 초안 검사엔 언어 검사 안 함")
 # 이미지 포맷 선택이 키워드 판단보다 먼저(호규상 11/30 "이미지 포맷 → 여행/맛집/정보")
 ok(any("사진만" in x for x in writer.image_prompt_issues(sec([GOOD] * 3), "info", "travel") or []), "포맷 '여행·맛집'을 고르면 정보 글 키워드여도 여행 기준")
 ok(not writer.image_prompt_issues(TRAVB + sec([GOOD] * 3) + TAGS, "essay", "info"), "포맷 '정보'를 고르면 맛집 키워드여도 정보 기준")

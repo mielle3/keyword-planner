@@ -1487,19 +1487,30 @@ function visitBarHTML(d) {
     <details><summary>${esc(state)}</summary><ul>${seen.map(x => `<li>사진 ${x.n}: ${esc(x.s)}</li>`).join("") || "<li>확인 칸 없음</li>"}</ul></details>
   </section>`;
 }
+document.addEventListener("click", async e => {  // 초안 화면 그림 포맷 바꾸기: 그 초안 그림 지시문만 그 포맷으로 다시 씀
+  const f = e.target.closest("[data-dvimg]"); if (!f || !DRAFT) return;
+  const fmt = f.dataset.dvimg; if (fmt === (DRAFT.img_format || "")) return;
+  if (!confirm(`그림 포맷을 '${fmt ? IMG_NAME[fmt] : "자동"}'으로 바꾸고 이 초안의 그림 지시문만 다시 쓸까요? (본문은 그대로, 되돌리기 가능)`)) return;
+  try { const r = await api("/api/drafts/" + DRAFT.id, { action: "img_format", fmt }); if (r.job) { WAIT_JOBS.add(r.job); DQ = r.status; renderDock(); watchDrafts(); toast("그림 지시문을 새 포맷으로 쓰는 중이에요"); } else { DRAFT = r; renderDrafts(); toast("그림 포맷을 바꿨어요"); } } catch (err) { toast(err.message); }
+});
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-vopen]"); if (!b) return;
   try { const r = await api("/api/visit/open", { vid: b.dataset.vopen }); if (!r.opened) { copy(r.path); toast("이 PC에서는 폴더를 바로 열 수 없어 경로를 복사했어요: " + r.path); } }
   catch (err) { toast(err.message); }
 });
+function imgFmtSeg() {  // 그림 포맷 고르기(초안 화면): 자동이면 판정 결과를 함께 보여 줌
+  const cur = DRAFT?.img_format || "", auto = guessImg(DRAFT?.keyword || "", DRAFT?.style || "");
+  return `<div class="ip-fmt"><span>그림 포맷</span><div class="seg" id="dvImg" role="radiogroup" aria-label="그림 포맷">${[["", `자동(${IMG_NAME[auto]})`], ["info", "정보"], ["travel", "여행·맛집"], ["concept", "문화·컨셉"]].map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === cur}" data-dvimg="${k}">${l}</button>`).join("")}</div></div>`;
+}
 function promptCardsHTML(md, state, wait) {
   // 옛 그림 규칙으로 쓴 지시문은 보이지 않게: 프로그램이 새 그림 틀로 알아서 다시 쓰는 중(허브 2026-11-30 · 호규상 "프레임 디자인만 교체하면 될 일")
   if (state === "pending") setTimeout(watchDrafts, 0);  // 끝날 때까지 상태 확인
-  if (state === "pending") return `<section class="img-prompts"><p class="ip-wait">그림 지시문을 새 그림 틀로 바꾸는 중이에요${wait ? ` · ${wait.ahead ? `앞에 ${wait.ahead}편` : "지금 쓰는 중"}${wait.minutes ? ` · 약 ${wait.minutes}분` : ""}` : ""}. 끝나면 여기에 바로 새 지시문이 보여요.</p></section>`;
-  if (state === "failed") return `<section class="img-prompts"><p class="ip-wait">그림 지시문을 새 그림 틀로 바꾸지 못했어요. ‘전체 수정 → 이미지 프롬프트 전체 새로 쓰기’로 다시 쓸 수 있어요.</p></section>`;
+  if (state === "pending") return `<section class="img-prompts">${imgFmtSeg()}<p class="ip-wait">그림 지시문을 새 그림 틀로 바꾸는 중이에요${wait ? ` · ${wait.ahead ? `앞에 ${wait.ahead}편` : "지금 쓰는 중"}${wait.minutes ? ` · 약 ${wait.minutes}분` : ""}` : ""}. 끝나면 여기에 바로 새 지시문이 보여요.</p></section>`;
+  if (state === "failed") return `<section class="img-prompts">${imgFmtSeg()}<p class="ip-wait">그림 지시문을 새 그림 틀로 바꾸지 못했어요. ‘전체 수정 → 이미지 프롬프트 전체 새로 쓰기’로 다시 쓸 수 있어요.</p></section>`;
   const ps = imagePrompts(md);
   if (!ps.length) return "";
-  return `<section class="img-prompts"><div class="ip-head"><b>Gemini 이미지 프롬프트</b><span>복사해서 Gemini에 붙여 넣으면 이미지가 만들어져요</span><a class="btn sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini 열기 ↗</a></div>
+  const fmtSeg = imgFmtSeg();
+  return `<section class="img-prompts"><div class="ip-head"><b>Gemini 이미지 프롬프트</b><span>복사해서 Gemini에 붙여 넣으면 이미지가 만들어져요</span><a class="btn sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini 열기 ↗</a></div>${fmtSeg}
 
     <div class="ip-grid">${ps.map((x, i) => `<article class="ip-card"><div class="ip-no">#${i + 1}</div><h4>${esc(x.head)}</h4>${x.what ? `<p class="ip-what">${esc(x.what)}</p>` : ""}${x.ko ? `<p class="ip-ko">${esc(x.ko)}</p>` : ""}
       <pre class="ip-pre">${esc(x.prompt)}</pre><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button></article>`).join("")}</div></section>`;
@@ -1849,6 +1860,10 @@ if ($("#saveTools")) $("#saveTools").onclick = async () => {
 
 /* ---------- '새 글' 창: 키워드 + 내 생각 → 초안 (또는 이미 쓴 글 고치기) ---------- */
 let W_MODE = "new", PLAN_BASE = null;
+const TRAVEL_IMG_RE = /여행|숙소|숙박|가볼만한|가볼만|가볼곳|갈만한|명소|관광|나들이|코스|맛집|카페|식당|음식점|먹거리|빵집|베이커리|노포/;  // writer.TRAVEL_RE와 같음(띄어쓰기 지우고)
+function guessImg(kw, style) { if (TRAVEL_IMG_RE.test(String(kw || "").replace(/\s+/g, ""))) return "travel"; const st = style || guessStyle(kw); return st === "essay" || st === "culture" ? "concept" : "info"; }
+const IMG_NAME = { info: "정보", travel: "여행·맛집", concept: "문화·컨셉" };
+function wImgHint() { const kw = $("#wKeyword").value.trim(); const sel = $("#wImg [aria-checked=true]")?.dataset.wi || ""; $("#wImgHint").textContent = kw && !sel ? `자동 → ${IMG_NAME[guessImg(kw, $("#wStyle [aria-checked=true]")?.dataset.ws || "")]}` : "여행·맛집: 흰 테두리 안 사진만, 아래 칸에 짧은 설명"; }
 function setWImg(f) { $$("#wImg [data-wi]").forEach(x => x.setAttribute("aria-checked", String((x.dataset.wi || "") === (f || "")))); }
 function setWStyle(st) { $$("#wStyle [data-ws]").forEach(x => x.setAttribute("aria-checked", String((x.dataset.ws || "") === (st || "")))); syncEventBox(); }
 function syncEventBox() {  // '특별 이벤트 상품'은 할인·구매형 안의 표시(허브 COMMON_RULES 14번 ⑦)
@@ -1864,6 +1879,7 @@ function openPlan(base, opts = {}) {
   setWStyle(opts.style || base?.style || "");
   setWImg(opts.img_format || base?.img_format || "");
   openWrite("new", opts.from);
+  wImgHint();
   wStyleHint();
 }
 let FIX_TARGET = null;
@@ -2104,11 +2120,12 @@ function guessStyle(kw, topic) { if (DEAL_RE.test(kw || "")) return "deal"; if (
 const STYLE_NAME = { info: "정보형", essay: "읽을거리형", deal: "할인·구매형", visit: "방문 후기", culture: "문화" };
 const CULTURE_RE = /영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니메이션|웹툰|책|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우/;
 const DEAL_RE = /할인|블프|블랙프라이데이|사이버먼데이|직구|핫딜|특가|쿠폰|프로모션|캐시백|최저가|세일|타임딜|사전예약|사전 예약|얼리버드|예매 오픈|티켓 오픈|티켓팅|예매|요금제|통신사 혜택|카드 혜택|광군제|아마존|알리|테무|쿠팡 로켓|정가/;
-function wStyleHint() { const kw = $("#wKeyword").value.trim(); $("#wStyleHint").textContent = kw && ($("#wStyle [aria-checked=true]")?.dataset.ws || "") === "" ? `자동 → ${STYLE_NAME[guessStyle(kw)]}` : ""; }
+function wStyleHintImg() { try { wImgHint(); } catch {} }
+function wStyleHint() { wStyleHintImg(); const kw = $("#wKeyword").value.trim(); $("#wStyleHint").textContent = kw && ($("#wStyle [aria-checked=true]")?.dataset.ws || "") === "" ? `자동 → ${STYLE_NAME[guessStyle(kw)]}` : ""; }
 $("#wKeyword").addEventListener("input", wStyleHint);
 document.addEventListener("click", e => {
   const bi = e.target.closest("[data-wi]");
-  if (bi) { $$("#wImg [data-wi]").forEach(x => x.setAttribute("aria-checked", String(x === bi))); return; }
+  if (bi) { $$("#wImg [data-wi]").forEach(x => x.setAttribute("aria-checked", String(x === bi))); wImgHint(); return; }
   const b = e.target.closest("[data-ws]");
   if (b) { $$("#wStyle [data-ws]").forEach(x => x.setAttribute("aria-checked", String(x === b))); wStyleHint(); syncEventBox(); }
   const d = e.target.closest("[data-ds]");

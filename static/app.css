@@ -1227,6 +1227,8 @@ dialog .mine-body { padding: 10px 32px 22px; gap: 14px; max-width: none; margin:
 .ip-ko { color: #8a3b00; }
 .ip-pre { white-space: pre-wrap; font: 11.5px/1.5 ui-monospace, Consolas, monospace; background: #f6f6f6; border: 1px solid var(--rule); padding: 8px; max-height: 150px; overflow: auto; margin: 2px 0 4px; flex: 1; }
 .ip-wait { margin: 0; font-size: 13px; color: var(--muted); }
+.ip-fmt { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font: 800 13px/1 var(--sans); }
+.ip-fmt > span { flex: none; min-width: 76px; }
 @media (max-width: 1100px) { .ip-grid { grid-template-columns: 1fr; } }
 
 /* ---------- v33: 자동 업데이트 중에도 지난 결과를 그대로 쓸 수 있게 (진행 표시는 오른쪽 아래 작은 카드) ---------- */
@@ -1434,8 +1436,8 @@ dialog .mine-body { padding: 10px 32px 22px; gap: 14px; max-width: none; margin:
 .dv-revise textarea { width: 100%; box-sizing: border-box; margin: 8px 0; font: 14px/1.5 var(--sans); padding: 8px; border: 1.5px solid var(--rule); }
 
 /* v63: 글 종류 버튼 같은 폭 · 맨 위 검색창 넓게 */
-#wStyle, #dStyle, #wImg { display: grid !important; grid-template-columns: repeat(4, 1fr); flex: 1; min-width: 0; }
-#wStyle button, #dStyle button, #wImg button { width: 100%; text-align: center; justify-content: center; white-space: nowrap; }
+#wStyle, #dStyle, #wImg, #dvImg { display: grid !important; grid-template-columns: repeat(4, 1fr); flex: 1; min-width: 0; }
+#wStyle button, #dStyle button, #wImg button, #dvImg button { width: 100%; text-align: center; justify-content: center; white-space: nowrap; }
 #guideStyle { display: grid !important; grid-template-columns: repeat(3, 1fr); }
 #guideStyle button { width: 100%; text-align: center; justify-content: center; }
 .w-style > span { flex: none; min-width: 76px; }
@@ -1470,7 +1472,7 @@ dialog .mine-body { padding: 10px 32px 22px; gap: 14px; max-width: none; margin:
   .seg { display: grid !important; grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .seg > button + button { border-left: 0; }
   .seg > button { border-top: 1px solid var(--rule); }
-  #wStyle, #dStyle, #guideStyle, #wImg { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  #wStyle, #dStyle, #guideStyle, #wImg, #dvImg { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .w-style { align-items: stretch; }
 }
 /* v63 검수 2차 */

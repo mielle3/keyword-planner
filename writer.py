@@ -1290,7 +1290,7 @@ def check_draft(text, style="info", img=False, fmt=None):
     r = _check_draft_style(text, style)
     n = headline_q_left(text)
     r["items"].append({"name": "'~습니까?·~입니까?' 같은 딱딱한 질문 없음", "ok": n == 0, "note": f"{n}곳" if n else ""})
-    ip = image_prompt_issues(text, style, fmt) if img else None  # 그림 지시문 검사는 새로 쓴 초안을 고쳐 쓰게 하는 데에만(화면에는 안 보임 · 허브 2026-11-30)
+    ip = image_prompt_issues(text, style, fmt, lang=True) if img else None  # 그림 지시문 검사는 새로 쓴 초안을 고쳐 쓰게 하는 데에만(화면에는 안 보임 · 허브 2026-11-30)
     if ip is not None:
         r["items"].append({"name": "그림 지시문: 대표 핵심 크게·배색 코드·테두리 없음·서명 없음(허브 그림 규칙)", "ok": not ip, "note": " · ".join(ip[:4])})
     c = coined_left(text)
@@ -1696,7 +1696,7 @@ FOREIGN_COLOR = (r"(남색|네이비|감색|군청|주황|오렌지|빨간|붉�
                  r"|\b(navy|orange|red|purple|pink|green|teal|black|gold|beige|dark blue|blue)\s+(background|gradient|backdrop|accent)")
 
 
-TRAVEL_RE = re.compile(r"여행|숙소|숙박|가볼만한|가볼 곳|명소|관광|나들이|코스|맛집|카페|식당|음식점|먹거리|빵집|베이커리|노포")  # 맛집도 여행과 같은 꼴(호규상 11/30 "맛집/여행용")
+TRAVEL_RE = re.compile(r"여행|숙소|숙박|가볼만한|가볼만|가볼곳|갈만한|명소|관광|나들이|코스|맛집|카페|식당|음식점|먹거리|빵집|베이커리|노포")  # 띄어쓰기를 지우고 봄('가볼 만한 곳'·'갈 만한')  # 맛집도 여행과 같은 꼴(호규상 11/30 "맛집/여행용")
 IMG_SEC_HEAD = re.compile(r"■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드)")
 IMG_REDO_MAX = 2  # 옛 그림 지시문 자동 새로 쓰기: 한 초안에 두 번까지만(되돌린 초안을 다시 바꾸지 않게)
 IMG_RULES_VER = "2026-11-30h"  # h: 여행·맛집 흰 테두리(아래만 두껍게·사진만)·포맷 선택  # g: 맛집·여행 구성 고정(호규상 11/30)  # f: 밝은 판 배색·Noto Sans KR(허브 e2ca4f6)  # e: 레이아웃 검사 뺌·시각 요소 필수(허브 4c70f57·8d6a8b0)  # c: 강조 #E2A72A·구성 자유(허브 546799b·4c70f57)  # 그림 규칙 판(허브 927d7e9 가운데 정렬 격자). 바뀌면 이미 바꾼 초안도 새 규칙으로 다시(횟수 새로)
@@ -1756,7 +1756,7 @@ def redo_image_prompts(store, cfg, did, progress=None):
         m = IMG_SEC_HEAD.search(out)
         sec = out[m.start():] if m else "■ Gemini 이미지 프롬프트\n\n" + out
         sec = re.split(r"\n(?:-{3,}\s*\n+\s*)?■\s*(?!Gemini)", sec)[0].strip()
-        return sec, image_prompt_issues(body + "\n\n" + sec, style) or []
+        return sec, image_prompt_issues(body + "\n\n" + sec, style, rec.get("img_format")) or []
 
     say("그림 지시문을 새 그림 틀로 쓰는 중")
     sec, bad = ask(user)
@@ -1792,7 +1792,9 @@ _FILM_RX = re.compile(r"Kodak|Portra|Fujifilm|film (look|stock|grain)|필름 ?(�
 _NEG_RX = re.compile(r"않|없음|없이|금지|빼|\bno\b|\bnot\b|without", re.I)
 
 
-OLD_STYLE_MAP = [(r"#F4EFE0", "#FBF8F2"), (r"#222222", "#2B2B2B"), (r"#CFC6AA", "#ECE5D3"), (r"#C98A12", "#E2A72A"), (r"바탕 크림", "바탕 밝은 크림"),
+OLD_STYLE_MAP = [(r"on the top, left and right \(about 4% of the width\)", "on the top, left and right (about 1.5% of the width)"),
+                 (r"at the bottom \(about 12% of the height\)", "at the bottom (about 6% of the height)"),
+                 (r"#F4EFE0", "#FBF8F2"), (r"#222222", "#2B2B2B"), (r"#CFC6AA", "#ECE5D3"), (r"#C98A12", "#E2A72A"), (r"바탕 크림", "바탕 밝은 크림"),
                  (r"Pretendard(?: Variable)?", "Noto Sans KR"), (r"아주 굵은", "SemiBold"), (r"아주 굵게", "Bold로"), (r"Extra ?Bold|Black", "Bold"),
                  (r"머스터드", "겨자"), (r"(겨자[^.。,]{0,10}(?:띠|면|꼬리표|도장)[^.。,]{0,10})흰 ?(글씨|글자)", r"\1차콜 \2"), (r"\(크림 글자\)", "(차콜 글자)"), (r"크림 글자", "차콜 글자")]
 
@@ -1855,7 +1857,7 @@ def reframe_prompts_offline(rec, text):
         return None
     style = rec.get("style") or "info"
     travel = is_travel_fmt(text, rec.get("img_format"))  # 사용자가 고른 그림 포맷 먼저
-    kind = "T2" if travel else ("G" if style in ("essay", "culture") else "A")
+    kind = "T2" if travel else ({"info": "A", "concept": "G"}.get(rec.get("img_format")) or ("G" if style in ("essay", "culture") else "A"))
     front, back = _frame_piece(kind + " 공통 앞"), _frame_piece("공통 뒤(모든 꼴)")
     cat = {"A": "할인" if style == "deal" else "일상 정보", "G": "문화", "T2": "여행"}[kind]
     topic = re.sub(r"\s+", " ", rec.get("keyword") or rec.get("title") or "")[:16].strip()
@@ -1874,7 +1876,7 @@ def reframe_prompts_offline(rec, text):
             facts[k] = [x for x in rows + items if re.search(r"\d", x) and len(x) <= 28][:4]
     out = ["■ Gemini 이미지 프롬프트", ""]
     for n, (role, lab, old) in enumerate(parts[:6], 1):
-        fixed = _strip_old_clauses(old) if re.search(r"#F4EFE0|#FBF8F2", old) and re.search(r"#C98A12|#E2A72A", old) else ""
+        fixed = _strip_old_clauses(old) if ((re.search(r"#F4EFE0|#FBF8F2|#FEFDFA", old) and re.search(r"#C98A12|#E2A72A", old)) or (kind == "T2" and "only the photograph" in old)) else ""
         if fixed and back and back not in fixed:
             fixed = fixed.rstrip() + " " + back
         probe = "■ Gemini 이미지 프롬프트\n\n[📸 이미지 #1: x]\n~~~\n" + fixed + "\n~~~\n"
@@ -1940,7 +1942,7 @@ def reframe_offline_and_save(store, did):
     body = re.sub(r"(?m)^(\s*■\s*(?:이미지 방식|아트 디렉션)[^:\n]*:).*$", r"\1 그림 틀(고정) 기준 · 배색 4번 밝은 판 · 구성은 그림마다 내용에 맞게",
                   rec["text"][:span[0]])  # 옛 기획 줄(폴라로이드·시네마틱 실사 등)이 화면에 남지 않게
     new = body + sec + "\n\n" + rec["text"][span[1]:].lstrip("\n")
-    if image_prompt_issues(new, rec.get("style") or "info"):
+    if image_prompt_issues(new, rec.get("style") or "info", rec.get("img_format")):
         return False
     out = store.overwrite(did, new)
     store.set_meta(did, img_redo_at=now_iso(), img_redo_ver=out.get("versions"), img_redo_offline=True)
@@ -1959,7 +1961,7 @@ def is_travel_fmt(text, fmt=None):
     """여행·맛집 포맷인가: 사용자가 고른 포맷이 먼저, '자동'이면 키워드·글로 판단."""
     if fmt in IMG_FORMATS:
         return fmt == "travel"
-    return bool(TRAVEL_RE.search((text or "")[:3000]))
+    return bool(TRAVEL_RE.search(re.sub(r"\s+", "", (text or "")[:3000])))
 
 
 def _drawn(prompt):
@@ -1976,7 +1978,7 @@ def draft_img_issues(rec, text):
     return image_prompt_issues(text, rec.get("style") or "info", rec.get("img_format"))
 
 
-def image_prompt_issues(text, style="info", fmt=None):
+def image_prompt_issues(text, style="info", fmt=None, lang=False):
     """그림 지시문 점검(허브 그림 규칙): 배색 코드·서명 없음·테두리·배치·숫자 많은 물건·날짜 표기."""
     blocks = prompt_blocks(text)
     if style in ("visit",):
@@ -2014,6 +2016,10 @@ def image_prompt_issues(text, style="info", fmt=None):
             bad.append(f"#{i} 겨자 위 흰 글자(차콜로)")  # 그림 틀 ② 대비 2.1:1
         if re.search(r"(겨자|머스터드|mustard)(색)?\s*(으로|로)?\s*(아주 |큰 |굵은 |초대형 )*(글자|글씨|숫자|부제|제목|텍스트|text)", draw, re.I):
             bad.append(f"#{i} 겨자색 글자(크림 위 1.9:1 · 겨자는 면으로, 글자는 차콜)")
+        if lang:  # 지시문은 영어 한 단락(호규상 11/30 "프롬프트 영어로 하라고"), 따옴표 안 한글은 셈에서 뺌
+            bare = re.sub(r"['‘’\"“”][^'‘’\"“”]{0,60}['‘’\"“”]", " ", b)
+            if len(re.findall(r"[가-힣]", bare)) > len(re.findall(r"[A-Za-z]", bare)):
+                bad.append(f"#{i} 지시문이 한국어 위주(영어로, 그림 속 한글만 따옴표 안)")
         if re.search(r"flat clip-?art|flat vector icons?|2D flat|평면 클립아트|납작한 아이콘", draw, re.I):  # 그림 내용: 고급 발표 자료 수준(호규상 "2차원적이고 허접해")
             bad.append(f"#{i} 평면 클립아트(입체·실사 수준으로)")
         if re.search(r"Pretendard|ExtraBold|Extra Bold|extra-bold|ultra-?bold|heavy weight|\bBlack (weight|font|typeface)|font-weight:? ?(800|900)|아주 굵|가장 굵|극굵|초굵|\b(800|900)\b", draw, re.I):  # 그림 틀 ③ Noto Sans KR·굵기 한도(허브 e2ca4f6)
@@ -2034,6 +2040,9 @@ def image_prompt_issues(text, style="info", fmt=None):
             bad.append(f"#{i} 맛집·여행: 맨 위 띠·카드 구성 섞임")
         if travel and not (re.search(r"thicker white margin at the bottom|아래(만|쪽)?[^.]{0,12}더? ?두껍", b, re.I) and re.search(r"shadow[^.]{0,30}all four sides|네 (면|변)[^.]{0,12}그림자", b, re.I)):
             bad.append(f"#{i} 맛집·여행 테두리: 아래만 두꺼운 흰 칸·네 면 그림자 지정 없음")
+        mb = re.search(r"thicker white margin at the bottom \(about (\d+(?:\.\d+)?)%", b)
+        if travel and mb and float(mb.group(1)) > 8:  # 아래 흰 칸은 약 6%(허브 c81deec), 옛 폴라로이드처럼 크게 키우지 않음
+            bad.append(f"#{i} 맛집·여행 테두리: 아래 흰 칸이 너무 큼(약 6%로)")
         if re.search(r"달력|calendar|시계|clock|영수증|receipt", draw, re.I):
             bad.append(f"#{i} 숫자 많은 물건(달력·시계·영수증)")
         if re.search(r"\b20\d\d\.\d{1,2}\.\d{1,2}\b", b):
