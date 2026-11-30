@@ -286,6 +286,11 @@ _c = writer._frame_piece("A 공통 앞") + " Below the band, three equal rounded
 ok(not writer.image_prompt_issues(sec([_c] * 3), "info", None, lang=True), "진한 파랑 머리띠 흰 글자 → 통과 " + str(writer.image_prompt_issues(sec([_c] * 3), "info", None, lang=True)[:1]))
 ok(any("흰 글자" in x for x in writer.image_prompt_issues(sec([_c.replace("deep blue #1F4E79 header strip with white text", "mustard header strip with white text")] * 3), "info", None, lang=True) or []), "겨자 머리띠 흰 글자 → 여전히 실패")
 
+# 남색: 카드 머리띠 같은 부분 면은 통과, 그림 바탕 전체만 실패(허브 a3a12e2)
+_KO = GOOD + " 카드 머리띠는 남색 면에 흰 그림 기호."
+ok(not any("배색 4번 밖" in x for x in issues(sec([_KO] * 3))), "남색 면(카드 머리띠) → 통과")
+ok(any("배색 4번 밖" in x for x in issues(sec([GOOD + " 남색 바탕 전체."] * 3))), "남색 바탕 → 여전히 실패")
+
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
     for x in FAIL:
