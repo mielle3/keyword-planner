@@ -161,6 +161,16 @@ ok(app._writer.CANCEL.is_set() and app.DRAFT_Q["current"].get("yield"), "사람�
 st = app.draft_status()
 ok([q["job"] for q in st["queue"]] == [j_img, j_redo] and st["current"] is None, "대기 표시: 사람이 누른 그림 작업은 보이고 뒤 작업만 숨김")
 app._writer.CANCEL.clear()
+# 연 초안 당기기: 뒤 작업 d0이 도는 중에 대기열 맨 뒤 d3을 열면 바로 다음(앞에 1편), 대기 정보·숨긴 뒤 작업 수
+with app._dq_lock:
+    app.DRAFT_Q["queue"].clear()
+    app.DRAFT_Q["current"] = {"job": 900, "item": {"imgframe": True, "target_id": "d0", "keyword": "d0"}, "auto": True, "keyword": "d0"}
+for k in ("d1", "d2", "d3"):
+    app.enqueue_draft({"imgframe": True, "target_id": k, "keyword": k}, auto=True)
+ok(app.img_wait("d3")["ahead"] == 3, "열기 전: d3 앞에 3편")
+app.prioritize_img("d3")
+ok(app.img_wait("d3")["ahead"] == 1 and app.draft_status()["bg"] == 4, "연 초안은 바로 다음 차례(앞에 1편), 상태에 숨긴 뒤 작업 수")
+ok(app.img_redo_soon({"status": "초안", "created_at": "2026-10-01T09:00:00"}) and not app.img_redo_soon({"status": "발행 완료", "created_at": "2026-10-01T09:00:00"}), "켤 때 자동 대상: 발행 전 초안, 발행 끝난 지난 초안은 열 때")
 
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))

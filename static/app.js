@@ -1225,7 +1225,7 @@ async function writeDraft(it, btn) {
 }
 
 /* ---------- 초안 작성 현황 (위 메뉴 바로 아래 노란 띠): 프로그램이 직접 쓰는 중인 글 ---------- */
-let DQ = null, DQ_POLL = null, DQ_SEEN = 0;
+let DQ = null, DQ_POLL = null, DQ_SEEN = 0, IMG_TICK = 0;
 const WAIT_JOBS = new Set();
 const JOB_ITEMS = new Map();  // 내가 맡긴 작업 → 글감(실패하면 같은 글감으로 다시 시도)
 function renderDock() {
@@ -1277,7 +1277,10 @@ async function pollDrafts() {
     }
   }
   renderDock();
-  if (!DQ.current && !(DQ.queue || []).length && DQ_POLL) { clearInterval(DQ_POLL); DQ_POLL = null; }
+  // 바꾸는 중인 초안을 열어 두면 숨긴 뒤 작업이 끝날 때까지 계속 확인(예전엔 뒤 작업만 돌 때 확인을 멈춰 '바꾸는 중'에 머물렀음)
+  const waitingImg = DRAFT && DRAFT.img_state === "pending";
+  if (waitingImg && (++IMG_TICK % 5 === 0) && DRAFT_MODE !== "edit") { try { const fresh = await api("/api/drafts/" + DRAFT.id); if (DRAFT && fresh.id === DRAFT.id) { DRAFT = fresh; renderDrafts(); } } catch {} }
+  if (!DQ.current && !(DQ.queue || []).length && !(waitingImg && DQ.bg) && DQ_POLL) { clearInterval(DQ_POLL); DQ_POLL = null; }
 }
 function watchDrafts() { if (!DQ_POLL) DQ_POLL = setInterval(pollDrafts, 3000); }
 document.addEventListener("click", async e => {
@@ -1489,9 +1492,10 @@ document.addEventListener("click", async e => {
   try { const r = await api("/api/visit/open", { vid: b.dataset.vopen }); if (!r.opened) { copy(r.path); toast("이 PC에서는 폴더를 바로 열 수 없어 경로를 복사했어요: " + r.path); } }
   catch (err) { toast(err.message); }
 });
-function promptCardsHTML(md, state) {
+function promptCardsHTML(md, state, wait) {
   // 옛 그림 규칙으로 쓴 지시문은 보이지 않게: 프로그램이 새 그림 틀로 알아서 다시 쓰는 중(허브 2026-11-30 · 호규상 "프레임 디자인만 교체하면 될 일")
-  if (state === "pending") return `<section class="img-prompts"><p class="ip-wait">그림 지시문을 새 그림 틀로 바꾸는 중이에요. 끝나면 여기에 새 지시문이 보여요.</p></section>`;
+  if (state === "pending") setTimeout(watchDrafts, 0);  // 끝날 때까지 상태 확인
+  if (state === "pending") return `<section class="img-prompts"><p class="ip-wait">그림 지시문을 새 그림 틀로 바꾸는 중이에요${wait ? ` · ${wait.ahead ? `앞에 ${wait.ahead}편 · ` : "지금 쓰는 중 · "}약 ${wait.minutes}분` : ""}. 끝나면 여기에 바로 새 지시문이 보여요.</p></section>`;
   if (state === "failed") return `<section class="img-prompts"><p class="ip-wait">그림 지시문을 새 그림 틀로 바꾸지 못했어요. ‘전체 수정 → 이미지 프롬프트 전체 새로 쓰기’로 다시 쓸 수 있어요.</p></section>`;
   const ps = imagePrompts(md);
   if (!ps.length) return "";
@@ -1556,7 +1560,7 @@ function renderDrafts() {
       <textarea id="dvReviseText" rows="3" placeholder="예) 소제목 2를 더 짧게, 마무리 문단을 담백하게, 대표 이미지 프롬프트를 겨울 분위기로 다시"></textarea>
       <div class="row-end"><button class="btn" type="button" id="dvReviseCancel">닫기</button><button class="btn dark" type="button" id="dvReviseGo">고치기 시작 ✍</button></div>
     </div>
-    ${d.visit ? visitBarHTML(d) : promptCardsHTML(d.text, d.img_state)}
+    ${d.visit ? visitBarHTML(d) : promptCardsHTML(d.text, d.img_state, d.img_wait)}
     ${d.sources?.length ? `<details class="dv-sources"><summary>AI가 확인한 웹 자료 ${d.sources.length}개</summary><ul>${d.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join("")}</ul></details>` : ""}
     ${DRAFT_MODE === "edit"
       ? `<textarea id="dvText" class="dv-text" spellcheck="false">${esc(d.text)}</textarea><div class="row-end"><span class="muted" id="dvSaved"></span><button class="btn dark" id="dvSave">고친 내용 저장</button></div>`

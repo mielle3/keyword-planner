@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-210"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-211"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3366,6 +3366,15 @@ class Handler(BaseHTTPRequestHandler):
             rec = WRITER.get(m.group(1))
             if not rec:
                 return self._send(404, {"error": "초안을 찾지 못했어요"})
+            if rec.get("img_state") == "pending" and not m.group(2):
+                try:
+                    if ai_ready(load_config()):
+                        prioritize_img(rec["id"])
+                        rec["img_wait"] = img_wait(rec["id"])
+                    elif _writer.reframe_offline_and_save(WRITER, rec["id"]):  # AI 없는 PC: 열자마자 새 틀 문장으로
+                        rec = WRITER.get(rec["id"])
+                except Exception:
+                    traceback.print_exc()
             if m.group(2):
                 data = _writer.build_docx(rec["text"], rec.get("title") or rec["keyword"])
                 name = _writer.docx_filename(rec)
@@ -4058,7 +4067,8 @@ def enqueue_img_redo():
                 if n:
                     print(f"[{datetime.now(KST):%H:%M}] 옛 그림 지시문 {n}편을 새 그림 틀 문장으로 옮겨 담음(AI 없이)")
             return
-        ids = WRITER.img_redo_ids()
+        soon = {r["id"] for r in WRITER.index() if img_redo_soon(r)}
+        ids = [d for d in WRITER.img_redo_ids() if d in soon]  # 발행 끝난 지난 초안은 열 때 다시 씀
         for did in ids:
             rec = next((r for r in WRITER.index() if r["id"] == did), {})
             enqueue_draft({"imgframe": True, "target_id": did, "keyword": rec.get("title") or rec.get("keyword") or did}, auto=True)
@@ -4066,6 +4076,50 @@ def enqueue_img_redo():
             print(f"[{datetime.now(KST):%H:%M}] 옛 그림 지시문 {len(ids)}편을 새 그림 틀로 다시 쓰기 시작")
     except Exception:
         traceback.print_exc()
+
+
+IMG_DUR = []  # 이 PC에서 그림 지시문 하나를 새 틀로 쓰는 데 걸린 초
+
+
+def img_wait(did):
+    """뒤 작업 대기열에서 이 초안 앞에 몇 편, 약 몇 분(이 PC 실측 중앙값, 없으면 1.5분)."""
+    with _dq_lock:
+        jobs = ([DRAFT_Q["current"]] if DRAFT_Q["current"] else []) + DRAFT_Q["queue"]
+        pos = next((i for i, j in enumerate(jobs) if j["item"].get("imgframe") and j["item"].get("target_id") == did), None)
+    if pos is None:
+        return None
+    per = sorted(IMG_DUR)[len(IMG_DUR) // 2] if IMG_DUR else 90
+    return {"ahead": pos, "minutes": max(1, round((pos + 1) * per / 60))}
+
+
+def prioritize_img(did):
+    """호규상이 연 초안이 뒤 작업 대기 중이면 바로 다음 차례로(사람이 누른 작업 다음). 대기열에 없으면 넣음."""
+    rec = next((r for r in WRITER.index() if r["id"] == did), {})
+    with _dq_lock:
+        q = DRAFT_Q["queue"]
+        cur = DRAFT_Q["current"]
+        if cur and cur["item"].get("imgframe") and cur["item"].get("target_id") == did:
+            return
+        j = next((x for x in q if x["item"].get("imgframe") and x["item"].get("target_id") == did), None)
+        if j:
+            q.remove(j)
+        else:
+            DRAFT_Q["seq"] += 1
+            j = {"job": DRAFT_Q["seq"], "item": {"imgframe": True, "target_id": did, "keyword": rec.get("title") or rec.get("keyword") or did}, "auto": True,
+                 "keyword": rec.get("title") or rec.get("keyword") or did}
+        n = next((i for i, x in enumerate(q) if x["auto"]), len(q))
+        q.insert(n, j)
+    _dq_wake.set()
+
+
+def img_redo_soon(rec):
+    """켤 때 바로 다시 쓸 초안: 최근 7일에 만든 것이나 아직 발행하지 않은 것. 나머지는 열 때(허브 2026-11-30)."""
+    if rec.get("status") != "발행 완료":
+        return True
+    try:
+        return (datetime.now(KST) - datetime.fromisoformat(str(rec.get("created_at"))[:19]).replace(tzinfo=KST)).days < 7
+    except Exception:
+        return True
 
 
 def other_ai_alive():
@@ -4101,6 +4155,7 @@ def draft_status():
         hid = lambda j: j["auto"] and j["item"].get("imgframe")  # 뒤에서 도는 옛 그림 지시문 작업만 숨김(사람이 누른 그림 작업은 보임)
         return {"current": {k: cur[k] for k in ("job", "keyword", "auto", "stage", "started")} if cur and not hid(cur) else None,
                 "queue": [{"job": q["job"], "keyword": q["keyword"], "auto": q["auto"]} for q in DRAFT_Q["queue"] if not hid(q)],
+                "bg": sum(1 for j in ([cur] if cur else []) + DRAFT_Q["queue"] if hid(j)),  # 숨긴 뒤 작업 수(화면이 상태 확인을 멈추지 않게)
                 "events": DRAFT_Q["events"][-15:]}
 
 
@@ -4125,6 +4180,7 @@ def draft_worker():
                     job["stage"] = msg
                 if job["item"].get("imgframe"):  # 옛 초안의 그림 지시문만 새 그림 틀로(본문 그대로 · 허브 2026-11-30)
                     rec = _writer.redo_image_prompts(WRITER, cfg, job["item"]["target_id"], progress=say)
+                    IMG_DUR.append(time.time() - job.get("started", time.time()))  # '약 N분' 어림에 씀
                     ev.update(ok=True, id=rec["id"], title=rec.get("title", ""), quiet=bool(job["auto"]), imgframe=True)  # 직접 누른 것은 알림
                     print(f"[{datetime.now(KST):%H:%M}] 그림 지시문 새 틀로: {job['keyword']}")
                 else:

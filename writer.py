@@ -1750,6 +1750,10 @@ def redo_image_prompts(store, cfg, did, progress=None):
         say("그림 지시문 다시 고치는 중")
         sec, bad = ask(user + "\n\n# 고칠 것\n방금 쓴 칸에서 아래가 그림 틀과 달랐습니다. 칸 전체를 다시 씁니다.\n- " + "\n- ".join(bad or ["그림 3장 이상"]) + "\n\n[방금 쓴 칸]\n" + sec)
     if bad or len(prompt_blocks(sec)) < 3:
+        # AI가 두 번 다 새 틀에 맞추지 못하면 실패로 남기기 전에 AI 없이 옮겨 담음(화면이 '바꾸지 못했어요'에 머물지 않게)
+        if reframe_offline_and_save(store, did):
+            store.set_meta(did, img_redo_try=IMG_REDO_MAX)
+            return store.get(did)
         raise WriterError("그림 지시문을 새 틀로 쓰지 못했어요(" + " · ".join(bad[:2]) + ")")
     new = text[:span[0]] + sec + "\n\n" + text[span[1]:].lstrip("\n")
     out = store.overwrite(did, new)
