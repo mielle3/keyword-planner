@@ -1849,6 +1849,7 @@ if ($("#saveTools")) $("#saveTools").onclick = async () => {
 
 /* ---------- '새 글' 창: 키워드 + 내 생각 → 초안 (또는 이미 쓴 글 고치기) ---------- */
 let W_MODE = "new", PLAN_BASE = null;
+function setWImg(f) { $$("#wImg [data-wi]").forEach(x => x.setAttribute("aria-checked", String((x.dataset.wi || "") === (f || "")))); }
 function setWStyle(st) { $$("#wStyle [data-ws]").forEach(x => x.setAttribute("aria-checked", String((x.dataset.ws || "") === (st || "")))); syncEventBox(); }
 function syncEventBox() {  // '특별 이벤트 상품'은 할인·구매형 안의 표시(허브 COMMON_RULES 14번 ⑦)
   const deal = ($("#wStyle [aria-checked=true]")?.dataset.ws || "") === "deal";
@@ -1861,6 +1862,7 @@ function openPlan(base, opts = {}) {
   $("#wKeyword").value = kw;
   $("#wConcept").value = opts.note != null && opts.note !== "" ? opts.note : (kw ? noteGet(kw) : "");
   setWStyle(opts.style || base?.style || "");
+  setWImg(opts.img_format || base?.img_format || "");
   openWrite("new", opts.from);
   wStyleHint();
 }
@@ -2076,6 +2078,7 @@ $("#wGo").onclick = async () => {
       if (PLAN_BASE?.target_id) it.target_id = PLAN_BASE.target_id;
     }
     if (st === "deal" && $("#wEvent").checked) it.event = true;
+    const wi = $("#wImg [aria-checked=true]")?.dataset.wi || ""; it.img_format = wi || undefined;  // 이미지 포맷(호규상 11/30)
     PLAN_BASE = null;
     await writeDraft(it);
     $("#wKeyword").value = ""; $("#wConcept").value = "";
@@ -2104,6 +2107,8 @@ const DEAL_RE = /할인|블프|블랙프라이데이|사이버먼데이|직구|�
 function wStyleHint() { const kw = $("#wKeyword").value.trim(); $("#wStyleHint").textContent = kw && ($("#wStyle [aria-checked=true]")?.dataset.ws || "") === "" ? `자동 → ${STYLE_NAME[guessStyle(kw)]}` : ""; }
 $("#wKeyword").addEventListener("input", wStyleHint);
 document.addEventListener("click", e => {
+  const bi = e.target.closest("[data-wi]");
+  if (bi) { $$("#wImg [data-wi]").forEach(x => x.setAttribute("aria-checked", String(x === bi))); return; }
   const b = e.target.closest("[data-ws]");
   if (b) { $$("#wStyle [data-ws]").forEach(x => x.setAttribute("aria-checked", String(x === b))); wStyleHint(); syncEventBox(); }
   const d = e.target.closest("[data-ds]");

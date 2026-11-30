@@ -1434,11 +1434,11 @@ dialog .mine-body { padding: 10px 32px 22px; gap: 14px; max-width: none; margin:
 .dv-revise textarea { width: 100%; box-sizing: border-box; margin: 8px 0; font: 14px/1.5 var(--sans); padding: 8px; border: 1.5px solid var(--rule); }
 
 /* v63: 글 종류 버튼 같은 폭 · 맨 위 검색창 넓게 */
-#wStyle, #dStyle { display: grid !important; grid-template-columns: repeat(4, 1fr); flex: 1; min-width: 0; }
-#wStyle button, #dStyle button { width: 100%; text-align: center; justify-content: center; white-space: nowrap; }
+#wStyle, #dStyle, #wImg { display: grid !important; grid-template-columns: repeat(4, 1fr); flex: 1; min-width: 0; }
+#wStyle button, #dStyle button, #wImg button { width: 100%; text-align: center; justify-content: center; white-space: nowrap; }
 #guideStyle { display: grid !important; grid-template-columns: repeat(3, 1fr); }
 #guideStyle button { width: 100%; text-align: center; justify-content: center; }
-.w-style > span { flex: none; min-width: 52px; }
+.w-style > span { flex: none; min-width: 76px; }
 .appbar-inner .top-search { flex: 1 1 320px !important; min-width: 200px !important; max-width: 460px; }
 .appbar-inner .top-search input { font-size: 14px; }
 @media (max-width: 1300px) { .appbar-inner .top-search { flex-basis: 220px !important; min-width: 170px !important; } }
@@ -1470,7 +1470,7 @@ dialog .mine-body { padding: 10px 32px 22px; gap: 14px; max-width: none; margin:
   .seg { display: grid !important; grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .seg > button + button { border-left: 0; }
   .seg > button { border-top: 1px solid var(--rule); }
-  #wStyle, #dStyle, #guideStyle { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  #wStyle, #dStyle, #guideStyle, #wImg { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .w-style { align-items: stretch; }
 }
 /* v63 검수 2차 */
@@ -1729,8 +1729,8 @@ html { overflow-y: scroll; scrollbar-gutter: stable; }
 #vMemo { min-height: 150px; }
 #writeDialog .dlg-foot { justify-content: flex-end; }
 #writeDialog .w-style { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-#writeDialog #wStyle { flex: 1 1 auto; display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-#writeDialog #wStyle button { justify-content: center; min-width: 0; }
+#writeDialog #wStyle, #writeDialog #wImg { flex: 1 1 auto; display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#writeDialog #wStyle button, #writeDialog #wImg button { justify-content: center; min-width: 0; }
 #writeDialog #wStyleHint:empty { display: none; }
 .dv-body .dv-li a { color: #184f84; word-break: break-all; }
 #writeDialog #wStyleHint { flex: 1 0 100%; padding-left: 64px; font-weight: 600; }   /* 자동 판단 안내는 다음 줄로 → 글 종류 칸 오른쪽 끝이 다른 칸과 같게 */

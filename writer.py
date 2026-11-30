@@ -27,7 +27,7 @@ PALETTE = {"name": "4번 밝은 판 — 겨자·차콜·밝은 크림(호규상 
 # 모든 요청문(전체·짧은 요청문)에 fill_palette로 색을 채워 붙인다(허브 지시 2026-11-30: PC의 옛 지침·Gem 지침과 상관없이 늘 최신).
 IMAGE_FRAME = """# 그림 틀 (고정 · 모든 그림에 고정하는 규격만 · 허브 rules/IMAGE_FRAME.md와 같은 값 · 프로그램이 모든 요청문에 붙임 · 작가 지침의 다른 그림 규칙보다 우선 (호규상 2026-11-30 "통일해야 할 것은 시각적 정체성과 편집 품질이지, 이미지의 구성 방식이 아니다"))
 구성(레이아웃·카드·사진 여부·이미지와 글자 비중)은 고정하지 않습니다 — 아래 '그림 내용(고정)'. 고정하는 것은 이 다섯 가지입니다. 그림에 \"cat people\" 같은 서명·로고 글자는 넣지 않습니다(호규상 2026-11-30 \"cat people 마킹 뺄 것\").
-- **① 비율:** 정사각형(1080×1080 기준). 테두리·흰 띠·즉석사진 틀·캡션 띠로 그림을 감싸지 않습니다(호규상 2026-11-29 "테두리 하얀 띠 없앨 것"). **예외 — 맛집·여행 글만:** 그림 바깥 둘레에 얇은 흰 테두리(그림 폭의 약 1.5%)를 두르고, 그 바깥 네 변(위·아래·왼쪽·오른쪽)에 같은 굵기의 옅은 회색 실선(그림 폭의 약 0.3%)을 두르고, 네 변과 네 모서리에 고르게 퍼지는 옅은 그림자를 넣어 흰 화면에서도 테두리가 보이게 합니다(호규상 "사각 모서리에 그림자는 없잖아"). 네 변 굵기는 모두 같아야 하고, 좌우에만 선이 있는 꼴은 쓰지 않습니다(호규상 2026-11-30 "맛집/여행용은 이미지 바깥에 얇은 화이트 테두리", "4면에 동일한 굵기의 실선", "좌우만 선이 있고 위 아래는 없는 실수를 범하지 말 것"). 즉석사진 틀·아래만 두꺼운 흰 띠·캡션 띠는 이때도 쓰지 않습니다.
+- **① 비율:** 정사각형(1080×1080 기준). 테두리·흰 띠·즉석사진 틀·캡션 띠로 그림을 감싸지 않습니다(호규상 2026-11-29 "테두리 하얀 띠 없앨 것"). **예외 — 맛집·여행 포맷(호규상 2026-11-30 "맛집/여행용은 이미지 바깥에 얇은 화이트 테두리", "화이트테두리 좌우 위는 같은 두께, 아래만 좀 더 두꺼운 두께 … 짧고 작은 글씨(기본 폰트)로 이미지 설명을 넣기 위해서", "당연히 4면엔 아주 얇은 그림자", "내부엔 그냥 이미지만 들어가는 거야 … 특별한 지시 없다면", "진짜 여러가지 한다"):** 모든 그림(대표·후속)을 아래 'T2 공통 앞' 문장 그대로 씁니다 — 흰 테두리는 위·왼쪽·오른쪽 같은 두께(그림 폭의 약 4%)에 아래만 두껍게(그림 높이의 약 12%), 아래 흰 칸 가운데에 기본 글꼴(Noto Sans KR Regular)의 짧고 작은 설명 한 줄, 네 면에 아주 얇은 그림자. 테두리 안에는 사진만 넣고 글자·띠·카드·도형은 넣지 않습니다(사용자가 따로 지시하면 그대로).
 - **② 배색 4번 밝은 판(호규상 트레이드):** {{배색}} 지면의 바탕·글자·강조는 이 값으로 짭니다(보조색은 카드·칸 바탕). 본문 지면(메인 파트) 바탕은 거의 흰색에 가깝게 채도를 낮춰 글자·메시지가 잘 보이게 합니다(호규상 2026-11-30 "메인파트 배색이 아직도 좀 진한 느낌이야. 거의 화이트에 가까운 색으로"). **밝은 겨자({{강조색}})는 면(띠·막대·도형·숫자 뒤 바탕)으로 쓰고, 그 위 글자는 차콜 {{글자색}}**(대비 6.6:1). 겨자 위에 흰 글자를 올리거나 밝은 바탕에 겨자색 글자를 쓰지 않습니다(대비 2:1, 썸네일에서 안 읽힘). 실사 사진·삽화를 넣을 때도 빛·배경 톤을 밝고 맑게 이 배색에 맞춥니다(어둡고 칙칙한 사진 톤 금지). 다른 바탕색(남색·주황 등)·그러데이션 바탕으로 바꾸지 않습니다(호규상 2026-11-30 "좀 더 밝은 겨자색", "전체적으로 본 내용의 배색은 좀 더 밝았으면 해, 너무 칙칙해").
 - **②-1 구분색(다른 계열, 호규상 2026-11-30 "내용에 따라 색상의 변화를 주어 시인성을 높일 것 · 같은 계열이 아닌 다른 계열의 색상(옅은 푸른색 등)으로 같은 이미지 내에서 변별력을 높일 것"):** 맨 위 띠(겨자 면 + 차콜 글자)와 바탕·글자·강조는 그대로 두고, 같은 그림 안에서 서로 다른 항목·비교 대상·단계·범주를 나눌 때는 겨자 한 계열로만 칠하지 말고 옅은 푸른 구분색 {{구분색}}(면)과 {{구분선색}}(선·작은 도형·아이콘 선)을 겨자와 번갈아 써서 한눈에 갈리게 합니다. 구분색 면 위 글자도 차콜입니다. 바탕 전체를 푸른색으로 칠하지는 않습니다.
 - **③ 서체·타이포그래피:** 한글은 Noto Sans KR(본고딕)(호규상 2026-11-30 "글자가 너무 두꺼워 … 무난한 글자체로 변경"). 굵기는 제목 SemiBold(600)·주인공 숫자 Bold(700)·본문·이름표 Regular(400)·출처 Light(300)까지만 쓰고, 그보다 두꺼운 굵기는 쓰지 않습니다. 크기 위계(표제 > 주인공 숫자·핵심 낱말 > 부제 > 본문·카드 글자 > 출처)는 굵기보다 크기 차이로 내고, 글자 사이·줄 간격을 고르게 합니다.
@@ -40,7 +40,7 @@ IMAGE_FRAME = """# 그림 틀 (고정 · 모든 그림에 고정하는 규격만
 - **참고 꼴(강제하지 않음, 호규상 2026-11-30 "모든 대표 이미지에 동일한 카드 구조를 강제하지 않음"):** 내용에 맞으면 골라 씁니다. 공통 앞 문장 뒤에 이어 붙입니다.
   - A 공통 앞(일상 정보 견본: 분류 띠 → 큰 제목 → 부제 → 카드·도표, 승인 본보기 에너지캐시백 — 편집 품질의 최소 기준): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Premium presentation-slide design at the level of a high-end Keynote or top-tier consulting deck: clean modern editorial layout, generous whitespace, strict grid alignment with consistent margins. Visuals are rich and three-dimensional, not flat clip-art: soft 3D rendered objects or photorealistic subjects with realistic materials and textures, soft studio lighting, gentle shadows and depth, bright and clean tone. Color palette (fixed): near-white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} used only as filled shapes (bands, bars, badges, number backplates) with charcoal text on top, light beige {{보조색}} for cards and panels, and pale blue {{구분색}} (lines and small shapes {{구분선색}}) to set different items apart from the mustard ones. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. At the top, a full-width mustard band about 11% of the image height with the charcoal label '[분류] · [주제]' centered in it.`
   - G 공통 앞(문화 견본: 띠·제목 아래 가로 장면 틀): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Premium presentation-slide design at the level of a high-end Keynote or top-tier consulting deck: clean modern editorial layout, generous whitespace, strict grid alignment with consistent margins. Visuals are rich and three-dimensional, not flat clip-art: soft 3D rendered objects or photorealistic subjects with realistic materials and textures, soft studio lighting, gentle shadows and depth, bright and clean tone. Color palette (fixed): near-white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} used only as filled shapes (bands, bars, badges, number backplates) with charcoal text on top, light beige {{보조색}} for cards and panels, and pale blue {{구분색}} (lines and small shapes {{구분선색}}) to set different items apart from the mustard ones. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. At the top, a full-width mustard band about 11% of the image height with the charcoal label '[분류]' centered; below it a large SemiBold charcoal title and a small mustard badge with charcoal text; below that a wide landscape scene frame (87% wide, about 55% tall, slightly rounded corners, no text inside).`
-  - T2 공통 앞(여행·맛집 견본: 사진이 지면 대부분, 아래 한 줄 제목·지역, 바깥 얇은 흰 테두리 + 네 변 실선 + 고른 그림자): `Square 1:1 image (1080×1080). Around the whole image a thin white border (about 1.5% of the width), outlined by a thin light-gray solid line of the same thickness on all four sides (about 0.3%), with a soft, even drop shadow around all four sides and all four corners. Premium presentation-slide design at the level of a high-end Keynote or top-tier consulting deck: clean modern editorial layout, generous whitespace, strict grid alignment with consistent margins. Visuals are rich and three-dimensional, not flat clip-art: soft 3D rendered objects or photorealistic subjects with realistic materials and textures, soft studio lighting, gentle shadows and depth, bright and clean tone. Color palette (fixed): near-white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} used only as filled shapes (bands, bars, badges, number backplates) with charcoal text on top, light beige {{보조색}} for cards and panels, and pale blue {{구분색}} (lines and small shapes {{구분선색}}) to set different items apart from the mustard ones. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. A photo frame fills most of the image (87% wide, 77% tall, 6.7% margins at top, left and right, slightly rounded corners, no text inside), shown as a bright, high-quality photorealistic scene.`
+  - T2 공통 앞(여행·맛집 포맷: 흰 테두리 안은 사진만, 위·왼쪽·오른쪽 같은 두께, 아래만 두껍게 짧은 설명 한 줄, 네 면 아주 얇은 그림자): `Square 1:1 image (1080×1080) designed as a photograph on a white mat: a white border of equal width on the top, left and right (about 4% of the width) and a thicker white margin at the bottom (about 12% of the height) that holds one short caption; a very thin, soft drop shadow evenly on all four sides. Inside the white border there is only the photograph — no text, no labels, no badges, no bands, no graphics. The photograph is a bright, high-quality photorealistic image with realistic materials, natural light and depth, toned to stay bright and clean with the near-white palette. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. In the thicker bottom white margin, one short caption line (place or dish name and area, about 20 Korean characters or fewer) in small Regular charcoal Noto Sans KR, centered.`
 """
 
 # 그림 내용(고정): 틀 안에 무엇을 어떻게 담는지. 허브 rules/IMAGE_CONCEPT.md와 같은 내용(호규상 2026-11-30 틀/내용 분리).
@@ -51,7 +51,7 @@ IMAGE_CONCEPT = """# 그림 내용 (고정 · 구성은 유연하게 · 허브 r
 - **후속 이미지(#2~):** 본문 요약·이해 돕기. 정보 성격에 따라 실사 사진·삽화·비교표·그래프·수식·개념도·절차도를 자유롭게 쓰고, 글자만으로 설명하기 어려운 내용은 적극적으로 시각화합니다. 모든 후속 이미지에 같은 레이아웃을 되풀이하지 않습니다. 장식용 그림보다 정보 전달에 실제로 기여하는 그림을 씁니다. 대표와 후속은 발표 자료처럼 한 흐름으로 이어지고, 색·서체·여백은 '그림 틀(고정)'로 같게 둡니다.
 - **색으로 변별력 높이기(호규상 2026-11-30):** 내용에 따라 색에 변화를 줍니다. 같은 그림 안의 서로 다른 항목(예: 세금 ↔ 지원금, 이전 ↔ 이후, 비교 대상 A ↔ B, 단계별)은 같은 계열 색으로 뭉뚱그리지 말고 겨자와 옅은 푸른 구분색처럼 다른 계열로 나눠 한눈에 갈리게 합니다. 가장 중요한 하나의 강조는 겨자입니다.
 - **고급 발표 자료 수준의 품질(호규상 2026-11-30 "실사나 AI 이미지의 퀄리티가 너무 허접해. 2차원적이고", "고급스러운 PPT의 수준에 맞게"):** 모든 그림은 고급 Keynote·컨설팅 발표 슬라이드 한 장 수준으로 만듭니다. 시각 요소는 입체적으로(부드러운 3D 렌더 사물, 실사 수준의 재질·질감, 스튜디오 조명, 은은한 그림자와 깊이감) 그리고 밝고 맑게 그립니다. 평면 클립아트·단순 아이콘·납작한 도형만으로 채우지 않습니다. 지시문에 렌더링 품질 말(예: soft 3D render, realistic materials, soft studio lighting, subtle depth and shadows)을 그림마다 구체적으로 적습니다.
-- **유연하게 적용하는 것:** 실사 사진 사용 여부 · 레이아웃 구성 · 이미지와 텍스트의 비중 · 도안·삽화·수식·도표 · 정보의 시각화 방식 · 카드 및 프레임 사용 여부.
+- **유연하게 적용하는 것(맛집·여행 글은 빼고 — 그 글은 '그림 틀(고정)' ① 예외대로 사진 중심 한 가지 구성):** 실사 사진 사용 여부 · 레이아웃 구성 · 이미지와 텍스트의 비중 · 도안·삽화·수식·도표 · 정보의 시각화 방식 · 카드 및 프레임 사용 여부.
 - **내용의 정확성과 금지 요소(구성과 상관없이 늘):** 그림 속 숫자·날짜·이름은 본문에서 확인한 값만, 날짜는 '2026. 11. 30.' 꼴. 무엇의 숫자인지 그림 안에서 읽혀야 합니다(뜻 없이 '95%'만 두지 않음). 달력·시계·영수증처럼 숫자가 많이 그려지는 물건은 그리지 않습니다(AI가 날짜·숫자를 지어냄). 탁상 달력·만년필·계산기·돈 더미·빈 책상·빈 액자·아이콘 늘어놓기처럼 어느 글에나 붙는 소품 정물로 때우지 않습니다. 도장·꼬리표·사진이 핵심 숫자·글자의 획을 가리지 않습니다. 로고·상표, 실존 인물 얼굴, 실제 영화 포스터·스틸컷·배우 얼굴·책 표지(작품은 작품 속 상징으로), 남의 캐릭터·작품 흉내, 제품 사진·판매처 화면·앱 화면을 지어낸 그림, 지어낸 숫자·상호, 워터마크는 넣지 않습니다.
 - **장면을 그릴 때:** 장소·계절·빛·시점(렌즈)을 적고 실제로 있는 지형·건물만 그립니다. 실제 장소는 지시문을 쓰기 전에 실제 사진·공식 관광 사진을 확인하고 이름(한글+영문+도시)·대표 건물 수와 배치·재료를 실제대로 적습니다. 없는 건물·간판·조형물을 지어내지 않고 간판 글자는 흐리게. 필름 이름·카메라 기종·색 보정 문구는 쓰지 않습니다(빛·톤은 배색에 맞춤). 확인할 수 없는 작은 장소는 특정 장소처럼 꾸미지 않습니다.
 - **장수: 적어도 3장, 많아야 6장(호규상 2026-11-29 "이미지는 충분할수록 좋아", "소제목이든 이미지든 최대 6개씩"):** 대표 1장 + 보여 줄 내용(숫자·단계·장소·비교)이 있는 소제목마다 1장. 장식 그림으로 수를 채우지 않고, 보여 줄 핵심이 없는 소제목은 그림을 빼고 기획 칸에 `이미지 #N 생략(보여 줄 핵심 없음)`이라고 적습니다. 본문의 그림 자리(`[📸 이미지 #N 삽입 위치: …]`)와 하단 지시문의 번호·개수를 똑같이 맞춥니다.
@@ -112,7 +112,7 @@ def guide_fingerprint(text):
     return hashlib.sha256(str(text).strip().encode("utf-8")).hexdigest()
 
 
-OLD_DEFAULT_GUIDES = {"18dc9a85d4b6dc14846f259cbdf81678bd418b5a7aed39a511b0102410b54e00", "48e14627906b6bf9af2bf9ec14416b7ff48ab3b63d8b7edbb91feec6c68b5688", "a6387c9427e5c9bd8f1060b816b8a57d70f30fe21c2de4c3ff4bb5fde378100d", "8aa70f33733b114e18cba032166f14b7feaddebe766788b91cb20a5f3563f1d3", "4b3ae41742c3ef0d576568a99d7116e5e70b5a3573c3b84f549a4abdfc656f6b", "e2fd3dbf219540e500ff98fa84d776c1d7a0ff5cada8f8fde23dbbd6bb24d62a", "dd58ec7af18fc59c016e71e04db295069e24367ac5484299168fdb3070c6cb87", "bf56afbb5ce93fe7abae667005934b05503ac3f68fcb80ef97d80833a7bd38d9", "b9cefee7aa16254063915132b8d7d9da4ced310fbcfdaf5a48edddc68d999655", "92a5f374bfc7d7d61954f7fbeb7290880cc51ece8141862ff309376ac4264883", "4038e6a5be0fa1dfe8bb66de71a69f20dc95b8df7870ba2c6ffd90de29f60306", "d326a05e580a12d867e4f5a369f8c7032694966e59a1e0ff9bd013d8f8d2ed9a", "b620488163aae952b6eb198678f0c5e3c8354c0cc4821305a6a76615f38286d8", "118abf3b8bb873801854a388829f95bad392350d22ad13737add4578d7cf4cf6", "c5256ee5e66f303ba50b1d76e669f7cb20ba869b812ba8145ec94e11502ded87", "20a52bab1c8d965083ab1722bc110eb7e9195ca7a4cf654ec5869762bdd7c4ea", "3168e2eb19427adb78f5a559276fd2093a864208a9cd19da0ea0cc8882e114aa", "360ed3fe505f6b07bba79863e505f07bc39a14674e28036cfdcb82cc01f993d6", "08b1e3763d9672856607cd942461d62250676449f3a0e23497ee7c9f6976e983", "7ae45524f23dc0c60dab94784cd5b4d8b9753cec991b2e80ad043fab6b06c806", "539c49c0427dda058dc1eb1b21bf5b13eefe4a74fab2a1f432eae11bc39d18d4", "62132cb5fa1c0447e165c0e1fc59a3844a2d11c4cfb19e03cafde45f4036b86e", "22968664399c0bd7086bd827d8afa56d0daa7678a74b921935d2e61e8d413630", "43a62e1b9fec41dd6b32b6b98ab37a91ec902d0c21851d9950fef41ca5b1f10b", "554a8c5c57ca1e33cd948bbc841248bb9a3135ad0205459a09bc0f087dd4572c", "e987fe564093e1d67681ff646644b89d58a3d1a60f9ef95fbc6396c4d78b19d8", "43c5394b5f7559167640cbfb60b842c4f5c26921f64a8bff9e0d41caf79c8efd", "f49f53af47c3703f55a53c91189030598837d913f145ae376ce15fe86986c445", "04f4863ec034f41e62ad608587764d58ac7098dbb8a9d264f4a4844a3e9dbfca", "c3f5bca509461b6d86502cac7179279df5136986ba264f1bce19a1c35337511f", "e9e98c66d2c8f273d35c7c27a0fc96dc7553803de388eb5cca777badc8bdd868", "c6a917c4ab397a2bbfb43bca5b46d1faa31ec94df19acdb1cac0e9b931172736", "58c24fb0375d79f00736a517c071a5390448757441c5e33bfd000bc6cf562e6e", "1fb301a4469324907f4a3b6164436da5cfb7e60f007f96bc6800abc3b40f96f5", "971fcbb2957b16f3894c721c38fc7c8967584c8489101bc04f897182122e542e", "94f068563e57139391511c99762561fb874618e70ebe59b372827ee8735f2b00", "0568b17fee4e65da9eb6943248b603826e52ac9a5966017b9756c4199ba27213", "7f6fb122f6fc840770a8e1a87cabbd3b4b136dc28bee2977f11cdac46e032c68", "47d92de823cb00d01aac4f3f331da23e3c0531c3f309cb4c3cbe81080c8280e3", "174f7de5d597f42d8a6dbfbbb040b256e4d0da61ecb83dbb3d3476ae75d09fac", "dfb728c50da6480349177a2796f1c651d7ddccc7a220c796439c93c76545df73", "fc24bd51318e976fef2733415519c3ac6c9ae6cad62247155af89d50c7bcb71b", "06e97242a022635dddd8a68fd992d4ee998aa6d9897388d4c6789db9a511e1ef", "62f7f76e35fffb33879aef4320709dbf4ede000fc9262eed1bae010fbfac64d9", "fe2998e48ac68085f9a92913ffae5161351ae306a8d2b235fd44829c5241e08b", "c7b28e96c3abd18577189d745d18e129e7214b954f038230884bda88b4061352", "71fc138eda2ece889de2e2da50a95ccf81922cb2a462f606fd914ffc7da7e295", "bdf920ecd43701d2292c7f338aa657e48df16f38e28e020c3c8afe1d86aef6c8", "858fcc0b82421ece383552bef10d9bd4490cd29a45df0ed44983667fad9e35bf", "2cfcba5baded7e680f93d58e6f43eb20664af5778cdc0097352692e793f492d8", "9f69643c9b909c59c708675855d211c4dbaa19555b082282090021633011818a", "3527815c2cd4c785b55e069e81daac9a57cc531c3f8014b682221d27694dcc1c", "03573768b4428b8e01474bc547ce5cfcb86ce337d26f764850aba4405a23ca47", "e6c38ddee9c507a8971fedbfd3424c1f65683bfdb70867a86f0b091a54acf550", "ea8f79250e7225f1016f0a83eee1a017572f994577dda0dc5406d2995b59eafb", "f3ef8e3c463157786d318833e45976e5c00f1f736eb825f25d47d4961cd9f0b4", "7abafe3ba865daf70f5c87b5b19595dc21367b393547bb78d4d22b06993a4543", "51c825fa976ee556209596749dd7646504d980b1119f3ffd873c07ceac0a8a95", "201e6c46be11f3c6f03a4a7ebeca2b8087171be4fb4d68999fb15b37cce266bc", "d7968cfbd083a6600eb3401689c1f9fd44ad9108112322f54770fc22f4d00d35", "3519e01e9dac935f01e4b18077546724be432c950e4f249936862faa348b8447", "f3cf4b8202540efe74128bd754e2e3ab40dc351799341b3f18a98d92c40f69f2", "289967fe17a69d557c55a39cdb15a4b784965003f49ae5682e961125aa806a4e", "5897740aa8f6dca0c354460c6362be80863616e86e4dd7f7cc1b6588df4d4560", "b894956ecb9089c3354c665cdf684da4e198659d502ce0f79c1f83437b579539", "4ae5dbab9cc26888f6b56281624ace2319763bd1248671eb0cd7cc1c78ead867", "2228d665832e96c6568394f82940539a100aae17576214723e59f3dfb5323c71", "0c961d7c537c2be1a0e7613886ae38f6dbe302a68f6cfb3d1784cdacade57787", "a6f083674fa6e12b47a94a308965a6162027a2bd6c5ab0eec813bb798a992e60", "0cd20f813afa36be043b94d94405eef301eddfbfe9765425ffc35de3592f490b", "f6bb50a3a4463a3fabab14ccb79c75b5bb4e123b0e34f863719e64c001a9dc42",
+OLD_DEFAULT_GUIDES = {"583bda2b940606a8d1ff65737879df0004e1fa50ca9acfe480e6e3467321afcc", "18dc9a85d4b6dc14846f259cbdf81678bd418b5a7aed39a511b0102410b54e00", "48e14627906b6bf9af2bf9ec14416b7ff48ab3b63d8b7edbb91feec6c68b5688", "a6387c9427e5c9bd8f1060b816b8a57d70f30fe21c2de4c3ff4bb5fde378100d", "8aa70f33733b114e18cba032166f14b7feaddebe766788b91cb20a5f3563f1d3", "4b3ae41742c3ef0d576568a99d7116e5e70b5a3573c3b84f549a4abdfc656f6b", "e2fd3dbf219540e500ff98fa84d776c1d7a0ff5cada8f8fde23dbbd6bb24d62a", "dd58ec7af18fc59c016e71e04db295069e24367ac5484299168fdb3070c6cb87", "bf56afbb5ce93fe7abae667005934b05503ac3f68fcb80ef97d80833a7bd38d9", "b9cefee7aa16254063915132b8d7d9da4ced310fbcfdaf5a48edddc68d999655", "92a5f374bfc7d7d61954f7fbeb7290880cc51ece8141862ff309376ac4264883", "4038e6a5be0fa1dfe8bb66de71a69f20dc95b8df7870ba2c6ffd90de29f60306", "d326a05e580a12d867e4f5a369f8c7032694966e59a1e0ff9bd013d8f8d2ed9a", "b620488163aae952b6eb198678f0c5e3c8354c0cc4821305a6a76615f38286d8", "118abf3b8bb873801854a388829f95bad392350d22ad13737add4578d7cf4cf6", "c5256ee5e66f303ba50b1d76e669f7cb20ba869b812ba8145ec94e11502ded87", "20a52bab1c8d965083ab1722bc110eb7e9195ca7a4cf654ec5869762bdd7c4ea", "3168e2eb19427adb78f5a559276fd2093a864208a9cd19da0ea0cc8882e114aa", "360ed3fe505f6b07bba79863e505f07bc39a14674e28036cfdcb82cc01f993d6", "08b1e3763d9672856607cd942461d62250676449f3a0e23497ee7c9f6976e983", "7ae45524f23dc0c60dab94784cd5b4d8b9753cec991b2e80ad043fab6b06c806", "539c49c0427dda058dc1eb1b21bf5b13eefe4a74fab2a1f432eae11bc39d18d4", "62132cb5fa1c0447e165c0e1fc59a3844a2d11c4cfb19e03cafde45f4036b86e", "22968664399c0bd7086bd827d8afa56d0daa7678a74b921935d2e61e8d413630", "43a62e1b9fec41dd6b32b6b98ab37a91ec902d0c21851d9950fef41ca5b1f10b", "554a8c5c57ca1e33cd948bbc841248bb9a3135ad0205459a09bc0f087dd4572c", "e987fe564093e1d67681ff646644b89d58a3d1a60f9ef95fbc6396c4d78b19d8", "43c5394b5f7559167640cbfb60b842c4f5c26921f64a8bff9e0d41caf79c8efd", "f49f53af47c3703f55a53c91189030598837d913f145ae376ce15fe86986c445", "04f4863ec034f41e62ad608587764d58ac7098dbb8a9d264f4a4844a3e9dbfca", "c3f5bca509461b6d86502cac7179279df5136986ba264f1bce19a1c35337511f", "e9e98c66d2c8f273d35c7c27a0fc96dc7553803de388eb5cca777badc8bdd868", "c6a917c4ab397a2bbfb43bca5b46d1faa31ec94df19acdb1cac0e9b931172736", "58c24fb0375d79f00736a517c071a5390448757441c5e33bfd000bc6cf562e6e", "1fb301a4469324907f4a3b6164436da5cfb7e60f007f96bc6800abc3b40f96f5", "971fcbb2957b16f3894c721c38fc7c8967584c8489101bc04f897182122e542e", "94f068563e57139391511c99762561fb874618e70ebe59b372827ee8735f2b00", "0568b17fee4e65da9eb6943248b603826e52ac9a5966017b9756c4199ba27213", "7f6fb122f6fc840770a8e1a87cabbd3b4b136dc28bee2977f11cdac46e032c68", "47d92de823cb00d01aac4f3f331da23e3c0531c3f309cb4c3cbe81080c8280e3", "174f7de5d597f42d8a6dbfbbb040b256e4d0da61ecb83dbb3d3476ae75d09fac", "dfb728c50da6480349177a2796f1c651d7ddccc7a220c796439c93c76545df73", "fc24bd51318e976fef2733415519c3ac6c9ae6cad62247155af89d50c7bcb71b", "06e97242a022635dddd8a68fd992d4ee998aa6d9897388d4c6789db9a511e1ef", "62f7f76e35fffb33879aef4320709dbf4ede000fc9262eed1bae010fbfac64d9", "fe2998e48ac68085f9a92913ffae5161351ae306a8d2b235fd44829c5241e08b", "c7b28e96c3abd18577189d745d18e129e7214b954f038230884bda88b4061352", "71fc138eda2ece889de2e2da50a95ccf81922cb2a462f606fd914ffc7da7e295", "bdf920ecd43701d2292c7f338aa657e48df16f38e28e020c3c8afe1d86aef6c8", "858fcc0b82421ece383552bef10d9bd4490cd29a45df0ed44983667fad9e35bf", "2cfcba5baded7e680f93d58e6f43eb20664af5778cdc0097352692e793f492d8", "9f69643c9b909c59c708675855d211c4dbaa19555b082282090021633011818a", "3527815c2cd4c785b55e069e81daac9a57cc531c3f8014b682221d27694dcc1c", "03573768b4428b8e01474bc547ce5cfcb86ce337d26f764850aba4405a23ca47", "e6c38ddee9c507a8971fedbfd3424c1f65683bfdb70867a86f0b091a54acf550", "ea8f79250e7225f1016f0a83eee1a017572f994577dda0dc5406d2995b59eafb", "f3ef8e3c463157786d318833e45976e5c00f1f736eb825f25d47d4961cd9f0b4", "7abafe3ba865daf70f5c87b5b19595dc21367b393547bb78d4d22b06993a4543", "51c825fa976ee556209596749dd7646504d980b1119f3ffd873c07ceac0a8a95", "201e6c46be11f3c6f03a4a7ebeca2b8087171be4fb4d68999fb15b37cce266bc", "d7968cfbd083a6600eb3401689c1f9fd44ad9108112322f54770fc22f4d00d35", "3519e01e9dac935f01e4b18077546724be432c950e4f249936862faa348b8447", "f3cf4b8202540efe74128bd754e2e3ab40dc351799341b3f18a98d92c40f69f2", "289967fe17a69d557c55a39cdb15a4b784965003f49ae5682e961125aa806a4e", "5897740aa8f6dca0c354460c6362be80863616e86e4dd7f7cc1b6588df4d4560", "b894956ecb9089c3354c665cdf684da4e198659d502ce0f79c1f83437b579539", "4ae5dbab9cc26888f6b56281624ace2319763bd1248671eb0cd7cc1c78ead867", "2228d665832e96c6568394f82940539a100aae17576214723e59f3dfb5323c71", "0c961d7c537c2be1a0e7613886ae38f6dbe302a68f6cfb3d1784cdacade57787", "a6f083674fa6e12b47a94a308965a6162027a2bd6c5ab0eec813bb798a992e60", "0cd20f813afa36be043b94d94405eef301eddfbfe9765425ffc35de3592f490b", "f6bb50a3a4463a3fabab14ccb79c75b5bb4e123b0e34f863719e64c001a9dc42",
                       "50ddd38bb2615fdda855534a003fe9f226bfb05e6d06d7f5b8072cdb3b332a68",
                       "737470eff321f4bf999e3a33d06e476814f40e558765752e63f81d31bd119726",
                       "88607b921186d719388360cffe4419d31c3bb103b8bee917379ceb3327609ba2",
@@ -144,7 +144,7 @@ def fetch_repo_file(name):
     return False
 
 
-OLD_ESSAY_GUIDES = {"029f64049f913d2fbed172c29033764615244498989245d9d5f13548b58a2cd1", "11b0027100a61368c0c168eca8dfea6aa86e8099f3022737f2650a21642197dc", "44770006f0441c5216d01820e501159ee2da2610c5fdaaadd6ef46394f970200", "d9328d2487dd30325a3d7d9f3c2cb3143485555eb7569ab38ce3a275809a2dfe", "72506f3fa2b448780f44a27a3af55bcb756467690409b7829d97c064c5d97731", "d6ae709b75138ed74839cefc94ccfcc2e2efa89e15df0f11d5f91dd975f90126", "a6486f8cd3b0ff82e3339413c54d2b2bba2ef5b1170930d24a55e6915517a86d", "4661b0bee4b55930854cf44b1f0441b5325b99a2e0a51d2b8fc973e23fb2230b", "8c0a597b55b60b5aa8f9e205e9f0bd27a366562f9b86a04d6ef9dfe140c7cebe", "f32220893e56581a60bfebd1bd96791d9999a94a0a54611fa809c62c562ef3cc", "4d1be2cd5d2dd5a0d6ba169e8c2edb2bb6bd5e4b2e3c65bdeda3e1558da99287", "165ba7d4ccfcce7f4a486e7754cc3cee06d4574029634f046b46d8808b26cad5", "b5b399c425fd98779d73b19cc828bf089d7ab207edb81101e568f399f5de98c2", "ac623a2d9827782d5e0da246e5a457164c2416dffdfdea17501223d120cffb11", "2b4fa13751a7a56f15e684b86d160b8139b1c5dba759df8a2b923a14c90c4848", "cb2807ca16bce5baab753aa7ea4891d4d9e787cda1691093ea56ba4ed103b4b8", "e05e02dee5c039a0f4b2cf908b1fcdcdddad10bfd6f7cc25d76119c8113c14e8", "25654b077c03dab14b9f03fc2c500be3ac2804b785d4e10328a7830e35bda6b5", "78da2e1180b2240ab44ab183b18a180bf897c46d11ca0d5e3dcf6010d4046e2f", "efe22fcd8243511525dfc4733e840bc2a2d67e0a28eac22c91e45ae0a3edf575", "08014c2856753e96988349750ba5acf0a30c1b1ea7d4c51de8f75aefb58b1fc8", "893ce63af064fdeffa67ad56b3ac0f22f34a4b9d3b49636c379e009582fcc032", "214bf51234fa538421a81703e0aebf713674770397e93054fb92d534b495ec7b", "be83453fb76918bc118ba49a2d6da70e4fb6e42d4add0bea678123c048460323", "c27593bc72f82357496624d9021ca9e208ca2e6d69969a78b1f55bdab8f9df08", "d67505a940e25ff23b225d18b4fcdcf4ce3de432bfa64c8993f7f3c38252406e", "c49ffa4a6ea313f8ff60a3a3b1509a9c314f749139d25bfa3bb1fd0e12b214c3", "cab9a8e3764e7bb74f7574605bf8eb5ea2cfaa6b25190322ffb8436bb42241eb", "b24726dbb58f3b82f00eb688acf77eee9314682250fa3485a2befbe153b0b9e5", "9dc1437a0d991a8618983951e02f62db466d6e940a7bb6bf4afa003f428acb8a", "ebfd1e7a9af2d6a243d5ce2283c1b076f4eb70630659404a37b73d311b56cd4a", "8bc026365ccdfb7f9cf51f92d4c9c165b565994959bf76a345412a5ad9a97d37", "2a26ae1ae781f1c6ba097f2e4f50eb60d0a8e45f6d901d49c1e3dc060acd8dfe", "07b51ff25bf104abebaf3cc5931266829252f52ecf8cdb519fdd241d3bae6daf", "17313cfa4af570028ee9997441919e234da24d7fbc8f127c459264416cb5eb5c", "ebcb44fcd2f07aec9071014dad851ded47327c843d8a54aa1a79f691313894cf", "150976731b0e55c1a599aac7b387744f64aca95729373995667024fef055e158", "774a893bdc46d4b6d2ce0937e37d66be33495bc5bdf86f9aa66fcfc5cebd0c13", "4c97cdf4ea4063af9619472e3a680cc165a2c906dce66bbf54945290f589a9d5", "6f412173b4437e89ac3ffbadfa80e77e99e6ba00ad5557b95d5fc5e617952094", "fb348a38b9fb6a11a31314fc1a51d843df2c1fe00a2d38d274c09aa063ef2797", "422939a2fbe8b85ed00fcc3d5c90c54a95185793f69735c27b0760bb78620af0", "2df0de3da0c17c70a70483f5400d091b4f2e00e6a1b403b073524cc0c863cd06", "cc63f0e59c01e9200020071dfe2b8d1ff4b57a93cd1c7b3a1f1200df50480a58", "f260257c940003593829cfab415698ffd258107acee5514114bdeb47eae9849a", "8a760e8a10480f4790e3b98fd60e147dd80b96ebcba9537d2607ff776807fdbf", "e4a5e2c065f405d6d0039a31bc685226e15ca09df1b3d6239af934dedfd4776c", "10ee5e3feecfaf04250be40cc611efbd6cc606b0be5756dd5116473863a1f87d", "c55c6e1eccf3f0c7699ffc1ec50a8387ff1431c23199fcce5a84b679e37d5beb", "eb10b428f5c2376bb96b5dc3b531a9b698d3f25c218d798859c27609cb0054f9", "45c2e3dd597e5d4c3e96ec23d55a7ba9a04f1d2bff3ee76a028df3d657b8faeb", "db64537c3ca5dcd4d5d4da14bdb5b3bdcb33ead226152433ed30f4d8e1e738de", "81ec1b6d13a4f662295b631d823bef96b6760fe9d92d95fddf6f7220d41482d5", "d1135efb94d61aef886b86395aeeceaedf5fcbf53566db305cc3363c9cf6f482", "b958cc3dc2dba6cbd24392ad05cbd11e04be736a4746f69b15efa1d1aad8cadc", "79593cbf46c7380256b5c7f124ce684fb4976fc14d7709bffc942f0bf0b149c9", "19884d801b473ad4f995418beba2ddb35d9f6dac5360a31b510c713fe18b3402", "96b65eff47e4ec4ba812c4ca4b74ba4052397f84094b128f0f92968302c76a4e", "ea28eea311b851a60e5774ae1b66ec0d446c7f31fd603973f78aea6ada0e6f63", "ed1b71a6215fbd82305e1cea5165e40d0f7bef63321648b4c02495f976cd4816", "45cd7fcfeb57cb08bd66ff87fb7b328a78035e580592aeb545ee4a8003d49987", "8902f714050f13c941454680dea97257484de367d3a10fa6f64d403cd0df4ff5", "d4ab69ab3c7c45557d336d05a2171330b004b3c54aa6ced436f4be26879c312f", "18eac005a699b2a7cfa1ddd23e90f5ff9f9f2f70f07388daa608dda49c558a7f", "4daefb41ecf10b68cab44a5e092bf4756970d4e730128849c7af6229216fdd33"}  # 읽을거리형 기본 지침의 예전 판 (고치지 않았으면 자동 교체)
+OLD_ESSAY_GUIDES = {"1e2a534ceb596312e6c93011873219407b7a8d0917dfab176bfce285624be07e", "029f64049f913d2fbed172c29033764615244498989245d9d5f13548b58a2cd1", "11b0027100a61368c0c168eca8dfea6aa86e8099f3022737f2650a21642197dc", "44770006f0441c5216d01820e501159ee2da2610c5fdaaadd6ef46394f970200", "d9328d2487dd30325a3d7d9f3c2cb3143485555eb7569ab38ce3a275809a2dfe", "72506f3fa2b448780f44a27a3af55bcb756467690409b7829d97c064c5d97731", "d6ae709b75138ed74839cefc94ccfcc2e2efa89e15df0f11d5f91dd975f90126", "a6486f8cd3b0ff82e3339413c54d2b2bba2ef5b1170930d24a55e6915517a86d", "4661b0bee4b55930854cf44b1f0441b5325b99a2e0a51d2b8fc973e23fb2230b", "8c0a597b55b60b5aa8f9e205e9f0bd27a366562f9b86a04d6ef9dfe140c7cebe", "f32220893e56581a60bfebd1bd96791d9999a94a0a54611fa809c62c562ef3cc", "4d1be2cd5d2dd5a0d6ba169e8c2edb2bb6bd5e4b2e3c65bdeda3e1558da99287", "165ba7d4ccfcce7f4a486e7754cc3cee06d4574029634f046b46d8808b26cad5", "b5b399c425fd98779d73b19cc828bf089d7ab207edb81101e568f399f5de98c2", "ac623a2d9827782d5e0da246e5a457164c2416dffdfdea17501223d120cffb11", "2b4fa13751a7a56f15e684b86d160b8139b1c5dba759df8a2b923a14c90c4848", "cb2807ca16bce5baab753aa7ea4891d4d9e787cda1691093ea56ba4ed103b4b8", "e05e02dee5c039a0f4b2cf908b1fcdcdddad10bfd6f7cc25d76119c8113c14e8", "25654b077c03dab14b9f03fc2c500be3ac2804b785d4e10328a7830e35bda6b5", "78da2e1180b2240ab44ab183b18a180bf897c46d11ca0d5e3dcf6010d4046e2f", "efe22fcd8243511525dfc4733e840bc2a2d67e0a28eac22c91e45ae0a3edf575", "08014c2856753e96988349750ba5acf0a30c1b1ea7d4c51de8f75aefb58b1fc8", "893ce63af064fdeffa67ad56b3ac0f22f34a4b9d3b49636c379e009582fcc032", "214bf51234fa538421a81703e0aebf713674770397e93054fb92d534b495ec7b", "be83453fb76918bc118ba49a2d6da70e4fb6e42d4add0bea678123c048460323", "c27593bc72f82357496624d9021ca9e208ca2e6d69969a78b1f55bdab8f9df08", "d67505a940e25ff23b225d18b4fcdcf4ce3de432bfa64c8993f7f3c38252406e", "c49ffa4a6ea313f8ff60a3a3b1509a9c314f749139d25bfa3bb1fd0e12b214c3", "cab9a8e3764e7bb74f7574605bf8eb5ea2cfaa6b25190322ffb8436bb42241eb", "b24726dbb58f3b82f00eb688acf77eee9314682250fa3485a2befbe153b0b9e5", "9dc1437a0d991a8618983951e02f62db466d6e940a7bb6bf4afa003f428acb8a", "ebfd1e7a9af2d6a243d5ce2283c1b076f4eb70630659404a37b73d311b56cd4a", "8bc026365ccdfb7f9cf51f92d4c9c165b565994959bf76a345412a5ad9a97d37", "2a26ae1ae781f1c6ba097f2e4f50eb60d0a8e45f6d901d49c1e3dc060acd8dfe", "07b51ff25bf104abebaf3cc5931266829252f52ecf8cdb519fdd241d3bae6daf", "17313cfa4af570028ee9997441919e234da24d7fbc8f127c459264416cb5eb5c", "ebcb44fcd2f07aec9071014dad851ded47327c843d8a54aa1a79f691313894cf", "150976731b0e55c1a599aac7b387744f64aca95729373995667024fef055e158", "774a893bdc46d4b6d2ce0937e37d66be33495bc5bdf86f9aa66fcfc5cebd0c13", "4c97cdf4ea4063af9619472e3a680cc165a2c906dce66bbf54945290f589a9d5", "6f412173b4437e89ac3ffbadfa80e77e99e6ba00ad5557b95d5fc5e617952094", "fb348a38b9fb6a11a31314fc1a51d843df2c1fe00a2d38d274c09aa063ef2797", "422939a2fbe8b85ed00fcc3d5c90c54a95185793f69735c27b0760bb78620af0", "2df0de3da0c17c70a70483f5400d091b4f2e00e6a1b403b073524cc0c863cd06", "cc63f0e59c01e9200020071dfe2b8d1ff4b57a93cd1c7b3a1f1200df50480a58", "f260257c940003593829cfab415698ffd258107acee5514114bdeb47eae9849a", "8a760e8a10480f4790e3b98fd60e147dd80b96ebcba9537d2607ff776807fdbf", "e4a5e2c065f405d6d0039a31bc685226e15ca09df1b3d6239af934dedfd4776c", "10ee5e3feecfaf04250be40cc611efbd6cc606b0be5756dd5116473863a1f87d", "c55c6e1eccf3f0c7699ffc1ec50a8387ff1431c23199fcce5a84b679e37d5beb", "eb10b428f5c2376bb96b5dc3b531a9b698d3f25c218d798859c27609cb0054f9", "45c2e3dd597e5d4c3e96ec23d55a7ba9a04f1d2bff3ee76a028df3d657b8faeb", "db64537c3ca5dcd4d5d4da14bdb5b3bdcb33ead226152433ed30f4d8e1e738de", "81ec1b6d13a4f662295b631d823bef96b6760fe9d92d95fddf6f7220d41482d5", "d1135efb94d61aef886b86395aeeceaedf5fcbf53566db305cc3363c9cf6f482", "b958cc3dc2dba6cbd24392ad05cbd11e04be736a4746f69b15efa1d1aad8cadc", "79593cbf46c7380256b5c7f124ce684fb4976fc14d7709bffc942f0bf0b149c9", "19884d801b473ad4f995418beba2ddb35d9f6dac5360a31b510c713fe18b3402", "96b65eff47e4ec4ba812c4ca4b74ba4052397f84094b128f0f92968302c76a4e", "ea28eea311b851a60e5774ae1b66ec0d446c7f31fd603973f78aea6ada0e6f63", "ed1b71a6215fbd82305e1cea5165e40d0f7bef63321648b4c02495f976cd4816", "45cd7fcfeb57cb08bd66ff87fb7b328a78035e580592aeb545ee4a8003d49987", "8902f714050f13c941454680dea97257484de367d3a10fa6f64d403cd0df4ff5", "d4ab69ab3c7c45557d336d05a2171330b004b3c54aa6ced436f4be26879c312f", "18eac005a699b2a7cfa1ddd23e90f5ff9f9f2f70f07388daa608dda49c558a7f", "4daefb41ecf10b68cab44a5e092bf4756970d4e730128849c7af6229216fdd33"}  # 읽을거리형 기본 지침의 예전 판 (고치지 않았으면 자동 교체)
 
 GUIDE_FILES = {"info": "writer_guide.md", "essay": "writer_guide_essay.md", "deal": "writer_guide_deal.md", "visit": "writer_guide_essay.md",
                "culture": "writer_guide_essay.md"}
@@ -509,6 +509,13 @@ def build_memory(store, cfg, saved):
 # ------------------------------------------------------------------ AI에게 보낼 요청
 
 def draft_request(item, cfg, today):
+    """요청문 + AI 초안 창에서 고른 그림 포맷(자동 작성·붙여넣기 모두 · 호규상 11/30 "이미지 포맷 → 여행/맛집/정보")."""
+    out = _draft_request(item, cfg, today)
+    note = IMG_FORMAT_NOTE.get(item.get("img_format") or "")
+    return out + ("\n\n" + note if note else "")
+
+
+def _draft_request(item, cfg, today):
     """키워드 플래너가 모은 데이터를 AI가 쓰기 좋게 정리한 요청문."""
     if item.get("revise_instruction") and item.get("revise_source"):  # AI로 고치기: 요청한 부분만 수정
         return "\n".join([f"오늘 날짜: {today.isoformat()} (한국 시간).", "",
@@ -1262,7 +1269,7 @@ def save_draft(store, cfg, item, saved, text, provider, model, web, sources=None
            "status": "초안", "created_at": now_iso(), "provider": provider, "model": model,
            "web": web, "sources": (sources or sources_from_text(text))[:12], "chars": body_chars(text),
            "seconds": seconds, "item_id": item.get("id"), "style": style or pick_style(item),
-           "check": check_draft(text, style or pick_style(item))}
+           "check": check_draft(text, style or pick_style(item)), **({"img_format": item["img_format"]} if item.get("img_format") in IMG_FORMATS else {})}
     if item.get("event"):
         rec["event"] = True
     if isinstance(item.get("index_topic"), dict) and item["index_topic"].get("id"):
@@ -1278,12 +1285,12 @@ def save_draft(store, cfg, item, saved, text, provider, model, web, sources=None
     return {**rec, "text": text}
 
 
-def check_draft(text, style="info", img=False):
+def check_draft(text, style="info", img=False, fmt=None):
     """작가 지침(출력 양식)대로 썼는지 프로그램이 직접 검사 + 모든 글 종류 공통 말투 검사."""
     r = _check_draft_style(text, style)
     n = headline_q_left(text)
     r["items"].append({"name": "'~습니까?·~입니까?' 같은 딱딱한 질문 없음", "ok": n == 0, "note": f"{n}곳" if n else ""})
-    ip = image_prompt_issues(text, style) if img else None  # 그림 지시문 검사는 새로 쓴 초안을 고쳐 쓰게 하는 데에만(화면에는 안 보임 · 허브 2026-11-30)
+    ip = image_prompt_issues(text, style, fmt) if img else None  # 그림 지시문 검사는 새로 쓴 초안을 고쳐 쓰게 하는 데에만(화면에는 안 보임 · 허브 2026-11-30)
     if ip is not None:
         r["items"].append({"name": "그림 지시문: 대표 핵심 크게·배색 코드·테두리 없음·서명 없음(허브 그림 규칙)", "ok": not ip, "note": " · ".join(ip[:4])})
     c = coined_left(text)
@@ -1692,7 +1699,7 @@ FOREIGN_COLOR = (r"(남색|네이비|감색|군청|주황|오렌지|빨간|붉�
 TRAVEL_RE = re.compile(r"여행|숙소|숙박|가볼만한|가볼 곳|명소|관광|나들이|코스|맛집|카페|식당|음식점|먹거리|빵집|베이커리|노포")  # 맛집도 여행과 같은 꼴(호규상 11/30 "맛집/여행용")
 IMG_SEC_HEAD = re.compile(r"■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드)")
 IMG_REDO_MAX = 2  # 옛 그림 지시문 자동 새로 쓰기: 한 초안에 두 번까지만(되돌린 초안을 다시 바꾸지 않게)
-IMG_RULES_VER = "2026-11-30f"  # f: 밝은 판 배색·Noto Sans KR(허브 e2ca4f6)  # e: 레이아웃 검사 뺌·시각 요소 필수(허브 4c70f57·8d6a8b0)  # c: 강조 #E2A72A·구성 자유(허브 546799b·4c70f57)  # 그림 규칙 판(허브 927d7e9 가운데 정렬 격자). 바뀌면 이미 바꾼 초안도 새 규칙으로 다시(횟수 새로)
+IMG_RULES_VER = "2026-11-30h"  # h: 여행·맛집 흰 테두리(아래만 두껍게·사진만)·포맷 선택  # g: 맛집·여행 구성 고정(호규상 11/30)  # f: 밝은 판 배색·Noto Sans KR(허브 e2ca4f6)  # e: 레이아웃 검사 뺌·시각 요소 필수(허브 4c70f57·8d6a8b0)  # c: 강조 #E2A72A·구성 자유(허브 546799b·4c70f57)  # 그림 규칙 판(허브 927d7e9 가운데 정렬 격자). 바뀌면 이미 바꾼 초안도 새 규칙으로 다시(횟수 새로)
 
 
 def _img_try(rec):
@@ -1732,13 +1739,14 @@ def redo_image_prompts(store, cfg, did, progress=None):
         raise WriterError("붙여넣기 방식에서는 자동으로 다시 쓸 수 없어요")
     style = rec.get("style") or "info"
     body = text[:span[0]].rstrip()
-    kind = "T2" if TRAVEL_RE.search(text[:3000]) else ("G" if style in ("essay", "culture") else "A")
+    kind = "T2" if is_travel_fmt(text, rec.get("img_format")) else ("A" if rec.get("img_format") == "info" else "G") if rec.get("img_format") in IMG_FORMATS else ("G" if style in ("essay", "culture") else "A")
     spots = sorted({int(x) for x in re.findall(r"\[📸\s*이미지\s*#(\d+)", body)})
     n = min(max(len(spots), 3), 6)
     system = (image_rules().rstrip() + "\n\n---\n\n# 이번 일\n"
               "- 블로그 글 본문은 그대로 두고, 이 글의 '■ Gemini 이미지 프롬프트' 칸만 위 '그림 틀(고정)'·'그림 내용(고정)'대로 새로 씁니다. 이미지는 만들지 않습니다.\n"
               "- 답은 '■ Gemini 이미지 프롬프트'로 시작하는 그 칸 하나만, 인사·설명 없이 씁니다.")
-    user = (f"글 종류: {kind} 꼴(그림 틀 참고). 그림 수: {n}장. 본문의 그림 자리(`[📸 이미지 #N …]`)와 번호·역할을 같게 맞춥니다.\n"
+    fmt_note = IMG_FORMAT_NOTE.get(rec.get("img_format") or "", "")
+    user = (fmt_note + "\n\n" if fmt_note else "") + (f"글 종류: {kind} 꼴(그림 틀 참고). 그림 수: {n}장. 본문의 그림 자리(`[📸 이미지 #N …]`)와 번호·역할을 같게 맞춥니다.\n"
             f"그림마다 `[📸 이미지 #N: 역할 · {kind} (1:1)]` 머리, `- 그림 글자:` 한 줄, `~~~` 블록 안 한국어 한 단락.\n"
             "그림 속 숫자·날짜는 아래 본문에 있는 값만 씁니다.\n\n[본문]\n\n" + body[:24000])
     call = _caller(provider, cfg, store, system, False, note="파일을 만들거나 고치지 말고, '■ Gemini 이미지 프롬프트'로 시작하는 그 칸 하나만 답변으로 출력하세요.")
@@ -1774,7 +1782,7 @@ def _frame_piece(name):
 
 
 # 옛 지시문에서 새 틀로 옮기지 않을 구절(배색·틀·캡션·필름·카메라 기종·비율): 장면 묘사만 남긴다
-_OLD_CLAUSE = re.compile(r"#[0-9A-Fa-f]{6}|navy|orange|teal|gradient|그라데이션|남색|주황|polaroid|instant|film|필름|kodak|portra|fujifilm|dslr|canon|sony|nikon|"
+_OLD_CLAUSE = re.compile(r"정사각형|Noto Sans|풍경 틀|사진 틀|장면 틀|틀 아래|틀 속 글자|가로 \d|세로 \d|\d+-\d+ ?mm|여백 \d|모서리|#[0-9A-Fa-f]{6}|navy|orange|teal|gradient|그라데이션|남색|주황|polaroid|instant|film|필름|kodak|portra|fujifilm|dslr|canon|sony|nikon|"
                          r"aspect ratio|\d+\s*:\s*\d+|border|frame|테두리|흰 띠|caption|캡션|손글씨|handwrit|poster|포스터|text|글자|글씨|로고|logo|watermark|"
                          r"cat people|photorealistic|not an illustration|no faces|색 보정|color grad|cinematic|시네마틱|calendar|달력|fountain pen|만년필|calculator|계산기", re.I)
 
@@ -1846,7 +1854,7 @@ def reframe_prompts_offline(rec, text):
     if not parts:
         return None
     style = rec.get("style") or "info"
-    travel = bool(TRAVEL_RE.search((text or "")[:3000]))
+    travel = is_travel_fmt(text, rec.get("img_format"))  # 사용자가 고른 그림 포맷 먼저
     kind = "T2" if travel else ("G" if style in ("essay", "culture") else "A")
     front, back = _frame_piece(kind + " 공통 앞"), _frame_piece("공통 뒤(모든 꼴)")
     cat = {"A": "할인" if style == "deal" else "일상 정보", "G": "문화", "T2": "여행"}[kind]
@@ -1903,7 +1911,7 @@ def reframe_prompts_offline(rec, text):
             if kind != "A":
                 mid += ("틀 속에는 " + (scene or f"{topic}의 사실적인 장면") + "을 사실적으로(틀 속 글자 없음). ")
             if kind == "T2":
-                mid += f"틀 아래 한 줄 왼쪽에 SemiBold 차콜 제목 '{topic}', 부제·설명 문장 없음. "
+                mid += f"In the thicker bottom white margin, the short caption '{topic}'. "
             mid += "휴대폰 검색 썸네일(가로 약 100px)에서도 읽히게 크기 차이와 명도 대비를 크게. 달력·시계·만년필·계산기 같은 소품은 그리지 않음."
         else:
             title = labs[0] if labs else head
@@ -1913,7 +1921,7 @@ def reframe_prompts_offline(rec, text):
             elif kind == "G":
                 mid = f"큰 굵은 차콜 제목 '{title}'. 틀 속에는 " + (scene or f"{head}의 사실적인 장면") + "을 사실적으로(틀 속 글자 없음)."
             else:
-                mid = "틀 속에는 " + (scene or f"{head}의 사실적인 풍경") + f"을 사실적으로(틀 속 글자 없음). 틀 아래 한 줄 왼쪽에 굵은 차콜 제목 '{title}'."
+                mid = "틀 속에는 " + (scene or f"{head}의 사실적인 풍경") + f"을 사실적으로(틀 속 글자 없음). In the thicker bottom white margin, the short caption '{title}'."
         tail = f" 아래 작은 글씨 '자료: {src}'." if src and kind == "A" else ""
         out += [f"[📸 이미지 #{n}: {head} · {kind} (1:1)]", "- 그림 글자: " + (" / ".join(labs) if labs else head), "~~~", (f + " " + mid + tail + " " + back).strip(), "~~~", ""]
     return "\n".join(out).rstrip()
@@ -1939,6 +1947,21 @@ def reframe_offline_and_save(store, did):
     return True
 
 
+IMG_FORMATS = {"info": "정보", "travel": "여행·맛집", "concept": "문화·컨셉"}
+IMG_FORMAT_NOTE = {
+    "info": "# 이번 글 그림 포맷 = 정보(사용자가 고름)\n- 모든 그림을 정보 포맷으로: 'A 공통 앞' 문장으로 시작하고, 카드·도표·그래프·입체 3D 사물 같은 시각 요소로 정보를 싣습니다. 흰 테두리는 두르지 않습니다.",
+    "travel": "# 이번 글 그림 포맷 = 여행·맛집(사용자가 고름)\n- 모든 그림(대표·후속)을 'T2 공통 앞' 문장 그대로 씁니다: 흰 테두리 안은 사진만(글자·띠·카드·도형 없음), 위·왼쪽·오른쪽 같은 두께, 아래만 두꺼운 흰 칸에 짧은 설명 한 줄, 네 면 아주 얇은 그림자.",
+    "concept": "# 이번 글 그림 포맷 = 문화·컨셉(사용자가 고름)\n- 모든 그림을 'G 공통 앞' 문장으로 시작합니다(띠·제목 아래 가로 장면 틀 속 실사·삽화 장면). 흰 테두리는 두르지 않습니다.",
+}
+
+
+def is_travel_fmt(text, fmt=None):
+    """여행·맛집 포맷인가: 사용자가 고른 포맷이 먼저, '자동'이면 키워드·글로 판단."""
+    if fmt in IMG_FORMATS:
+        return fmt == "travel"
+    return bool(TRAVEL_RE.search((text or "")[:3000]))
+
+
 def _drawn(prompt):
     """그림 지시문에서 '그리라는' 부분만: '남색 바탕은 쓰지 않음'·'달력 없음' 같은 금지 구절을 뺀다.
     쉼표로 길게 이은 지시문이 많아 쉼표 구절 단위로 자른다(문장 단위면 '글자 없음' 하나로 'DSLR·필름 톤'까지 같이 빠짐 · v200)."""
@@ -1950,10 +1973,10 @@ def draft_img_issues(rec, text):
     """저장된 초안의 그림 지시문을 '지금' 규칙으로 검사(저장 때 검사 결과가 아니라 열 때마다). 방문 후기·특별 이벤트는 그림 규칙 예외."""
     if rec.get("visit") or rec.get("style") == "visit" or rec.get("event"):
         return None
-    return image_prompt_issues(text, rec.get("style") or "info")
+    return image_prompt_issues(text, rec.get("style") or "info", rec.get("img_format"))
 
 
-def image_prompt_issues(text, style="info"):
+def image_prompt_issues(text, style="info", fmt=None):
     """그림 지시문 점검(허브 그림 규칙): 배색 코드·서명 없음·테두리·배치·숫자 많은 물건·날짜 표기."""
     blocks = prompt_blocks(text)
     if style in ("visit",):
@@ -1961,7 +1984,7 @@ def image_prompt_issues(text, style="info"):
     if not blocks:  # 칸은 있는데 지시문을 못 읽으면 '검사 대상 아님'으로 넘기지 않고 알린다
         return ["지시문을 읽지 못함('[📸 이미지 #N]' 아래 ~~~ 안에 한 단락씩)"] if re.search(r"■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드)", text or "") else None
     event = "특별 이벤트" in (text or "")[:4000] or any("traditional-market" in b for b in blocks)
-    travel = bool(TRAVEL_RE.search((text or "")[:3000]))
+    travel = is_travel_fmt(text, fmt)
     bad = []
     lead = blocks[0]
     lead_draw = _drawn(lead)
@@ -1977,7 +2000,7 @@ def image_prompt_issues(text, style="info"):
             continue
         miss = [] if (PALETTE["bg"] in b or PALETTE.get("bg_prev", "") in b) else [PALETTE["bg"]]  # 바로 앞 판 바탕도 인정(다음 그림부터 적용 · 호규상 11/30)
         miss += [c for c in (PALETTE["accent"],) if c not in b]
-        if miss:
+        if miss and not travel:  # 여행·맛집은 흰 테두리 안이 사진뿐이라 배색 값을 쓰지 않음(호규상 11/30)
             bad.append(f"#{i} 배색 코드 빠짐")
         draw = _drawn(b)
         if re.search(FOREIGN_COLOR, draw, re.I):  # 배색 4번은 호규상 고유 표지(허브 14④): HEX가 있어도 다른 바탕·강조색을 같이 적으면 안 됨
@@ -1985,7 +2008,7 @@ def image_prompt_issues(text, style="info"):
         content = b
         for piece in (_frame_piece("공통 앞(모든 그림)"), _frame_piece("A 공통 앞"), _frame_piece("G 공통 앞"), _frame_piece("T2 공통 앞"), _frame_piece("공통 뒤(모든 꼴)")):
             content = content.replace(piece, " ") if piece else content
-        if not re.search(VISUAL_RX, _drawn(content), re.I):  # 그림 내용 0절: 정보는 시각 요소가 싣는다(호규상 "큰 글자 몇 줄로 갈음하면 촌스럽고")
+        if not travel and not re.search(VISUAL_RX, _drawn(content), re.I):  # 여행·맛집은 고정 문장이 '테두리 안 사진'을 정함  # 그림 내용 0절: 정보는 시각 요소가 싣는다(호규상 "큰 글자 몇 줄로 갈음하면 촌스럽고")
             bad.append(f"#{i} 시각 요소 없음(글자뿐 · 사진·삽화·도표·도안 하나 이상)")
         if re.search(r"(겨자|머스터드|mustard)[^.。,]{0,14}(띠|면|배경|바탕|막대|도장|꼬리표|band)[^.。]{0,24}흰 ?(글씨|글자)|흰 ?(글씨|글자)[^.。]{0,8}(겨자|머스터드)|white (text|letters)", draw, re.I):
             bad.append(f"#{i} 겨자 위 흰 글자(차콜로)")  # 그림 틀 ② 대비 2.1:1
@@ -1993,7 +2016,7 @@ def image_prompt_issues(text, style="info"):
             bad.append(f"#{i} 겨자색 글자(크림 위 1.9:1 · 겨자는 면으로, 글자는 차콜)")
         if re.search(r"flat clip-?art|flat vector icons?|2D flat|평면 클립아트|납작한 아이콘", draw, re.I):  # 그림 내용: 고급 발표 자료 수준(호규상 "2차원적이고 허접해")
             bad.append(f"#{i} 평면 클립아트(입체·실사 수준으로)")
-        if re.search(r"Pretendard|ExtraBold|Extra Bold|extra-bold|ultra-?bold|heavy weight|\bBlack\b|아주 굵|가장 굵|극굵|초굵|\b(800|900)\b", draw, re.I):  # 그림 틀 ③ Noto Sans KR·굵기 한도(허브 e2ca4f6)
+        if re.search(r"Pretendard|ExtraBold|Extra Bold|extra-bold|ultra-?bold|heavy weight|\bBlack (weight|font|typeface)|font-weight:? ?(800|900)|아주 굵|가장 굵|극굵|초굵|\b(800|900)\b", draw, re.I):  # 그림 틀 ③ Noto Sans KR·굵기 한도(허브 e2ca4f6)
             bad.append(f"#{i} 옛 서체·너무 굵은 글자(Noto Sans KR, Bold까지)")
         if re.search(r"#F4EFE0|#222222|#C98A12|#CFC6AA", b, re.I):
             bad.append(f"#{i} 옛 배색 값(밝은 판으로)")
@@ -2005,8 +2028,12 @@ def image_prompt_issues(text, style="info"):
             bad.append(f"#{i} 필름 톤·색 보정·카메라 기종 문구")
         if re.search(r"polaroid|instant[- ]?film|즉석사진|bottom border|손글씨 캡션|캡션:", _drawn(b), re.I) or (not travel and re.search(r"흰 테두리를|흰 테두리\(|white border\b(?! band)", _drawn(b), re.I)):
             bad.append(f"#{i} 테두리·흰 띠·캡션")
-        if travel and re.search(r"흰 테두리|white border", _drawn(b), re.I) and not re.search(r"네 변[^.]{0,20}같은 굵기|같은 굵기[^.]{0,30}네 변|same thickness on all four sides", b, re.I):
-            bad.append(f"#{i} 맛집·여행 테두리: 네 변 같은 굵기 지정 없음")
+        if travel and not re.search(r"only the photograph|테두리 안(에는|은) 사진만", b, re.I):  # 맛집·여행 = 흰 테두리 안 사진만(호규상 11/30)
+            bad.append(f"#{i} 맛집·여행: 테두리 안이 사진만이 아님")
+        if travel and re.search(r"full-width mustard band|맨 위에?[^.]{0,20}겨자 띠|맨 위[^.]{0,20}띠", _drawn(b), re.I):
+            bad.append(f"#{i} 맛집·여행: 맨 위 띠·카드 구성 섞임")
+        if travel and not (re.search(r"thicker white margin at the bottom|아래(만|쪽)?[^.]{0,12}더? ?두껍", b, re.I) and re.search(r"shadow[^.]{0,30}all four sides|네 (면|변)[^.]{0,12}그림자", b, re.I)):
+            bad.append(f"#{i} 맛집·여행 테두리: 아래만 두꺼운 흰 칸·네 면 그림자 지정 없음")
         if re.search(r"달력|calendar|시계|clock|영수증|receipt", draw, re.I):
             bad.append(f"#{i} 숫자 많은 물건(달력·시계·영수증)")
         if re.search(r"\b20\d\d\.\d{1,2}\.\d{1,2}\b", b):
@@ -2153,7 +2180,7 @@ def make_draft(store, cfg, item, saved, today, progress=None):
         clear_visit_photos(store)
     t_first = round(time.time() - t0)
     text = local_fix(text)
-    chk = check_draft(text, style, img=True)
+    chk = check_draft(text, style, img=True, fmt=item.get("img_format"))
     fixed = 0
     intent = bool((item.get("user_note") or "").strip() or item.get("revise_instruction") or item.get("visit"))  # 사용자 의도로 형식을 바꾼 글은 기본 틀로 되돌려 고쳐 쓰지 않음
     if not chk["ok"] and _needs_rewrite(chk) and not intent:
@@ -2161,7 +2188,7 @@ def make_draft(store, cfg, item, saved, today, progress=None):
         try:
             t2, s2, _m = call(_fix_request(user, text, chk))
             t2 = local_fix(t2)
-            c2 = check_draft(t2, style, img=True)
+            c2 = check_draft(t2, style, img=True, fmt=item.get("img_format"))
             if c2["passed"] >= chk["passed"] and len(t2) > len(text) * 0.6:
                 text, chk, fixed = t2, c2, 1
                 seen = {x.get("url") for x in (sources or [])}
