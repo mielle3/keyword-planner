@@ -69,14 +69,15 @@ ok(any("배색 코드" in x for x in issues(sec([GOOD.replace("#E2A72A", "#C98A1
 ok(any("옛 배색" in x for x in issues(sec([GOOD + " 보조 #CFC6AA 가는 선."] * 3))), "옛 배색 값(#CFC6AA 등) → 실패")
 # 맛집·여행만 바깥 얇은 흰 테두리 + 네 변 같은 굵기 실선(호규상 11/30), 그 밖의 글은 테두리 금지
 TRAVB = "# 성수동 맛집 추천\n\n## 1. 첫 번째 가게\n\n[📸 이미지 #1 삽입 위치: 대표]\n\n"
+LEADT = writer._frame_piece("G 공통 앞").replace("[분류]", "맛집 · 서울 성수") + " Title '성수동 칼국수 맛집' in large SemiBold charcoal, and the key phrase '3곳' set largest in Bold charcoal on a mustard badge. Inside the scene frame: a photorealistic steaming bowl of knife-cut noodle soup on a wooden table in soft daylight. " + writer._frame_piece("공통 뒤(모든 꼴)")
 tp = writer._frame_piece("T2 공통 앞") + " The photograph: a steaming bowl of Korean knife-cut noodle soup seen from above in soft daylight. Caption: '성수동 칼국수'. " + writer._frame_piece("공통 뒤(모든 꼴)")
-ok(issues(TRAVB + sec([tp] * 3) + TAGS, "essay") == [], "맛집: 흰 테두리(아래만 두껍게)·네 면 그림자·사진만 → 통과 " + str(issues(TRAVB + sec([tp] * 3) + TAGS, "essay")[:2]))
+ok(issues(TRAVB + sec([LEADT, tp, tp]) + TAGS, "essay") == [], "맛집: 흰 테두리(아래만 두껍게)·네 면 그림자·사진만 → 통과 " + str(issues(TRAVB + sec([LEADT, tp, tp]) + TAGS, "essay")[:2]))
 tp2 = tp.replace("The photograph has a very thin, soft shadow on all four sides, and a hairline light-gray line of the same thickness on all four sides runs about 1.8% inside the canvas edge, framing the mat.", "A shadow on the left and right.")
-ok(any("네 변" in x for x in issues(TRAVB + sec([tp2] * 3) + TAGS, "essay")), "맛집: 네 면 그림자·선을 안 적으면 실패")
+ok(any("네 변" in x for x in issues(TRAVB + sec([LEADT, tp2, tp2]) + TAGS, "essay")), "맛집: 네 면 그림자·선을 안 적으면 실패")
 tp3 = tp.replace("Inside the photo area there is only the photograph — no text, no labels, no badges, no bands, no graphics.", "Inside the border, the photo with a title card.")
 tp5 = tp.replace("one single flat layer: the whole canvas itself is a plain white mat, and exactly one photograph sits on it", "designed as a photograph on a white mat")
-ok(any("한 겹" in x for x in issues(TRAVB + sec([tp5] * 3) + TAGS, "essay")), "맛집: 한 겹 지정 없음(인화지 카드 겹) → 실패")
-ok(any("사진만" in x for x in issues(TRAVB + sec([tp3] * 3) + TAGS, "essay")), "맛집: 테두리 안에 글자 카드 → 실패")
+ok(any("한 겹" in x for x in issues(TRAVB + sec([LEADT, tp5, tp5]) + TAGS, "essay")), "맛집: 한 겹 지정 없음(인화지 카드 겹) → 실패")
+ok(any("사진만" in x for x in issues(TRAVB + sec([LEADT, tp3, tp3]) + TAGS, "essay")), "맛집: 테두리 안에 글자 카드 → 실패")
 # 옛 판(v220) 여행 문장은 켤 때 승인 본보기 비율 문장으로(내용 그대로)
 t4 = TRAVB + sec([writer.OLD_T2_V220 + " The photograph: a steaming bowl of Korean knife-cut noodle soup. " + writer._frame_piece("공통 뒤(모든 꼴)")] * 3) + TAGS
 s4 = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛집"}, t4) or ""
@@ -92,7 +93,8 @@ ok(any("사진만" in x for x in writer.image_prompt_issues(sec([GOOD] * 3), "in
 ok(not writer.image_prompt_issues(TRAVB + sec([GOOD] * 3) + TAGS, "essay", "info"), "포맷 '정보'를 고르면 맛집 키워드여도 정보 기준")
 ok(any("테두리" in x for x in issues(sec([GOOD + " 바깥에 흰 테두리(그림 폭의 1.5%).", GOOD, GOOD]))), "정보글 흰 테두리 → 실패")
 # 맛집·여행은 견본 구성 고정: 띠·카드 구성(정보 글 꼴)이 섞이면 실패(호규상 "진짜 여러가지 한다")
-ok(any("사진만" in x for x in issues(TRAVB + sec([GOOD] * 3) + TAGS, "essay")), "맛집·여행에 정보 글 꼴(띠·카드) → 실패")
+ok(any("사진만" in x for x in issues(TRAVB + sec([LEADT, GOOD, GOOD]) + TAGS, "essay")), "맛집·여행 후속에 정보 글 꼴(띠·카드) → 실패")
+ok(any("#1 대표" in x for x in issues(TRAVB + sec([tp, tp, tp]) + TAGS, "essay")), "맛집·여행 대표가 사진만 → 실패(표지로)")
 # 구분색(호규상 11/30 "다른 계열의 색상(옅은 푸른색 등)으로 변별력"): 옅은 푸른 면·선은 통과, 바탕 전체를 푸른색으로는 실패
 ok(not issues(sec([GOOD + " 세금 칸은 겨자 면, 지원금 칸은 옅은 푸른 #D6E7F5 면, 구분선은 #3F78B0.", GOOD, GOOD])), "옅은 푸른 구분색 면·선 → 통과")
 ok(any("배색 4번 밖" in x for x in issues(sec([GOOD + " 전체 푸른 바탕.", GOOD, GOOD]))), "바탕 전체를 푸른색 → 실패")

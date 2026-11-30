@@ -27,7 +27,7 @@ PALETTE = {"name": "4번 밝은 판 — 겨자·차콜·밝은 크림(호규상 
 # 모든 요청문(전체·짧은 요청문)에 fill_palette로 색을 채워 붙인다(허브 지시 2026-11-30: PC의 옛 지침·Gem 지침과 상관없이 늘 최신).
 IMAGE_FRAME = """# 그림 틀 (고정 · 모든 그림에 고정하는 규격만 · 허브 rules/IMAGE_FRAME.md와 같은 값 · 프로그램이 모든 요청문에 붙임 · 작가 지침의 다른 그림 규칙보다 우선 (호규상 2026-11-30 "통일해야 할 것은 시각적 정체성과 편집 품질이지, 이미지의 구성 방식이 아니다"))
 구성(레이아웃·카드·사진 여부·이미지와 글자 비중)은 고정하지 않습니다 — 아래 '그림 내용(고정)'. 고정하는 것은 이 다섯 가지입니다. 그림에 \"cat people\" 같은 서명·로고 글자는 넣지 않습니다(호규상 2026-11-30 \"cat people 마킹 뺄 것\").
-- **① 비율:** 정사각형(1080×1080 기준). 테두리·흰 띠·즉석사진 틀·캡션 띠로 그림을 감싸지 않습니다(호규상 2026-11-29 "테두리 하얀 띠 없앨 것"). **예외 — 맛집·여행 포맷(호규상 2026-11-30 "맛집/여행용은 이미지 바깥에 얇은 화이트 테두리", "화이트테두리 좌우 위는 같은 두께, 아래만 좀 더 두꺼운 두께 … 짧고 작은 글씨(기본 폰트)로 이미지 설명을 넣기 위해서", "당연히 4면엔 아주 얇은 그림자", "내부엔 그냥 이미지만 들어가는 거야 … 특별한 지시 없다면", "진짜 여러가지 한다"):** 모든 그림(대표·후속)을 아래 'T2 공통 앞' 문장 그대로 씁니다 — 캔버스 전체가 흰 매트이고 그 위에 사진 한 장만 놓습니다(한 겹 · 호규상 "매트 자체가 white야", "전체 이미지 프레임 안에 사진 하나만", "도대체 이게 몇 겹의 이미지야?"). 사진 둘레 흰 여백은 네 변 모두 그림 폭의 약 8%, 아래 여백 가운데에 기본 글꼴(Noto Sans KR Regular)의 짧고 작은 설명 한 줄, 사진 네 변에 아주 얇은 그림자, 캔버스 가장자리에서 약 1.8% 안쪽에 네 변 같은 굵기의 아주 얇은 회색 선(호규상 2026-11-30 승인 본보기 '아침고요수목원 야경 · 가평 상면' "아주 좋아!!!" 실측: 바깥 선 18/1024px, 사진 여백 위 84·왼 85·아래 79px). 사진 밑 카드·종이·두 번째 테두리·바깥 배경은 그리지 않습니다(허브 rules/IMAGE_FRAME.md c81deec). 테두리 안에는 사진만 넣고 글자·띠·카드·도형은 넣지 않습니다(사용자가 따로 지시하면 그대로).
+- **① 비율:** 정사각형(1080×1080 기준). 테두리·흰 띠·즉석사진 틀·캡션 띠로 그림을 감싸지 않습니다(호규상 2026-11-29 "테두리 하얀 띠 없앨 것"). **맛집·여행 글의 #1 대표 그림은 다른 글과 같은 표지입니다**(호규상 2026-11-30 "대표 이미지는 그렇게 만들면 안되지 … 기존에 잘 했으면서", "제목과도 연관이 있는 핵심적인 표현이 있어야 하고"): 'G 공통 앞' 문장으로 시작해 맨 위 띠(지역·분류), 글 제목, 제목에서 뽑은 핵심 표현 하나(예: '5곳', '야경 명소')를 가장 크게, 그 글을 상징하는 큰 실사 장면을 함께 넣고, 흰 테두리는 두르지 않습니다. **예외 — 맛집·여행 포맷의 후속 그림(#2부터)(호규상 2026-11-30 "맛집/여행용은 이미지 바깥에 얇은 화이트 테두리", "화이트테두리 좌우 위는 같은 두께, 아래만 좀 더 두꺼운 두께 … 짧고 작은 글씨(기본 폰트)로 이미지 설명을 넣기 위해서", "당연히 4면엔 아주 얇은 그림자", "내부엔 그냥 이미지만 들어가는 거야 … 특별한 지시 없다면", "진짜 여러가지 한다"):** 후속 그림(#2부터)은 아래 'T2 공통 앞' 문장 그대로 씁니다 — 캔버스 전체가 흰 매트이고 그 위에 사진 한 장만 놓습니다(한 겹 · 호규상 "매트 자체가 white야", "전체 이미지 프레임 안에 사진 하나만", "도대체 이게 몇 겹의 이미지야?"). 사진 둘레 흰 여백은 네 변 모두 그림 폭의 약 8%, 아래 여백 가운데에 기본 글꼴(Noto Sans KR Regular)의 짧고 작은 설명 한 줄, 사진 네 변에 아주 얇은 그림자, 캔버스 가장자리에서 약 1.8% 안쪽에 네 변 같은 굵기의 아주 얇은 회색 선(호규상 2026-11-30 승인 본보기 '아침고요수목원 야경 · 가평 상면' "아주 좋아!!!" 실측: 바깥 선 18/1024px, 사진 여백 위 84·왼 85·아래 79px). 사진 밑 카드·종이·두 번째 테두리·바깥 배경은 그리지 않습니다(허브 rules/IMAGE_FRAME.md c81deec). 테두리 안에는 사진만 넣고 글자·띠·카드·도형은 넣지 않습니다(사용자가 따로 지시하면 그대로).
 - **② 배색 4번 밝은 판(호규상 트레이드):** {{배색}} 지면의 바탕·글자·강조는 이 값으로 짭니다(보조색은 카드·칸 바탕). 본문 지면(메인 파트) 바탕은 거의 흰색에 가깝게 채도를 낮춰 글자·메시지가 잘 보이게 합니다(호규상 2026-11-30 "메인파트 배색이 아직도 좀 진한 느낌이야. 거의 화이트에 가까운 색으로"). **밝은 겨자({{강조색}})는 면(띠·막대·도형·숫자 뒤 바탕)으로 쓰고, 그 위 글자는 차콜 {{글자색}}**(대비 6.6:1). 겨자 위에 흰 글자를 올리거나 밝은 바탕에 겨자색 글자를 쓰지 않습니다(대비 2:1, 썸네일에서 안 읽힘). 실사 사진·삽화를 넣을 때도 빛·배경 톤을 밝고 맑게 이 배색에 맞춥니다(어둡고 칙칙한 사진 톤 금지). 다른 바탕색(남색·주황 등)·그러데이션 바탕으로 바꾸지 않습니다(호규상 2026-11-30 "좀 더 밝은 겨자색", "전체적으로 본 내용의 배색은 좀 더 밝았으면 해, 너무 칙칙해").
 - **②-1 구분색(다른 계열, 호규상 2026-11-30 "내용에 따라 색상의 변화를 주어 시인성을 높일 것 · 같은 계열이 아닌 다른 계열의 색상(옅은 푸른색 등)으로 같은 이미지 내에서 변별력을 높일 것"):** 맨 위 띠(겨자 면 + 차콜 글자)와 바탕·글자·강조는 그대로 두고, 같은 그림 안에서 서로 다른 항목·비교 대상·단계·범주를 나눌 때는 겨자 한 계열로만 칠하지 말고 옅은 푸른 구분색 {{구분색}}(면)과 {{구분선색}}(선·작은 도형·아이콘 선)을 겨자와 번갈아 써서 한눈에 갈리게 합니다. 구분색 면 위 글자도 차콜입니다. 바탕 전체를 푸른색으로 칠하지는 않습니다.
 - **③ 서체·타이포그래피:** 한글은 Noto Sans KR(본고딕)(호규상 2026-11-30 "글자가 너무 두꺼워 … 무난한 글자체로 변경"). 굵기는 제목 SemiBold(600)·주인공 숫자 Bold(700)·본문·이름표 Regular(400)·출처 Light(300)까지만 쓰고, 그보다 두꺼운 굵기는 쓰지 않습니다. 크기 위계(표제 > 주인공 숫자·핵심 낱말 > 부제 > 본문·카드 글자 > 출처)는 굵기보다 크기 차이로 내고, 글자 사이·줄 간격을 고르게 합니다.
@@ -1699,7 +1699,7 @@ FOREIGN_COLOR = (r"(남색|네이비|감색|군청|주황|오렌지|빨간|붉�
 TRAVEL_RE = re.compile(r"여행|숙소|숙박|가볼만한|가볼만|가볼곳|갈만한|볼거리|핫플|명소|관광|나들이|코스|맛집|카페|식당|음식점|먹거리|빵집|베이커리|노포")  # 띄어쓰기를 지우고 봄('가볼 만한 곳'·'갈 만한')  # 맛집도 여행과 같은 꼴(호규상 11/30 "맛집/여행용")
 IMG_SEC_HEAD = re.compile(r"■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드)")
 IMG_REDO_MAX = 2  # 옛 그림 지시문 자동 새로 쓰기: 한 초안에 두 번까지만(되돌린 초안을 다시 바꾸지 않게)
-IMG_RULES_VER = "2026-11-30j"  # j: 승인 본보기 비율(여백 네 변 8%·바깥 선 1.8% 안쪽)  # i: 여행·맛집 한 겹(카드·바깥 그림자 금지)  # h: 여행·맛집 흰 테두리(아래만 두껍게·사진만)·포맷 선택  # g: 맛집·여행 구성 고정(호규상 11/30)  # f: 밝은 판 배색·Noto Sans KR(허브 e2ca4f6)  # e: 레이아웃 검사 뺌·시각 요소 필수(허브 4c70f57·8d6a8b0)  # c: 강조 #E2A72A·구성 자유(허브 546799b·4c70f57)  # 그림 규칙 판(허브 927d7e9 가운데 정렬 격자). 바뀌면 이미 바꾼 초안도 새 규칙으로 다시(횟수 새로)
+IMG_RULES_VER = "2026-11-30k"  # k: 여행·맛집 대표는 표지(제목·핵심 표현·실사), 후속만 흰 매트  # j: 승인 본보기 비율(여백 네 변 8%·바깥 선 1.8% 안쪽)  # i: 여행·맛집 한 겹(카드·바깥 그림자 금지)  # h: 여행·맛집 흰 테두리(아래만 두껍게·사진만)·포맷 선택  # g: 맛집·여행 구성 고정(호규상 11/30)  # f: 밝은 판 배색·Noto Sans KR(허브 e2ca4f6)  # e: 레이아웃 검사 뺌·시각 요소 필수(허브 4c70f57·8d6a8b0)  # c: 강조 #E2A72A·구성 자유(허브 546799b·4c70f57)  # 그림 규칙 판(허브 927d7e9 가운데 정렬 격자). 바뀌면 이미 바꾼 초안도 새 규칙으로 다시(횟수 새로)
 
 
 def _img_try(rec):
@@ -1880,7 +1880,10 @@ def reframe_prompts_offline(rec, text):
             items = [re.sub(r"\*\*|`", "", x).strip() for x in re.findall(r"(?m)^\s*[-✔▪]\s*(.+)$", part)]
             facts[k] = [x for x in rows + items if re.search(r"\d", x) and len(x) <= 28][:4]
     out = ["■ Gemini 이미지 프롬프트", ""]
+    kind0 = kind
     for n, (role, lab, old) in enumerate(parts[:6], 1):
+        kind = "G" if (kind0 == "T2" and n == 1) else kind0  # 여행·맛집 대표는 표지(G), 후속만 흰 매트(T2)
+        front, back = _frame_piece(kind + " 공통 앞"), _frame_piece("공통 뒤(모든 꼴)")
         fixed = _strip_old_clauses(old) if ((re.search(r"#F4EFE0|#FBF8F2|#FEFDFA", old) and re.search(r"#C98A12|#E2A72A", old)) or (kind == "T2" and "only the photograph" in old)) else ""
         if fixed and back and back not in fixed:
             fixed = fixed.rstrip() + " " + back
@@ -1957,7 +1960,7 @@ def reframe_offline_and_save(store, did):
 IMG_FORMATS = {"info": "정보", "travel": "여행·맛집", "concept": "문화·컨셉"}
 IMG_FORMAT_NOTE = {
     "info": "# 이번 글 그림 포맷 = 정보(사용자가 고름)\n- 모든 그림을 정보 포맷으로: 'A 공통 앞' 문장으로 시작하고, 카드·도표·그래프·입체 3D 사물 같은 시각 요소로 정보를 싣습니다. 흰 테두리는 두르지 않습니다.",
-    "travel": "# 이번 글 그림 포맷 = 여행·맛집(사용자가 고름)\n- 모든 그림(대표·후속)을 'T2 공통 앞' 문장 그대로 씁니다: 흰 테두리 안은 사진만(글자·띠·카드·도형 없음), 위·왼쪽·오른쪽 같은 두께, 아래만 두꺼운 흰 칸에 짧은 설명 한 줄, 네 면 아주 얇은 그림자.",
+    "travel": "# 이번 글 그림 포맷 = 여행·맛집(사용자가 고름)\n- #1 대표 그림은 글의 정체성을 보여 주는 표지입니다: 'G 공통 앞' 문장으로 시작해 맨 위 띠(지역·분류), 글 제목, 제목에서 뽑은 핵심 표현 하나(숫자·핵심 낱말)를 가장 크게, 지역 꼬리표, 그 글을 상징하는 큰 실사 장면을 함께 넣습니다(흰 테두리 없음).\n- #2부터 후속 그림은 'T2 공통 앞' 문장 그대로: 캔버스 전체가 흰 매트, 그 위 사진 한 장(글자·띠·카드 없음), 아래 여백에 짧은 설명 한 줄, 사진 네 변 아주 얇은 그림자.",
     "concept": "# 이번 글 그림 포맷 = 문화·컨셉(사용자가 고름)\n- 모든 그림을 'G 공통 앞' 문장으로 시작합니다(띠·제목 아래 가로 장면 틀 속 실사·삽화 장면). 흰 테두리는 두르지 않습니다.",
 }
 
@@ -2003,11 +2006,14 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False):
     if re.search(r"만년필|계산기|돈 더미|지폐 더미|빈 책상|fountain pen|calculator|pile of (money|cash|coins)|empty desk", lead_draw, re.I):
         bad.append("#1 대표: 아무 글에나 붙는 소품 정물")
     for i, b in enumerate(blocks, 1):
+        if travel and i == 1 and len(re.findall(r"['‘][^'‘’]*[가-힣][^'‘’]*['’]", b)) < 2:  # 대표는 제목 + 핵심 표현
+            bad.append("#1 대표: 제목·핵심 표현 글자 없음(표지로)")
+        tb = travel and i > 1  # 여행·맛집: 흰 매트 틀은 후속 그림만, 대표(#1)는 일반 표지 기준(호규상 11/30 "대표 이미지는 그렇게 만들면 안되지")
         if event:
             continue
         miss = [] if (PALETTE["bg"] in b or PALETTE.get("bg_prev", "") in b) else [PALETTE["bg"]]  # 바로 앞 판 바탕도 인정(다음 그림부터 적용 · 호규상 11/30)
         miss += [c for c in (PALETTE["accent"],) if c not in b]
-        if miss and not travel:  # 여행·맛집은 흰 테두리 안이 사진뿐이라 배색 값을 쓰지 않음(호규상 11/30)
+        if miss and not tb:  # 여행·맛집은 흰 테두리 안이 사진뿐이라 배색 값을 쓰지 않음(호규상 11/30)
             bad.append(f"#{i} 배색 코드 빠짐")
         draw = _drawn(b)
         if re.search(FOREIGN_COLOR, draw, re.I):  # 배색 4번은 호규상 고유 표지(허브 14④): HEX가 있어도 다른 바탕·강조색을 같이 적으면 안 됨
@@ -2015,7 +2021,7 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False):
         content = b
         for piece in (_frame_piece("공통 앞(모든 그림)"), _frame_piece("A 공통 앞"), _frame_piece("G 공통 앞"), _frame_piece("T2 공통 앞"), _frame_piece("공통 뒤(모든 꼴)")):
             content = content.replace(piece, " ") if piece else content
-        if not travel and not re.search(VISUAL_RX, _drawn(content), re.I):  # 여행·맛집은 고정 문장이 '테두리 안 사진'을 정함  # 그림 내용 0절: 정보는 시각 요소가 싣는다(호규상 "큰 글자 몇 줄로 갈음하면 촌스럽고")
+        if not tb and not re.search(VISUAL_RX, _drawn(content), re.I):  # 여행·맛집은 고정 문장이 '테두리 안 사진'을 정함  # 그림 내용 0절: 정보는 시각 요소가 싣는다(호규상 "큰 글자 몇 줄로 갈음하면 촌스럽고")
             bad.append(f"#{i} 시각 요소 없음(글자뿐 · 사진·삽화·도표·도안 하나 이상)")
         if re.search(r"(겨자|머스터드|mustard)[^.。,]{0,14}(띠|면|배경|바탕|막대|도장|꼬리표|band)[^.。]{0,24}흰 ?(글씨|글자)|흰 ?(글씨|글자)[^.。]{0,8}(겨자|머스터드)|white (text|letters)", draw, re.I):
             bad.append(f"#{i} 겨자 위 흰 글자(차콜로)")  # 그림 틀 ② 대비 2.1:1
@@ -2037,18 +2043,18 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False):
             bad.append(f"#{i} cat people 표시(빼기로 함)")
         if re.search(r"Kodak|Portra|Fujifilm|film (look|stock|grain)|필름 (톤|룩|느낌)|teal\s*(&|and)\s*orange|color grad|색 보정|시네마틱 톤|cinematic (tone|grade)|DSLR|Canon EOS|Sony A7", draw, re.I):  # 그림 틀(고정): 필름 이름·색 보정·카메라 기종 문구 없음(v200, 옛 '사진 연출 레시피')
             bad.append(f"#{i} 필름 톤·색 보정·카메라 기종 문구")
-        if re.search(r"polaroid|instant[- ]?film|즉석사진|bottom border|손글씨 캡션|캡션:", _drawn(b), re.I) or (not travel and re.search(r"흰 테두리를|흰 테두리\(|white border\b(?! band)", _drawn(b), re.I)):
+        if re.search(r"polaroid|instant[- ]?film|즉석사진|bottom border|손글씨 캡션|캡션:", _drawn(b), re.I) or (not tb and re.search(r"흰 테두리를|흰 테두리\(|white border\b(?! band)", _drawn(b), re.I)):
             bad.append(f"#{i} 테두리·흰 띠·캡션")
-        if travel and not re.search(r"only the photograph|테두리 안(에는|은) 사진만", b, re.I):  # 맛집·여행 = 흰 테두리 안 사진만(호규상 11/30)
+        if tb and not re.search(r"only the photograph|테두리 안(에는|은) 사진만", b, re.I):  # 맛집·여행 = 흰 테두리 안 사진만(호규상 11/30)
             bad.append(f"#{i} 맛집·여행: 테두리 안이 사진만이 아님")
-        if travel and re.search(r"full-width mustard band|맨 위에?[^.]{0,20}겨자 띠|맨 위[^.]{0,20}띠", _drawn(b), re.I):
+        if tb and re.search(r"full-width mustard band|맨 위에?[^.]{0,20}겨자 띠|맨 위[^.]{0,20}띠", _drawn(b), re.I):
             bad.append(f"#{i} 맛집·여행: 맨 위 띠·카드 구성 섞임")
-        if travel and not (re.search(r"caption is centered in the bottom margin|thicker at the bottom|thicker white margin at the bottom|아래 여백[^.]{0,12}설명|아래(만|쪽)?[^.]{0,12}더? ?두껍", b, re.I) and re.search(r"shadow on all four sides|(line|shade|shadow)[^.]{0,40}all four (outer )?(sides|edges)|네 (면|변)[^.]{0,12}(그림자|선)", b, re.I)):
+        if tb and not (re.search(r"caption is centered in the bottom margin|thicker at the bottom|thicker white margin at the bottom|아래 여백[^.]{0,12}설명|아래(만|쪽)?[^.]{0,12}더? ?두껍", b, re.I) and re.search(r"shadow on all four sides|(line|shade|shadow)[^.]{0,40}all four (outer )?(sides|edges)|네 (면|변)[^.]{0,12}(그림자|선)", b, re.I)):
             bad.append(f"#{i} 맛집·여행 테두리: 아래 여백 설명·네 변 그림자·선 지정 없음")
-        if travel and (re.search(r"on a white mat|drop shadow (evenly|around)", _drawn(b), re.I) or not re.search(r"one single flat layer|한 겹", b, re.I)):  # 겹 그림(인화지 카드·바깥 그림자) 막기
+        if tb and (re.search(r"on a white mat|drop shadow (evenly|around)", _drawn(b), re.I) or not re.search(r"one single flat layer|한 겹", b, re.I)):  # 겹 그림(인화지 카드·바깥 그림자) 막기
             bad.append(f"#{i} 맛집·여행: 한 겹 지정 없음(카드·배경·바깥 그림자 겹 그림)")
         mb = re.search(r"(?:thicker white margin at the bottom|thicker at the bottom) \(about (\d+(?:\.\d+)?)%", b)
-        if travel and mb and float(mb.group(1)) > 14:  # 아래 흰 칸은 약 6%(허브 c81deec), 옛 폴라로이드처럼 크게 키우지 않음
+        if tb and mb and float(mb.group(1)) > 14:  # 아래 흰 칸은 약 6%(허브 c81deec), 옛 폴라로이드처럼 크게 키우지 않음
             bad.append(f"#{i} 맛집·여행 테두리: 아래 흰 칸이 너무 큼(약 6%로)")
         if re.search(r"달력|calendar|시계|clock|영수증|receipt", draw, re.I):
             bad.append(f"#{i} 숫자 많은 물건(달력·시계·영수증)")
