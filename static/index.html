@@ -530,8 +530,16 @@
       <div class="seg w-mode" id="wMode" role="radiogroup" aria-label="쓰는 방식">
         <button type="button" role="radio" aria-checked="true" data-wm="new">새 글 (키워드)</button>
         <button type="button" role="radio" aria-checked="false" data-wm="visit">방문 후기 (내 사진)</button>
-        <button type="button" role="radio" aria-checked="false" data-wm="index">지수 글감</button>
+        <button type="button" role="radio" aria-checked="false" data-wm="index">지수 목록</button>
         <button type="button" role="radio" aria-checked="false" data-wm="fix">올린 글 고치기</button>
+      </div>
+    </div>
+    <div class="mine-body" id="wPasteBox" style="padding-bottom:0">
+      <div class="ix-req" id="ixReqBox">
+        <label class="inline-label" for="ixReq" style="margin-top:0">붙여 넣기 <small class="muted">다른 섹션이 만든 요청문·원고가 있으면 그대로 (없으면 비워 두기)</small></label>
+        <div class="ix-bar"><label class="btn sm"><input type="file" id="ixReqFile" accept=".md,.txt,text/markdown,text/plain" hidden>파일 불러오기 (.md·.txt)</label><span class="muted" id="ixReqMeta">INDEX MASTER 요청문·naver blog·culture-blog 원고 등 — 붙여 넣으면 키워드와 아래 옵션을 프로그램이 골라 둡니다</span></div>
+        <textarea id="ixReq" rows="6" placeholder="[글 종류] 읽을거리형 · …&#10;[메인 키워드] …&#10;또는 다른 섹션이 쓴 원고 전체"></textarea>
+        <div class="ix-pick" id="ixReqSum" hidden></div>
       </div>
     </div>
     <div class="mine-body" id="wStyleBox" style="padding-bottom:0">
@@ -557,6 +565,14 @@
           <button type="button" role="radio" aria-checked="false" data-wl="map">가로 지도</button>
           <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
         </div><small class="muted">가로 일러스트 지도: 대표 그림만 16:9 손그림 지도(본문 장소만)</small></div>
+      <div class="w-style"><span>카테고리</span>
+        <div class="seg" id="wCat" role="radiogroup" aria-label="카테고리">
+          <button type="button" role="radio" aria-checked="true" data-wc="">자동</button>
+          <button type="button" role="radio" aria-checked="false" data-wc="지수">지수</button>
+          <button type="button" role="radio" aria-checked="false" data-wc="교육">교육</button>
+          <button type="button" role="radio" aria-checked="false" data-wc="문화">문화</button>
+          <span aria-hidden="true"></span>
+        </div><small class="muted" id="wCatHint">자동: 키워드로 분야를 정함 · 지수: INDEX MASTER 글감</small></div>
       <label class="switch w-event" id="wEventBox" hidden><input type="checkbox" id="wEvent"><span>특별 이벤트 상품 (그림만 전통시장·전단 느낌으로)</span></label>
     </div>
     <div class="mine-body" id="wNewBox">
@@ -587,16 +603,8 @@
       <div class="v-photos" id="vPhotos"></div>
     </div>
     <div class="mine-body" id="wIndexBox" hidden>
-      <div class="seg ix-src" role="radiogroup" aria-label="글감 가져오는 방법">
-        <button type="button" role="radio" data-ixsrc="req" aria-checked="true">요청문으로 쓰기</button>
-        <button type="button" role="radio" data-ixsrc="list" aria-checked="false">목록에서 고르기</button>
-      </div>
-      <div class="ix-req" id="ixReqBox">
-        <div class="ix-bar"><label class="btn sm"><input type="file" id="ixReqFile" accept=".md,.txt,text/markdown,text/plain" hidden>요청문 파일 불러오기 (prompts/날짜.md)</label><span class="muted" id="ixReqMeta">INDEX MASTER가 매일 만드는 파일을 고르거나, A칸 요청문을 아래에 붙여 넣으세요</span></div>
-        <div class="ix-pick" id="ixReqSum" hidden></div>
-        <textarea id="ixReq" rows="7" placeholder="[글 종류] 문화(읽을거리형) · …&#10;[메인 키워드] …&#10;[사용자 메모 · 기획 의도]&#10;…&#10;[확인된 데이터 · 이 표 밖의 수치·날짜는 쓰지 말 것]&#10;…"></textarea>
-      </div>
-      <div class="ix-listbox" id="ixListBox" hidden>
+      <p class="muted ix-note">INDEX MASTER 요청문(prompts/날짜.md)은 '새 글 (키워드)'의 붙여 넣기 칸에 넣으세요. 여기서는 목록(CSV)에서 글감을 고릅니다.</p>
+      <div class="ix-listbox" id="ixListBox">
       <div class="ix-bar">
         <label class="btn sm"><input type="file" id="ixFile" accept=".csv,text/csv" hidden>INDEX MASTER 목록 불러오기 (CSV)</label>
         <span class="muted" id="ixMeta">아직 불러온 목록이 없어요</span>

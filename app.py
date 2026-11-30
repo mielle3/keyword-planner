@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-223"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-224"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -151,6 +151,9 @@ TOPIC_GROUPS = {
     },
 }
 TOPICS = {t: seeds for g in TOPIC_GROUPS.values() for t, seeds in g.items()}
+# '새 글' 창에서 키워드만 받아 검색 데이터를 모을 때(enrich) 사용자가 고른 것은 그대로 둠.
+# (2026-11-30: img_format·lead_style이 이 목록에 없어 새 글 창의 '이미지 포맷'·'대표 그림'이 버려지고 있었음)
+ENRICH_KEEP = ("user_note", "concept_plan", "target_id", "style", "index_topic", "index_request", "event", "img_format", "lead_style")
 # 한 번에 고르는 추천 묶음
 TOPIC_PRESETS = [
     {"name": "공연·여행 (떠나셈 맞춤)", "topics": ["공연·전시", "음악", "국내여행", "세계여행"]},
@@ -4214,9 +4217,11 @@ def draft_worker():
                         say("검색 데이터 모으는 중")
                         try:
                             main = analyze_keyword(job["item"]["keyword"])["items"][0]
-                            keep = {k: job["item"][k] for k in ("user_note", "concept_plan", "target_id", "style", "index_topic", "index_request", "event") if job["item"].get(k)}
+                            keep = {k: job["item"][k] for k in ENRICH_KEEP if job["item"].get(k)}
                             if job["item"].get("index_topic"):  # 지수 글감: 분야는 「지수」 그대로
                                 keep["topic"] = job["item"].get("topic") or "지수"
+                            elif job["item"].get("cat_pick") and job["item"].get("topic"):  # 새 글 창에서 고른 카테고리(지수·교육·문화·원고가 적은 카테고리)
+                                keep["topic"] = job["item"]["topic"]
                             job["item"] = {**main, **keep}
                         except Exception:
                             traceback.print_exc()

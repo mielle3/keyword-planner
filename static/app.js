@@ -1887,6 +1887,8 @@ function openPlan(base, opts = {}) {
   setWStyle(opts.style || base?.style || "");
   setWImg(opts.img_format || base?.img_format || "");
   $$("#wLead [data-wl]").forEach(x => x.setAttribute("aria-checked", String((x.dataset.wl || "") === (opts.lead_style || base?.lead_style || ""))));
+  setCatExtra(""); setSeg("wCat", "wc", opts.cat || "");
+  if (kw) { $("#ixReq").value = ""; IX_FILE_IDS = []; renderIndexReq(); }  // 다른 글감에서 열면 붙여 넣은 글은 비움(옛 글이 새 키워드를 덮지 않게)
   openWrite("new", opts.from);
   wImgHint();
   wStyleHint();
@@ -1903,12 +1905,13 @@ function setWMode(mode, from) {
   $$("#wMode [data-wm]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.wm === mode)));
   $("#wNewBox").hidden = mode !== "new"; $("#wFixBox").hidden = mode !== "fix"; $("#wVisitBox").hidden = mode !== "visit"; $("#wIndexBox").hidden = mode !== "index";
   $("#wStyleBox").hidden = mode === "visit" || mode === "index";
+  $("#wPasteBox").hidden = mode !== "new";  // 붙여 넣기 칸은 맨 위: 붙여 넣기 → 프로그램이 아래 옵션을 고름 → 확인하고 쓰기
   $("#wTitle").textContent = { new: "글 기획", fix: "네이버에 올린 글 고치기", visit: "방문 후기 쓰기", index: "지수 글감으로 쓰기" }[mode];
   if (mode === "index") loadIndexTopics();
   $("#wSub").textContent = (from ? `출발: ${from} · ` : "") + {
-    new: "키워드·글 종류·내 생각을 확인하고 쓰세요. 검색 데이터와 내 사이트 도구 연결은 프로그램이 알아서 합니다.",
+    new: "다른 섹션이 만든 요청문·원고가 있으면 맨 위에 붙여 넣으세요. 키워드와 옵션은 프로그램이 골라 둡니다. 확인하고 쓰세요.",
     fix: "네이버에 이미 올린 글의 주소나 본문을 넣으면 지금 지침으로 고쳐서 초안에 보관합니다. 말투만 고치려면 고칠 방향에 '구성은 그대로, 말투만'이라고 적어 주세요. (프로그램 초안함의 글은 초안 화면의 '부분 수정·전체 수정'을 쓰세요)",
-    index: "INDEX MASTER가 매일 만드는 요청문(확인된 데이터 포함)이나 목록의 글감 하나로 네이버 블로그 「지수」 카테고리 글을 씁니다.",
+    index: "INDEX MASTER 목록(CSV)에서 글감 하나를 골라 네이버 블로그 「지수」 카테고리 글을 씁니다. 매일 오는 요청문은 '새 글 (키워드)'의 붙여 넣기 칸에 넣으세요.",
     visit: "직접 쓴 글과 찍은 사진을 넣으면, 사진을 보며 네이버 후기 글로 완성하고 글 속에 사진 자리(사진 1, 2 …)를 표시합니다." }[mode];
   $("#wGo").textContent = mode === "fix" ? "고치기 시작" : mode === "visit" ? "후기 초안 쓰기 ✍" : mode === "index" ? "지수 글 초안 쓰기 ✍" : "AI 초안 쓰기 ✍";
   if (mode === "visit" && !$("#vDate").value) $("#vDate").value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -2105,9 +2108,15 @@ $("#wGo").onclick = async () => {
     if (st === "deal" && $("#wEvent").checked) it.event = true;
     const wi = $("#wImg [aria-checked=true]")?.dataset.wi || ""; it.img_format = wi || undefined;  // 이미지 포맷(호규상 11/30)
     const wl = $("#wLead [aria-checked=true]")?.dataset.wl || ""; it.lead_style = wl || undefined;  // 대표 그림 스타일(호규상 11/30)
+    const wc = segVal("wCat", "wc"); if (wc) { it.topic = wc; it.cat_pick = true; }  // 카테고리(지수·교육·문화 + 원고가 적은 카테고리)
+    const pp = parseIndexRequest($("#ixReq").value);
+    if (pp.req) {  // 붙여 넣기 칸: 다른 섹션 요청문·원고를 최우선으로(지수면 INDEX MASTER 요청문으로)
+      it.index_request = pp.req;
+      if (pp.ids.length && (wc || pp.cat) === "지수") { const f0 = (IX.items || []).find(x => x.id === pp.known[0]); it.index_topic = { id: pp.ids[0], ids: pp.ids, name: f0 ? f0.name : kw }; }
+    }
     PLAN_BASE = null;
     await writeDraft(it);
-    $("#wKeyword").value = ""; $("#wConcept").value = "";
+    $("#wKeyword").value = ""; $("#wConcept").value = ""; $("#ixReq").value = ""; IX_FILE_IDS = []; renderIndexReq();
     return;
   }
   const src = $("#rwSource").value.trim();
@@ -2136,6 +2145,8 @@ $("#wKeyword").addEventListener("input", wStyleHint);
 document.addEventListener("click", e => {
   const bl = e.target.closest("[data-wl]");
   if (bl) { $$("#wLead [data-wl]").forEach(x => x.setAttribute("aria-checked", String(x === bl))); return; }
+  const bc = e.target.closest("[data-wc]");
+  if (bc) { setSeg("wCat", "wc", bc.dataset.wc || ""); return; }
   const bi = e.target.closest("[data-wi]");
   if (bi) { $$("#wImg [data-wi]").forEach(x => x.setAttribute("aria-checked", String(x === bi))); wImgHint(); return; }
   const b = e.target.closest("[data-ws]");
@@ -2499,53 +2510,73 @@ if ($("#wIndexBox")) {
     catch (err) { toast(err.message); }
   };
 }
-// INDEX MASTER 요청문(prompts/날짜.md): 파일 전체를 넣어도 A칸(첫 코드 블록)만 요청문으로 씀, 글감 ID는 파일 전체에서 찾음
-let IX_SRC = "req", IX_FILE_IDS = [];  // 파일에서 읽은 글감 ID(A칸만 칸에 넣으므로 따로 보관)
+// 붙여 넣기 칸(새 글 창 하나 · 호규상 11/30 "다른 섹션에서 블로그용 글을 작성하면 … 초안 쓰기에 갖다 붙이면 몇 가지 필수적인 옵션을 내가 선택하게 하고 바로 거기서 글을 작성")
+// INDEX MASTER 파일 전체를 넣어도 A칸(첫 코드 블록)만 요청문으로 씀, 글감 ID는 파일 전체에서 찾음. 원고면 그대로.
+let IX_FILE_IDS = [], PASTE_AUTO = {};  // PASTE_AUTO: 프로그램이 마지막으로 골라 둔 값(사용자가 바꾼 칸은 다시 덮지 않음)
 function parseIndexRequest(raw) {
   raw = (raw || "").replace(/\r/g, "");
   const a = raw.includes("## A.") ? raw.split("## A.")[1].split(/\n## [B-Z]\./)[0] : raw;
-  const fence = a.match(/```[^\n]*\n([\s\S]*?)```/);
+  const fence = raw.includes("## A.") ? a.match(/```[^\n]*\n([\s\S]*?)```/) : null;
   const req = (fence ? fence[1] : a).trim();
-  const kw = (req.match(/\[메인 키워드\]\s*([^\n]+)/) || [])[1] || "";
-  const kind = (req.match(/\[글 종류\]\s*([^\n]+)/) || [])[1] || "";
-  const style = /문화/.test(kind) ? "culture" : /읽을거리/.test(kind) ? "essay" : /할인|구매/.test(kind) ? "deal" : "info";
+  const line = rx => ((req.match(rx) || [])[1] || "").trim();
+  const head = (req.match(/^#\s+(.+)$/m) || [])[1] || "";
+  const first = (req.split("\n").map(s => s.trim()).find(s => s && s.length <= 60 && !/^[\[■#※\-|>`]/.test(s)) || "");
+  const kw0 = line(/\[메인 키워드\]\s*([^\n]+)/) || line(/메인 키워드\s*[:：]\s*([^\n]+)/) || line(/(?:^|\n)\s*(?:키워드|검색어)\s*[:：]\s*([^\n]+)/);
+  const title = (line(/(?:^|\n)\s*제목\s*[:：]\s*([^\n]+)/) || head.trim() || first).replace(/[「」『』*]/g, "").trim();
+  const kw = (kw0 || title.split(/[,，:：]|\s[—–-]\s/)[0]).replace(/[「」『』*]/g, "").trim();  // 원고 제목이면 쉼표·쌍점 앞까지(검색어 길이)
+  const kind = line(/\[글 종류\]\s*([^\n]+)/) || line(/(?:^|\n)\s*글 종류\s*[:：]\s*([^\n]+)/);
+  // 원고 머리의 발행 메모에 적힌 카테고리(「교육」 카테고리·「혜택」·「알뜰 딜」 코너 — naver blog 원고 꼴)
+  const named = ((raw.match(/(?:발행[^\n]*?|카테고리\s*[:：]?\s*)「([^」\n]{1,8})」/) || [])[1] || "").trim();
+  const dealMark = /쇼핑\s?커넥트|대가성|알뜰 딜/.test(raw.slice(0, 3000));
+  const style = /문화/.test(kind) ? "culture" : /읽을거리/.test(kind) ? "essay" : /할인|구매/.test(kind) ? "deal" : /정보/.test(kind) ? "info"
+    : dealMark ? "deal" : /혜택|교육|지수|금리|대출|세금/.test(named) ? "info" : /문화/.test(named) ? "culture" : guessStyle(kw);
   const ids = [...new Set([...IX_FILE_IDS, ...(raw.match(/\b[A-Z]{2,5}-\d{3}\b/g) || [])])];
   const known = ids.filter(id => (IX.items || []).some(x => x.id === id));
-  return { req, kw: kw.trim(), kind: kind.trim(), style, ids, known, data: /\[확인된 데이터/.test(req) };
+  const isIndex = !!ids.length || /INDEX MASTER|「지수」|\[확인된 데이터/.test(raw);
+  const cat = isIndex ? "지수" : named || (/대학|입시|수능|학원|학교|교육|등급컷|모의고사/.test(kw) ? "교육" : style === "culture" ? "문화" : "");
+  const lead = /가로\s*(일러스트\s*)?지도|일러스트\s*지도|illustrated (travel )?map/i.test(raw) ? "map" : "";
+  return { req, kw, title, kind, style, ids, known, isIndex, cat, img: guessImg(kw, style), lead, data: /\[확인된 데이터/.test(req) };
 }
 const STYLE_KO = { info: "정보형", essay: "읽을거리형", culture: "문화", deal: "할인·구매형" };
+const LEAD_KO = { "": "표지(기본)", map: "가로 지도" };
+const segVal = (id, key) => $(`#${id} [aria-checked=true]`)?.dataset[key] || "";
+// 카테고리 줄 다섯째 칸: 원고가 적은 카테고리가 지수·교육·문화 밖이면(예: 혜택·알뜰 딜) 그 이름으로 버튼을 만듦(격자는 5칸 그대로)
+function setCatExtra(name) {
+  const seg = $("#wCat"); if (!seg) return;
+  const fixed = ["", "지수", "교육", "문화"], slot = seg.children[4];
+  const want = name && !fixed.includes(name) ? name : "";
+  if (!want) { if (slot && slot.tagName === "BUTTON" && slot.getAttribute("aria-checked") !== "true") slot.outerHTML = `<span aria-hidden="true"></span>`; return; }
+  const btn = `<button type="button" role="radio" aria-checked="false" data-wc="${esc(want)}">${esc(want)}</button>`;
+  if (slot) slot.outerHTML = btn; else seg.insertAdjacentHTML("beforeend", btn);
+}
+function setSeg(id, key, v) { $$(`#${id} [data-${key}]`).forEach(x => x.setAttribute("aria-checked", String((x.dataset[key] || "") === (v || "")))); }
 function renderIndexReq() {
   const p = parseIndexRequest($("#ixReq").value), box = $("#ixReqSum");
   box.hidden = !p.req;
-  if (!p.req) { IX_FILE_IDS = []; return; }
-  box.innerHTML = `<b>${esc(p.kw || "메인 키워드를 찾지 못했어요 — [메인 키워드] 줄을 확인해 주세요")}</b>
-    <p class="muted">글 종류: ${esc(STYLE_KO[p.style])}${p.kind ? ` (${esc(p.kind)})` : ""} · 요청문 ${p.req.length.toLocaleString()}자 · 확인된 데이터 표 ${p.data ? "있음" : "없음"}</p>
-    <p class="muted">INDEX MASTER 글감: ${p.ids.length ? p.ids.map(id => esc(id) + (p.known.includes(id) ? "" : "(목록에 없음)")).join(", ") : "ID 없음 · 파일로 불러오면 ‘쓴 글감’ 표시까지 돼요"}</p>`;
+  if (!p.req) { IX_FILE_IDS = []; PASTE_AUTO = {}; return; }
+  // 프로그램이 골라 둠 — 사용자가 이미 바꾼 칸(지난번 자동값과 다른 칸)은 건드리지 않음
+  const cur = { kw: $("#wKeyword").value.trim(), ws: segVal("wStyle", "ws"), wi: segVal("wImg", "wi"), wl: segVal("wLead", "wl"), wc: segVal("wCat", "wc") };
+  const want = { kw: p.kw.slice(0, 40), ws: p.style, wi: p.img === "travel" ? "travel" : "", wl: p.lead, wc: p.cat };
+  setCatExtra(p.cat);
+  const free = k => !cur[k] || cur[k] === PASTE_AUTO[k] || (k !== "kw" && PASTE_AUTO[k] === undefined && cur[k] === "");
+  if (free("kw") && want.kw) $("#wKeyword").value = want.kw;
+  if (free("ws")) setWStyle(want.ws);
+  if (free("wi")) setWImg(want.wi);
+  if (free("wl")) setSeg("wLead", "wl", want.wl);
+  if (free("wc")) setSeg("wCat", "wc", want.wc);
+  PASTE_AUTO = want;
+  try { wImgHint(); wStyleHint(); } catch {}
+  box.innerHTML = `<b>${esc(p.kw || "키워드를 찾지 못했어요 — 아래 키워드 칸에 적어 주세요")}</b>
+    <p class="muted">프로그램이 고름: 글 종류 ${esc(STYLE_KO[p.style] || "자동")}${p.kind ? ` (${esc(p.kind)})` : ""} · 카테고리 ${esc(p.cat || "자동")} · 그림 포맷 ${esc(want.wi ? IMG_NAME[want.wi] : `자동(${IMG_NAME[p.img] || "정보"})`)} · 대표 그림 ${esc(LEAD_KO[p.lead])} — 다르면 아래 버튼으로 바꾸고 「AI 초안 쓰기」</p>
+    <p class="muted">${p.isIndex ? "INDEX MASTER 요청문" : "다른 섹션 요청문·원고"} · ${p.req.length.toLocaleString()}자${p.data ? " · 확인된 데이터 표 있음" : ""}${p.ids.length ? ` · 글감 ${p.ids.map(id => esc(id) + (p.known.includes(id) ? "" : "(목록에 없음)")).join(", ")}` : ""}</p>`;
 }
-function setIxSrc(s) {
-  IX_SRC = s;
-  $$("[data-ixsrc]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.ixsrc === s)));
-  $("#ixReqBox").hidden = s !== "req"; $("#ixListBox").hidden = s !== "list";
-}
-if ($("#wIndexBox")) {
-  $$("[data-ixsrc]").forEach(b => b.onclick = () => setIxSrc(b.dataset.ixsrc));
+if ($("#ixReqBox")) {
   $("#ixReq").addEventListener("input", renderIndexReq);
   $("#ixReqFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
     const raw = await f.text(); IX_FILE_IDS = [...new Set(raw.match(/\b[A-Z]{2,5}-\d{3}\b/g) || [])];
-    $("#ixReq").value = parseIndexRequest(raw).req; $("#ixReqMeta").textContent = `${f.name}에서 A칸 요청문만 가져왔어요`; renderIndexReq(); };
+    $("#ixReq").value = parseIndexRequest(raw).req; $("#ixReqMeta").textContent = `${f.name}에서 가져왔어요${raw.includes("## A.") ? " (A칸 요청문만)" : ""}`; renderIndexReq(); };
 }
 async function goIndex() {
-  if (IX_SRC === "req") {
-    const p = parseIndexRequest($("#ixReq").value);
-    if (!p.req) { toast("INDEX MASTER 요청문을 붙여 넣거나 파일을 골라 주세요"); return; }
-    if (!p.kw) { toast("요청문에서 [메인 키워드] 줄을 찾지 못했어요"); return; }
-    const first = (IX.items || []).find(x => x.id === p.known[0]);
-    $("#writeDialog").close();
-    await writeDraft({ id: "ix-" + Date.now(), keyword: p.kw.slice(0, 40), topic: "지수", style: p.style, brief: {}, metrics: {}, src: {}, enrich: true,
-                       index_request: p.req, index_topic: p.ids.length ? { id: p.ids[0], ids: p.ids, name: first ? first.name : p.kw } : undefined });
-    $("#ixReq").value = ""; IX_FILE_IDS = []; renderIndexReq();
-    return;
-  }
   const s = IX_SEL;
   if (!s) { toast("글감을 하나 골라 주세요"); return; }
   $("#writeDialog").close();

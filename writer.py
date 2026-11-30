@@ -129,6 +129,87 @@ UPDATE_REPO = "mielle3/keyword-planner"
 VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에서 사용)
 
 
+# 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
+# (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
+# rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
+RULES_VER = "2026-11-30-01"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE")
+REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md")
+REMOTE = {"checked": 0.0, "ok": None, "rules_ver": RULES_VER, "src": "프로그램 안 규칙", "guides": [], "error": ""}
+REMOTE_TTL = 600  # 10분에 한 번만 받음(글 여러 편을 이어 써도 요청은 한 번)
+
+
+def _fetch_repo_bytes(name, timeout=8):
+    """공개 저장소 main의 파일 내용(받지 못하면 None). 캐시를 피하려고 API를 먼저, 안 되면 raw."""
+    for url, hdr in ((f"https://api.github.com/repos/{UPDATE_REPO}/contents/{urllib.parse.quote(name)}?ref=main",
+                      {"Accept": "application/vnd.github.raw+json", "User-Agent": "KeywordPlanner"}),
+                     (f"https://raw.githubusercontent.com/{UPDATE_REPO}/main/{urllib.parse.quote(name)}", {"User-Agent": "KeywordPlanner"})):
+        try:
+            data = urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=timeout).read()
+            if data:
+                return data
+        except Exception:
+            continue
+    return None
+
+
+def apply_rules(d):
+    """rules.json 내용을 이 프로그램 규칙에 덮어씀. 원격 판이 프로그램 판보다 옛것이거나 모양이 틀리면 쓰지 않음(False)."""
+    if not isinstance(d, dict) or str(d.get("rules_ver", "")) <= RULES_VER:
+        return False
+    ok = (isinstance(d.get("IMAGE_FRAME"), str) and "A 공통 앞" in d["IMAGE_FRAME"] and isinstance(d.get("IMAGE_CONCEPT"), str)
+          and isinstance(d.get("IMG_FORMAT_NOTE"), dict) and isinstance(d.get("LEAD_STYLE_NOTE"), dict)
+          and isinstance(d.get("PALETTE"), dict) and all(d["PALETTE"].get(k) for k in ("bg", "text", "accent")))
+    if not ok:
+        return False
+    for k in REMOTE_RULE_KEYS:
+        globals()[k] = d[k]
+    REMOTE["rules_ver"] = str(d["rules_ver"])
+    return True
+
+
+def refresh_remote_rules(force=False):
+    """글을 쓰기 직전에 부름. 규칙(rules.json)과 고치지 않은 작가 지침을 저장소 최신으로(10분 캐시, 실패하면 프로그램 안 규칙 그대로)."""
+    now = time.time()
+    if not force and now - REMOTE["checked"] < REMOTE_TTL:
+        return REMOTE
+    REMOTE["checked"] = now
+    got = []
+    try:
+        raw = _fetch_repo_bytes("rules.json")
+        if raw is None:
+            REMOTE.update(ok=False, src="프로그램 안 규칙", error="저장소에 접속하지 못함")
+            return REMOTE
+        d = json.loads(raw.decode("utf-8"))
+        if not apply_rules(d):  # 저장소 판이 이 프로그램 판과 같거나 옛것 → 프로그램 안 규칙·지침 그대로(개발 PC의 아직 안 올린 지침도 지킴)
+            REMOTE.update(ok=True, src="프로그램 안 규칙(저장소 판과 같거나 이 프로그램이 새것)", error="")
+            return REMOTE
+        REMOTE.update(ok=True, src="저장소 rules.json", error="")
+        want = d.get("guides") or {}
+        for name in REMOTE_GUIDES:  # 기본 지침 파일만 바꿈(rules.json에 적힌 지문과 같은 판만). 사용자가 고친 지침은 Store.guide()가 그림 규칙만 맞춤
+            b = _fetch_repo_bytes(name)
+            if not b or guide_fingerprint(b.decode("utf-8", "replace")) != want.get(name):
+                continue
+            p = APP_DIR / name
+            try:
+                if p.exists() and p.read_bytes() == b:
+                    continue
+                p.write_bytes(b)
+                got.append(name)
+            except OSError:
+                pass
+        REMOTE["guides"] = got
+    except Exception as e:
+        REMOTE.update(ok=False, src="프로그램 안 규칙", error=str(e)[:200])
+    return REMOTE
+
+
+def rules_snapshot():
+    """dev/make_rules.py와 시험이 쓰는 지금 규칙(rules.json 내용)."""
+    return {"rules_ver": RULES_VER, **{k: globals()[k] for k in REMOTE_RULE_KEYS},
+            "guides": {n: guide_fingerprint((APP_DIR / n).read_text(encoding="utf-8")) for n in REMOTE_GUIDES}}
+
+
 def fetch_repo_file(name):
     """프로그램 폴더에 빠진 파일을 GitHub 공개 저장소에서 받아 저장 (성공하면 True)."""
     for url, hdr in ((f"https://api.github.com/repos/{UPDATE_REPO}/contents/{urllib.parse.quote(name)}?ref=main",
@@ -510,6 +591,7 @@ def build_memory(store, cfg, saved):
 
 def draft_request(item, cfg, today):
     """요청문 + AI 초안 창에서 고른 그림 포맷(자동 작성·붙여넣기 모두 · 호규상 11/30 "이미지 포맷 → 여행/맛집/정보")."""
+    refresh_remote_rules()  # 그림 틀·작가 지침은 저장소 최신으로(글마다 업데이트하지 않게)
     out = _draft_request(item, cfg, today)
     note = IMG_FORMAT_NOTE.get(item.get("img_format") or "")
     lead = LEAD_STYLE_NOTE.get(item.get("lead_style") or "")
@@ -578,7 +660,14 @@ def _draft_request(item, cfg, today):
                 "작가 지침 '0. 사용자 의도와 콘셉트' 규칙에 따라, 이 메모가 지침의 기본 틀(구성·각도·문체·이미지)을 변형합니다. 메모에 없는 부분은 지침대로 쓰고, 사실 확인·출처·지어낸 경험 금지·출력 순서는 지킵니다.",
                 note[:8000]]
     ixr = (item.get("index_request") or "").strip()
-    if ixr:  # INDEX MASTER가 확인을 마친 요청문(prompts/날짜.md A칸) — 글감 여러 개·확인된 데이터 표·출처·주의가 들어 있음
+    if ixr and not (item.get("index_topic") or item.get("topic") == "지수"):  # 새 글 창 '붙여 넣기' 칸: 다른 섹션이 만든 요청문·원고(호규상 11/30 "다른 섹션에서 블로그용 글을 작성하면 … 초안 쓰기에 갖다 붙이면")
+        out += ["", "## 다른 섹션이 넘긴 요청문·원고 (최우선 반영)",
+                "다른 섹션(naver blog·culture-blog·배우셈·혜택마당 등)이 만든 요청문이나 원고입니다. 요청문이면 글 종류·키워드·기획 의도·소제목 구성·주의를 따르고, 요청문에 없는 부분만 작가 지침대로 씁니다.",
+                "- 원고라면 사실·수치·날짜·출처·구성은 살리고, 문장은 작가 지침의 말투·서식으로 새로 씁니다(원고 문단을 그대로 옮기지 않음 · 유사문서 판정 회피). 원고에 없는 수치·사실을 보태지 않습니다.",
+                "- 원고에 있는 그림 지시문·그림 설명은 참고만 하고, '이미지 프롬프트' 칸은 작가 지침·그림 틀대로 새로 씁니다.",
+                "- [확인된 데이터]·출처 표가 있으면 그 밖의 수치·날짜는 쓰지 않고, '확인 필요'·미확인 항목은 짐작해 채우지 않습니다.",
+                ixr[:12000]]
+    elif ixr:  # INDEX MASTER가 확인을 마친 요청문(prompts/날짜.md A칸) — 글감 여러 개·확인된 데이터 표·출처·주의가 들어 있음
         out += ["", "## INDEX MASTER 요청문 (네이버 블로그 「지수」 카테고리 글 · 최우선 반영)",
                 "INDEX MASTER가 공식 자료·보도로 확인해 넘긴 글감입니다. 글 종류·키워드·기획 의도·소제목 구성·이미지·주의는 이 요청문을 따르고, 요청문에 없는 부분만 작가 지침대로 씁니다.",
                 "- [확인된 데이터] 표 밖의 수치·날짜·순위는 쓰지 않습니다. 표의 '확인 수준'이 보도(2차)인 값은 본문에 '○○ 보도에 따르면'처럼 밝히고, 미확인·발표 전 항목은 짐작해 채우지 않습니다.",
@@ -1480,7 +1569,11 @@ def check_essay(text):
     nums = [int(n) for n in re.findall(r"(?m)^##\s*(\d+)\.", body)]
     prompts = len(prompt_blocks(t))
     imgs = len(set(re.findall(r"이미지\s*#(\d+)", body)))
-    travel = bool(re.search(r"추천|여행|숙소|숙박|호텔|펜션|리조트|가볼만한|가볼 곳|명소|관광|코스|BEST|TOP|베스트", t[:3000]))
+    # 여행·장소 추천 글인지는 메인 키워드와 첫 추천 제목으로만 봄. 앞 3,000자를 보면 기획의 '■ 추천 제목' 머리말 때문에
+    # 모든 읽을거리형 글이 '추천 글'로 잡혀 소제목·그림 5~6개를 요구했음(2026-11-30 이그노벨상 초안에서 발견)
+    _kw = (re.search(r"메인 키워드\s*[:：]\s*([^\n]+)", t) or [None, ""])[1]
+    _t1 = (re.search(r"추천 제목[^\n]*\n+\s*1\.\s*([^\n]+)", t) or [None, ""])[1]
+    travel = is_travel_fmt(f"{_kw} {_t1}") or bool(re.search(r"BEST|TOP\s*\d|베스트|\d+\s*곳|호텔|펜션|리조트", f"{_kw} {_t1}"))
     nsec = len(re.findall(r"(?m)^##\s*\d{1,2}[.)]", body))  # 추천 항목(번호 소제목) 수
     need = min(6, max(3, nsec + 1)) if travel else 3
     q = len(re.findall(r"[가-힣](?:나요|까요|을까|ㄹ까|니까요|니까)\s*\?", body))
@@ -1690,12 +1783,13 @@ def prompt_blocks(text):
 
 # 그림에 정보를 싣는 시각 요소(그림 내용 0절): 사진·삽화·도표·그래프·도안·수식·지도·캐릭터·사물·장면
 VISUAL_RX = (r"사진|실사|삽화|일러스트|그림[^ ]{0,3} (한|하나|두|세)|도표|그래프|막대|차트|타임라인|흐름도|절차도|개념도|도안|도식|수식|지도|캐릭터|장면|렌더링|사물|단면|모형|"
-             r"photo|illustration|chart|graph|diagram|rendering|timeline|map\b|계량기|봉투|건물|풍경|전시장|책|상품|제품")
+             r"photo|illustration|chart|graph|diagram|render(ing|ed)|timeline|map\b|3D|objects?\b|still life|scene|figurines?|sculpture|model\b|landscape|product|"  # 영어 지시문(v215~)의 시각 요소 낱말 — 2026-11-30 이그노벨상 초안 '3D object'를 글자뿐으로 잘못 봄
+             r"계량기|봉투|건물|풍경|전시장|책|상품|제품")
 # 배색 4번 밖의 색을 바탕·강조·그라데이션으로 적은 말
 FOREIGN_COLOR = (r"(남색|네이비|감색|군청|주황|오렌지|빨간|붉은|보라|분홍|핑크|초록|녹색|민트|검은|검정|흑색|회색|금색|골드|베이지)\s*(색\s*)?(그라데이션|바탕|배경|강조|면|톤)"
                  r"|(짙은 파랑|파란|하늘색|푸른)\s*(색\s*)?(그라데이션|바탕|배경)(?! ?[^.。,]{0,6}(칸|카드|면|막대))"  # 옅은 푸른 구분색은 면·선으로 씀(호규상 11/30), 바탕 전체만 금지
                  r"|(바탕|배경)\s*(은|는|을|색)?\s*(남색|네이비|주황|오렌지|빨강|보라|초록|검정|금색)"
-                 r"|\b(navy|orange|red|purple|pink|green|teal|black|gold|beige|dark blue|blue)\s+(background|gradient|backdrop|accent)")
+                 r"|\b(navy|orange|red|purple|pink|green|teal|black|gold|beige|dark blue|(?<!pale )(?<!pale-)(?<!light )(?<!light-)blue)\s+(background|gradient|backdrop|accent)")  # 옅은 푸른(pale/light blue)은 구분색(호규상 11/30) — 강조 면으로 써도 됨, 바탕만 금지
 
 
 TRAVEL_RE = re.compile(r"여행|숙소|숙박|가볼만한|가볼만|가볼곳|갈만한|볼거리|핫플|명소|관광|나들이|코스|맛집|카페|식당|음식점|먹거리|빵집|베이커리|노포")  # 띄어쓰기를 지우고 봄('가볼 만한 곳'·'갈 만한')  # 맛집도 여행과 같은 꼴(호규상 11/30 "맛집/여행용")
@@ -1728,6 +1822,7 @@ def redo_image_prompts(store, cfg, did, progress=None):
     """옛 초안의 그림 지시문만 지금 '그림 틀(고정)'로 다시 씀. 본문·참고 자료·태그는 글자 하나 안 바뀜(칸만 바꿔 끼움), 되돌리기 가능.
     호규상 2026-11-30 "프레임 디자인만 교체하면 될 일" → 단추 없이 프로그램이 알아서(허브)."""
     say = progress or (lambda msg: None)
+    refresh_remote_rules()
     rec = store.get(did)
     if not rec:
         raise WriterError("초안을 찾지 못했어요")
@@ -2198,6 +2293,7 @@ def _caller(provider, cfg, store, system, web, note=None):
 def make_draft(store, cfg, item, saved, today, progress=None):
     """선택한 글감으로 작가 지침(Gems)대로 초안을 완성: 쓰기 → 양식 검사 → 빠진 것 고쳐 쓰기 → 저장."""
     say = progress or (lambda msg: None)
+    refresh_remote_rules()  # 작가 지침을 읽기 전에
     provider = cfg.get("ai_provider", "antigravity")
     web = cfg.get("ai_web_check", True)
     if provider == "manual":

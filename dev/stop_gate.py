@@ -14,6 +14,7 @@ DONE = re.compile(r"됐습니다|되었습니다|고쳤습니다|끝났습니다
 EVID = re.compile(r"(?m)^\s*(\*\*)?증거(\*\*)?\s*[:：]")
 TESTS = [([sys.executable, "dev/check_images.py"], "그림·글 검사 시험"),
          ([sys.executable, "dev/check_guides.py"], "지침 자동 교체 목록"),
+         ([sys.executable, "dev/make_rules.py", "--check"], "원격 규칙(rules.json)과 writer.py 일치"),
          ([sys.executable, "-m", "py_compile", "writer.py", "app.py"], "파이썬 문법"),
          (["node", "--check", "static/app.js"], "app.js 문법")]
 

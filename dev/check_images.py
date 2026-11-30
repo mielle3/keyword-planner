@@ -8,6 +8,7 @@ import os, re, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import writer  # noqa: E402
+writer.REMOTE["checked"] = __import__("time").time()  # 시험 중엔 저장소에 접속하지 않음(원격 규칙은 아래에서 따로 시험)
 
 FAIL = []
 
@@ -211,6 +212,42 @@ ok(app.img_wait("d3")["ahead"] == 3, "열기 전: d3 앞에 3편")
 app.prioritize_img("d3")
 ok(app.img_wait("d3")["ahead"] == 1 and app.draft_status()["bg"] == 4, "연 초안은 바로 다음 차례(앞에 1편), 상태에 숨긴 뒤 작업 수")
 ok(app.img_redo_soon({"status": "초안", "created_at": "2026-10-01T09:00:00"}) and not app.img_redo_soon({"status": "발행 완료", "created_at": "2026-10-01T09:00:00"}), "켤 때 자동 대상: 발행 전 초안, 발행 끝난 지난 초안은 열 때")
+
+# 영어 지시문 검사 낱말(2026-11-30 이그노벨상 초안: 'pale blue accents'를 배색 밖 색으로, '3D object'를 글자뿐으로 잘못 봄)
+EN = GOOD.split("배색 4번")[0] + " Color palette (fixed): near-white background #FEFDFA, mustard #E2A72A as filled shapes. "
+pb = writer.image_prompt_issues(sec([EN + "Four soft 3D rendered objects on beige cards, mustard and pale blue accents alternating between objects."] * 3), "info") or []
+ok(not any("배색 4번 밖" in x for x in pb), "옅은 푸른 강조(pale blue accents) → 배색 밖으로 보지 않음 " + str(pb[:2]))
+ok(not any("시각 요소" in x for x in pb), "영어 '3D rendered objects' → 시각 요소로 봄 " + str(pb[:2]))
+ok(any("배색 4번 밖" in x for x in writer.image_prompt_issues(sec([EN + "A photo of a desk on a blue background."] * 3), "info") or []), "blue background(바탕 전체 파랑) → 여전히 실패")
+ok(any("시각 요소" in x for x in writer.image_prompt_issues(sec([EN + "Only the title text '안내' in large letters."] * 3), "info") or []), "글자뿐인 영어 지시문 → 여전히 실패")
+
+# 원격 규칙(rules.json): 프로그램보다 새 판만 쓰고, 모양이 틀리면 쓰지 않음(호규상 11/30 "글을 쓸 때마다 업데이트할 수는 없어")
+snap = writer.rules_snapshot()
+keep = {k: getattr(writer, k) for k in writer.REMOTE_RULE_KEYS}
+ok(not writer.apply_rules(dict(snap)), "원격 판이 프로그램 판과 같으면 쓰지 않음")
+ok(not writer.apply_rules(dict(snap, rules_ver="2026-01-01-01")), "원격 판이 옛것이면 쓰지 않음")
+ok(not writer.apply_rules(dict(snap, rules_ver="2099-01-01-01", IMAGE_FRAME="깨진 판")), "원격 규칙 모양이 틀리면 쓰지 않음")
+newer = dict(snap, rules_ver="2099-01-01-01", PALETTE=dict(snap["PALETTE"], accent="#E2A72B"))
+ok(writer.apply_rules(newer) and writer.PALETTE["accent"] == "#E2A72B" and "#E2A72B" in writer.image_frame(), "원격 판이 새것이면 배색·그림 틀에 바로 반영")
+for k, v in keep.items():
+    setattr(writer, k, v)
+writer.REMOTE["rules_ver"] = writer.RULES_VER
+ok(writer.PALETTE["accent"] == "#E2A72A", "시험 뒤 원래 규칙으로 되돌림")
+
+# 읽을거리형 '여행 추천 글' 판정: 기획의 '■ 추천 제목' 머리말 때문에 모든 글을 추천 글로 보던 것(2026-11-30)
+_ES = lambda kw, t1, n: (f"[블로그 포스팅 기획]\n■ 메인 키워드: {kw}\n■ 추천 제목\n1. {t1}\n2. 둘\n3. 셋\n\n---\n\n[본문 시작]\n\n"
+                         + "".join(f"## {i}. 소제목\n\n본문 {i}.\n\n[📸 이미지 #{i} 삽입 위치: 그림]\n\n" for i in range(1, n + 1)) + "## 마무리\n\n끝.\n")
+_it = lambda kw, t1, n: {x["name"].split(" (")[0]: x["ok"] for x in writer.check_draft(_ES(kw, t1, n), "essay", False)["items"]}
+ok(_it("2026 이그노벨상", "2026 이그노벨상 수상 연구 10가지", 4).get("소제목 3~6개"), "여행 아닌 읽을거리형: 소제목 4개 → 통과")
+ok(not _it("가평 가볼만한 곳", "가평 가볼만한 곳 5곳", 4).get("소제목 3~6개"), "여행 추천 글: 소제목 4개 → 여전히 5~6개 요구")
+
+# 붙여 넣기 칸(v224): 지수 요청문이면 INDEX MASTER로, 아니면 '다른 섹션 요청문·원고'로 감쌈 · 검색 데이터를 모아도 고른 옵션 유지
+import datetime as _dt
+_rq = lambda it: writer.draft_request({"keyword": "가평 가볼만한 곳", **it}, {}, _dt.date(2026, 11, 30))
+ok("다른 섹션이 넘긴 요청문·원고" in _rq({"index_request": "가평 원고 본문"}) and "INDEX MASTER 요청문" not in _rq({"index_request": "가평 원고 본문"}), "붙여 넣은 원고 → 다른 섹션 원고로 감쌈")
+ok("INDEX MASTER 요청문" in _rq({"index_request": "[메인 키워드] 2026 이그노벨상", "topic": "지수"}), "카테고리 지수 → INDEX MASTER 요청문으로 감쌈")
+import app as _app  # noqa: E402
+ok({"img_format", "lead_style", "index_request", "style"} <= set(_app.ENRICH_KEEP), "키워드만 받은 글: 검색 데이터 모아도 이미지 포맷·대표 그림·붙여 넣은 글 유지")
 
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
