@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/dev/stop_gate.py\"",
+            "timeout": 240,
+            "statusMessage": "keyword planner 점검(시험·증거)"
+          }
+        ]
+      }
+    ]
+  }
+}

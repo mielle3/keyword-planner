@@ -322,6 +322,26 @@ class Store:
         bad = bool(draft_img_issues(rec, text)) and not rec.get("img_redo_undone")  # 사유는 화면에 넘기지 않음(허브 2026-11-30): 바꾸는 중인지만. 직접 되돌린 판은 그대로 보임
         return {**rec, "text": text, "img_state": ("" if not bad else "pending" if int(rec.get("img_redo_try") or 0) < IMG_REDO_MAX else "failed")}
 
+    def fix_coined_all(self):
+        """시작할 때 한 번: 초안 목록의 키워드·제목과 초안 제목 줄의 지어낸 묶음말을 바른 말로. 고친 초안 수."""
+        idx, n = self.index(), 0
+        for r in idx:
+            hit = False
+            for k in ("keyword", "title", "topic"):
+                if isinstance(r.get(k), str) and fix_coined(r[k]) != r[k]:
+                    r[k], hit = fix_coined(r[k]), True
+            p = self.drafts_dir / f"{r['id']}.md"
+            if p.exists():
+                t = p.read_text(encoding="utf-8")
+                t2 = "\n".join(fix_coined(l) if re.match(r"\s*(#|\d+\.|■|추천 제목|제목|- 메인 키워드)", l) else l for l in t.split("\n"))
+                if t2 != t:
+                    p.write_text(t2, encoding="utf-8")
+                    hit = True
+            n += hit
+        if n:
+            self._write_index(idx)
+        return n
+
     def img_redo_ids(self):
         """옛 그림 규칙으로 쓴 지시문이라 새 그림 틀로 다시 쓸 초안 id(최근 것부터)."""
         out = []
@@ -1254,7 +1274,7 @@ def check_draft(text, style="info", img=False):
     if ip is not None:
         r["items"].append({"name": "그림 지시문: 대표 핵심 크게·배색 코드·cat people·테두리 없음(허브 14번)", "ok": not ip, "note": " · ".join(ip[:4])})
     c = coined_left(text)
-    r["items"].append({"name": "'돈 일정' 같은 지어낸 묶음말 없음(제목·소제목)", "ok": not c, "note": "·".join(c)})
+    r["items"].append({"name": "'돈 일정' 같은 지어낸 묶음말 없음(제목·본문)", "ok": not c, "note": "·".join(c)})
     r["total"] = len(r["items"]); r["passed"] = sum(1 for x in r["items"] if x["ok"]); r["ok"] = r["passed"] == r["total"]
     return r
 
@@ -1720,6 +1740,120 @@ def redo_image_prompts(store, cfg, did, progress=None):
     return out
 
 
+def _frame_piece(name):
+    """그림 틀(고정)의 공통 문장 하나(A 공통 앞·G 공통 앞·T2 공통 앞·공통 뒤(모든 꼴)). 틀 문장은 IMAGE_FRAME 한 곳에서만 꺼내 씀."""
+    m = re.search(re.escape(name) + r":\s*`([^`]+)`", image_frame())
+    return m.group(1).strip() if m else ""
+
+
+# 옛 지시문에서 새 틀로 옮기지 않을 구절(배색·틀·캡션·필름·카메라 기종·비율): 장면 묘사만 남긴다
+_OLD_CLAUSE = re.compile(r"#[0-9A-Fa-f]{6}|navy|orange|teal|gradient|그라데이션|남색|주황|polaroid|instant|film|필름|kodak|portra|fujifilm|dslr|canon|sony|nikon|"
+                         r"aspect ratio|\d+\s*:\s*\d+|border|frame|테두리|흰 띠|caption|캡션|손글씨|handwrit|poster|포스터|text|글자|글씨|로고|logo|watermark|"
+                         r"cat people|photorealistic|not an illustration|no faces|색 보정|color grad|cinematic|시네마틱|calendar|달력|fountain pen|만년필|calculator|계산기", re.I)
+
+
+def _prompt_parts(text):
+    """그림 지시문 칸을 그림별로: (머리 역할, 그림 글자 줄, 지시문). prompt_blocks와 같은 규칙으로 지시문을 읽는다."""
+    span = img_section_span(text)
+    if not span:
+        return []
+    sec = (text or "")[span[0]:span[1]]
+    blocks = prompt_blocks(text)
+    heads = re.split(r"(?=\[📸\s*이미지\s*#\d)", sec)[1:]
+    out = []
+    for i, b in enumerate(blocks):
+        p = heads[i] if i < len(heads) else ""
+        role = (re.search(r"\[📸\s*이미지\s*#\d+\s*[:：]?\s*([^\]]*)\]", p) or [None, ""])[1]
+        role = re.sub(r"\s*[·(].*$", "", role).strip()
+        lab = (re.search(r"-\s*(?:그림 글자|이미지 속 한글|카드 문구)\s*[:：]\s*(.+)", p) or [None, ""])[1]
+        out.append((role, lab, b))
+    return out
+
+
+def _labels(lab_line, prompt):
+    """그림에 들어갈 한글 글자: '그림 글자' 줄 → 지시문 속 따옴표 글자 순서로, 겹침·cat people 빼고."""
+    got = []
+    for s in re.findall(r"[\"'“”‘’「」]([^\"'“”‘’「」]{1,40})[\"'“”‘’「」]", (lab_line or "") + " " + (prompt or "")):
+        s = s.strip()
+        if re.search(r"[가-힣0-9]", s) and "cat people" not in s.lower() and not re.fullmatch(r"[(…)\s.]+", s) and s not in got:
+            got.append(s)
+    if not got and lab_line:
+        got = [x.strip(" \"'") for x in re.split(r"/|·", lab_line) if re.search(r"[가-힣]", x)][:5]
+    return got
+
+
+def reframe_prompts_offline(rec, text):
+    """AI 없이 옛 그림 지시문을 새 그림 틀 문장으로 옮겨 담음(호규상 "프레임 디자인만 교체하면 될 일").
+    그림 글자·장면은 옛 지시문에서 가져오고, 배색·틀·cat people·대표 기준은 IMAGE_FRAME 문장 그대로. 새 칸 문자열(없으면 None)."""
+    parts = _prompt_parts(text)
+    if not parts:
+        return None
+    style = rec.get("style") or "info"
+    travel = bool(TRAVEL_RE.search((text or "")[:3000]))
+    kind = "T2" if travel else ("G" if style in ("essay", "culture") else "A")
+    front, back = _frame_piece(kind + " 공통 앞"), _frame_piece("공통 뒤(모든 꼴)")
+    cat = {"A": "할인" if style == "deal" else "일상 정보", "G": "문화", "T2": "여행"}[kind]
+    topic = re.sub(r"\s+", " ", rec.get("keyword") or rec.get("title") or "")[:16].strip()
+    src = (re.search(r"자료\s*[:：]\s*([^'\"\n]{2,40})", text or "") or [None, ""])[1].strip()
+    body = (text or "")[:img_section_span(text)[0]]
+    sect = {}  # 본문 그림 자리 #N 바로 위 소제목(옛 지시문에 글자가 없을 때 제목으로)
+    for m in re.finditer(r"\[📸\s*이미지\s*#(\d+)", body):
+        h = re.findall(r"(?m)^##\s+(?:\d+\.\s*)?(.+)$", body[:m.start()])
+        if h:
+            sect[int(m.group(1))] = h[-1].strip()[:24]
+    out = ["■ Gemini 이미지 프롬프트", ""]
+    for n, (role, lab, old) in enumerate(parts[:6], 1):
+        labs = [x for x in _labels(lab, old) if not x.startswith("자료")]
+        scene = ", ".join(c.strip() for c in re.split(r"[,.;\n]\s*", old) if c.strip() and not _OLD_CLAUSE.search(c) and not re.search(r"[가-힣]", c))
+        head = sect.get(n) if (not role or re.fullmatch(r"(섹션|section)\s*\d*|대표( 이미지| 썸네일)?", role, re.I)) and n > 1 and sect.get(n) else (role or ("대표" if n == 1 else f"섹션 {n - 1}"))
+        f = front.replace("[분류] · [주제]", f"{cat} · {topic}").replace("[분류]", cat)
+        if n == 1:
+            hero = next((x for x in labs if re.search(r"\d", x)), labs[0] if labs else topic)
+            small = [x for x in labs if x != hero][:2]
+            mid = (f"아주 큰 굵은 차콜 제목 '{topic}'. " if kind != "T2" else "")
+            mid += (f"그림의 주인공은 '{hero}'이며 머스터드로 그림에서 가장 크게, 그림 면적의 절반 넘게, 살짝 대각선으로 둡니다. " if kind == "A" else
+                    f"틀 속 장면의 주인공 하나를 가장 크게, 그림 면적의 절반 넘게 담습니다. ")
+            if kind == "A" and small:
+                mid += "주인공 옆에 대각선으로 작은 흰 카드 " + ", ".join(f"'{x}'" for x in small) + "를 크기 대비가 분명하게 둡니다. "
+            if kind == "G":
+                mid += f"머스터드 사각 꼬리표 '{hero}'. "
+            if kind != "A":
+                mid += ("틀 속에는 " + (scene or f"{topic}의 사실적인 장면") + "을 사실적으로(틀 속 글자 없음). ")
+            if kind == "T2":
+                mid += f"틀 아래 한 줄 왼쪽에 아주 굵은 차콜 제목 '{topic}', 부제·설명 문장 없음. "
+            mid += "휴대폰 검색 썸네일(가로 약 100px)에서도 읽히게 아주 굵고 명도 대비를 크게. 달력·시계·만년필·계산기 같은 소품은 그리지 않음."
+        else:
+            title = labs[0] if labs else head
+            cards = labs[1:5] if labs else []
+            if kind == "A":
+                mid = f"큰 굵은 차콜 제목 '{title}'. " + ("그 아래 같은 크기 흰 카드 " + ", ".join(f"'{x}'" for x in cards) + ", 강조는 첫 카드 하나만 머스터드 테두리." if cards else "")
+            elif kind == "G":
+                mid = f"큰 굵은 차콜 제목 '{title}'. 틀 속에는 " + (scene or f"{head}의 사실적인 장면") + "을 사실적으로(틀 속 글자 없음)."
+            else:
+                mid = "틀 속에는 " + (scene or f"{head}의 사실적인 풍경") + f"을 사실적으로(틀 속 글자 없음). 틀 아래 한 줄 왼쪽에 굵은 차콜 제목 '{title}'."
+        tail = f" 아래 작은 글씨 '자료: {src}'." if src and kind == "A" else ""
+        out += [f"[📸 이미지 #{n}: {head} · {kind} (1:1)]", "- 그림 글자: " + (" / ".join(labs) if labs else head), "~~~", (f + " " + mid + tail + " " + back).strip(), "~~~", ""]
+    return "\n".join(out).rstrip()
+
+
+def reframe_offline_and_save(store, did):
+    """AI가 없는 PC: 옛 그림 지시문을 새 틀 문장으로 옮겨 담아 저장(되돌리기 가능). 성공하면 True."""
+    rec = store.get(did)
+    if not rec:
+        return False
+    span = img_section_span(rec["text"])
+    sec = reframe_prompts_offline(rec, rec["text"])
+    if not span or not sec:
+        return False
+    store.set_meta(did, img_redo_try=int(rec.get("img_redo_try") or 0) + 1)
+    new = rec["text"][:span[0]] + sec + "\n\n" + rec["text"][span[1]:].lstrip("\n")
+    if image_prompt_issues(new, rec.get("style") or "info"):
+        return False
+    out = store.overwrite(did, new)
+    store.set_meta(did, img_redo_at=now_iso(), img_redo_ver=out.get("versions"), img_redo_offline=True)
+    return True
+
+
 def _drawn(prompt):
     """그림 지시문에서 '그리라는' 부분만: '남색 바탕은 쓰지 않음'·'달력 없음' 같은 금지 구절을 뺀다.
     쉼표로 길게 이은 지시문이 많아 쉼표 구절 단위로 자른다(문장 단위면 '글자 없음' 하나로 'DSLR·필름 톤'까지 같이 빠짐 · v200)."""
@@ -1781,13 +1915,22 @@ def image_prompt_issues(text, style="info"):
 
 
 # 낱말 둘을 붙여 지어낸 묶음말(호규상 2026-11-30 "돈 일정이라는 표현은 어느 나라 표현이야", 허브 WRITING.md 3절). 새로 지적받으면 여기에 더한다.
-COINED_PHRASES = ("돈 일정", "혜택 일정", "금리 소식", "돈 소식", "혜택 소식", "돈 달력", "돈 캘린더")
+COINED_FIX = {"돈 일정": "세금 납부·지원금 신청 마감", "혜택 일정": "지원금 신청 마감", "금리 소식": "금리 변동", "돈 소식": "세금·지원금 안내",
+              "혜택 소식": "지원금 안내", "돈 달력": "세금 납부·지원금 신청 마감", "돈 캘린더": "세금 납부·지원금 신청 마감"}
+COINED_PHRASES = tuple(COINED_FIX)
+
+
+def fix_coined(s):
+    """저장된 글감·초안 제목의 지어낸 묶음말을 바른 말로(허브 2026-11-30: '2026년 12월 돈 일정' 글감이 남아 있었음)."""
+    out = str(s or "")
+    for k, v in COINED_FIX.items():
+        out = out.replace(k, v)
+    return out
 
 
 def coined_left(text):
-    """제목·소제목·목차·기획 줄에 남은 지어낸 묶음말."""
-    heads = "\n".join(l for l in (text or "").split("\n") if re.match(r"\s*(#|\d+\.|■|\[|추천 제목|제목)", l))
-    return [p for p in COINED_PHRASES if p in heads]
+    """글 어디에든(제목·소제목·목차·본문) 남은 지어낸 묶음말. v191은 제목 줄만 봐 본문·글감 이름에 남았음."""
+    return [p for p in COINED_PHRASES if p in (text or "")]
 
 
 def headline_q_left(text):

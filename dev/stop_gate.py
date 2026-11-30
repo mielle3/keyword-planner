@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""keyword planner Stop 훅: 불완전한 결과를 넘기는 길을 막는다(허브 @all 2026-11-30, 본보기 허브 scripts/stop_gate.py e4148ee).
+
+턴을 끝내려 할 때마다
+ 1) 시험: dev/check_images.py(그림·글 검사 묶음), dev/check_guides.py(지침 자동 교체 목록), writer.py·app.py 문법, static/app.js 문법.
+ 2) 증거: 마지막 답에 완료 말이 있는데 '증거:' 줄(직접 돌린 명령·센 수·측정값·커밋)이 없으면 막는다.
+막으면(종료 코드 2) 이유가 Claude에게 돌아가고, 고치거나 증거를 붙여야 끝낼 수 있다.
+"""
+import json, os, re, subprocess, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DONE = re.compile(r"됐습니다|되었습니다|고쳤습니다|끝났습니다|끝냈습니다|마쳤습니다|반영했습니다|반영됐|확인했습니다|배포했습니다|올렸습니다|"
+                  r"통과했|통과입니다|모두 맞|완료했|완료됐|해결했|적용했습니다|들어갔습니다|바꿨습니다|없앴습니다")
+EVID = re.compile(r"(?m)^\s*(\*\*)?증거(\*\*)?\s*[:：]")
+TESTS = [([sys.executable, "dev/check_images.py"], "그림·글 검사 시험"),
+         ([sys.executable, "dev/check_guides.py"], "지침 자동 교체 목록"),
+         ([sys.executable, "-m", "py_compile", "writer.py", "app.py"], "파이썬 문법"),
+         (["node", "--check", "static/app.js"], "app.js 문법")]
+
+
+def last_assistant_text(path):
+    if not path or not os.path.exists(path):
+        return ""
+    text = ""
+    with open(path, encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            try:
+                d = json.loads(line)
+            except ValueError:
+                continue
+            if d.get("type") == "user" and isinstance(d.get("message", {}).get("content"), str):
+                text = ""  # 사람의 새 말 이후만 본다
+            if d.get("type") != "assistant":
+                continue
+            for c in d.get("message", {}).get("content", []) or []:
+                if isinstance(c, dict) and c.get("type") == "text":
+                    text += c.get("text", "") + "\n"
+    return text
+
+
+def main():
+    try:
+        inp = json.load(sys.stdin)
+    except ValueError:
+        inp = {}
+    again = bool(inp.get("stop_hook_active"))
+    msg = last_assistant_text(inp.get("transcript_path"))
+    reasons = []
+    for cmd, name in TESTS:
+        try:
+            r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=180)
+            bad = r.returncode != 0
+            out = (r.stdout + r.stderr).strip()
+        except FileNotFoundError:
+            continue  # node가 없는 PC
+        except subprocess.TimeoutExpired:
+            bad, out = True, "시간 초과"
+        if bad and not (again and "[시험]" in msg):  # 다시 막혔어도 실패를 '[시험] …' 줄로 그대로 보고했으면 끝낼 수 있음(무한 반복 방지)
+            reasons.append(f"{name} 실패 — 고치거나, 실패 내용을 '[시험] …' 줄로 그대로 보고할 것:\n{out[-1500:]}")
+    if DONE.search(msg) and not EVID.search(msg):
+        reasons.append("완료를 말했는데 '증거:' 줄이 없다. 직접 돌린 확인(명령·센 수·측정값·커밋)을 '증거: …' 한 줄로 붙이고, "
+                       "직접 확인하지 않은 것은 완료라고 쓰지 말 것.")
+    if reasons:
+        print("\n\n".join(reasons), file=sys.stderr)
+        sys.exit(2)
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

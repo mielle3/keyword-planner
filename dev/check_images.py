@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""그림 지시문·글 검사 시험 묶음 (Stop 훅과 배포 전에 돌림 · 허브 @all 2026-11-30 "불완전한 결과를 대충 토스하는 프로세스를 원천적으로 막는 해법").
+
+실패하면 종료 코드 1과 실패 항목을 출력한다. 자료는 이 파일 안에 고정(호규상 PC 데이터 없이 돌아감).
+"""
+import os, re, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+import writer  # noqa: E402
+
+FAIL = []
+
+
+def ok(cond, name):
+    if not cond:
+        FAIL.append(name)
+
+
+H = "■ Gemini 이미지 프롬프트\n\n"
+NAVY = ("Aspect ratio 4:5. Present the whole image as a single instant-film print (Polaroid style) on a desk. Background deep navy (#111D35) gradient, "
+        "accent orange (#E85D04). A desk calendar and a brass fountain pen beside it. Handwritten caption '11월 30일 종소세부터 12월 31일 바우처까지 한눈에'.")
+# 허브 넷째 판(2026-11-30 f871e4b) 대표 지시문: 지금 규칙을 모두 지킨 본보기
+GOOD = ("정사각형 그림, 테두리·흰 띠 없음. 바탕 크림 #F4EFE0, 글자 차콜 #222222, 강조 머스터드 #C98A12, 보조 #CFC6AA. 깔끔한 에디토리얼 인포그래픽, 넉넉한 여백, "
+        "한글은 Pretendard 굵게. 맨 위에 머스터드 띠와 흰 글씨 '일상 정보 · 세금·지원금'. 그 아래 굵은 차콜 제목 한 줄 '12월 세금·지원금 마감'. 그림의 주인공은 할 일이 있는 "
+        "가장 가까운 마감 하나: 아주 큰 머스터드 숫자 '12. 15.'를 가장 크게, 그림 폭의 절반 넘게 왼쪽에서 오른쪽 위로 살짝 기울여(약 6도) 놓고, 숫자 바로 아래 굵은 차콜 글씨 "
+        "'종부세 납부 마감'. 오른쪽 아래로 이어지는 대각선을 따라 작은 흰 카드 두 장이 점점 작아지며 살짝 겹쳐 따라옴: '12. 12.(토) 종부세 납부유예 신청', '12. 31.(목) 자동차세 납부'. "
+        "달력·만년필·계산기·돈 더미 같은 소품은 그리지 않음. 아래 작은 글씨 '자료: 위택스·국세청(2026. 11. 29. 확인)'. 오른쪽 아래 모서리에서 그림 폭 4%만큼 띄워 아주 작은 "
+        "파란 Pretendard 글자 \"cat people\"(#2F6FE4), 글자 높이는 그림 높이의 약 2%로 그림에서 가장 작은 글자, 보통 굵기, 고양이 그림 없음. 로고·실존 인물·적지 않은 숫자는 넣지 않음.")
+BODY = ("# 12월 세금 납부 마감\n\n## 1. 12월 세금 납부 일정\n\n본문 문장입니다. 12. 15.까지 종부세를 냅니다.\n\n[📸 이미지 #1 삽입 위치: 대표]\n\n"
+        "## 2. 종합부동산세 납부 기간\n\n본문.\n\n[📸 이미지 #2 삽입 위치: 섹션 끝]\n\n## 3. 자동차세 2기분\n\n본문.\n\n[📸 이미지 #3 삽입 위치: 섹션 끝]\n\n")
+TAGS = "\n■ 네이버 블로그 태그\n#세금 #종부세\n"
+
+
+def sec(blocks, fmt="fence"):
+    out = []
+    for i, b in enumerate(blocks, 1):
+        out.append(f"[📸 이미지 #{i}: {'대표' if i == 1 else '섹션'}]")
+        out += (["~~~", b, "~~~", ""] if fmt == "fence" else ["Prompt: " + b, ""] if fmt == "prompt" else [b, ""])
+    return H + "\n".join(out)
+
+
+def issues(t, style="info"):
+    return writer.image_prompt_issues(t, style) or []
+
+
+# 1. 지시문 읽기: 화면(app.js imagePrompts)과 같은 규칙 — 울타리·Prompt:·단락·굵은 번호·울타리만, 빈 칸
+fmts = {"fence": sec([NAVY, "남색 카드"]), "prompt": sec([NAVY, "남색 카드"], "prompt"), "para": sec([NAVY, "남색 카드"], "para"),
+        "bold": H + f"**1. 대표**\n\n{NAVY}\n\n**2. 자동차세**\n\n남색 카드\n", "fenceonly": H + f"~~~\n{NAVY}\n~~~\n\n~~~\n남색 카드\n~~~\n"}
+for k, t in fmts.items():
+    ok(len(writer.prompt_blocks(t)) == 2, f"지시문 읽기 {k}: 2장")
+    ok(any("배색 코드" in x for x in issues(t)), f"남색 지시문 잡기 {k}")
+ok(issues(H + "(그림 없음)\n") and "읽지 못함" in issues(H + "(그림 없음)\n")[0], "칸은 있는데 지시문 없음 → 실패로 표시")
+
+# 2. 본보기는 통과, 금지 구절은 오탐 없음, 다른 색·필름·카메라는 잡음
+good3 = sec([GOOD, GOOD, GOOD])
+ok(issues(good3) == [], "허브 넷째 판 본보기 통과: " + " · ".join(issues(good3)[:3]))
+for extra, want in (("남색 그라데이션 바탕 위에.", True), ("남색 바탕은 쓰지 않음.", False), ("글자 없음, navy background, 크게.", True),
+                    ("탁상 달력은 그리지 않음.", False), ("책상 위 탁상 달력, 글자 없음.", True), ("풀프레임 DSLR 35mm, 따뜻한 필름 톤(Kodak Portra 400 look), 글자 없음.", True)):
+    got = issues(sec([GOOD + " " + extra, GOOD, GOOD]))
+    ok(bool(got) == want, f"구절 '{extra}' → {'잡아야' if want else '통과해야'} 함 (지금 {got[:2]})")
+
+# 3. AI 없이 새 틀로 옮겨 담기: 결과가 검사를 통과하고 본문·태그는 그대로
+old = BODY + sec([NAVY, "Same instant-film style, navy background #111D35.", "Same instant-film style, navy background #111D35."], "prompt") + TAGS
+new_sec = writer.reframe_prompts_offline({"style": "info", "keyword": "12월 세금 납부 마감"}, old)
+a, b = writer.img_section_span(old)
+new = old[:a] + (new_sec or "") + "\n\n" + old[b:].lstrip("\n")
+ok(bool(new_sec) and issues(new) == [], "옮겨 담은 지시문 통과: " + " · ".join(issues(new)[:3]))
+ok(new.startswith(old[:a]) and new.rstrip().endswith(TAGS.strip()), "옮겨 담기: 본문·태그 그대로")
+ok("종합부동산세 납부 기간" in (new_sec or ""), "옮겨 담기: 글자 없는 그림은 본문 소제목을 제목으로")
+
+# 4. 저장된 초안: 상태(바꾸는 중 → 바꿈 → 되돌림), 되돌린 판은 다시 안 바꿈, 화면에 그림 검사 줄 없음
+s = writer.Store(tempfile.mkdtemp())
+s.add({"id": "x", "keyword": "2026년 12월 돈 일정", "title": "2026년 12월 돈 일정", "status": "초안", "style": "info",
+       "check": {"items": [{"name": "그림 지시문: 배색", "ok": False}, {"name": "기획", "ok": True}], "total": 2, "passed": 1, "ok": False}}, old)
+ok(s.get("x")["img_state"] == "pending" and s.img_redo_ids() == ["x"], "옛 초안 → 바꾸는 중")
+ok(not any(i["name"].startswith("그림 지시문") for i in s.index()[0]["check"]["items"]) and s.index()[0]["check"]["total"] == 1, "저장된 검사의 그림 줄 감춤")
+ok(writer.reframe_offline_and_save(s, "x") and s.get("x")["img_state"] == "" and s.img_redo_ids() == [], "옮겨 담아 저장 → 정상")
+s.undo("x")
+ok(s.get("x")["img_state"] == "" and s.img_redo_ids() == [], "되돌린 초안은 다시 바꾸지 않고 그대로 보임")
+ok(s.get("x")["text"] == old, "되돌리면 원래 글 그대로")
+
+# 5. '돈 일정': 검사가 본문까지 보고, 저장된 글감·제목을 바로잡음
+ok(writer.coined_left("## 소제목\n이번 주 돈 일정을 정리합니다.") == ["돈 일정"], "'돈 일정' 본문도 잡기")
+ok(s.fix_coined_all() == 1 and "돈 일정" not in s.index()[0]["keyword"] and "돈 일정" not in s.index()[0]["title"], "저장된 초안 글감·제목 바로잡기")
+
+# 6. 원천: 작가 지침 세 개·요청문에 옛 그림 문장 없음, 모든 요청문에 배색 4번·cat people·그림 틀
+OLDRX = r"teal|Kodak|Portra|golden hour|DSLR|Photorealistic photo, not|모자이크|사진 연출 레시피|instant|Polaroid|4:5|디오라마|아래 줄 왼쪽 cat people|아직 정하지 않음"
+for f in ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "daily_plan_guide.md"):
+    hits = re.findall(OLDRX, open(os.path.join(ROOT, f), encoding="utf-8").read(), re.I)
+    ok(not hits, f"{f} 옛 그림 문장 0 (지금 {sorted(set(hits))})")
+st = writer.Store(tempfile.mkdtemp())
+for style in ("info", "essay", "deal", "culture"):
+    sp = writer.system_prompt(st.guide(style), "", True, style)
+    ok(all(x in sp for x in ("#F4EFE0", "#C98A12", "cat people", "그림 틀 (고정")) and not re.search(OLDRX, sp, re.I), f"요청문 {style}: 그림 틀만")
+
+if FAIL:
+    print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
+    for x in FAIL:
+        print(" ✕", x)
+    sys.exit(1)
+print("✓ 그림·글 검사 시험 모두 통과")

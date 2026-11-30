@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-201"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-202"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -4015,12 +4015,43 @@ def enqueue_draft(item, auto=False):
     return job["job"]
 
 
+def fix_coined_saved():
+    """시작할 때 한 번: 초안·저장함·아침 제안에 남은 '돈 일정' 같은 지어낸 묶음말을 바른 말로(허브 2026-11-30)."""
+    n = 0
+    try:
+        n += WRITER.fix_coined_all()
+        for p in (SAVED_PATH, MORNING_PATH):
+            if p.exists():
+                raw = p.read_text(encoding="utf-8")
+                d = json.loads(raw)
+
+                def walk(x):
+                    if isinstance(x, dict):
+                        return {k: (_writer.fix_coined(v) if k in ("keyword", "title", "topic", "name") and isinstance(v, str) else walk(v)) for k, v in x.items()}
+                    if isinstance(x, list):
+                        return [walk(v) for v in x]
+                    return x
+                d2 = walk(d)
+                if d2 != d:
+                    p.write_text(json.dumps(d2, ensure_ascii=False, indent=1), encoding="utf-8")
+                    n += 1
+        if n:
+            print(f"[{datetime.now(KST):%H:%M}] 지어낸 묶음말('돈 일정' 등)을 바른 말로 고침: {n}곳")
+    except Exception:
+        traceback.print_exc()
+
+
 def enqueue_img_redo():
     """업데이트 뒤 처음 켤 때: 옛 그림 규칙으로 쓴 초안의 그림 지시문을 새 그림 틀로 한 번에 다시 씀(호규상이 누를 일 없게 · 허브 2026-11-30).
     자동 초안과 같은 대기열 맨 뒤에 넣어 직접 쓰는 글보다 늦게, AI가 연결된 PC 한 대만 맡음."""
     time.sleep(25)
     try:
         if not ai_ready(load_config()) or not i_lead(need_ai=True):
+            # AI가 없는 PC(Antigravity 미설치·붙여넣기 방식): AI가 연결된 다른 PC가 켜져 있지 않으면 틀 문장으로 바로 옮겨 담음(AI 없이)
+            if not other_ai_alive():
+                n = sum(1 for did in WRITER.img_redo_ids() if _writer.reframe_offline_and_save(WRITER, did))
+                if n:
+                    print(f"[{datetime.now(KST):%H:%M}] 옛 그림 지시문 {n}편을 새 그림 틀 문장으로 옮겨 담음(AI 없이)")
             return
         ids = WRITER.img_redo_ids()
         for did in ids:
@@ -4030,6 +4061,18 @@ def enqueue_img_redo():
             print(f"[{datetime.now(KST):%H:%M}] 옛 그림 지시문 {len(ids)}편을 새 그림 틀로 다시 쓰기 시작")
     except Exception:
         traceback.print_exc()
+
+
+def other_ai_alive():
+    """같은 데이터 폴더를 쓰는 다른 PC 중 AI가 연결돼 켜져 있는 PC가 있나(3분 안 심장박동)."""
+    try:
+        for f in (DATA / "running").glob("*.json"):
+            d = json.loads(f.read_text(encoding="utf-8"))
+            if d.get("host") != HOST and d.get("ai") and time.time() - float(d.get("at", 0)) < 180:
+                return True
+    except Exception:
+        pass
+    return False
 
 
 def cancel_draft(job=None):
@@ -4105,6 +4148,13 @@ def draft_worker():
                 print(f"[{datetime.now(KST):%H:%M}] 초안 취소: {job['keyword']}")
             except _writer.WriterError as e:
                 ev.update(ok=False, error=str(e), quiet=bool(job["item"].get("imgframe")))
+                if job["item"].get("imgframe"):  # AI가 새 틀로 못 쓰면 틀 문장으로 옮겨 담음(옛 지시문이 남지 않게)
+                    try:
+                        cur = WRITER.get(job["item"]["target_id"]) or {}
+                        if int(cur.get("img_redo_try") or 0) >= _writer.IMG_REDO_MAX and _writer.reframe_offline_and_save(WRITER, job["item"]["target_id"]):
+                            ev.update(ok=True, id=job["item"]["target_id"], error="")
+                    except Exception:
+                        traceback.print_exc()
             except Exception as e:
                 traceback.print_exc()
                 ev.update(ok=False, error=f"초안을 쓰지 못했어요: {e}")
@@ -4619,6 +4669,7 @@ def main():
     print("=" * 56)
     threading.Thread(target=auto_refresh_loop, daemon=True).start()
     threading.Thread(target=draft_worker, daemon=True).start()
+    fix_coined_saved()
     threading.Thread(target=enqueue_img_redo, daemon=True).start()
     threading.Thread(target=update_loop, daemon=True).start()
     threading.Thread(target=heal_missing_files, daemon=True).start()
