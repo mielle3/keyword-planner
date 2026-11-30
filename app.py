@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-212"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-213"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3368,11 +3368,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(404, {"error": "초안을 찾지 못했어요"})
             if rec.get("img_state") == "pending" and not m.group(2):
                 try:
-                    if ai_ready(load_config()):
+                    if _writer.reframe_offline_and_save(WRITER, rec["id"]):  # 열자마자 새 틀로(AI 없이, 내용 그대로)
+                        rec = WRITER.get(rec["id"])
+                    elif ai_ready(load_config()):  # 그걸로 안 되는 초안만 AI가 바로 다음 차례로
                         prioritize_img(rec["id"])
                         rec["img_wait"] = img_wait(rec["id"])
-                    elif _writer.reframe_offline_and_save(WRITER, rec["id"]):  # AI 없는 PC: 열자마자 새 틀 문장으로
-                        rec = WRITER.get(rec["id"])
                 except Exception:
                     traceback.print_exc()
             if m.group(2):
@@ -4056,24 +4056,19 @@ def fix_coined_saved():
 
 
 def enqueue_img_redo():
-    """업데이트 뒤 처음 켤 때: 옛 그림 규칙으로 쓴 초안의 그림 지시문을 새 그림 틀로 한 번에 다시 씀(호규상이 누를 일 없게 · 허브 2026-11-30).
-    자동 초안과 같은 대기열 맨 뒤에 넣어 직접 쓰는 글보다 늦게, AI가 연결된 PC 한 대만 맡음."""
-    time.sleep(25)
+    """켤 때: 옛 그림 규칙으로 쓴 초안의 그림 지시문을 바로 새 그림 틀로(호규상 "프레임 업데이트에 지나지 않는 거 아니었어?").
+    먼저 AI 없이 옛 색·서체·서명 문장만 지금 값으로 바꿈(1편 0.01초, 내용 그대로). 그걸로 안 되는 초안만 AI가 다시 씀."""
+    time.sleep(3)
     try:
-        if not ai_ready(load_config()) or not i_lead(need_ai=True):
-            # AI가 없는 PC(Antigravity 미설치·붙여넣기 방식): AI가 연결된 다른 PC가 켜져 있지 않으면 틀 문장으로 바로 옮겨 담음(AI 없이)
-            if not other_ai_alive():
-                n = sum(1 for did in WRITER.img_redo_ids() if _writer.reframe_offline_and_save(WRITER, did))
-                if n:
-                    print(f"[{datetime.now(KST):%H:%M}] 옛 그림 지시문 {n}편을 새 그림 틀 문장으로 옮겨 담음(AI 없이)")
-            return
-        soon = {r["id"] for r in WRITER.index() if img_redo_soon(r)}
-        ids = [d for d in WRITER.img_redo_ids() if d in soon]  # 발행 끝난 지난 초안은 열 때 다시 씀
-        for did in ids:
-            rec = next((r for r in WRITER.index() if r["id"] == did), {})
-            enqueue_draft({"imgframe": True, "target_id": did, "keyword": rec.get("title") or rec.get("keyword") or did}, auto=True)
-        if ids:
-            print(f"[{datetime.now(KST):%H:%M}] 옛 그림 지시문 {len(ids)}편을 새 그림 틀로 다시 쓰기 시작")
+        ids = WRITER.img_redo_ids()
+        left = [d for d in ids if not _writer.reframe_offline_and_save(WRITER, d)]
+        if len(ids) - len(left):
+            print(f"[{datetime.now(KST):%H:%M}] 옛 그림 지시문 {len(ids) - len(left)}편을 새 그림 틀로 바로 바꿈(AI 없이)")
+        if left and ai_ready(load_config()) and i_lead(need_ai=True):
+            for did in left:
+                rec = next((r for r in WRITER.index() if r["id"] == did), {})
+                enqueue_draft({"imgframe": True, "target_id": did, "keyword": rec.get("title") or rec.get("keyword") or did}, auto=True)
+            print(f"[{datetime.now(KST):%H:%M}] 남은 {len(left)}편은 AI가 새 그림 틀로 다시 씀")
     except Exception:
         traceback.print_exc()
 
@@ -4088,7 +4083,9 @@ def img_wait(did):
         pos = next((i for i, j in enumerate(jobs) if j["item"].get("imgframe") and j["item"].get("target_id") == did), None)
     if pos is None:
         return None
-    per = sorted(IMG_DUR)[len(IMG_DUR) // 2] if IMG_DUR else 90
+    if not IMG_DUR:  # 이 PC에서 잰 값이 없으면 시간을 어림하지 않음(근거 없는 '약 2분'을 보이지 않게)
+        return {"ahead": pos}
+    per = sorted(IMG_DUR)[len(IMG_DUR) // 2]
     return {"ahead": pos, "minutes": max(1, round((pos + 1) * per / 60))}
 
 
@@ -4508,13 +4505,21 @@ def heal_missing_files():
 
 
 def update_loop():
+    """새 판 확인(1시간마다). 새 판이 있으면 AI가 글을 쓰는 중이 아닐 때 저절로 적용(호규상 "또 뭔가를 눌러야 하는거잖아?").
+    설정에서 auto_update를 false로 두면 예전처럼 알림만."""
     time.sleep(15)
     while True:
         try:
-            check_update(force=True)
+            u = check_update(force=True)
+            if u.get("available") and load_config().get("auto_update", True):
+                with _dq_lock:
+                    busy = bool(DRAFT_Q["current"] or DRAFT_Q["queue"])
+                if not busy:
+                    print(f"[{datetime.now(KST):%H:%M}] 새 판 {u.get('latest')} 자동 업데이트")
+                    apply_update()
         except Exception:
-            pass
-        time.sleep(6 * 3600)
+            traceback.print_exc()
+        time.sleep(3600)
 
 
 # ---------- 집·회사 같이 쓰기: 데이터 폴더를 동기화 폴더(OneDrive 등)로 ----------

@@ -1924,7 +1924,9 @@ def reframe_offline_and_save(store, did):
     if not span or not sec:
         return False
     store.set_meta(did, img_redo_try=_img_try(rec) + 1, img_redo_rules=IMG_RULES_VER)
-    new = rec["text"][:span[0]] + sec + "\n\n" + rec["text"][span[1]:].lstrip("\n")
+    body = re.sub(r"(?m)^(\s*■\s*(?:이미지 방식|아트 디렉션)[^:\n]*:).*$", r"\1 그림 틀(고정) 기준 · 배색 4번 밝은 판 · 구성은 그림마다 내용에 맞게",
+                  rec["text"][:span[0]])  # 옛 기획 줄(폴라로이드·시네마틱 실사 등)이 화면에 남지 않게
+    new = body + sec + "\n\n" + rec["text"][span[1]:].lstrip("\n")
     if image_prompt_issues(new, rec.get("style") or "info"):
         return False
     out = store.overwrite(did, new)

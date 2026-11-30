@@ -1495,7 +1495,7 @@ document.addEventListener("click", async e => {
 function promptCardsHTML(md, state, wait) {
   // 옛 그림 규칙으로 쓴 지시문은 보이지 않게: 프로그램이 새 그림 틀로 알아서 다시 쓰는 중(허브 2026-11-30 · 호규상 "프레임 디자인만 교체하면 될 일")
   if (state === "pending") setTimeout(watchDrafts, 0);  // 끝날 때까지 상태 확인
-  if (state === "pending") return `<section class="img-prompts"><p class="ip-wait">그림 지시문을 새 그림 틀로 바꾸는 중이에요${wait ? ` · ${wait.ahead ? `앞에 ${wait.ahead}편 · ` : "지금 쓰는 중 · "}약 ${wait.minutes}분` : ""}. 끝나면 여기에 바로 새 지시문이 보여요.</p></section>`;
+  if (state === "pending") return `<section class="img-prompts"><p class="ip-wait">그림 지시문을 새 그림 틀로 바꾸는 중이에요${wait ? ` · ${wait.ahead ? `앞에 ${wait.ahead}편` : "지금 쓰는 중"}${wait.minutes ? ` · 약 ${wait.minutes}분` : ""}` : ""}. 끝나면 여기에 바로 새 지시문이 보여요.</p></section>`;
   if (state === "failed") return `<section class="img-prompts"><p class="ip-wait">그림 지시문을 새 그림 틀로 바꾸지 못했어요. ‘전체 수정 → 이미지 프롬프트 전체 새로 쓰기’로 다시 쓸 수 있어요.</p></section>`;
   const ps = imagePrompts(md);
   if (!ps.length) return "";
