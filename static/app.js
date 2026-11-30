@@ -1340,24 +1340,24 @@ async function tablePng(t, tag = "정리") {
   const sMin = minW.reduce((a, b) => a + b, 0), sMax = maxW.reduce((a, b) => a + b, 0);
   const colW = sMax <= INNER ? maxW.map(v => v + (INNER - sMax) * v / sMax)
     : minW.map((v, ci) => v + (INNER - sMin) * (maxW[ci] - v) / Math.max(1, sMax - sMin));
-  font(800, 27); const headH = 33 + 32 + 3;  // 머리글 줄 + 위아래 여백 + 머스터드 선 3px (make_mobile 측정값)
+  font(800, 27); const headH = 33 + 32 + 3;  // 머리글 줄 + 위아래 여백 + 겨자 선 3px (make_mobile 측정값)
   font(400, 27); const bodyLines = body.map(r => colW.map((w, ci) => wrap(r[ci] || "", w - CELLX * 2)));
   const rowH = bodyLines.map((cells, ri) => Math.max(...cells.map(l => l.length)) * 27 * 1.35 + 32 + (ri < bodyLines.length - 1 ? 1 : 0));
   const BAND = Math.ceil(24 * 1.2) + 28, cardH = 20 + headH + rowH.reduce((a, b) => a + b, 0);
-  const H = Math.round(BAND + 36 + 53 + 10 + (t.unit ? 31 : 0) + 24 + cardH + (t.source ? 18 + 27 : 0) + 20 + 29 + 40);
+  const H = Math.round(BAND + 36 + 53 + 10 + (t.unit ? 31 : 0) + 24 + cardH + (t.source ? 18 + 27 : 0) + 40);  // cat people 줄 뺌(호규상 11/30)
   c.width = W; c.height = H;
   x.fillStyle = "#F4EFE0"; x.fillRect(0, 0, W, H);
-  x.fillStyle = "#C98A12"; x.fillRect(0, 0, W, BAND);
+  x.fillStyle = "#E2A72A"; x.fillRect(0, 0, W, BAND);  // 밝은 겨자 면, 그 위 글자는 차콜(허브 546799b)
   x.textBaseline = "middle"; x.fillStyle = "#222222"; font(800, 24); x.fillText(tag, PADX, BAND / 2);
   x.textBaseline = "top"; let y = BAND + 36;
   font(800, 44); x.fillText(t.caption, PADX, y + 7); y += 53 + 10;
-  if (t.unit) { x.fillStyle = "#C98A12"; font(700, 26); x.fillText(t.unit, PADX, y + 2); y += 31; }
+  if (t.unit) { x.fillStyle = "#222222"; font(700, 26); x.fillText(t.unit, PADX, y + 2); y += 31; }
   y += 24;
   x.fillStyle = "#FFFFFF"; x.beginPath(); x.roundRect(PADX, y, CARD, cardH, 14); x.fill();
   let ty = y + 10, cx0 = PADX + 24;
   x.fillStyle = "#222222"; font(800, 27);
   colW.reduce((cx, w, ci) => { x.fillText(head[ci] || "", cx + CELLX, ty + 16 + 4); return cx + w; }, cx0);
-  ty += headH; x.fillStyle = "#C98A12"; x.fillRect(cx0, ty - 3, INNER, 3);
+  ty += headH; x.fillStyle = "#E2A72A"; x.fillRect(cx0, ty - 3, INNER, 3);
   font(400, 27);
   bodyLines.forEach((cells, ri) => {
     x.fillStyle = "#222222";
@@ -1367,7 +1367,6 @@ async function tablePng(t, tag = "정리") {
   });
   y += cardH;
   if (t.source) { y += 18; x.fillStyle = "#7A7462"; font(400, 22); x.fillText(t.source, PADX, y + 2); y += 27; }
-  y += 20; x.fillStyle = "#2F6FE4"; font(700, 24); x.fillText("cat people", PADX, y + 2);
   return new Promise(ok => c.toBlob(ok, "image/png"));
 }
 document.addEventListener("click", async e => {

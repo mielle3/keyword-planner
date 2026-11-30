@@ -20,13 +20,13 @@ def ok(cond, name):
 H = "■ Gemini 이미지 프롬프트\n\n"
 NAVY = ("Aspect ratio 4:5. Present the whole image as a single instant-film print (Polaroid style) on a desk. Background deep navy (#111D35) gradient, "
         "accent orange (#E85D04). A desk calendar and a brass fountain pen beside it. Handwritten caption '11월 30일 종소세부터 12월 31일 바우처까지 한눈에'.")
-# 호규상 승인 본보기(에너지캐시백 대표, 허브 handoff/2026-11-30_hub_에너지캐시백_그림지시문_본보기.md)를 가운데 정렬 격자로 쓴 대표 지시문
-GOOD = ("정사각형 그림, 테두리·흰 띠 없음. 바탕 크림 #F4EFE0, 글자 차콜 #222222, 강조 머스터드 #C98A12, 보조 #CFC6AA. 깔끔한 에디토리얼 인포그래픽, 넉넉한 여백, "
-        "한글은 Pretendard 굵게. 맨 위에 머스터드 띠와 흰 글씨 '일상 정보 · 에너지캐시백'. 가운데 정렬 아주 큰 굵은 차콜 제목 '1%만 줄여도 에너지캐시백'. "
-        "그 아래 같은 좌우 끝선의 흰 둥근 카드 하나 안 가운데에 전기 계량기 숫자판 그림과 큰 머스터드 '−1% 절감'을 그림에서 가장 크게, 그림 면적의 절반 넘게 둡니다. "
-        "그 아래 한 줄 'kWh당 최대 120원 · 12월 검침분까지'. 기울이기·대각선 배치는 하지 않음. 달력·만년필·계산기 같은 소품은 그리지 않음. "
-        "아래 왼쪽 작은 글씨 '자료: 기후에너지환경부(2026. 6. 28.)'. 오른쪽 아래 모서리에서 그림 폭 4%만큼 띄워 아주 작은 파란 Pretendard 글자 \"cat people\"(#2F6FE4), "
-        "글자 높이는 그림 높이의 약 2%로 그림에서 가장 작은 글자, 보통 굵기, 고양이 그림 없음. 로고·실존 인물·적지 않은 숫자는 넣지 않음.")
+# 호규상 승인 본보기(에너지캐시백 대표)를 지금 규칙(배색 4번·밝은 겨자는 면·그 위 글자 차콜·서명 없음)으로 쓴 대표 지시문
+GOOD = ("정사각형 그림, 테두리·흰 띠 없음. 배색 4번 — 바탕 크림 #F4EFE0, 글자 차콜 #222222, 강조 밝은 겨자 #E2A72A(띠·막대·도형 같은 면으로만 쓰고 그 위 글자는 차콜), 보조 #CFC6AA. "
+        "잡지 수준의 에디토리얼 편집·조판, 넉넉한 여백, 같은 성격의 덩어리는 끝선·열을 맞춤, 한글은 Pretendard. 맨 위에 겨자 띠와 차콜 글씨 '일상 정보 · 에너지캐시백'. "
+        "가운데 정렬 아주 큰 굵은 차콜 제목 '1%만 줄여도 에너지캐시백'. 그 아래 같은 좌우 끝선의 흰 둥근 카드 하나 안 가운데에 사실적인 전기 계량기 숫자판 그림과, "
+        "겨자 둥근 면 위 아주 굵은 차콜 '−1% 절감'을 그림에서 가장 크게, 그림 면적의 절반 넘게 둡니다. 그 아래 한 줄 'kWh당 최대 120원 · 12월 검침분까지'. "
+        "달력·만년필·계산기 같은 소품은 그리지 않음. 아래 왼쪽 작은 차콜 글씨 '자료: 기후에너지환경부(2026. 6. 28.)'. "
+        "서명·로고·워터마크 글자, 실존 인물, 본문에 없는 숫자는 넣지 않음.")
 BODY = ("# 12월 세금 납부 마감\n\n## 1. 12월 세금 납부 일정\n\n본문 문장입니다. 12. 15.까지 종부세를 냅니다.\n\n[📸 이미지 #1 삽입 위치: 대표]\n\n"
         "## 2. 종합부동산세 납부 기간\n\n본문.\n\n[📸 이미지 #2 삽입 위치: 섹션 끝]\n\n## 3. 자동차세 2기분\n\n본문.\n\n[📸 이미지 #3 삽입 위치: 섹션 끝]\n\n")
 TAGS = "\n■ 네이버 블로그 태그\n#세금 #종부세\n"
@@ -58,14 +58,23 @@ ok(issues(good3) == [], "승인 본보기 꼴 통과: " + " · ".join(issues(goo
 for extra, want in (("남색 그라데이션 바탕 위에.", True), ("남색 바탕은 쓰지 않음.", False), ("글자 없음, navy background, 크게.", True),
                     ("탁상 달력은 그리지 않음.", False), ("책상 위 탁상 달력, 글자 없음.", True), ("풀프레임 DSLR 35mm, 따뜻한 필름 톤(Kodak Portra 400 look), 글자 없음.", True),
                     ("큰 숫자를 약 6도 살짝 기울여 놓음.", True), ("작은 흰 카드 두 장이 대각선으로 살짝 겹쳐 따라옴.", True), ("숫자 위에 마감 도장을 겹쳐 찍음.", True),
-                    ("머스터드 띠 '오늘 마감'.", True), ("'긴급' 꼬리표.", True), ("엇갈림·겹침 없이 같은 열에 맞춤.", False)):
+                    ("겨자 띠 '오늘 마감'.", True), ("'긴급' 꼬리표.", True), ("엇갈림·겹침 없이 같은 열에 맞춤.", False),
+                    ("겨자 띠와 흰 글씨 '분류'.", True), ("큰 머스터드 숫자 '12. 15.'.", True), ("겨자색 글자로 부제.", True),
+                    ("오른쪽 아래 아주 작은 파란 글자 \"cat people\".", True), ("cat people 같은 서명은 넣지 않음.", False)):
     got = issues(sec([GOOD + " " + extra, GOOD, GOOD]))
     ok(bool(got) == want, f"구절 '{extra}' → {'잡아야' if want else '통과해야'} 함 (지금 {got[:2]})")
 
-ok(any("cat people 굵게" in x for x in issues(sec([GOOD.replace("보통 굵기", "아주 굵게"), GOOD, GOOD]))), "cat people 굵게 → 실패")
+# 옛 강조색(#C98A12)으로 쓴 지시문은 배색 코드 빠짐으로 실패(새 틀로 다시 씀)
+ok(any("배색 코드" in x for x in issues(sec([GOOD.replace("#E2A72A", "#C98A12")] * 3))), "옛 강조색 #C98A12 → 실패")
 # 허브 넷째 판(11/30 f871e4b, 기울인 '12. 15.'·대각선 카드·겹친 도장)은 이제 실패여야 함(호규상 "오와 열도 안 맞고 디자인도 엉망진창")
 v4 = GOOD.replace("가운데 정렬 아주 큰 굵은 차콜 제목", "아주 큰 머스터드 숫자 '12. 15.'를 가장 크게 왼쪽에서 오른쪽 위로 살짝 기울여(약 6도) 놓고, 오른쪽 아래로 이어지는 대각선을 따라 작은 흰 카드 두 장이 살짝 겹쳐 따라옴. 제목")
 ok(any("오와 열" in x for x in issues(sec([v4, GOOD, GOOD]))), "허브 넷째 판 꼴(기울임·대각선·겹침) → 실패")
+# cat people이 들어간 v201~v208 판 지시문(그 밖엔 규칙에 맞음)도 이제 실패 → AI 없이 옮겨 담으면 서명 문장만 빠지고 새 공통 뒤로
+OLDBACK = '오른쪽 아래 모서리에서 그림 폭 4%만큼 띄워 아주 작은 파란 Pretendard 글자 "cat people"(#2F6FE4), 글자 높이는 그림 높이의 약 2%로 그림에서 가장 작은 글자, 보통 굵기, 고양이 그림 없음. 로고·실존 인물·적지 않은 숫자는 넣지 않음.'
+catd = BODY + sec([GOOD.replace("서명·로고·워터마크 글자, 실존 인물, 본문에 없는 숫자는 넣지 않음.", OLDBACK)] * 3) + TAGS
+ok(any("cat people" in x for x in issues(catd)), "cat people 넣은 옛 지시문 → 실패")
+csec = writer.reframe_prompts_offline({"style": "info", "keyword": "에너지캐시백"}, catd) or ""
+ok("cat people" not in csec and "계량기" in csec and issues(catd[:writer.img_section_span(catd)[0]] + csec + TAGS) == [], "옮겨 담기: cat people 문장만 빠지고 내용 그대로")
 
 # 3. AI 없이 새 틀로 옮겨 담기: 결과가 검사를 통과하고 본문·태그는 그대로
 old = BODY + sec([NAVY, "Same instant-film style, navy background #111D35.", "Same instant-film style, navy background #111D35."], "prompt") + TAGS
@@ -111,7 +120,7 @@ tx = s2.get("k")["text"]
 ok(s2.index()[0]["keyword"] == "2026년 12월 세금 일정", "v202~v204가 키워드 자리에 넣은 제목용 말도 검색어로")
 ok("■ 메인 키워드: 2026년 12월 세금 일정" in tx and "- 서브 키워드: 세금 일정 총정리, 12월 세금 일정" in tx and "# 2026년 12월 세금 납부·지원금 신청 마감 한눈에" in tx, "기획 칸 메인·서브 키워드 줄과 제목 줄 바로잡기")
 
-# 6. 원천: 작가 지침 세 개·요청문에 옛 그림 문장 없음, 모든 요청문에 배색 4번·cat people·그림 틀
+# 6. 원천: 작가 지침 세 개·요청문에 옛 그림 문장 없음, 모든 요청문에 배색 4번·그림 틀·그림 내용, cat people 없음
 OLDRX = r"teal|Kodak|Portra|golden hour|DSLR|Photorealistic photo, not|모자이크|사진 연출 레시피|instant|Polaroid|4:5|디오라마|아래 줄 왼쪽 cat people|아직 정하지 않음"
 for f in ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "daily_plan_guide.md"):
     hits = re.findall(OLDRX, open(os.path.join(ROOT, f), encoding="utf-8").read(), re.I)
@@ -119,11 +128,12 @@ for f in ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "d
 st = writer.Store(tempfile.mkdtemp())
 for style in ("info", "essay", "deal", "culture"):
     sp = writer.system_prompt(st.guide(style), "", True, style)
-    ok(all(x in sp for x in ("#F4EFE0", "#C98A12", "cat people", "그림 틀 (고정", "그림 내용 (고정", "가장 큰 요소", "썸네일")) and not re.search(OLDRX, sp, re.I), f"요청문 {style}: 그림 틀 + 그림 내용")
+    ok(all(x in sp for x in ("#F4EFE0", "#E2A72A", "그림 틀 (고정", "그림 내용 (고정", "가장 크게", "썸네일", "PPT")) and not re.search(OLDRX + r"|#C98A12", sp, re.I), f"요청문 {style}: 그림 틀 + 그림 내용")
+    ok(not re.search(r'"cat people"\(|글자 "cat people"', sp), f"요청문 {style}: cat people 넣으라는 문장 없음")
 
 # 틀/내용 나눔: 허브 rules/IMAGE_FRAME.md(틀)·IMAGE_CONCEPT.md(내용)과 같은 핵심 값(허브 rulecheck 대조 낱말)
-ok(all(x in writer.image_frame() for x in ("#F4EFE0", "#222222", "#C98A12", "#CFC6AA", "#2F6FE4", "오른쪽 아래", "정사각형")), "IMAGE_FRAME: 배색·cat people 자리·정사각형")
-ok(all(x in writer.image_concept() for x in ("가장 큰 요소", "썸네일", "확인한 값만")) and "#F4EFE0" not in writer.image_concept(), "IMAGE_CONCEPT: 내용만(배색 값 없음)")
+ok(all(x in writer.image_frame() for x in ("#F4EFE0", "#222222", "#E2A72A", "#CFC6AA", "정사각형", "Pretendard", "자료:", "차콜")) and "#C98A12" not in writer.image_frame(), "IMAGE_FRAME: 고정 규격(배색 4번 #E2A72A·정사각형·서체·출처)")
+ok(all(x in writer.image_concept() for x in ("대표 이미지", "후속 이미지", "썸네일", "확인한 값만", "강제하지 않", "PPT")) and "#F4EFE0" not in writer.image_concept(), "IMAGE_CONCEPT: 구성·내용(배색 값 없음)")
 
 # 붙여넣기 창은 '직접 붙여넣기' 방식에서만(자동 작성 모드에서 실패·미설치로 빠지지 않게 · 허브 2026-11-30)
 js = open(os.path.join(ROOT, "static", "app.js"), encoding="utf-8").read()
