@@ -124,6 +124,25 @@ calls = [l.strip() for l in js.split("\n") if "openManual(" in l and "function o
 ok(len(calls) == 1 and 'provider === "manual"' in calls[0], "붙여넣기 창을 여는 곳은 '직접 붙여넣기' 한 곳뿐 (지금 %d곳)" % len(calls))
 ok("대신 붙여넣기 방식으로 만들까요" not in js, "실패했을 때 붙여넣기로 넘기지 않음")
 
+# 대기열: 뒤에서 도는 옛 그림 지시문 작업은 사람이 누른 작업에 비켜서고, 같은 초안이라도 종류가 다르면 합치지 않음(허브 2026-11-30 재현)
+os.environ["KEYWORD_PLANNER_DATA"] = tempfile.mkdtemp()
+import importlib.util  # noqa: E402
+spec = importlib.util.spec_from_file_location("kp_app_test", os.path.join(ROOT, "app.py"))
+app = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(app)
+app._dq_wake.set = lambda: None  # 작업자 스레드 없이 대기열만 본다
+app._writer.CANCEL.clear()
+j_bg = app.enqueue_draft({"imgframe": True, "target_id": "d1", "keyword": "옛 초안"}, auto=True)
+with app._dq_lock:
+    app.DRAFT_Q["current"] = app.DRAFT_Q["queue"].pop(0)
+j_img = app.enqueue_draft({"imgframe": True, "target_id": "d2", "keyword": "다른 초안"})
+j_redo = app.enqueue_draft({"keyword": "옛 초안", "target_id": "d1"})
+ok(j_redo > 0 and j_redo != j_bg, "같은 초안의 뒤 그림 작업과 '처음부터 다시 쓰기'를 합치지 않음")
+ok(app._writer.CANCEL.is_set() and app.DRAFT_Q["current"].get("yield"), "사람이 작업을 넣으면 뒤 그림 작업은 비켜섬")
+st = app.draft_status()
+ok([q["job"] for q in st["queue"]] == [j_img, j_redo] and st["current"] is None, "대기 표시: 사람이 누른 그림 작업은 보이고 뒤 작업만 숨김")
+app._writer.CANCEL.clear()
+
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
     for x in FAIL:

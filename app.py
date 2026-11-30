@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-206"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-207"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3999,6 +3999,7 @@ def enqueue_draft(item, auto=False):
         k = norm(item.get("keyword", ""))
         same = [j for j in ([DRAFT_Q["current"]] if DRAFT_Q["current"] else []) + DRAFT_Q["queue"]
                 if norm(j["item"]["keyword"]) == k and j["item"].get("target_id") == item.get("target_id")
+                and bool(j["item"].get("imgframe")) == bool(item.get("imgframe"))  # 그림 칸만 다시 쓰기와 '처음부터 다시 쓰기'는 다른 일(합치면 사람이 시킨 일이 사라졌음)
                 and not item.get("revise_instruction")]
         if same:  # 이미 쓰는 중(자동 포함)이면 그 작업을 그대로 기다림
             if not auto:
@@ -4011,6 +4012,10 @@ def enqueue_draft(item, auto=False):
         else:  # 직접 누른 글감은 자동 초안보다 먼저
             n = next((i for i, q in enumerate(DRAFT_Q["queue"]) if q["auto"]), len(DRAFT_Q["queue"]))
             DRAFT_Q["queue"].insert(n, job)
+            cur = DRAFT_Q["current"]
+            if cur and cur["auto"] and cur["item"].get("imgframe"):  # 뒤에서 도는 옛 그림 지시문 작업은 비켜섬: 끊고 맨 뒤로(사람이 누른 일이 먼저)
+                cur["yield"] = True
+                _writer.CANCEL.set()
     _dq_wake.set()
     return job["job"]
 
@@ -4093,8 +4098,9 @@ def cancel_draft(job=None):
 def draft_status():
     with _dq_lock:
         cur = DRAFT_Q["current"]
-        return {"current": {k: cur[k] for k in ("job", "keyword", "auto", "stage", "started")} if cur and not cur["item"].get("imgframe") else None,  # 그림 틀 바꾸기는 진행 띠에 안 보임
-                "queue": [{"job": q["job"], "keyword": q["keyword"], "auto": q["auto"]} for q in DRAFT_Q["queue"] if not q["item"].get("imgframe")],
+        hid = lambda j: j["auto"] and j["item"].get("imgframe")  # 뒤에서 도는 옛 그림 지시문 작업만 숨김(사람이 누른 그림 작업은 보임)
+        return {"current": {k: cur[k] for k in ("job", "keyword", "auto", "stage", "started")} if cur and not hid(cur) else None,
+                "queue": [{"job": q["job"], "keyword": q["keyword"], "auto": q["auto"]} for q in DRAFT_Q["queue"] if not hid(q)],
                 "events": DRAFT_Q["events"][-15:]}
 
 
@@ -4143,6 +4149,16 @@ def draft_worker():
                     rec = _writer.make_draft(WRITER, cfg, job["item"], load_saved(), datetime.now(KST).date(), progress=say)
                     ev.update(ok=True, id=rec["id"], title=rec.get("title", ""), check=f"{rec['check']['passed']}/{rec['check']['total']}")
                     print(f"[{datetime.now(KST):%H:%M}] 초안 완성{' (자동)' if job['auto'] else ''}: {job['keyword']} · 양식 {ev['check']}")
+            except _writer.DraftCancelled if job.get("yield") else ():  # 사람이 누른 일 때문에 비켜선 뒤 작업: 시도 횟수 되돌리고 맨 뒤로
+                tid = job["item"].get("target_id")
+                cur = WRITER.get(tid) or {}
+                WRITER.set_meta(tid, img_redo_try=max(0, int(cur.get("img_redo_try") or 1) - 1))
+                with _dq_lock:
+                    job.pop("yield", None)
+                    DRAFT_Q["current"] = None
+                    DRAFT_Q["queue"].append(job)
+                print(f"[{datetime.now(KST):%H:%M}] 뒤 작업 잠시 멈춤(사람이 누른 작업 먼저): {job['keyword']}")
+                continue
             except _writer.DraftCancelled:
                 ev.update(ok=False, cancelled=True, error="취소했어요")
                 print(f"[{datetime.now(KST):%H:%M}] 초안 취소: {job['keyword']}")
