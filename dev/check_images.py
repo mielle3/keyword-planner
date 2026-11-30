@@ -88,6 +88,11 @@ ok(all(writer.is_travel_fmt(k) for k in ("가평 가볼 만한 곳", "가평 가
 KO = "정사각형 그림, 배색 #FEFDFA #E2A72A. 가운데에 사실적인 계량기 그림을 크게 두고 그 아래 한 줄 설명을 둡니다. 서명은 넣지 않음."
 ok(any("한국어 위주" in x for x in writer.image_prompt_issues(sec([KO] * 3), "info", None, lang=True) or []), "새 지시문 한국어 위주 → 실패")
 ok(not any("한국어 위주" in x for x in writer.image_prompt_issues(sec([KO] * 3), "info") or []), "저장된 옛 초안 검사엔 언어 검사 안 함")
+# 대표 그림 스타일 '가로 일러스트 지도'(호규상 11/30 "넣어"): #1은 16:9·일러스트·제목 글자만 보고, 후속은 그대로
+MAP = "Wide horizontal illustration, 16:9 (1920×1080). A cheerful hand-drawn illustrated travel map of Gapyeong with labels '아침고요수목원', '자라섬'. At the top center, the large title '가평 가볼만한 곳' with the key phrase '5곳' in a round badge."
+ok(not writer.image_prompt_issues(TRAVB + sec([MAP, tp, tp]) + TAGS, "essay", None, lead_style="map"), "대표 가로 일러스트 지도 + 후속 흰 매트 → 통과")
+ok(any("가로 일러스트 지도" in x for x in writer.image_prompt_issues(TRAVB + sec([tp, tp, tp]) + TAGS, "essay", None, lead_style="map") or []), "가로 일러스트 지도를 골랐는데 대표가 아니면 실패")
+ok("가로 일러스트 지도" in writer.draft_request({"keyword": "가평 가볼만한 곳", "lead_style": "map"}, {}, __import__("datetime").date(2026, 11, 30)), "요청문에 가로 일러스트 지도 지시")
 # 이미지 포맷 선택이 키워드 판단보다 먼저(호규상 11/30 "이미지 포맷 → 여행/맛집/정보")
 ok(any("사진만" in x for x in writer.image_prompt_issues(sec([GOOD] * 3), "info", "travel") or []), "포맷 '여행·맛집'을 고르면 정보 글 키워드여도 여행 기준")
 ok(not writer.image_prompt_issues(TRAVB + sec([GOOD] * 3) + TAGS, "essay", "info"), "포맷 '정보'를 고르면 맛집 키워드여도 정보 기준")

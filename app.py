@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-222"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-223"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3665,6 +3665,16 @@ class Handler(BaseHTTPRequestHandler):
             if act == "delete":
                 WRITER.delete(m.group(1))
                 return self._send(200, WRITER.index())
+            if act == "lead_style":  # 대표 그림 스타일(표지 / 가로 일러스트 지도) — 바꾸면 그 초안 그림 지시문을 다시 씀
+                ls = body.get("lead") or ""
+                if ls not in ("",) + tuple(_writer.LEAD_STYLES):
+                    return self._send(400, {"error": "알 수 없는 대표 그림 스타일이에요"})
+                if not ai_ready(load_config()):
+                    return self._send(400, {"error": "대표 그림 스타일을 바꾸려면 설정 → AI 글쓰기에서 자동 작성 AI가 연결돼 있어야 해요"})
+                WRITER.set_meta(m.group(1), lead_style=ls or None, img_redo_try=0, img_redo_undone=False)
+                cur = WRITER.get(m.group(1)) or {}
+                job = enqueue_draft({"imgframe": True, "target_id": m.group(1), "keyword": cur.get("title") or cur.get("keyword") or m.group(1)})
+                return self._send(200, {"queued": True, "job": abs(job), "status": draft_status()})
             if act == "img_format":  # 초안 화면에서 그림 포맷을 바꿈(호규상 11/30 "어떤 경우에 내가 이미지 프롬프트 옵션을 선택할 수 있는 거야?")
                 fmt = body.get("fmt") or ""
                 if fmt not in ("",) + tuple(_writer.IMG_FORMATS):

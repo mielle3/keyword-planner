@@ -1487,6 +1487,12 @@ function visitBarHTML(d) {
     <details><summary>${esc(state)}</summary><ul>${seen.map(x => `<li>사진 ${x.n}: ${esc(x.s)}</li>`).join("") || "<li>확인 칸 없음</li>"}</ul></details>
   </section>`;
 }
+document.addEventListener("click", async e => {  // 초안 화면 대표 그림 스타일 바꾸기: 그 초안 그림 지시문을 다시 씀
+  const f = e.target.closest("[data-dvlead]"); if (!f || !DRAFT) return;
+  const lead = f.dataset.dvlead; if (lead === (DRAFT.lead_style || "")) return;
+  if (!confirm(`대표 그림을 '${lead ? "가로 일러스트 지도" : "표지(기본)"}'로 바꾸고 이 초안의 그림 지시문을 다시 쓸까요? (본문은 그대로, 되돌리기 가능)`)) return;
+  try { const r = await api("/api/drafts/" + DRAFT.id, { action: "lead_style", lead }); WAIT_JOBS.add(r.job); DQ = r.status; renderDock(); watchDrafts(); toast("그림 지시문을 새 대표 그림으로 쓰는 중이에요"); } catch (err) { toast(err.message); }
+});
 document.addEventListener("click", async e => {  // 초안 화면 그림 포맷 바꾸기: 그 초안 그림 지시문만 그 포맷으로 다시 씀
   const f = e.target.closest("[data-dvimg]"); if (!f || !DRAFT) return;
   const fmt = f.dataset.dvimg; if (fmt === (DRAFT.img_format || "")) return;
@@ -1500,7 +1506,9 @@ document.addEventListener("click", async e => {
 });
 function imgFmtSeg() {  // 그림 포맷 고르기(초안 화면): 자동이면 판정 결과를 함께 보여 줌
   const cur = DRAFT?.img_format || "", auto = guessImg(DRAFT?.keyword || "", DRAFT?.style || "");
-  return `<div class="ip-fmt"><span>그림 포맷</span><div class="seg" id="dvImg" role="radiogroup" aria-label="그림 포맷">${[["", `자동(${IMG_NAME[auto]})`], ["info", "정보"], ["travel", "여행·맛집"], ["concept", "문화·컨셉"]].map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === cur}" data-dvimg="${k}">${l}</button>`).join("")}</div></div>`;
+  const lead = DRAFT?.lead_style || "";
+  const leadSeg = `<div class="ip-fmt"><span>대표 그림</span><div class="seg" id="dvLead" role="radiogroup" aria-label="대표 그림">${[["", "표지(기본)"], ["map", "가로 지도"]].map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === lead}" data-dvlead="${k}">${l}</button>`).join("")}<span aria-hidden="true"></span><span aria-hidden="true"></span></div></div>`;
+  return leadSeg + `<div class="ip-fmt"><span>그림 포맷</span><div class="seg" id="dvImg" role="radiogroup" aria-label="그림 포맷">${[["", `자동(${IMG_NAME[auto]})`], ["info", "정보"], ["travel", "여행·맛집"], ["concept", "문화·컨셉"]].map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === cur}" data-dvimg="${k}">${l}</button>`).join("")}</div></div>`;
 }
 function promptCardsHTML(md, state, wait) {
   // 옛 그림 규칙으로 쓴 지시문은 보이지 않게: 프로그램이 새 그림 틀로 알아서 다시 쓰는 중(허브 2026-11-30 · 호규상 "프레임 디자인만 교체하면 될 일")
@@ -1878,6 +1886,7 @@ function openPlan(base, opts = {}) {
   $("#wConcept").value = opts.note != null && opts.note !== "" ? opts.note : (kw ? noteGet(kw) : "");
   setWStyle(opts.style || base?.style || "");
   setWImg(opts.img_format || base?.img_format || "");
+  $$("#wLead [data-wl]").forEach(x => x.setAttribute("aria-checked", String((x.dataset.wl || "") === (opts.lead_style || base?.lead_style || ""))));
   openWrite("new", opts.from);
   wImgHint();
   wStyleHint();
@@ -2095,6 +2104,7 @@ $("#wGo").onclick = async () => {
     }
     if (st === "deal" && $("#wEvent").checked) it.event = true;
     const wi = $("#wImg [aria-checked=true]")?.dataset.wi || ""; it.img_format = wi || undefined;  // 이미지 포맷(호규상 11/30)
+    const wl = $("#wLead [aria-checked=true]")?.dataset.wl || ""; it.lead_style = wl || undefined;  // 대표 그림 스타일(호규상 11/30)
     PLAN_BASE = null;
     await writeDraft(it);
     $("#wKeyword").value = ""; $("#wConcept").value = "";
@@ -2124,6 +2134,8 @@ function wStyleHintImg() { try { wImgHint(); } catch {} }
 function wStyleHint() { wStyleHintImg(); const kw = $("#wKeyword").value.trim(); $("#wStyleHint").textContent = kw && ($("#wStyle [aria-checked=true]")?.dataset.ws || "") === "" ? `자동 → ${STYLE_NAME[guessStyle(kw)]}` : ""; }
 $("#wKeyword").addEventListener("input", wStyleHint);
 document.addEventListener("click", e => {
+  const bl = e.target.closest("[data-wl]");
+  if (bl) { $$("#wLead [data-wl]").forEach(x => x.setAttribute("aria-checked", String(x === bl))); return; }
   const bi = e.target.closest("[data-wi]");
   if (bi) { $$("#wImg [data-wi]").forEach(x => x.setAttribute("aria-checked", String(x === bi))); wImgHint(); return; }
   const b = e.target.closest("[data-ws]");

@@ -512,7 +512,8 @@ def draft_request(item, cfg, today):
     """요청문 + AI 초안 창에서 고른 그림 포맷(자동 작성·붙여넣기 모두 · 호규상 11/30 "이미지 포맷 → 여행/맛집/정보")."""
     out = _draft_request(item, cfg, today)
     note = IMG_FORMAT_NOTE.get(item.get("img_format") or "")
-    return out + ("\n\n" + note if note else "")
+    lead = LEAD_STYLE_NOTE.get(item.get("lead_style") or "")
+    return out + ("\n\n" + note if note else "") + ("\n\n" + lead if lead else "")
 
 
 def _draft_request(item, cfg, today):
@@ -1269,7 +1270,7 @@ def save_draft(store, cfg, item, saved, text, provider, model, web, sources=None
            "status": "초안", "created_at": now_iso(), "provider": provider, "model": model,
            "web": web, "sources": (sources or sources_from_text(text))[:12], "chars": body_chars(text),
            "seconds": seconds, "item_id": item.get("id"), "style": style or pick_style(item),
-           "check": check_draft(text, style or pick_style(item)), **({"img_format": item["img_format"]} if item.get("img_format") in IMG_FORMATS else {})}
+           "check": check_draft(text, style or pick_style(item)), **({"img_format": item["img_format"]} if item.get("img_format") in IMG_FORMATS else {}), **({"lead_style": item["lead_style"]} if item.get("lead_style") in LEAD_STYLES else {})}
     if item.get("event"):
         rec["event"] = True
     if isinstance(item.get("index_topic"), dict) and item["index_topic"].get("id"):
@@ -1285,12 +1286,12 @@ def save_draft(store, cfg, item, saved, text, provider, model, web, sources=None
     return {**rec, "text": text}
 
 
-def check_draft(text, style="info", img=False, fmt=None):
+def check_draft(text, style="info", img=False, fmt=None, lead_style=None):
     """작가 지침(출력 양식)대로 썼는지 프로그램이 직접 검사 + 모든 글 종류 공통 말투 검사."""
     r = _check_draft_style(text, style)
     n = headline_q_left(text)
     r["items"].append({"name": "'~습니까?·~입니까?' 같은 딱딱한 질문 없음", "ok": n == 0, "note": f"{n}곳" if n else ""})
-    ip = image_prompt_issues(text, style, fmt, lang=True) if img else None  # 그림 지시문 검사는 새로 쓴 초안을 고쳐 쓰게 하는 데에만(화면에는 안 보임 · 허브 2026-11-30)
+    ip = image_prompt_issues(text, style, fmt, lang=True, lead_style=lead_style) if img else None  # 그림 지시문 검사는 새로 쓴 초안을 고쳐 쓰게 하는 데에만(화면에는 안 보임 · 허브 2026-11-30)
     if ip is not None:
         r["items"].append({"name": "그림 지시문: 대표 핵심 크게·배색 코드·테두리 없음·서명 없음(허브 그림 규칙)", "ok": not ip, "note": " · ".join(ip[:4])})
     c = coined_left(text)
@@ -1745,7 +1746,7 @@ def redo_image_prompts(store, cfg, did, progress=None):
     system = (image_rules().rstrip() + "\n\n---\n\n# 이번 일\n"
               "- 블로그 글 본문은 그대로 두고, 이 글의 '■ Gemini 이미지 프롬프트' 칸만 위 '그림 틀(고정)'·'그림 내용(고정)'대로 새로 씁니다. 이미지는 만들지 않습니다.\n"
               "- 답은 '■ Gemini 이미지 프롬프트'로 시작하는 그 칸 하나만, 인사·설명 없이 씁니다.")
-    fmt_note = IMG_FORMAT_NOTE.get(rec.get("img_format") or "", "")
+    fmt_note = IMG_FORMAT_NOTE.get(rec.get("img_format") or "", "") + ("\n\n" + LEAD_STYLE_NOTE[rec["lead_style"]] if rec.get("lead_style") in LEAD_STYLE_NOTE else "")
     user = (fmt_note + "\n\n" if fmt_note else "") + (f"글 종류: {kind} 꼴(그림 틀 참고). 그림 수: {n}장. 본문의 그림 자리(`[📸 이미지 #N …]`)와 번호·역할을 같게 맞춥니다.\n"
             f"그림마다 `[📸 이미지 #N: 역할 · {kind} (1:1)]` 머리, `- 그림 글자:` 한 줄, `~~~` 블록 안 영어 한 단락(그림 속 한글만 따옴표 안 한글).\n"
             "그림 속 숫자·날짜는 아래 본문에 있는 값만 씁니다.\n\n[본문]\n\n" + body[:24000])
@@ -1756,7 +1757,7 @@ def redo_image_prompts(store, cfg, did, progress=None):
         m = IMG_SEC_HEAD.search(out)
         sec = out[m.start():] if m else "■ Gemini 이미지 프롬프트\n\n" + out
         sec = re.split(r"\n(?:-{3,}\s*\n+\s*)?■\s*(?!Gemini)", sec)[0].strip()
-        return sec, image_prompt_issues(body + "\n\n" + sec, style, rec.get("img_format")) or []
+        return sec, image_prompt_issues(body + "\n\n" + sec, style, rec.get("img_format"), lead_style=rec.get("lead_style")) or []
 
     say("그림 지시문을 새 그림 틀로 쓰는 중")
     sec, bad = ask(user)
@@ -1882,6 +1883,9 @@ def reframe_prompts_offline(rec, text):
     out = ["■ Gemini 이미지 프롬프트", ""]
     kind0 = kind
     for n, (role, lab, old) in enumerate(parts[:6], 1):
+        if n == 1 and rec.get("lead_style") == "map" and "16:9" in old:  # 사용자가 고른 가로 일러스트 지도 대표는 그대로
+            out += [f"[📸 이미지 #1: {role or '대표'} · 가로 일러스트 지도 (16:9)]", "- 그림 글자: " + (lab or " / ".join(_labels("", old))), "~~~", old, "~~~", ""]
+            continue
         kind = "G" if (kind0 == "T2" and n == 1) else kind0  # 여행·맛집 대표는 표지(G), 후속만 흰 매트(T2)
         front, back = _frame_piece(kind + " 공통 앞"), _frame_piece("공통 뒤(모든 꼴)")
         fixed = _strip_old_clauses(old) if ((re.search(r"#F4EFE0|#FBF8F2|#FEFDFA", old) and re.search(r"#C98A12|#E2A72A", old)) or (kind == "T2" and "only the photograph" in old)) else ""
@@ -1950,7 +1954,7 @@ def reframe_offline_and_save(store, did):
     body = re.sub(r"(?m)^(\s*■\s*(?:이미지 방식|아트 디렉션)[^:\n]*:).*$", r"\1 그림 틀(고정) 기준 · 배색 4번 밝은 판 · 구성은 그림마다 내용에 맞게",
                   rec["text"][:span[0]])  # 옛 기획 줄(폴라로이드·시네마틱 실사 등)이 화면에 남지 않게
     new = body + sec + "\n\n" + rec["text"][span[1]:].lstrip("\n")
-    if image_prompt_issues(new, rec.get("style") or "info", rec.get("img_format")):
+    if image_prompt_issues(new, rec.get("style") or "info", rec.get("img_format"), lead_style=rec.get("lead_style")):
         return False
     out = store.overwrite(did, new)
     store.set_meta(did, img_redo_at=now_iso(), img_redo_ver=out.get("versions"), img_redo_offline=True)
@@ -1963,6 +1967,14 @@ IMG_FORMAT_NOTE = {
     "travel": "# 이번 글 그림 포맷 = 여행·맛집(사용자가 고름)\n- #1 대표 그림은 글의 정체성을 보여 주는 표지입니다: 'G 공통 앞' 문장으로 시작해 맨 위 띠(지역·분류), 글 제목, 제목에서 뽑은 핵심 표현 하나(숫자·핵심 낱말)를 가장 크게, 지역 꼬리표, 그 글을 상징하는 큰 실사 장면을 함께 넣습니다(흰 테두리 없음).\n- #2부터 후속 그림은 'T2 공통 앞' 문장 그대로: 캔버스 전체가 흰 매트, 그 위 사진 한 장(글자·띠·카드 없음), 아래 여백에 짧은 설명 한 줄, 사진 네 변 아주 얇은 그림자.",
     "concept": "# 이번 글 그림 포맷 = 문화·컨셉(사용자가 고름)\n- 모든 그림을 'G 공통 앞' 문장으로 시작합니다(띠·제목 아래 가로 장면 틀 속 실사·삽화 장면). 흰 테두리는 두르지 않습니다.",
 }
+
+
+LEAD_STYLES = {"map": "가로 일러스트 지도"}
+LEAD_STYLE_NOTE = {"map": (
+    "# 대표 그림 스타일 = 가로 일러스트 지도(사용자가 고름 · 호규상 2026-11-30)\n"
+    "- #1 대표 그림만 이 그림체로 씁니다(#2부터는 위 그림 규칙 그대로). 정사각형·배색 4번·띠 규칙은 #1에 쓰지 않습니다.\n"
+    "- #1 지시문은 영어 한 단락으로, 다음 꼴을 따릅니다: `Wide horizontal illustration, 16:9 (1920×1080). A cheerful hand-drawn illustrated travel map of [지역], in a soft watercolor-and-ink storybook style with clean outlines, bright natural colors and generous white space at the edges. A bird's-eye view of [지형·강·산] with the places from the post drawn as small detailed illustrations, each with a short Korean label in a clean rounded sans-serif: '[장소1]' ([그 장소의 특징]), '[장소2]' (...), ... At the top center, the large title '[글 제목 줄인 말]' in a friendly bold rounded Korean font, with the key phrase '[핵심 표현, 예: 5곳]' in a round badge beside it. Small decorative touches only along the edges. All Korean text exactly as written in the quotes. No real people, no logos, no watermark, no other text or numbers.`\n"
+    "- 장소는 본문에 나온 곳만, 이름은 본문과 똑같이 씁니다. 본문에 없는 장소·숫자를 더하지 않습니다.")}
 
 
 def is_travel_fmt(text, fmt=None):
@@ -1983,10 +1995,10 @@ def draft_img_issues(rec, text):
     """저장된 초안의 그림 지시문을 '지금' 규칙으로 검사(저장 때 검사 결과가 아니라 열 때마다). 방문 후기·특별 이벤트는 그림 규칙 예외."""
     if rec.get("visit") or rec.get("style") == "visit" or rec.get("event"):
         return None
-    return image_prompt_issues(text, rec.get("style") or "info", rec.get("img_format"))
+    return image_prompt_issues(text, rec.get("style") or "info", rec.get("img_format"), lead_style=rec.get("lead_style"))
 
 
-def image_prompt_issues(text, style="info", fmt=None, lang=False):
+def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=None):
     """그림 지시문 점검(허브 그림 규칙): 배색 코드·서명 없음·테두리·배치·숫자 많은 물건·날짜 표기."""
     blocks = prompt_blocks(text)
     if style in ("visit",):
@@ -2006,6 +2018,10 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False):
     if re.search(r"만년필|계산기|돈 더미|지폐 더미|빈 책상|fountain pen|calculator|pile of (money|cash|coins)|empty desk", lead_draw, re.I):
         bad.append("#1 대표: 아무 글에나 붙는 소품 정물")
     for i, b in enumerate(blocks, 1):
+        if lead_style == "map" and i == 1:  # 대표 그림 스타일 '가로 일러스트 지도'(사용자가 고름)
+            if not re.search(r"16:9", b) or not re.search(r"illustrat", b, re.I) or len(re.findall(r"['‘][^'‘’]*[가-힣][^'‘’]*['’]", b)) < 2:
+                bad.append("#1 대표(가로 일러스트 지도): 16:9·일러스트·제목 글자 지정 없음")
+            continue
         if travel and i == 1 and len(re.findall(r"['‘][^'‘’]*[가-힣][^'‘’]*['’]", b)) < 2:  # 대표는 제목 + 핵심 표현
             bad.append("#1 대표: 제목·핵심 표현 글자 없음(표지로)")
         tb = travel and i > 1  # 여행·맛집: 흰 매트 틀은 후속 그림만, 대표(#1)는 일반 표지 기준(호규상 11/30 "대표 이미지는 그렇게 만들면 안되지")
@@ -2202,7 +2218,7 @@ def make_draft(store, cfg, item, saved, today, progress=None):
         clear_visit_photos(store)
     t_first = round(time.time() - t0)
     text = local_fix(text)
-    chk = check_draft(text, style, img=True, fmt=item.get("img_format"))
+    chk = check_draft(text, style, img=True, fmt=item.get("img_format"), lead_style=item.get("lead_style"))
     fixed = 0
     intent = bool((item.get("user_note") or "").strip() or item.get("revise_instruction") or item.get("visit"))  # 사용자 의도로 형식을 바꾼 글은 기본 틀로 되돌려 고쳐 쓰지 않음
     if not chk["ok"] and _needs_rewrite(chk) and not intent:
@@ -2210,7 +2226,7 @@ def make_draft(store, cfg, item, saved, today, progress=None):
         try:
             t2, s2, _m = call(_fix_request(user, text, chk))
             t2 = local_fix(t2)
-            c2 = check_draft(t2, style, img=True, fmt=item.get("img_format"))
+            c2 = check_draft(t2, style, img=True, fmt=item.get("img_format"), lead_style=item.get("lead_style"))
             if c2["passed"] >= chk["passed"] and len(t2) > len(text) * 0.6:
                 text, chk, fixed = t2, c2, 1
                 seen = {x.get("url") for x in (sources or [])}
