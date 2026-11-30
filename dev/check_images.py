@@ -249,6 +249,17 @@ ok("INDEX MASTER 요청문" in _rq({"index_request": "[메인 키워드] 2026 �
 import app as _app  # noqa: E402
 ok({"img_format", "lead_style", "index_request", "style"} <= set(_app.ENRICH_KEEP), "키워드만 받은 글: 검색 데이터 모아도 이미지 포맷·대표 그림·붙여 넣은 글 유지")
 
+# 본문.txt + 이미지프롬프트.txt 가져오기(다음 기능 판 · 허브 11/30): 번호 짧은 줄 → 소제목, (여기에 그림 N) → 그림 자리, 표 그대로, 글 종류는 내용으로
+_B = "도입 문단입니다.\n\n(여기에 그림 1)\n\n| 가 | 나 |\n| :--- | :--- |\n| 1 | 2 |\n\n1. 첫 소제목\n\n본문입니다.\n\n이런 분께: 누구에게나.\n\n(여기에 그림 2)\n\n2. 둘째 소제목\n\n1. 이건 문장입니다.\n\n마무리\n\n끝입니다.\n"
+_P = "[📸 이미지 #1: 대표 이미지 · G (1:1)]\n~~~\nA\n~~~\n\n[📸 이미지 #2: 둘째 그림 (1:1)]\n~~~\nB\n~~~\n"
+_m = writer.txt_to_markdown(_B, _P, "제목입니다", "#a #b #c #d #e #f #g #h #i #j", "키워드")
+ok(re.findall(r"(?m)^## .+", writer.body_part(_m)) == ["## 1. 첫 소제목", "## 2. 둘째 소제목", "## 마무리"], "txt: 번호 짧은 줄만 소제목(문장 끝 줄은 그대로) " + str(re.findall(r"(?m)^## .+", _m)))
+ok("[📸 이미지 #2 삽입 위치: 둘째 그림 (1:1)]" in _m and len(writer.prompt_blocks(_m)) == 2, "txt: 그림 자리 번호를 프롬프트와 맞춤")
+ok("| 1 | 2 |" in _m and writer.plan_ok(_m), "txt: 표 그대로 · 가져온 원고 기획(제목 1개) 인정")
+ok(writer.txt_to_markdown(_B + "\n\n" + _P, keyword="키워드").count("~~~") == 4, "txt: 본문과 프롬프트를 이어 붙여도 나눠 읽음")
+ok(writer.style_from_text(_m, "2026 이그노벨상") == "essay" and writer.style_from_text("✔ 핵심만 먼저 보기\n■ 목차\n자주 묻는 질문", "x") == "info", "글 종류: 키워드가 아니라 글 꼴로 판정")
+ok(not writer.plan_ok("■ 메인 키워드: x\n■ 추천 제목\n1. 하나\n"), "AI 초안은 여전히 추천 제목 3개 요구")
+
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
     for x in FAIL:

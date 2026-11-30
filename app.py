@@ -3621,9 +3621,13 @@ class Handler(BaseHTTPRequestHandler):
             item = body.get("item") or {}
             try:
                 where = str(body.get("where", "붙여넣기"))[:30]
+                # 본문.txt + 이미지프롬프트.txt(+제목·태그)도 초안 꼴로(호규상 11/30 "그냥 TXT와 이미지 프롬프트만 있을 때")
+                text = _writer.txt_to_markdown(str(body.get("text", "")), str(body.get("prompts", "")), str(body.get("title", "")),
+                                               str(body.get("tags", "")), item.get("keyword", ""))
+                if item.get("style") not in ("info", "essay", "deal", "culture", "visit"):  # 고르지 않았으면 글 내용으로 판정(키워드만 보지 않음)
+                    item["style"] = _writer.style_from_text(text, item.get("keyword", ""))
                 # 붙여 넣은 원고도 AI가 쓴 초안과 똑같이 정리(태그 위치·제목 말투·소제목 모양 등)한 뒤 저장
-                rec = _writer.save_draft(WRITER, load_config(), item, load_saved(), _writer.local_fix(str(body.get("text", ""))),
-                                         "manual", where, None)
+                rec = _writer.save_draft(WRITER, load_config(), item, load_saved(), _writer.local_fix(text), "manual", where, None)
                 return self._send(200, rec)
             except _writer.WriterError as e:
                 return self._send(400, {"error": str(e)})

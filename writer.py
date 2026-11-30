@@ -1376,6 +1376,106 @@ def save_draft(store, cfg, item, saved, text, provider, model, web, sources=None
     return {**rec, "text": text}
 
 
+IMPORTED_MARK = "■ 가져온 원고(AI 기획 없음)"  # txt_to_markdown이 기획 칸에 적음
+
+
+def plan_ok(t):
+    """기획 칸: AI 초안은 메인 키워드 + 추천 제목 3개, 가져온 원고는 메인 키워드 + 제목 1개(지어낸 제목을 채우지 않음)."""
+    if not re.search(r"메인 키워드", t):
+        return False
+    if IMPORTED_MARK in t[:1500]:
+        return bool(re.search(r"추천 제목[^\n]*\n+\s*1\.\s*\S", t))
+    return bool(re.search(r"추천 제목[^\n]*\n+\s*1\..+\n+\s*2\..+\n+\s*3\.", t))
+
+
+def style_from_text(text, keyword=""):
+    """가져온 원고·붙여 넣은 글의 글 종류를 글 내용으로 판정(키워드만 보면 '2026 이그노벨상' 같은 읽을거리형 원고가 정보형으로 잡힘 · 2026-11-30).
+    ① 적힌 글 종류 ② 글 종류마다 지침에만 있는 꼴(정보형: 핵심만 먼저·목차·자주 묻는 질문·한눈에 요약·💡 / 읽을거리형: '이런 분께:' / 할인: 실가격·쇼핑커넥트 / 문화: 스틸컷)
+    ③ 원고 발행 메모의 카테고리 「…」 ④ 키워드."""
+    t = text or ""
+    m = re.search(r"\[글 종류\]\s*([^\n]+)|^\s*글 종류\s*[:：]\s*([^\n]+)", t, re.M)
+    kind = (m.group(1) or m.group(2)) if m else ""
+    for rx, st in ((r"문화", "culture"), (r"읽을거리", "essay"), (r"할인|구매", "deal"), (r"정보", "info")):
+        if kind and re.search(rx, kind):
+            return st
+    if re.search(r"■\s*스틸컷 목록", t):
+        return "culture"
+    if re.search(r"\[📷\s*사진", t):
+        return "visit"
+    info = sum(bool(re.search(rx, t)) for rx in (r"핵심만 먼저", r"(?m)^(■\s*)?목차\s*$", r"자주 묻는 질문", r"한눈에 요약", r"(?m)^>\s*💡"))
+    if info >= 2:
+        return "info"
+    if re.search(r"실가격|쇼핑\s?커넥트|대가성 문구|수수료를 제공받", t[:5000]):
+        return "deal"
+    if re.search(r"(?m)^\s*이런 분께\s*[:：]", t):
+        return "essay"
+    named = (re.search(r"(?:발행[^\n]*?|카테고리\s*[:：]?\s*)「([^」\n]{1,8})」", t) or [None, ""])[1]
+    if re.search(r"혜택|교육|지수|금리|대출|세금", named):
+        return "info"
+    if re.search(r"문화", named):
+        return "culture"
+    return pick_style({"keyword": keyword or ""})
+
+
+def txt_to_markdown(text, prompts="", title="", tags="", keyword=""):
+    """본문.txt(+ 이미지프롬프트.txt·제목·태그)를 초안 꼴로(호규상 11/30 "그냥 TXT와 이미지 프롬프트만 있을 때 어떻게 프로그램을 활용해서 네이버용 글로").
+    - 번호 붙은 짧은 줄(앞뒤 빈 줄, 문장 끝 아님) → '## N. 소제목', '마무리' 한 줄 → '## 마무리'
+    - '(여기에 그림 N)' → 그림 자리 #N(이미지프롬프트의 [📸 이미지 #N: 이름]과 번호를 맞춤)
+    - 표('|' 줄)·출처·자료 줄은 그대로. 이미 초안 꼴([본문 시작]이 있음)이면 프롬프트만 붙임.
+    - 둘을 이어 붙여 넣었으면 '■ Gemini 이미지 프롬프트' 또는 첫 '[📸 이미지 #1' 부터를 프롬프트로 봄."""
+    t = (text or "").replace("\r", "").strip()
+    p = (prompts or "").replace("\r", "").strip()
+    if not p:
+        m = IMG_SEC_HEAD.search(t) or re.search(r"(?m)^\[📸 이미지 #1\s*[:：]", t)
+        if m:
+            p, t = t[m.start():].strip(), re.sub(r"[\s-]+$", "", t[:m.start()])
+    if p and not IMG_SEC_HEAD.search(p):
+        n = len(re.findall(r"(?m)^\[📸 이미지 #\d+", p))
+        p = f"■ Gemini 이미지 프롬프트 ({n}장 · 본문 그림 자리와 같은 수 · 복사해서 붙여 넣기)\n\n" + p
+    if "[본문 시작]" in t:  # 이미 초안 꼴
+        if p and not IMG_SEC_HEAD.search(t):
+            i = t.rfind("■ 네이버 블로그")
+            t = (t[:i].rstrip() + "\n\n---\n\n" + p + "\n\n---\n\n" + t[i:]) if i >= 0 else (t + "\n\n---\n\n" + p)
+        return t
+    tg = (tags or "").strip()
+    m = re.search(r"(?:^|\n)((?:#[^\s#]+[ \t]*){5,})\s*$", t)
+    if m:
+        tg = tg or m.group(1).strip()
+        t = t[:m.start()].rstrip()
+    ref = ""
+    j = t.find("■ 참고한")
+    if j >= 0:
+        ref, t = t[j:].strip(), re.sub(r"[\s-]+$", "", t[:j])
+    labels = {int(n): lab.strip() for n, lab in re.findall(r"\[📸 이미지 #(\d+)\s*[:：]\s*([^\]\n]+)\]", p)}
+    lines = t.split("\n")
+    out = []
+    for k, line in enumerate(lines):
+        s = line.strip()
+        blank_around = (k == 0 or not lines[k - 1].strip()) and (k + 1 >= len(lines) or not lines[k + 1].strip())
+        mi = re.fullmatch(r"\((?:여기에\s*)?(?:그림|이미지|사진)\s*#?(\d+)\)", s)
+        mh = re.fullmatch(r"(\d{1,2})[.)]\s*(\S.{0,38})", s)
+        if mi:
+            n = int(mi.group(1))
+            out.append(f"[📸 이미지 #{n} 삽입 위치: {labels.get(n, '그림')}]")
+        elif mh and blank_around and not re.search(r"(다|요|니다|까)[.!]?$|[.。!]$", s):
+            out.append(f"## {int(mh.group(1))}. {mh.group(2).strip()}")
+        elif blank_around and s in ("마무리", "정리", "맺음말"):
+            out.append("## 마무리")
+        else:
+            out.append(line.rstrip())
+    body = "\n".join(out).strip()
+    kw = (keyword or title or "").strip()
+    head = f"[블로그 포스팅 기획]\n■ 메인 키워드: {kw}\n■ 추천 제목\n1. {title.strip() or kw}\n{IMPORTED_MARK}"
+    parts = [head, "[본문 시작]\n\n" + body]
+    if ref:
+        parts.append(ref)
+    if p:
+        parts.append(p)
+    if tg:
+        parts.append("■ 네이버 블로그 태그 (10~15개)\n" + tg)
+    return "\n\n---\n\n".join(parts) + "\n"
+
+
 def check_draft(text, style="info", img=False, fmt=None, lead_style=None):
     """작가 지침(출력 양식)대로 썼는지 프로그램이 직접 검사 + 모든 글 종류 공통 말투 검사."""
     r = _check_draft_style(text, style)
@@ -1425,7 +1525,7 @@ def _check_draft_style(text, style="info"):
     head30 = "\n".join(body.strip().splitlines()[:8])
     chars = body_chars(t)
     items = [
-        ("기획: 메인 키워드·롱테일·추천 제목 3개", bool(re.search(r"메인 키워드", t) and re.search(r"추천 제목[^\n]*\n+\s*1\..+\n+\s*2\..+\n+\s*3\.", t)), ""),
+        ("기획: 메인 키워드·롱테일·추천 제목 3개", plan_ok(t), ""),
         ("맨 위 라벨·확인 일자 줄 없음", not re.search(r"(?m)^확인 (일자|시각)\s*[:：]", head30), ""),
         ("핵심만 먼저 보기 (✔ 4~5줄)", "핵심만 먼저" in body and 4 <= checks <= 6, f"{checks}줄"),
         ("목차", bool(re.search(r"(?m)^##\s*목차", body)), ""),
@@ -1471,7 +1571,7 @@ def check_deal(text):
     foreign = "$" in body or "달러" in body or "USD" in body
     chars = body_chars(t)
     items = [
-        ("기획: 메인 키워드·추천 제목 3개", bool(re.search(r"메인 키워드", t) and re.search(r"추천 제목[^\n]*\n+\s*1\..+\n+\s*2\..+\n+\s*3\.", t)), ""),
+        ("기획: 메인 키워드·추천 제목 3개", plan_ok(t), ""),
         ("맨 위 라벨·확인 시각 줄 없음", not re.search(r"(?m)^확인 (일자|시각)\s*[:：]", "\n".join(body.strip().splitlines()[:8])), ""),
         ("한눈에 보기 (✔ 3~5줄)", "한눈에 보기" in body and 3 <= checks <= 6, f"{checks}줄"),
         ("소제목 1~5 (할인 구조·실가격·적용 방식·제외·체크리스트)", 4 <= len(nums) <= 6 and nums == list(range(1, len(nums) + 1)), f"{len(nums)}개"),
@@ -1516,7 +1616,7 @@ def check_visit(text):
     chars = body_chars(t)
     q = len(re.findall(r"[가-힣](?:나요|까요|을까|ㄹ까|니까요|니까)\s*\?", body))
     items = [
-        ("기획: 메인 키워드·추천 제목 3개", bool(re.search(r"메인 키워드", t) and re.search(r"추천 제목[^\n]*\n+\s*1\..+\n+\s*2\..+\n+\s*3\.", t)), ""),
+        ("기획: 메인 키워드·추천 제목 3개", plan_ok(t), ""),
         ("소제목 3~6개 (번호 순서대로)", 3 <= len(nums) <= 6 and nums == list(range(1, len(nums) + 1)), f"{len(nums)}개"),
         ("마무리", bool(re.search(r"(?m)^##\s*마무리", body)), ""),
         ("내 사진 모두 배치 (번호마다 한 번)", bool(ph) and sorted(ph) == list(range(1, total + 1)), f"{len(set(ph))}/{total}장"),
@@ -1579,7 +1679,7 @@ def check_essay(text):
     q = len(re.findall(r"[가-힣](?:나요|까요|을까|ㄹ까|니까요|니까)\s*\?", body))
     chars = body_chars(t)
     items = [
-        ("기획: 메인 키워드·추천 제목 3개", bool(re.search(r"메인 키워드", t) and re.search(r"추천 제목[^\n]*\n+\s*1\..+\n+\s*2\..+\n+\s*3\.", t)), ""),
+        ("기획: 메인 키워드·추천 제목 3개", plan_ok(t), ""),
         ("소제목 3~6개 (번호 순서대로 · 여행 추천은 5~6개)", (5 if travel else 3) <= len(nums) <= 6 and nums == list(range(1, len(nums) + 1)), f"{len(nums)}개"),
         ("마무리", bool(re.search(r"(?m)^##\s*마무리", body)), ""),
         (f"이미지 삽입 위치 {need}~6곳" if travel else "이미지 삽입 위치 3~6곳", need <= imgs <= 6, f"{imgs}곳"),

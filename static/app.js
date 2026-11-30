@@ -2022,16 +2022,31 @@ $("#rewriteBtn").onclick = () => openFix("", {});
 /* ---------- 원고 가져오기: 다른 세션·사람이 쓴 원고(.md)를 초안함으로 → '본문 복사'로 네이버 서식 ---------- */
 let IMP_ZIP = null;
 function impReset() {
-  IMP_ZIP = null; $("#impPack").hidden = true; $("#impPack").innerHTML = "";
+  IMP_ZIP = null; IMP_PARTS = null; $("#impPack").hidden = true; $("#impPack").innerHTML = "";
   $("#impText").disabled = false; $("#impText").rows = 12; $("#impText").value = "";
   $("#impText").placeholder = "[블로그 포스팅 기획]\n■ 메인 키워드: …\n…\n[본문 시작]\n…";
   $("#impMeta").textContent = "zip이면 안의 파일(원고·메모·표·이미지)을 살펴보고 글을 씁니다 · 글만 있으면 아래 칸에 붙여 넣어도 돼요";
   $("#impGo").textContent = "초안함에 넣기";
 }
 $("#importBtn").onclick = () => { impReset(); openDialog($("#importDialog")); };
+// 본문.txt·이미지프롬프트.txt·제목.txt·태그.txt를 따로 받음(호규상 11/30 "그냥 TXT와 이미지 프롬프트만 있을 때") — 이름으로, 이름이 다르면 내용으로 나눔
+let IMP_PARTS = null;
+function txtRole(name, s) {
+  if (/프롬프트|prompt/i.test(name) || /^\s*(■\s*Gemini 이미지 프롬프트|\[📸 이미지 #1\s*[:：])/.test(s)) return "prompts";
+  if (/제목|title/i.test(name) || (s.trim().split("\n").length === 1 && s.trim().length <= 80)) return "title";
+  if (/태그|tag/i.test(name) || /^\s*(#[^\s#]+\s*){5,}$/.test(s)) return "tags";
+  return "text";
+}
 $("#impFile").onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  if (!/\.zip$/i.test(f.name)) { impReset(); $("#impText").value = await f.text(); $("#impMeta").textContent = `${f.name} 불러옴`; return; }
+  const fs = [...e.target.files]; e.target.value = ""; if (!fs.length) return;
+  const f = fs[0];
+  if (fs.length > 1 || !/\.zip$/i.test(f.name)) {
+    impReset(); IMP_PARTS = { text: "", prompts: "", title: "", tags: "" };
+    for (const x of fs.filter(x => !/\.zip$/i.test(x.name))) { const s = await x.text(), r = txtRole(x.name, s); IMP_PARTS[r] += (IMP_PARTS[r] ? "\n\n" : "") + s; }
+    $("#impText").value = IMP_PARTS.text;
+    $("#impMeta").textContent = `${fs.map(x => x.name).join(", ")} 불러옴` + (IMP_PARTS.prompts ? " · 이미지 프롬프트 따로 받음" : "") + (IMP_PARTS.title ? ` · 제목 '${IMP_PARTS.title.trim().slice(0, 30)}'` : "") + (IMP_PARTS.tags ? " · 태그 받음" : "");
+    return;
+  }
   const data = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
   let pk; try { pk = await api("/api/draft/import_zip", { mode: "inspect", data }); } catch (err) { toast(err.message); return; }
   IMP_ZIP = { name: f.name, data, pack: pk };
@@ -2074,10 +2089,12 @@ $("#impGo").onclick = async () => {
   }
   const text = $("#impText").value.replace(/<!--[\s\S]*?-->\s*/g, "").trim();   // 원고 맨 위 작업 메모(<!-- -->)는 넣지 않음
   if (text.length < 200) { toast("원고가 너무 짧아요. 원고 전체를 넣어 주세요"); return; }
-  const kw = ((text.match(/메인 키워드\s*[:：]\s*([^\n]+)/) || [])[1] || (text.match(/^#\s+(.+)$/m) || [])[1] || "가져온 원고").trim().slice(0, 40);
-  const st = /■\s*스틸컷 목록/.test(text) ? "culture" : /\[📷\s*사진/.test(text) ? "visit" : guessStyle(kw);
+  const P = IMP_PARTS || {}, title = (P.title || "").trim();
+  // 키워드: 원고에 적힌 메인 키워드 → 제목 파일·제목 줄의 쉼표 앞 → 없으면 '가져온 원고'. 글 종류는 서버가 글 내용으로 정함(키워드만 보지 않음)
+  const kw = ((text.match(/메인 키워드\s*[:：]\s*([^\n]+)/) || [])[1] || (title || (text.match(/^#\s+(.+)$/m) || [])[1] || "").split(/[,，:：]/)[0] || "가져온 원고").replace(/[「」『』*]/g, "").trim().slice(0, 40);
   try {
-    const rec = await api("/api/draft/import", { item: { id: "imp-" + Date.now(), keyword: kw, topic: "가져온 원고", style: st, brief: {}, metrics: {}, src: {} }, text, where: "원고 가져오기" });
+    const rec = await api("/api/draft/import", { item: { id: "imp-" + Date.now(), keyword: kw, topic: "가져온 원고", brief: {}, metrics: {}, src: {} }, text,
+                                                  prompts: P.prompts || "", title, tags: P.tags || "", where: "원고 가져오기" });
     $("#importDialog").close();
     DRAFTS = await api("/api/drafts"); DRAFT = rec; renderDrafts();
     toast(`‘${kw}’ 원고를 초안함에 넣었어요 · '본문 복사'로 네이버에 붙여 넣으세요`);
@@ -2572,9 +2589,10 @@ function renderIndexReq() {
 }
 if ($("#ixReqBox")) {
   $("#ixReq").addEventListener("input", renderIndexReq);
-  $("#ixReqFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-    const raw = await f.text(); IX_FILE_IDS = [...new Set(raw.match(/\b[A-Z]{2,5}-\d{3}\b/g) || [])];
-    $("#ixReq").value = parseIndexRequest(raw).req; $("#ixReqMeta").textContent = `${f.name}에서 가져왔어요${raw.includes("## A.") ? " (A칸 요청문만)" : ""}`; renderIndexReq(); };
+  $("#ixReqFile").onchange = async e => { const fs = [...e.target.files]; e.target.value = ""; if (!fs.length) return;
+    const parts = []; for (const f of fs) { const s = await f.text(); parts.push(s.includes("## A.") ? parseIndexRequest(s).req : s); }  // 본문.txt + 이미지프롬프트.txt 등 여러 개는 이어 붙임
+    const raw = parts.join("\n\n"); IX_FILE_IDS = [...new Set(raw.match(/\b[A-Z]{2,5}-\d{3}\b/g) || [])];
+    $("#ixReq").value = raw; $("#ixReqMeta").textContent = `${fs.map(f => f.name).join(", ")}에서 가져왔어요`; renderIndexReq(); };
 }
 async function goIndex() {
   const s = IX_SEL;

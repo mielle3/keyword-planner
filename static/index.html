@@ -537,7 +537,7 @@
     <div class="mine-body" id="wPasteBox" style="padding-bottom:0">
       <div class="ix-req" id="ixReqBox">
         <label class="inline-label" for="ixReq" style="margin-top:0">붙여 넣기 <small class="muted">다른 섹션이 만든 요청문·원고가 있으면 그대로 (없으면 비워 두기)</small></label>
-        <div class="ix-bar"><label class="btn sm"><input type="file" id="ixReqFile" accept=".md,.txt,text/markdown,text/plain" hidden>파일 불러오기 (.md·.txt)</label><span class="muted" id="ixReqMeta">INDEX MASTER 요청문·naver blog·culture-blog 원고 등 — 붙여 넣으면 키워드와 아래 옵션을 프로그램이 골라 둡니다</span></div>
+        <div class="ix-bar"><label class="btn sm"><input type="file" id="ixReqFile" accept=".md,.txt,text/markdown,text/plain" multiple hidden>파일 불러오기 (.md·.txt · 여러 개)</label><span class="muted" id="ixReqMeta">INDEX MASTER 요청문·naver blog·culture-blog 원고 등 — 붙여 넣으면 키워드와 아래 옵션을 프로그램이 골라 둡니다</span></div>
         <textarea id="ixReq" rows="6" placeholder="[글 종류] 읽을거리형 · …&#10;[메인 키워드] …&#10;또는 다른 섹션이 쓴 원고 전체"></textarea>
         <div class="ix-pick" id="ixReqSum" hidden></div>
       </div>
@@ -686,7 +686,7 @@
       <button class="x-fixed" value="cancel" aria-label="닫기 (ESC)" title="닫기 (ESC)">✕</button>
     </div>
     <div class="mine-body">
-      <div class="ix-bar"><label class="btn sm"><input type="file" id="impFile" accept=".zip,.md,.txt,application/zip,text/markdown,text/plain" hidden>파일 고르기 (.zip · .md · .txt)</label><span class="muted" id="impMeta">zip이면 원고와 이미지를 함께 가져와요 · 글만 있으면 아래 칸에 붙여 넣어도 돼요</span></div>
+      <div class="ix-bar"><label class="btn sm"><input type="file" id="impFile" accept=".zip,.md,.txt,application/zip,text/markdown,text/plain" multiple hidden>파일 고르기 (.zip · .md · .txt · 본문·이미지프롬프트·제목·태그 여러 개)</label><span class="muted" id="impMeta">zip이면 원고와 이미지를 함께 가져와요 · 글만 있으면 아래 칸에 붙여 넣어도 돼요</span></div>
       <div class="imp-pack" id="impPack" hidden></div>
       <textarea id="impText" rows="12" placeholder="[블로그 포스팅 기획]&#10;■ 메인 키워드: …&#10;…&#10;[본문 시작]&#10;…"></textarea>
     </div>
