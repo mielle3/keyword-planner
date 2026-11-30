@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-204"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-205"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -4027,7 +4027,7 @@ def fix_coined_saved():
 
                 def walk(x):
                     if isinstance(x, dict):
-                        return {k: (_writer.fix_coined(v) if k in ("keyword", "title", "topic", "name") and isinstance(v, str) else walk(v)) for k, v in x.items()}
+                        return {k: (_writer.fix_coined(v, k == "keyword") if k in ("keyword", "title", "topic", "name") and isinstance(v, str) else walk(v)) for k, v in x.items()}
                     if isinstance(x, list):
                         return [walk(v) for v in x]
                     return x

@@ -95,7 +95,14 @@ ok(s.get("x")["text"] == old, "되돌리면 원래 글 그대로")
 
 # 5. '돈 일정': 검사가 본문까지 보고, 저장된 글감·제목을 바로잡음
 ok(writer.coined_left("## 소제목\n이번 주 돈 일정을 정리합니다.") == ["돈 일정"], "'돈 일정' 본문도 잡기")
-ok(s.fix_coined_all() == 1 and "돈 일정" not in s.index()[0]["keyword"] and "돈 일정" not in s.index()[0]["title"], "저장된 초안 글감·제목 바로잡기")
+ok(s.fix_coined_all() == 1 and s.index()[0]["keyword"] == "2026년 12월 세금 일정" and s.index()[0]["title"] == "2026년 12월 세금 납부·지원금 신청 마감", "저장된 초안: 키워드는 검색어로, 제목은 바른 말로")
+s2 = writer.Store(tempfile.mkdtemp())
+s2.add({"id": "k", "keyword": "2026년 12월 세금 납부·지원금 신청 마감", "title": "t", "status": "초안", "style": "info"},
+       "■ 기획\n■ 메인 키워드: 2026년 12월 돈 일정\n- 서브 키워드: 돈 일정 총정리, 12월 돈 일정\n# 2026년 12월 돈 일정 한눈에\n\n본문 돈 일정 그대로\n")
+s2.fix_coined_all()
+tx = s2.get("k")["text"]
+ok(s2.index()[0]["keyword"] == "2026년 12월 세금 일정", "v202~v204가 키워드 자리에 넣은 제목용 말도 검색어로")
+ok("■ 메인 키워드: 2026년 12월 세금 일정" in tx and "- 서브 키워드: 세금 일정 총정리, 12월 세금 일정" in tx and "# 2026년 12월 세금 납부·지원금 신청 마감 한눈에" in tx, "기획 칸 메인·서브 키워드 줄과 제목 줄 바로잡기")
 
 # 6. 원천: 작가 지침 세 개·요청문에 옛 그림 문장 없음, 모든 요청문에 배색 4번·cat people·그림 틀
 OLDRX = r"teal|Kodak|Portra|golden hour|DSLR|Photorealistic photo, not|모자이크|사진 연출 레시피|instant|Polaroid|4:5|디오라마|아래 줄 왼쪽 cat people|아직 정하지 않음"

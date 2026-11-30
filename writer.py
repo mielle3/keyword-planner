@@ -344,12 +344,12 @@ class Store:
         for r in idx:
             hit = False
             for k in ("keyword", "title", "topic"):
-                if isinstance(r.get(k), str) and fix_coined(r[k]) != r[k]:
-                    r[k], hit = fix_coined(r[k]), True
+                if isinstance(r.get(k), str) and fix_coined(r[k], k == "keyword") != r[k]:
+                    r[k], hit = fix_coined(r[k], k == "keyword"), True
             p = self.drafts_dir / f"{r['id']}.md"
             if p.exists():
                 t = p.read_text(encoding="utf-8")
-                t2 = "\n".join(fix_coined(l) if re.match(r"\s*(#|\d+\.|■|추천 제목|제목|- 메인 키워드)", l) else l for l in t.split("\n"))
+                t2 = "\n".join(fix_coined(l, True) if "키워드" in l else fix_coined(l) if re.match(r"\s*(#|\d+\.|■|추천 제목|제목)", l) else l for l in t.split("\n"))
                 if t2 != t:
                     p.write_text(t2, encoding="utf-8")
                     hit = True
@@ -1971,10 +1971,16 @@ COINED_FIX = {"돈 일정": "세금 납부·지원금 신청 마감", "혜택 �
 COINED_PHRASES = tuple(COINED_FIX)
 
 
-def fix_coined(s):
-    """저장된 글감·초안 제목의 지어낸 묶음말을 바른 말로(허브 2026-11-30: '2026년 12월 돈 일정' 글감이 남아 있었음)."""
+# 키워드(검색어) 자리는 실제로 검색되는 말로: 네이버 자동완성 '12월 세금' → '12월 세금 일정'·'12월 세금 납부'(2026-11-30 09:58 KST 확인).
+# v202~v204가 키워드 자리에 넣은 제목용 말('세금 납부·지원금 신청 마감')도 검색어로 되돌림.
+COINED_KEYWORD_FIX = {"돈 일정": "세금 일정", "돈 달력": "세금 일정", "돈 캘린더": "세금 일정", "혜택 일정": "지원금 신청",
+                      "금리 소식": "금리", "돈 소식": "세금", "혜택 소식": "지원금", "세금 납부·지원금 신청 마감": "세금 일정"}
+
+
+def fix_coined(s, keyword=False):
+    """저장된 글감·초안의 지어낸 묶음말을 바른 말로(허브 2026-11-30: '2026년 12월 돈 일정' 글감이 남아 있었음). keyword=True면 검색어로."""
     out = str(s or "")
-    for k, v in COINED_FIX.items():
+    for k, v in (COINED_KEYWORD_FIX if keyword else COINED_FIX).items():
         out = out.replace(k, v)
     return out
 
