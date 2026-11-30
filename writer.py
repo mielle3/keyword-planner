@@ -139,7 +139,7 @@ VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에
 # 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
 # (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
 # rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
-RULES_VER = "2026-11-30-14"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+RULES_VER = "2026-11-30-15"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
 REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE")
 REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md")
 NB_BASE_BAND = ("about 7–9% of height", "about 11% of height")  # naver blog BASE를 옮길 때 바꾸는 곳(띠 높이: 허브 IMAGE_FRAME 3-1) — dev/make_rules.py가 원천과 대조
@@ -2234,7 +2234,7 @@ def reframe_prompts_offline(rec, text):
     out = ["■ Gemini 이미지 프롬프트", ""]
     kind0 = kind
     for n, (role, lab, old) in enumerate(parts[:6], 1):
-        if n == 1 and rec.get("lead_style") == "map" and "16:9" in old:  # 사용자가 고른 가로 일러스트 지도 대표는 그대로
+        if n == 1 and rec.get("lead_style") in ("map", "course") and "16:9" in old:  # 사용자가 고른 가로 지도·일러스트 코스 대표는 그대로
             out += [f"[📸 이미지 #1: {role or '대표'} · 가로 일러스트 지도 (16:9)]", "- 그림 글자: " + (lab or " / ".join(_labels("", old))), "~~~", old, "~~~", ""]
             continue
         kind = "G" if (kind0 == "T2" and n == 1) else kind0  # 여행·맛집 대표는 표지(G), 후속만 흰 매트(T2)
@@ -2320,12 +2320,29 @@ IMG_FORMAT_NOTE = {
 }
 
 
-LEAD_STYLES = {"map": "가로 일러스트 지도"}
+LEAD_STYLES = {"map": "가로 일러스트 지도", "course": "일러스트 코스"}
+COURSE_RE = re.compile(r"\d\s*일\s*차|첫\s*째\s*날|둘\s*째\s*날|셋\s*째\s*날|\bDay\s*\d|\d\s*박\s*\d\s*일")  # 일차·코스 순서가 있는 글 → '일러스트 코스' 추천 표시만(기본은 표지)
+# 일러스트 코스 이름표로 쓰면 안 되는 말(장소가 아님 · 허브 IMAGE_CONCEPT 8절 "'걷는 사람·등대'처럼 장소가 아닌 이름표는 쓰지 않는다")
+COURSE_GENERIC = {"걷는 사람", "사람", "여행자", "여행객", "등대", "바다", "산", "해변", "숲", "카페", "맛집", "식당", "호텔", "숙소", "공항", "버스", "자동차", "렌터카", "배", "비행기",
+                  "기차", "산책", "등산", "쇼핑", "휴식", "사진", "풍경", "일출", "일몰", "야경", "시장", "섬", "마을", "골목", "해수욕장", "폭포", "오름", "전망대"}
+
+
+def course_recommended(text):
+    """본문(또는 키워드·붙여 넣은 글)에 일차·코스 순서가 있는가 → '일러스트 코스' 추천 표시."""
+    return bool(COURSE_RE.search(text or ""))
 LEAD_STYLE_NOTE = {"map": (
     "# 대표 그림 스타일 = 가로 일러스트 지도(사용자가 고름 · 호규상 2026-11-30)\n"
     "- #1 대표 그림만 이 그림체로 씁니다(#2부터는 위 그림 규칙 그대로). 정사각형·배색 4번·띠 규칙은 #1에 쓰지 않습니다.\n"
     "- #1 지시문은 영어 한 단락으로, 다음 꼴을 따릅니다: `Wide horizontal illustration, 16:9 (1920×1080). A cheerful hand-drawn illustrated travel map of [지역], in a soft watercolor-and-ink storybook style with clean outlines, bright natural colors and generous white space at the edges. A bird's-eye view of [지형·강·산] with the places from the post drawn as small detailed illustrations, each with a short Korean label in a clean rounded sans-serif: '[장소1]' ([그 장소의 특징]), '[장소2]' (...), ... At the top center, the large title '[글 제목 줄인 말]' in a friendly bold rounded Korean font, with the key phrase '[핵심 표현, 예: 5곳]' in a round badge beside it. Small decorative touches only along the edges. All Korean text exactly as written in the quotes. No real people, no logos, no watermark, no other text or numbers.`\n"
-    "- 장소는 본문에 나온 곳만, 이름은 본문과 똑같이 씁니다. 본문에 없는 장소·숫자를 더하지 않습니다.")}
+    "- 장소는 본문에 나온 곳만, 이름은 본문과 똑같이 씁니다. 본문에 없는 장소·숫자를 더하지 않습니다."),
+    "course": (
+    "# 대표 그림 스타일 = 일러스트 코스(사용자가 고름 · 호규상 2026-11-30 \"여행 블로그 글 이미지에 가끔씩 참조할 만한 그림체\" · 허브 IMAGE_CONCEPT 8절)\n"
+    "- #1 대표 그림만 이 꼴로 씁니다(#2부터는 위 그림 규칙 그대로 — 여행·맛집 흰 매트 사진·정보 그림). 이 꼴에 한해 따뜻한 손그림 일러스트 톤을 쓰며 'no cartoon scenes'의 예외입니다.\n"
+    "- #1 지시문은 영어 한 단락으로, 다음 꼴을 따릅니다: `Wide horizontal illustration, 16:9 (1920×1080), warm hand-drawn travel illustration in soft watercolor-and-ink with clean outlines, bright natural colors on a white page. "
+    "Left half: the large title '[글 제목 줄인 말]' in Bold Noto Sans KR with the key words in mustard #E2A72A, a one-line subtitle '[부제]', two friendly travellers (original characters, not real people or existing characters) and a recognizable landscape of [지역]. "
+    "Right half: one rounded panel per day stacked top to bottom — each with a number badge '1일차', '2일차' …, the places of that day in order and 3–4 small line icons, every icon labelled with the real place name from the post ('[장소1]', '[장소2]' …); "
+    "at the very bottom one tip line '꿀팁: [본문의 팁 한 줄]'. The title and key words sit inside the central square so they survive a square thumbnail crop. Render Korean text exactly as written inside quotes.`\n"
+    "- 장소 이름·버스 번호·일차 순서는 본문에 있는 것만, 이름은 본문과 똑같이 씁니다. '걷는 사람·등대·바다'처럼 장소가 아닌 이름표는 쓰지 않습니다(검사가 잡습니다).")}
 
 
 def is_travel_fmt(text, fmt=None):
@@ -2369,6 +2386,13 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=Non
     if re.search(r"만년필|계산기|돈 더미|지폐 더미|빈 책상|fountain pen|calculator|pile of (money|cash|coins)|empty desk", lead_draw, re.I):
         bad.append("#1 대표: 아무 글에나 붙는 소품 정물")
     for i, b in enumerate(blocks, 1):
+        if lead_style == "course" and i == 1:  # 대표 그림 스타일 '일러스트 코스'(사용자가 고름 · 허브 IMAGE_CONCEPT 8절)
+            if not re.search(r"16:9", b) or not re.search(r"illustrat", b, re.I) or not re.search(r"1\s*일\s*차|Day\s*1", b) or len(re.findall(r"['‘][^'‘’]*[가-힣][^'‘’]*['’]", b)) < 3:
+                bad.append("#1 대표(일러스트 코스): 16:9·일러스트·일차 칸·제목 글자 지정 없음")
+            gen = sorted({q.strip() for q in re.findall(r"['‘]([^'‘’]{1,12})['’]", b) if q.strip() in COURSE_GENERIC})
+            if gen:
+                bad.append("#1 대표(일러스트 코스): 장소가 아닌 이름표(" + "·".join(gen) + ") — 본문의 실제 장소 이름으로")
+            continue
         if lead_style == "map" and i == 1:  # 대표 그림 스타일 '가로 일러스트 지도'(사용자가 고름)
             if not re.search(r"16:9", b) or not re.search(r"illustrat", b, re.I) or len(re.findall(r"['‘][^'‘’]*[가-힣][^'‘’]*['’]", b)) < 2:
                 bad.append("#1 대표(가로 일러스트 지도): 16:9·일러스트·제목 글자 지정 없음")

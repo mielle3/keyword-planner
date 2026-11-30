@@ -1798,3 +1798,6 @@ html { overflow-y: scroll; scrollbar-gutter: stable; }
 #ixReqBox textarea { width: 100%; box-sizing: border-box; }
 .ix-note { margin: 0 0 10px; font-size: 12.5px; }
 #impTxtOpts { margin: 0 0 8px; }
+/* 대표 그림 '일러스트 코스' 추천 표시: 버튼 모서리 작은 표(글자·칸 너비를 바꾸지 않음 · 허브 IMAGE_CONCEPT 8절) */
+#wLead button.rec, #dvLead button.rec { position: relative; overflow: visible; }
+#wLead button.rec::after, #dvLead button.rec::after { content: "추천"; position: absolute; top: -9px; right: 4px; padding: 1px 5px; border-radius: 6px; background: #E2A72A; color: #2B2B2B; font: 700 10px/1.2 var(--sans); pointer-events: none; }

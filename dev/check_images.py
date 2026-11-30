@@ -304,6 +304,15 @@ _nt, _ = writer.ensure_img_section(_ns, add_spots=True)
 ok(re.findall(r"이미지 #(\d+) 삽입 위치: ([^\]]*)", writer.body_part(_nt)) == [("1", "대표 이미지"), ("2", "시장가 주문"), ("3", "지정가 주문"), ("4", "조건부 주문")] and writer.img_section_span(_nt), "칸·자리 없는 초안: 도입 뒤 대표 + 소제목마다 자리(마무리 빼고)와 칸")
 ok(writer.ensure_img_section(_gc)[0] == _gc, "칸이 이미 있으면 그대로")
 
+# 대표 '일러스트 코스'(허브 IMAGE_CONCEPT 8절): 16:9·일러스트·일차 칸, 장소가 아닌 이름표는 실패, #2부터는 흰 매트 그대로
+_CO = ("Wide horizontal illustration, 16:9 (1920×1080), warm hand-drawn travel illustration. Left half: the large title '제주 2박 3일 코스' with key words in mustard, subtitle '동쪽에서 서쪽으로', two travellers and Jeju landscape. "
+       "Right half: day panels '1일차' '성산일출봉' '섭지코지', '2일차' '우도', '3일차' '협재해수욕장' '한림공원', tip '꿀팁: 우도는 배 시간 확인'.")
+ok(not writer.image_prompt_issues(TRAVB + sec([_CO, tp, tp]) + TAGS, "essay", None, lead_style="course"), "일러스트 코스 대표 + 흰 매트 후속 → 통과 " + str(writer.image_prompt_issues(TRAVB + sec([_CO, tp, tp]) + TAGS, "essay", None, lead_style="course")[:2]))
+ok(any("장소가 아닌 이름표" in x for x in writer.image_prompt_issues(TRAVB + sec([_CO.replace("'섭지코지'", "'걷는 사람'").replace("'우도'", "'등대'"), tp, tp]) + TAGS, "essay", None, lead_style="course") or []), "일러스트 코스: '걷는 사람'·'등대' 이름표 → 실패")
+ok(any("일러스트 코스" in x for x in writer.image_prompt_issues(TRAVB + sec([tp, tp, tp]) + TAGS, "essay", None, lead_style="course") or []), "일러스트 코스를 골랐는데 대표가 아니면 실패")
+ok(writer.course_recommended("제주 2박 3일 여행 코스") and writer.course_recommended("1일차 성산") and not writer.course_recommended("가평 가볼만한 곳 5곳"), "일차·박/일 → 추천 표시")
+ok("일러스트 코스" in writer.draft_request({"keyword": "제주 2박 3일", "lead_style": "course"}, {}, __import__("datetime").date(2026, 11, 30)), "요청문에 일러스트 코스 지시")
+
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
     for x in FAIL:

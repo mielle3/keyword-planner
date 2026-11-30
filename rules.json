@@ -7,6 +7,7 @@
   "travel": "# 이번 글 그림 포맷 = 여행·맛집(사용자가 고름)\n- #1 대표 그림은 글의 정체성을 보여 주는 표지입니다: 'G 공통 앞' 문장으로 시작해 맨 위 띠(지역·분류), 글 제목, 제목에서 뽑은 핵심 표현 하나(숫자·핵심 낱말)를 가장 크게, 지역 꼬리표, 그 글을 상징하는 큰 실사 장면을 함께 넣습니다(흰 테두리 없음).\n- #2부터 후속 그림은 'T2 공통 앞' 문장 그대로: 캔버스 전체가 흰 매트, 그 위 사진 한 장(글자·띠·카드 없음), 아래 여백에 짧은 설명 한 줄, 사진 네 변 아주 얇은 그림자."
  },
  "LEAD_STYLE_NOTE": {
+  "course": "# 대표 그림 스타일 = 일러스트 코스(사용자가 고름 · 호규상 2026-11-30 \"여행 블로그 글 이미지에 가끔씩 참조할 만한 그림체\" · 허브 IMAGE_CONCEPT 8절)\n- #1 대표 그림만 이 꼴로 씁니다(#2부터는 위 그림 규칙 그대로 — 여행·맛집 흰 매트 사진·정보 그림). 이 꼴에 한해 따뜻한 손그림 일러스트 톤을 쓰며 'no cartoon scenes'의 예외입니다.\n- #1 지시문은 영어 한 단락으로, 다음 꼴을 따릅니다: `Wide horizontal illustration, 16:9 (1920×1080), warm hand-drawn travel illustration in soft watercolor-and-ink with clean outlines, bright natural colors on a white page. Left half: the large title '[글 제목 줄인 말]' in Bold Noto Sans KR with the key words in mustard #E2A72A, a one-line subtitle '[부제]', two friendly travellers (original characters, not real people or existing characters) and a recognizable landscape of [지역]. Right half: one rounded panel per day stacked top to bottom — each with a number badge '1일차', '2일차' …, the places of that day in order and 3–4 small line icons, every icon labelled with the real place name from the post ('[장소1]', '[장소2]' …); at the very bottom one tip line '꿀팁: [본문의 팁 한 줄]'. The title and key words sit inside the central square so they survive a square thumbnail crop. Render Korean text exactly as written inside quotes.`\n- 장소 이름·버스 번호·일차 순서는 본문에 있는 것만, 이름은 본문과 똑같이 씁니다. '걷는 사람·등대·바다'처럼 장소가 아닌 이름표는 쓰지 않습니다(검사가 잡습니다).",
   "map": "# 대표 그림 스타일 = 가로 일러스트 지도(사용자가 고름 · 호규상 2026-11-30)\n- #1 대표 그림만 이 그림체로 씁니다(#2부터는 위 그림 규칙 그대로). 정사각형·배색 4번·띠 규칙은 #1에 쓰지 않습니다.\n- #1 지시문은 영어 한 단락으로, 다음 꼴을 따릅니다: `Wide horizontal illustration, 16:9 (1920×1080). A cheerful hand-drawn illustrated travel map of [지역], in a soft watercolor-and-ink storybook style with clean outlines, bright natural colors and generous white space at the edges. A bird's-eye view of [지형·강·산] with the places from the post drawn as small detailed illustrations, each with a short Korean label in a clean rounded sans-serif: '[장소1]' ([그 장소의 특징]), '[장소2]' (...), ... At the top center, the large title '[글 제목 줄인 말]' in a friendly bold rounded Korean font, with the key phrase '[핵심 표현, 예: 5곳]' in a round badge beside it. Small decorative touches only along the edges. All Korean text exactly as written in the quotes. No real people, no logos, no watermark, no other text or numbers.`\n- 장소는 본문에 나온 곳만, 이름은 본문과 똑같이 씁니다. 본문에 없는 장소·숫자를 더하지 않습니다."
  },
  "PALETTE": {
@@ -27,5 +28,5 @@
   "writer_guide_deal.md": "41b1c0da56b332cb7aef0c980acc79f4d4d10635d9d3a08d7388dd101e026093",
   "writer_guide_essay.md": "baace27fb8f50fb5d0d5cdf036b05c15dbd70ee1506baeea9debb522ef7bece5"
  },
- "rules_ver": "2026-11-30-14"
+ "rules_ver": "2026-11-30-15"
 }
