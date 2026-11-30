@@ -11,6 +11,15 @@ sys.path.insert(0, ROOT)
 import writer  # noqa: E402
 
 path = os.path.join(ROOT, "rules.json")
+# naver blog의 정보·읽을거리 그림 공통 문장(BASE, 비공개 저장소라 PC가 직접 못 읽음)을 옮긴 사본이 원천과 같은지(띠 높이만 허브 값)
+nb = os.path.join(os.path.dirname(ROOT), "naver-blog", "scripts", "prompt_base.py")
+if os.path.exists(nb):
+    import importlib.util
+    _s = importlib.util.spec_from_file_location("prompt_base", nb); _m = importlib.util.module_from_spec(_s); _s.loader.exec_module(_m)
+    _want = _m.BASE.strip().replace(*writer.NB_BASE_BAND)
+    if _want not in writer.IMAGE_CONCEPT:
+        print("✗ naver-blog scripts/prompt_base.py BASE가 바뀜 — writer.IMAGE_CONCEPT의 BASE 사본을 새로 옮기고 RULES_VER를 올릴 것")
+        sys.exit(1)
 new = json.dumps(writer.rules_snapshot(), ensure_ascii=False, indent=1, sort_keys=True) + "\n"
 if "--check" in sys.argv:
     try:

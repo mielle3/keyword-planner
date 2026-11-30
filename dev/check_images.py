@@ -177,7 +177,9 @@ for style in ("info", "essay", "deal", "culture"):
 
 # 틀/내용 나눔: 허브 rules/IMAGE_FRAME.md(틀)·IMAGE_CONCEPT.md(내용)과 같은 핵심 값(허브 rulecheck 대조 낱말)
 ok(all(x in writer.image_frame() for x in ("#FFFFFF", "#2B2B2B", "#E2A72A", "#F3F4F6", "정사각형", "Noto Sans KR", "약 11%", "자료:", "차콜")) and not re.search(r"#C98A12|#F4EFE0|#CFC6AA|Pretendard", writer.image_frame()), "IMAGE_FRAME: 고정 규격(밝은 판 배색·Noto Sans KR·띠 11%·출처)")
-ok(all(x in writer.image_concept() for x in ("대표 이미지", "후속 이미지", "썸네일", "확인한 값만", "강제하지 않", "PPT")) and "#FFFFFF" not in writer.image_concept(), "IMAGE_CONCEPT: 구성·내용(배색 값 없음)")
+ok(all(x in writer.image_concept() for x in ("대표 이미지", "후속 이미지", "썸네일", "확인한 값만", "강제하지 않", "PPT")) and "#FFFFFF" not in re.sub(r"(?m)^  BASE: `.*`$", "", writer.image_concept()), "IMAGE_CONCEPT: 구성·내용(배색 값 없음 · naver blog BASE 사본 줄만 예외, 값은 그림 틀과 같음)")
+_bl = [l for l in writer.image_concept().splitlines() if l.startswith("  BASE: `")]
+ok(len(_bl) == 1 and all(h in _bl[0] for h in ("#FFFFFF", "#2B2B2B", "#E2A72A", "#1F4E79", "#1F7A8C", "#FFF4D6", "#C8C8C8", "about 11% of height")) and "7–9%" not in _bl[0], "BASE 사본: 배색이 그림 틀과 같고 띠 높이 11%")
 
 # 붙여넣기 창은 '직접 붙여넣기' 방식에서만(자동 작성 모드에서 실패·미설치로 빠지지 않게 · 허브 2026-11-30)
 js = open(os.path.join(ROOT, "static", "app.js"), encoding="utf-8").read()
