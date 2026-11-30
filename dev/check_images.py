@@ -105,7 +105,11 @@ for f in ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "d
 st = writer.Store(tempfile.mkdtemp())
 for style in ("info", "essay", "deal", "culture"):
     sp = writer.system_prompt(st.guide(style), "", True, style)
-    ok(all(x in sp for x in ("#F4EFE0", "#C98A12", "cat people", "그림 틀 (고정")) and not re.search(OLDRX, sp, re.I), f"요청문 {style}: 그림 틀만")
+    ok(all(x in sp for x in ("#F4EFE0", "#C98A12", "cat people", "그림 틀 (고정", "그림 내용 (고정", "가장 큰 요소", "썸네일")) and not re.search(OLDRX, sp, re.I), f"요청문 {style}: 그림 틀 + 그림 내용")
+
+# 틀/내용 나눔: 허브 rules/IMAGE_FRAME.md(틀)·IMAGE_CONCEPT.md(내용)과 같은 핵심 값(허브 rulecheck 대조 낱말)
+ok(all(x in writer.image_frame() for x in ("#F4EFE0", "#222222", "#C98A12", "#CFC6AA", "#2F6FE4", "오른쪽 아래", "정사각형")), "IMAGE_FRAME: 배색·cat people 자리·정사각형")
+ok(all(x in writer.image_concept() for x in ("가장 큰 요소", "썸네일", "확인한 값만")) and "#F4EFE0" not in writer.image_concept(), "IMAGE_CONCEPT: 내용만(배색 값 없음)")
 
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
