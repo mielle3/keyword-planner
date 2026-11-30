@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-200"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-201"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3360,7 +3360,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/draft/status":
             return self._send(200, draft_status())
         if path == "/api/drafts":
-            return self._send(200, WRITER.index_checked())
+            return self._send(200, WRITER.index())
         m = re.fullmatch(r"/api/drafts/([\w\-]+)(/docx)?", path)
         if m:
             rec = WRITER.get(m.group(1))
@@ -3655,7 +3655,7 @@ class Handler(BaseHTTPRequestHandler):
             act = body.get("action")
             if act == "delete":
                 WRITER.delete(m.group(1))
-                return self._send(200, WRITER.index_checked())
+                return self._send(200, WRITER.index())
             if act == "undo":
                 if not WRITER.undo(m.group(1)):
                     return self._send(400, {"error": "되돌릴 이전 버전이 없어요"})
@@ -4015,6 +4015,23 @@ def enqueue_draft(item, auto=False):
     return job["job"]
 
 
+def enqueue_img_redo():
+    """업데이트 뒤 처음 켤 때: 옛 그림 규칙으로 쓴 초안의 그림 지시문을 새 그림 틀로 한 번에 다시 씀(호규상이 누를 일 없게 · 허브 2026-11-30).
+    자동 초안과 같은 대기열 맨 뒤에 넣어 직접 쓰는 글보다 늦게, AI가 연결된 PC 한 대만 맡음."""
+    time.sleep(25)
+    try:
+        if not ai_ready(load_config()) or not i_lead(need_ai=True):
+            return
+        ids = WRITER.img_redo_ids()
+        for did in ids:
+            rec = next((r for r in WRITER.index() if r["id"] == did), {})
+            enqueue_draft({"imgframe": True, "target_id": did, "keyword": rec.get("title") or rec.get("keyword") or did}, auto=True)
+        if ids:
+            print(f"[{datetime.now(KST):%H:%M}] 옛 그림 지시문 {len(ids)}편을 새 그림 틀로 다시 쓰기 시작")
+    except Exception:
+        traceback.print_exc()
+
+
 def cancel_draft(job=None):
     """job이 없으면 쓰는 중인 것 + 대기 중인 것 모두 취소."""
     with _dq_lock:
@@ -4033,8 +4050,8 @@ def cancel_draft(job=None):
 def draft_status():
     with _dq_lock:
         cur = DRAFT_Q["current"]
-        return {"current": {k: cur[k] for k in ("job", "keyword", "auto", "stage", "started")} if cur else None,
-                "queue": [{"job": q["job"], "keyword": q["keyword"], "auto": q["auto"]} for q in DRAFT_Q["queue"]],
+        return {"current": {k: cur[k] for k in ("job", "keyword", "auto", "stage", "started")} if cur and not cur["item"].get("imgframe") else None,  # 그림 틀 바꾸기는 진행 띠에 안 보임
+                "queue": [{"job": q["job"], "keyword": q["keyword"], "auto": q["auto"]} for q in DRAFT_Q["queue"] if not q["item"].get("imgframe")],
                 "events": DRAFT_Q["events"][-15:]}
 
 
@@ -4057,32 +4074,37 @@ def draft_worker():
 
                 def say(msg, job=job):
                     job["stage"] = msg
-                if job["item"].get("target_id") and job["item"].get("revise_instruction"):
-                    cur = WRITER.get(job["item"]["target_id"]) or {}
-                    job["item"]["revise_source"] = cur.get("text", "")
-                    job["item"].setdefault("style", cur.get("style") or "info")
-                if not job["item"].get("enrich") and not job["item"].get("tool") and not job["item"].get("rewrite_source") and not job["item"].get("revise_instruction"):
-                    t = tool_fit(job["item"].get("keyword", ""), cfg)  # 어느 루트로 와도 내 사이트 도구는 자동 연결
-                    if t:
-                        job["item"]["tool"] = t
-                if job["item"].get("enrich"):  # '새 글' 창: 키워드만 받았으면 검색 데이터(연관 검색어·수치·도구 연결)를 먼저 모음
-                    say("검색 데이터 모으는 중")
-                    try:
-                        main = analyze_keyword(job["item"]["keyword"])["items"][0]
-                        keep = {k: job["item"][k] for k in ("user_note", "concept_plan", "target_id", "style", "index_topic", "index_request", "event") if job["item"].get(k)}
-                        if job["item"].get("index_topic"):  # 지수 글감: 분야는 「지수」 그대로
-                            keep["topic"] = job["item"].get("topic") or "지수"
-                        job["item"] = {**main, **keep}
-                    except Exception:
-                        traceback.print_exc()
-                rec = _writer.make_draft(WRITER, cfg, job["item"], load_saved(), datetime.now(KST).date(), progress=say)
-                ev.update(ok=True, id=rec["id"], title=rec.get("title", ""), check=f"{rec['check']['passed']}/{rec['check']['total']}")
-                print(f"[{datetime.now(KST):%H:%M}] 초안 완성{' (자동)' if job['auto'] else ''}: {job['keyword']} · 양식 {ev['check']}")
+                if job["item"].get("imgframe"):  # 옛 초안의 그림 지시문만 새 그림 틀로(본문 그대로 · 허브 2026-11-30)
+                    rec = _writer.redo_image_prompts(WRITER, cfg, job["item"]["target_id"], progress=say)
+                    ev.update(ok=True, id=rec["id"], title=rec.get("title", ""), quiet=True)
+                    print(f"[{datetime.now(KST):%H:%M}] 그림 지시문 새 틀로: {job['keyword']}")
+                else:
+                    if job["item"].get("target_id") and job["item"].get("revise_instruction"):
+                        cur = WRITER.get(job["item"]["target_id"]) or {}
+                        job["item"]["revise_source"] = cur.get("text", "")
+                        job["item"].setdefault("style", cur.get("style") or "info")
+                    if not job["item"].get("enrich") and not job["item"].get("tool") and not job["item"].get("rewrite_source") and not job["item"].get("revise_instruction"):
+                        t = tool_fit(job["item"].get("keyword", ""), cfg)  # 어느 루트로 와도 내 사이트 도구는 자동 연결
+                        if t:
+                            job["item"]["tool"] = t
+                    if job["item"].get("enrich"):  # '새 글' 창: 키워드만 받았으면 검색 데이터(연관 검색어·수치·도구 연결)를 먼저 모음
+                        say("검색 데이터 모으는 중")
+                        try:
+                            main = analyze_keyword(job["item"]["keyword"])["items"][0]
+                            keep = {k: job["item"][k] for k in ("user_note", "concept_plan", "target_id", "style", "index_topic", "index_request", "event") if job["item"].get(k)}
+                            if job["item"].get("index_topic"):  # 지수 글감: 분야는 「지수」 그대로
+                                keep["topic"] = job["item"].get("topic") or "지수"
+                            job["item"] = {**main, **keep}
+                        except Exception:
+                            traceback.print_exc()
+                    rec = _writer.make_draft(WRITER, cfg, job["item"], load_saved(), datetime.now(KST).date(), progress=say)
+                    ev.update(ok=True, id=rec["id"], title=rec.get("title", ""), check=f"{rec['check']['passed']}/{rec['check']['total']}")
+                    print(f"[{datetime.now(KST):%H:%M}] 초안 완성{' (자동)' if job['auto'] else ''}: {job['keyword']} · 양식 {ev['check']}")
             except _writer.DraftCancelled:
                 ev.update(ok=False, cancelled=True, error="취소했어요")
                 print(f"[{datetime.now(KST):%H:%M}] 초안 취소: {job['keyword']}")
             except _writer.WriterError as e:
-                ev.update(ok=False, error=str(e))
+                ev.update(ok=False, error=str(e), quiet=bool(job["item"].get("imgframe")))
             except Exception as e:
                 traceback.print_exc()
                 ev.update(ok=False, error=f"초안을 쓰지 못했어요: {e}")
@@ -4597,6 +4619,7 @@ def main():
     print("=" * 56)
     threading.Thread(target=auto_refresh_loop, daemon=True).start()
     threading.Thread(target=draft_worker, daemon=True).start()
+    threading.Thread(target=enqueue_img_redo, daemon=True).start()
     threading.Thread(target=update_loop, daemon=True).start()
     threading.Thread(target=heal_missing_files, daemon=True).start()
     threading.Thread(target=heartbeat_loop, daemon=True).start()

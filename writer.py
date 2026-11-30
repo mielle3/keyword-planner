@@ -299,9 +299,15 @@ class Store:
     # 초안 보관함
     def index(self):
         try:
-            return json.loads(self.index_path.read_text(encoding="utf-8"))
+            idx = json.loads(self.index_path.read_text(encoding="utf-8"))
         except Exception:
             return []
+        for r in idx:  # v197~v199에 저장된 양식 검사의 '그림 지시문' 줄은 화면에 보이지 않게(허브 2026-11-30)
+            c = r.get("check")
+            if isinstance(c, dict) and any(str(x.get("name", "")).startswith("그림 지시문") for x in c.get("items") or []):
+                items = [x for x in c["items"] if not str(x.get("name", "")).startswith("그림 지시문")]
+                r["check"] = {**c, "items": items, "total": len(items), "passed": sum(1 for x in items if x.get("ok")), "ok": all(x.get("ok") for x in items)}
+        return idx
 
     def _write_index(self, idx):
         self.drafts_dir.mkdir(parents=True, exist_ok=True)
@@ -313,18 +319,19 @@ class Store:
             return None
         p = self.drafts_dir / f"{did}.md"
         text = p.read_text(encoding="utf-8") if p.exists() else ""
-        return {**rec, "text": text, "img_issues": draft_img_issues(rec, text)}
+        bad = bool(draft_img_issues(rec, text)) and not rec.get("img_redo_undone")  # 사유는 화면에 넘기지 않음(허브 2026-11-30): 바꾸는 중인지만. 직접 되돌린 판은 그대로 보임
+        return {**rec, "text": text, "img_state": ("" if not bad else "pending" if int(rec.get("img_redo_try") or 0) < IMG_REDO_MAX else "failed")}
 
-    def index_checked(self):
-        """초안 목록 + 저장된 그림 지시문이 지금 그림 규칙에 맞는지(img_old). 옛 지침으로 쓴 초안을 목록에서 바로 보이게(허브 2026-11-30)."""
+    def img_redo_ids(self):
+        """옛 그림 규칙으로 쓴 지시문이라 새 그림 틀로 다시 쓸 초안 id(최근 것부터)."""
         out = []
         for r in self.index():
             p = self.drafts_dir / f"{r['id']}.md"
             try:
-                bad = draft_img_issues(r, p.read_text(encoding="utf-8")) if p.exists() else None
+                if p.exists() and needs_img_redo(r, p.read_text(encoding="utf-8")):
+                    out.append(r["id"])
             except Exception:
-                bad = None
-            out.append({**r, "img_old": bool(bad)})
+                pass
         return out
 
     def add(self, rec, text):
@@ -402,6 +409,9 @@ class Store:
         text = vp.read_text(encoding="utf-8")
         (self.drafts_dir / f"{did}.md").write_text(text, encoding="utf-8")
         vp.unlink()
+        if rec.get("img_redo_ver") == n:  # 자동으로 바꾼 그림 지시문을 되돌렸으면 다시 자동으로 바꾸지 않음
+            rec["img_redo_try"] = IMG_REDO_MAX
+            rec["img_redo_undone"] = True
         rec["versions"] = n - 1
         rec["title"] = parse_title(text) or rec.get("title")
         rec["chars"] = body_chars(text)
@@ -1235,12 +1245,12 @@ def save_draft(store, cfg, item, saved, text, provider, model, web, sources=None
     return {**rec, "text": text}
 
 
-def check_draft(text, style="info"):
+def check_draft(text, style="info", img=False):
     """작가 지침(출력 양식)대로 썼는지 프로그램이 직접 검사 + 모든 글 종류 공통 말투 검사."""
     r = _check_draft_style(text, style)
     n = headline_q_left(text)
     r["items"].append({"name": "'~습니까?·~입니까?' 같은 딱딱한 질문 없음", "ok": n == 0, "note": f"{n}곳" if n else ""})
-    ip = image_prompt_issues(text, style)
+    ip = image_prompt_issues(text, style) if img else None  # 그림 지시문 검사는 새로 쓴 초안을 고쳐 쓰게 하는 데에만(화면에는 안 보임 · 허브 2026-11-30)
     if ip is not None:
         r["items"].append({"name": "그림 지시문: 대표 핵심 크게·배색 코드·cat people·테두리 없음(허브 14번)", "ok": not ip, "note": " · ".join(ip[:4])})
     c = coined_left(text)
@@ -1642,6 +1652,74 @@ FOREIGN_COLOR = (r"(남색|네이비|감색|군청|짙은 파랑|파란|하늘�
                  r"|\b(navy|orange|red|purple|pink|green|teal|black|gold|beige|dark blue|blue)\s+(background|gradient|backdrop|accent)")
 
 
+TRAVEL_RE = re.compile(r"여행|숙소|숙박|가볼만한|가볼 곳|명소|관광|나들이|코스")
+IMG_SEC_HEAD = re.compile(r"■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드)")
+IMG_REDO_MAX = 2  # 옛 그림 지시문 자동 새로 쓰기: 한 초안에 두 번까지만(되돌린 초안을 다시 바꾸지 않게)
+
+
+def img_section_span(text):
+    """초안에서 '■ Gemini 이미지 프롬프트' 칸의 (시작, 끝). 없으면 None."""
+    t = text or ""
+    m = IMG_SEC_HEAD.search(t)
+    if not m:
+        return None
+    g = re.search(r"\n(?:-{3,}\s*\n+\s*)?■\s*네이버 블로그", t[m.start():])
+    return m.start(), (m.start() + g.start() if g else len(t))
+
+
+def needs_img_redo(rec, text):
+    """옛 그림 규칙으로 쓴 지시문이라 새 그림 틀로 다시 써야 하는 초안인가(시도 횟수 안에서)."""
+    return bool(draft_img_issues(rec, text)) and int(rec.get("img_redo_try") or 0) < IMG_REDO_MAX
+
+
+def redo_image_prompts(store, cfg, did, progress=None):
+    """옛 초안의 그림 지시문만 지금 '그림 틀(고정)'로 다시 씀. 본문·참고 자료·태그는 글자 하나 안 바뀜(칸만 바꿔 끼움), 되돌리기 가능.
+    호규상 2026-11-30 "프레임 디자인만 교체하면 될 일" → 단추 없이 프로그램이 알아서(허브)."""
+    say = progress or (lambda msg: None)
+    rec = store.get(did)
+    if not rec:
+        raise WriterError("초안을 찾지 못했어요")
+    text = rec["text"]
+    span = img_section_span(text)
+    if not span:
+        raise WriterError("그림 지시문 칸이 없는 초안이에요")
+    store.set_meta(did, img_redo_try=int(rec.get("img_redo_try") or 0) + 1)
+    provider = cfg.get("ai_provider", "antigravity")
+    if provider == "manual":
+        raise WriterError("붙여넣기 방식에서는 자동으로 다시 쓸 수 없어요")
+    style = rec.get("style") or "info"
+    body = text[:span[0]].rstrip()
+    kind = "T2" if TRAVEL_RE.search(text[:3000]) else ("G" if style in ("essay", "culture") else "A")
+    spots = sorted({int(x) for x in re.findall(r"\[📸\s*이미지\s*#(\d+)", body)})
+    n = min(max(len(spots), 3), 6)
+    system = (image_frame().rstrip() + "\n\n---\n\n# 이번 일\n"
+              "- 블로그 글 본문은 그대로 두고, 이 글의 '■ Gemini 이미지 프롬프트' 칸만 위 '그림 틀(고정)'대로 새로 씁니다. 이미지는 만들지 않습니다.\n"
+              "- 답은 '■ Gemini 이미지 프롬프트'로 시작하는 그 칸 하나만, 인사·설명 없이 씁니다.")
+    user = (f"글 종류: {kind} 꼴(그림 틀 참고). 그림 수: {n}장. 본문의 그림 자리(`[📸 이미지 #N …]`)와 번호·역할을 같게 맞춥니다.\n"
+            f"그림마다 `[📸 이미지 #N: 역할 · {kind} (1:1)]` 머리, `- 그림 글자:` 한 줄, `~~~` 블록 안 한국어 한 단락.\n"
+            "그림 속 숫자·날짜는 아래 본문에 있는 값만 씁니다.\n\n[본문]\n\n" + body[:24000])
+    call = _caller(provider, cfg, store, system, False)
+
+    def ask(u):
+        out = call(u)[0] or ""
+        m = IMG_SEC_HEAD.search(out)
+        sec = out[m.start():] if m else "■ Gemini 이미지 프롬프트\n\n" + out
+        sec = re.split(r"\n(?:-{3,}\s*\n+\s*)?■\s*(?!Gemini)", sec)[0].strip()
+        return sec, image_prompt_issues(body + "\n\n" + sec, style) or []
+
+    say("그림 지시문을 새 그림 틀로 쓰는 중")
+    sec, bad = ask(user)
+    if bad or len(prompt_blocks(sec)) < 3:
+        say("그림 지시문 다시 고치는 중")
+        sec, bad = ask(user + "\n\n# 고칠 것\n방금 쓴 칸에서 아래가 그림 틀과 달랐습니다. 칸 전체를 다시 씁니다.\n- " + "\n- ".join(bad or ["그림 3장 이상"]) + "\n\n[방금 쓴 칸]\n" + sec)
+    if bad or len(prompt_blocks(sec)) < 3:
+        raise WriterError("그림 지시문을 새 틀로 쓰지 못했어요(" + " · ".join(bad[:2]) + ")")
+    new = text[:span[0]] + sec + "\n\n" + text[span[1]:].lstrip("\n")
+    out = store.overwrite(did, new)
+    store.set_meta(did, img_redo_at=now_iso(), img_redo_ver=out.get("versions"))
+    return out
+
+
 def _drawn(prompt):
     """그림 지시문에서 '그리라는' 부분만: '남색 바탕은 쓰지 않음'·'달력 없음' 같은 금지 구절을 뺀다.
     쉼표로 길게 이은 지시문이 많아 쉼표 구절 단위로 자른다(문장 단위면 '글자 없음' 하나로 'DSLR·필름 톤'까지 같이 빠짐 · v200)."""
@@ -1664,7 +1742,7 @@ def image_prompt_issues(text, style="info"):
     if not blocks:  # 칸은 있는데 지시문을 못 읽으면 '검사 대상 아님'으로 넘기지 않고 알린다
         return ["지시문을 읽지 못함('[📸 이미지 #N]' 아래 ~~~ 안에 한 단락씩)"] if re.search(r"■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드)", text or "") else None
     event = "특별 이벤트" in (text or "")[:4000] or any("traditional-market" in b for b in blocks)
-    travel = bool(re.search(r"여행|숙소|숙박|가볼만한|가볼 곳|명소|관광|나들이|코스", (text or "")[:3000]))
+    travel = bool(TRAVEL_RE.search((text or "")[:3000]))
     need_band = not travel and style in ("info", "deal", "essay", "culture")  # A·G 꼴은 맨 위 분류 띠, T2는 없음
     bad = []
     lead = blocks[0]
@@ -1826,7 +1904,7 @@ def make_draft(store, cfg, item, saved, today, progress=None):
         clear_visit_photos(store)
     t_first = round(time.time() - t0)
     text = local_fix(text)
-    chk = check_draft(text, style)
+    chk = check_draft(text, style, img=True)
     fixed = 0
     intent = bool((item.get("user_note") or "").strip() or item.get("revise_instruction") or item.get("visit"))  # 사용자 의도로 형식을 바꾼 글은 기본 틀로 되돌려 고쳐 쓰지 않음
     if not chk["ok"] and _needs_rewrite(chk) and not intent:
@@ -1834,7 +1912,7 @@ def make_draft(store, cfg, item, saved, today, progress=None):
         try:
             t2, s2, _m = call(_fix_request(user, text, chk))
             t2 = local_fix(t2)
-            c2 = check_draft(t2, style)
+            c2 = check_draft(t2, style, img=True)
             if c2["passed"] >= chk["passed"] and len(t2) > len(text) * 0.6:
                 text, chk, fixed = t2, c2, 1
                 seen = {x.get("url") for x in (sources or [])}
@@ -1846,7 +1924,7 @@ def make_draft(store, cfg, item, saved, today, progress=None):
     say("저장하는 중")
     rec = save_draft(store, cfg, item, saved, text, provider, model, bool(web), sources, round(time.time() - t0), style=style)
     store.set_meta(rec["id"], fixed=fixed, auto=bool(cfg.get("_auto")), first_seconds=t_first, intent=intent)
-    return {**rec, "check": chk, "fixed": fixed, "auto": bool(cfg.get("_auto")), "first_seconds": t_first}
+    return {**rec, "fixed": fixed, "auto": bool(cfg.get("_auto")), "first_seconds": t_first}
 
 
 VOICE_SYSTEM = """# 역할
