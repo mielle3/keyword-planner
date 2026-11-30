@@ -68,6 +68,19 @@ new = old[:a] + (new_sec or "") + "\n\n" + old[b:].lstrip("\n")
 ok(bool(new_sec) and issues(new) == [], "옮겨 담은 지시문 통과: " + " · ".join(issues(new)[:3]))
 ok(new.startswith(old[:a]) and new.rstrip().endswith(TAGS.strip()), "옮겨 담기: 본문·태그 그대로")
 ok("종합부동산세 납부 기간" in (new_sec or ""), "옮겨 담기: 글자 없는 그림은 본문 소제목을 제목으로")
+# 새 틀 문장은 갖췄는데 옛 사진 구절(DSLR·필름 색감·영어 실사 꼬리)만 남은 지시문: 그 구절만 빼고 장면은 그대로(v202에서 한글 장면이 통째로 빠진 실수)
+T2 = writer._frame_piece("T2 공통 앞") + (" 틀 안은 풀프레임 DSLR(Sony A7R V, 24-70mm)로 실제 찍은 여행 사진, 장소는 동궁과 월지(Donggung Palace and Wolji Pond, Gyeongju). "
+     "연못가 전각이 노란 조명을 받아 수면에 비치는 장면이 틀의 절반 넘게 가장 크게 차지함, 따뜻한 필름 색감(Kodak Portra 400 look). 틀 아래 한 줄 왼쪽에 아주 굵은 차콜 제목 '겨울 경주'. "
+     "Photorealistic photo, not an illustration, not a 3D render, not CGI. ") + writer._frame_piece("공통 뒤(모든 꼴)")
+trav = "# 겨울 경주 여행 코스\n\n## 1. 동궁과 월지\n\n[📸 이미지 #1 삽입 위치: 대표]\n\n" + sec([T2, T2, T2]) + TAGS
+tsec = writer.reframe_prompts_offline({"style": "essay", "keyword": "겨울 경주 여행 코스"}, trav) or ""
+ok("동궁과 월지" in tsec and "노란 조명" in tsec, "옛 구절만 빼기: 장면 그대로")
+ok(not re.search(r"DSLR|Sony|Kodak|필름|Photorealistic|not CGI", tsec), "옛 구절만 빼기: DSLR·필름·영어 실사 문장 없음")
+ok(issues(trav[:writer.img_section_span(trav)[0]] + tsec + TAGS, "essay") == [], "옛 구절만 빼기: 검사 통과")
+# 글자 없는 옛 본문 그림: 그 소제목 아래 표 행을 카드로
+tbl = BODY.replace("## 2. 종합부동산세 납부 기간\n\n본문.", "## 2. 종합부동산세 납부 기간\n\n| 구분 | 기간 |\n| --- | --- |\n| 종부세 | 12. 15.(화)까지 |\n| 분납 | 2027. 6. 15.까지 |")
+tsec2 = writer.reframe_prompts_offline({"style": "info", "keyword": "12월 세금"}, tbl + sec([NAVY, "navy card", "navy card"], "prompt") + TAGS) or ""
+ok("종부세 | 12. 15.(화)까지" in tsec2, "글자 없는 그림: 본문 표 행을 카드로")
 
 # 4. 저장된 초안: 상태(바꾸는 중 → 바꿈 → 되돌림), 되돌린 판은 다시 안 바꿈, 화면에 그림 검사 줄 없음
 s = writer.Store(tempfile.mkdtemp())

@@ -1752,6 +1752,27 @@ _OLD_CLAUSE = re.compile(r"#[0-9A-Fa-f]{6}|navy|orange|teal|gradient|그라데�
                          r"cat people|photorealistic|not an illustration|no faces|색 보정|color grad|cinematic|시네마틱|calendar|달력|fountain pen|만년필|calculator|계산기", re.I)
 
 
+_FILM_RX = re.compile(r"Kodak|Portra|Fujifilm|film (look|stock|grain)|필름 ?(톤|룩|느낌|색감)|teal\s*(&|and)\s*orange|color grad|색 보정|시네마틱|cinematic|"
+                      r"DSLR|Canon|Sony A\d|Nikon|풀프레임|full[- ]frame|Photorealistic photo|not an illustration|not a 3D render|not CGI|블루아워|blue hour|골든아워|golden hour", re.I)
+_NEG_RX = re.compile(r"않|없음|없이|금지|빼|\bno\b|\bnot\b|without", re.I)
+
+
+def _strip_old_clauses(prompt):
+    """새 틀 문장은 갖췄는데 옛 사진 구절(필름 톤·카메라 기종·색 보정·영어 실사 꼬리 문장)만 남은 지시문: 그 구절만 뺀다(장면·글자는 그대로)."""
+    t = re.sub(r"\s*\([^()]*(?:Kodak|Portra|Sony|Canon|Nikon|DSLR|film|필름)[^()]*\)", "", prompt or "", flags=re.I)
+    sents = re.split(r"(?<=[.!?。])\s+", t)
+    keep = []
+    for s in sents:
+        if re.match(r"\s*(Photorealistic|Accurate to the real|Looks like a genuine)", s, re.I):
+            continue  # 영어 실사 꼬리 문장 통째로
+        cl = re.split(r"(,\s*)", s)
+        out = "".join(c for c in cl if not (_FILM_RX.search(c) and not (_NEG_RX.search(c) and not re.search(r"Photorealistic|not CGI|not a 3D", c, re.I))))
+        out = re.sub(r"(,\s*){2,}", ", ", out).strip(" ,")
+        if out and not re.fullmatch(r"[.\s]*", out):
+            keep.append(out if re.search(r"[.!?。]$", out) else out + ".")
+    return " ".join(keep).replace(" .", ".")
+
+
 def _prompt_parts(text):
     """그림 지시문 칸을 그림별로: (머리 역할, 그림 글자 줄, 지시문). prompt_blocks와 같은 규칙으로 지시문을 읽는다."""
     span = img_section_span(text)
@@ -1796,15 +1817,29 @@ def reframe_prompts_offline(rec, text):
     topic = re.sub(r"\s+", " ", rec.get("keyword") or rec.get("title") or "")[:16].strip()
     src = (re.search(r"자료\s*[:：]\s*([^'\"\n]{2,40})", text or "") or [None, ""])[1].strip()
     body = (text or "")[:img_section_span(text)[0]]
-    sect = {}  # 본문 그림 자리 #N 바로 위 소제목(옛 지시문에 글자가 없을 때 제목으로)
+    sect, facts = {}, {}  # 본문 그림 자리 #N 바로 위 소제목과 그 칸의 표 행·숫자 목록(옛 지시문에 글자가 없을 때 제목·카드로)
     for m in re.finditer(r"\[📸\s*이미지\s*#(\d+)", body):
-        h = re.findall(r"(?m)^##\s+(?:\d+\.\s*)?(.+)$", body[:m.start()])
-        if h:
-            sect[int(m.group(1))] = h[-1].strip()[:24]
+        hs = list(re.finditer(r"(?m)^##\s+(?:\d+\.\s*)?(.+)$", body[:m.start()]))
+        if hs:
+            k = int(m.group(1))
+            sect[k] = hs[-1].group(1).strip()[:24]
+            part = body[hs[-1].end():m.start()]
+            rows = [" | ".join(c.strip() for c in r.strip().strip("|").split("|")[:2]) for r in re.findall(r"(?m)^\|(.+)\|\s*$", part)
+                    if not re.match(r"\s*:?-{2,}", r.strip().strip("|"))][1:]  # 머리 행 뺌
+            items = [re.sub(r"\*\*|`", "", x).strip() for x in re.findall(r"(?m)^\s*[-✔▪]\s*(.+)$", part)]
+            facts[k] = [x for x in rows + items if re.search(r"\d", x) and len(x) <= 28][:4]
     out = ["■ Gemini 이미지 프롬프트", ""]
     for n, (role, lab, old) in enumerate(parts[:6], 1):
+        if "#F4EFE0" in old and "cat people" in old:  # 이미 새 틀 문장을 갖춘 지시문: 옛 사진 구절만 뺀다
+            fixed = _strip_old_clauses(old)
+            if n == 1 and not re.search(r"가장 크|절반 넘", fixed):
+                fixed = fixed.replace(back, "핵심 하나를 그림에서 가장 크게, 그림 면적의 절반 넘게 둡니다. " + back) if back in fixed else fixed + " 핵심 하나를 그림에서 가장 크게, 그림 면적의 절반 넘게 둡니다."
+            head0 = role or ("대표" if n == 1 else f"섹션 {n - 1}")
+            out += [f"[📸 이미지 #{n}: {head0} · {kind} (1:1)]", "- 그림 글자: " + (lab or " / ".join(_labels("", old)) or head0), "~~~", fixed, "~~~", ""]
+            continue
         labs = [x for x in _labels(lab, old) if not x.startswith("자료")]
-        scene = ", ".join(c.strip() for c in re.split(r"[,.;\n]\s*", old) if c.strip() and not _OLD_CLAUSE.search(c) and not re.search(r"[가-힣]", c))
+        scene = ", ".join(c.strip() for c in re.split(r"[,.;\n]\s*", old) if c.strip() and not _OLD_CLAUSE.search(c) and not _FILM_RX.search(c)
+                          and not re.search(r"['\"“”‘’]", c) and len(c.strip()) > 3)
         head = sect.get(n) if (not role or re.fullmatch(r"(섹션|section)\s*\d*|대표( 이미지| 썸네일)?", role, re.I)) and n > 1 and sect.get(n) else (role or ("대표" if n == 1 else f"섹션 {n - 1}"))
         f = front.replace("[분류] · [주제]", f"{cat} · {topic}").replace("[분류]", cat)
         if n == 1:
@@ -1824,7 +1859,7 @@ def reframe_prompts_offline(rec, text):
             mid += "휴대폰 검색 썸네일(가로 약 100px)에서도 읽히게 아주 굵고 명도 대비를 크게. 달력·시계·만년필·계산기 같은 소품은 그리지 않음."
         else:
             title = labs[0] if labs else head
-            cards = labs[1:5] if labs else []
+            cards = labs[1:5] if labs else facts.get(n, [])
             if kind == "A":
                 mid = f"큰 굵은 차콜 제목 '{title}'. " + ("그 아래 같은 크기 흰 카드 " + ", ".join(f"'{x}'" for x in cards) + ", 강조는 첫 카드 하나만 머스터드 테두리." if cards else "")
             elif kind == "G":
