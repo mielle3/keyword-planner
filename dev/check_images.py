@@ -165,7 +165,7 @@ ok(s2.index()[0]["keyword"] == "2026년 12월 세금 일정", "v202~v204가 키�
 ok("■ 메인 키워드: 2026년 12월 세금 일정" in tx and "- 서브 키워드: 세금 일정 총정리, 12월 세금 일정" in tx and "# 2026년 12월 세금 납부·지원금 신청 마감 한눈에" in tx, "기획 칸 메인·서브 키워드 줄과 제목 줄 바로잡기")
 
 # 6. 원천: 작가 지침 세 개·요청문에 옛 그림 문장 없음, 모든 요청문에 배색 4번·그림 틀·그림 내용, cat people 없음
-OLDRX = r"teal|Kodak|Portra|golden hour|DSLR|Photorealistic photo, not|모자이크|사진 연출 레시피|instant|Polaroid|4:5|디오라마|아래 줄 왼쪽 cat people|아직 정하지 않음"
+OLDRX = r"teal (?:background|gradient)|Kodak|Portra|golden hour|DSLR|Photorealistic photo, not|모자이크|사진 연출 레시피|instant|Polaroid|4:5|디오라마|아래 줄 왼쪽 cat people|아직 정하지 않음"
 for f in ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "daily_plan_guide.md"):
     hits = re.findall(OLDRX, open(os.path.join(ROOT, f), encoding="utf-8").read(), re.I)
     ok(not hits, f"{f} 옛 그림 문장 0 (지금 {sorted(set(hits))})")
@@ -280,6 +280,11 @@ ok("2D or 3D graphics only where the content needs them" in writer.image_frame()
 # 깔끔한 큰 시각 요소 하나(허브 cb346a3 '깔끔함이 먼저다'): 격자·원그래프·막대도 시각 요소
 _g = writer._frame_piece("A 공통 앞") + " Below the band, the short title '98년 중 66년 상승' and one large grid of 98 squares with 66 filled in mustard, label attached; source '자료: S&P(2026. 11. 30.)'. " + writer._frame_piece("공통 뒤(모든 꼴)")
 ok(not any("시각 요소" in x for x in writer.image_prompt_issues(sec([_g] * 3), "info", None, lang=True) or []), "큰 격자 하나 → 시각 요소로 봄")
+
+# 카드 머리띠(진한 파랑·청록) 흰 글자는 허용, 겨자 위 흰 글자만 금지(허브 a3a12e2 기준 품질)
+_c = writer._frame_piece("A 공통 앞") + " Below the band, three equal rounded white cards in one row, each with a deep blue #1F4E79 header strip with white text and a white line icon, a small bar chart and a box in #FFF4D6; source '자료: 한국거래소(2026. 11. 30.)'. " + writer._frame_piece("공통 뒤(모든 꼴)")
+ok(not writer.image_prompt_issues(sec([_c] * 3), "info", None, lang=True), "진한 파랑 머리띠 흰 글자 → 통과 " + str(writer.image_prompt_issues(sec([_c] * 3), "info", None, lang=True)[:1]))
+ok(any("흰 글자" in x for x in writer.image_prompt_issues(sec([_c.replace("deep blue #1F4E79 header strip with white text", "mustard header strip with white text")] * 3), "info", None, lang=True) or []), "겨자 머리띠 흰 글자 → 여전히 실패")
 
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
