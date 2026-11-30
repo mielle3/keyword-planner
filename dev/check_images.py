@@ -165,7 +165,7 @@ ok(s2.index()[0]["keyword"] == "2026년 12월 세금 일정", "v202~v204가 키�
 ok("■ 메인 키워드: 2026년 12월 세금 일정" in tx and "- 서브 키워드: 세금 일정 총정리, 12월 세금 일정" in tx and "# 2026년 12월 세금 납부·지원금 신청 마감 한눈에" in tx, "기획 칸 메인·서브 키워드 줄과 제목 줄 바로잡기")
 
 # 6. 원천: 작가 지침 세 개·요청문에 옛 그림 문장 없음, 모든 요청문에 배색 4번·그림 틀·그림 내용, cat people 없음
-OLDRX = r"teal (?:background|gradient)|Kodak|Portra|golden hour|DSLR|Photorealistic photo, not|모자이크|사진 연출 레시피|instant|Polaroid|4:5|디오라마|아래 줄 왼쪽 cat people|아직 정하지 않음"
+OLDRX = r"teal (?:background|gradient)|Kodak|Portra|golden hour|DSLR|Photorealistic photo, not|모자이크|사진 연출 레시피|instant|Polaroid|디오라마|아래 줄 왼쪽 cat people|아직 정하지 않음"
 for f in ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "daily_plan_guide.md"):
     hits = re.findall(OLDRX, open(os.path.join(ROOT, f), encoding="utf-8").read(), re.I)
     ok(not hits, f"{f} 옛 그림 문장 0 (지금 {sorted(set(hits))})")
@@ -176,7 +176,7 @@ for style in ("info", "essay", "deal", "culture"):
     ok(not re.search(r'"cat people"\(|글자 "cat people"', sp), f"요청문 {style}: cat people 넣으라는 문장 없음")
 
 # 틀/내용 나눔: 허브 rules/IMAGE_FRAME.md(틀)·IMAGE_CONCEPT.md(내용)과 같은 핵심 값(허브 rulecheck 대조 낱말)
-ok(all(x in writer.image_frame() for x in ("#FFFFFF", "#2B2B2B", "#E2A72A", "#F3F4F6", "정사각형", "Noto Sans KR", "약 11%", "자료:", "차콜")) and not re.search(r"#C98A12|#F4EFE0|#CFC6AA|Pretendard", writer.image_frame()), "IMAGE_FRAME: 고정 규격(밝은 판 배색·Noto Sans KR·띠 11%·출처)")
+ok(all(x in writer.image_frame() for x in ("#FFFFFF", "#2B2B2B", "#E2A72A", "#F3F4F6", "정사각 1080×1080", "3:2(1620×1080)", "4:5(1080×1350)", "Noto Sans KR", "약 11%", "자료:", "차콜")) and not re.search(r"#C98A12|#F4EFE0|#CFC6AA|Pretendard", writer.image_frame()), "IMAGE_FRAME: 고정 규격(밝은 판 배색·Noto Sans KR·띠 11%·출처)")
 ok(all(x in writer.image_concept() for x in ("대표 이미지", "후속 이미지", "썸네일", "확인한 값만", "강제하지 않", "PPT")) and "#FFFFFF" not in re.sub(r"(?m)^  BASE: `.*`$", "", writer.image_concept()), "IMAGE_CONCEPT: 구성·내용(배색 값 없음 · naver blog BASE 사본 줄만 예외, 값은 그림 틀과 같음)")
 _bl = [l for l in writer.image_concept().splitlines() if l.startswith("  BASE: `")]
 ok(len(_bl) == 1 and all(h in _bl[0] for h in ("#FFFFFF", "#2B2B2B", "#E2A72A", "#1F4E79", "#1F7A8C", "#FFF4D6", "#C8C8C8", "about 11% of height")) and "7–9%" not in _bl[0], "BASE 사본: 배색이 그림 틀과 같고 띠 높이 11%")
