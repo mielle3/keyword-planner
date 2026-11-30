@@ -1624,6 +1624,12 @@ def prompt_blocks(text):
     return out
 
 
+# 배색 4번 밖의 색을 바탕·강조·그라데이션으로 적은 말(로고의 파란 글자 #2F6FE4는 '바탕·강조'가 아니라 걸리지 않음)
+FOREIGN_COLOR = (r"(남색|네이비|감색|군청|짙은 파랑|파란|하늘색|주황|오렌지|빨간|붉은|보라|분홍|핑크|초록|녹색|민트|검은|검정|흑색|회색|금색|골드|베이지)\s*(색\s*)?(그라데이션|바탕|배경|강조|면|톤)"
+                 r"|(바탕|배경)\s*(은|는|을|색)?\s*(남색|네이비|주황|오렌지|빨강|보라|초록|검정|금색)"
+                 r"|\b(navy|orange|red|purple|pink|green|teal|black|gold|beige|dark blue|blue)\s+(background|gradient|backdrop|accent)")
+
+
 def image_prompt_issues(text, style="info"):
     """그림 지시문 점검(허브 COMMON_RULES 14번): 배색 코드·cat people·테두리/띠·숫자 많은 물건·날짜 표기."""
     blocks = prompt_blocks(text)
@@ -1654,6 +1660,9 @@ def image_prompt_issues(text, style="info"):
         miss = [c for c in ("#F4EFE0", "#C98A12") if c not in b]
         if miss or "cat people" not in b:
             bad.append(f"#{i} 배색 코드·cat people 빠짐")
+        draw = " ".join(s for s in re.split(r"(?<=[.!?。])\s+|\n", b) if not re.search(r"않|없음|없이|금지|빼|\bno\b|\bnot\b|without", s, re.I))
+        if re.search(FOREIGN_COLOR, draw, re.I):  # 배색 4번은 호규상 고유 표지(허브 14④): HEX가 있어도 다른 바탕·강조색을 같이 적으면 안 됨
+            bad.append(f"#{i} 배색 4번 밖의 바탕·강조색")
         if need_band and "띠" not in b and "band" not in b.lower():
             bad.append(f"#{i} 맨 위 머스터드 분류 띠 빠짐")
         if re.search(r"polaroid|instant[- ]?film|즉석사진|흰 테두리를|white border|bottom border|손글씨 캡션|캡션:", b, re.I):
