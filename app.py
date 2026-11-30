@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-205"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-206"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -4119,7 +4119,7 @@ def draft_worker():
                     job["stage"] = msg
                 if job["item"].get("imgframe"):  # 옛 초안의 그림 지시문만 새 그림 틀로(본문 그대로 · 허브 2026-11-30)
                     rec = _writer.redo_image_prompts(WRITER, cfg, job["item"]["target_id"], progress=say)
-                    ev.update(ok=True, id=rec["id"], title=rec.get("title", ""), quiet=True)
+                    ev.update(ok=True, id=rec["id"], title=rec.get("title", ""), quiet=bool(job["auto"]), imgframe=True)  # 직접 누른 것은 알림
                     print(f"[{datetime.now(KST):%H:%M}] 그림 지시문 새 틀로: {job['keyword']}")
                 else:
                     if job["item"].get("target_id") and job["item"].get("revise_instruction"):
@@ -4147,7 +4147,7 @@ def draft_worker():
                 ev.update(ok=False, cancelled=True, error="취소했어요")
                 print(f"[{datetime.now(KST):%H:%M}] 초안 취소: {job['keyword']}")
             except _writer.WriterError as e:
-                ev.update(ok=False, error=str(e), quiet=bool(job["item"].get("imgframe")))
+                ev.update(ok=False, error=str(e), quiet=bool(job["item"].get("imgframe") and job["auto"]))
                 if job["item"].get("imgframe"):  # AI가 새 틀로 못 쓰면 틀 문장으로 옮겨 담음(옛 지시문이 남지 않게)
                     try:
                         cur = WRITER.get(job["item"]["target_id"]) or {}

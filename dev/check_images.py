@@ -118,6 +118,12 @@ for style in ("info", "essay", "deal", "culture"):
 ok(all(x in writer.image_frame() for x in ("#F4EFE0", "#222222", "#C98A12", "#CFC6AA", "#2F6FE4", "오른쪽 아래", "정사각형")), "IMAGE_FRAME: 배색·cat people 자리·정사각형")
 ok(all(x in writer.image_concept() for x in ("가장 큰 요소", "썸네일", "확인한 값만")) and "#F4EFE0" not in writer.image_concept(), "IMAGE_CONCEPT: 내용만(배색 값 없음)")
 
+# 붙여넣기 창은 '직접 붙여넣기' 방식에서만(자동 작성 모드에서 실패·미설치로 빠지지 않게 · 허브 2026-11-30)
+js = open(os.path.join(ROOT, "static", "app.js"), encoding="utf-8").read()
+calls = [l.strip() for l in js.split("\n") if "openManual(" in l and "function openManual" not in l]
+ok(len(calls) == 1 and 'provider === "manual"' in calls[0], "붙여넣기 창을 여는 곳은 '직접 붙여넣기' 한 곳뿐 (지금 %d곳)" % len(calls))
+ok("대신 붙여넣기 방식으로 만들까요" not in js, "실패했을 때 붙여넣기로 넘기지 않음")
+
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
     for x in FAIL:

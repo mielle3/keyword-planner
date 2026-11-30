@@ -1008,8 +1008,8 @@ def call_agy(system, user, web=True, exe="", work_dir=None, model="", note=None)
         prompt = full
     else:
         (work / "request.md").write_text(full, encoding="utf-8")
-        prompt = ("이 폴더의 request.md 파일을 읽고, 그 안의 지침과 요청대로 네이버 블로그 초안을 작성하세요. "
-                  "파일을 만들거나 고치지 말고, 완성한 초안 전체를 답변으로만 출력하세요.")
+        prompt = ("이 폴더의 request.md 파일을 읽고, 그 안의 지침과 요청대로 답하세요. "
+                  + (note or "네이버 블로그 초안을 작성하고, 파일을 만들거나 고치지 말고, 완성한 초안 전체를 답변으로만 출력하세요."))
     env = dict(os.environ)
     for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_USE_VERTEXAI", "GOOGLE_APPLICATION_CREDENTIALS"):
         env.pop(k, None)  # 구독(구글 계정 로그인)으로만
@@ -1734,7 +1734,7 @@ def redo_image_prompts(store, cfg, did, progress=None):
     user = (f"글 종류: {kind} 꼴(그림 틀 참고). 그림 수: {n}장. 본문의 그림 자리(`[📸 이미지 #N …]`)와 번호·역할을 같게 맞춥니다.\n"
             f"그림마다 `[📸 이미지 #N: 역할 · {kind} (1:1)]` 머리, `- 그림 글자:` 한 줄, `~~~` 블록 안 한국어 한 단락.\n"
             "그림 속 숫자·날짜는 아래 본문에 있는 값만 씁니다.\n\n[본문]\n\n" + body[:24000])
-    call = _caller(provider, cfg, store, system, False)
+    call = _caller(provider, cfg, store, system, False, note="파일을 만들거나 고치지 말고, '■ Gemini 이미지 프롬프트'로 시작하는 그 칸 하나만 답변으로 출력하세요.")
 
     def ask(u):
         out = call(u)[0] or ""
@@ -2054,11 +2054,11 @@ def _fix_request(user, text, chk):
             "[방금 쓴 초안]\n\n" + text)
 
 
-def _caller(provider, cfg, store, system, web):
-    """provider에 맞는 '요청 → (글, 출처, 모델)' 함수."""
+def _caller(provider, cfg, store, system, web, note=None):
+    """provider에 맞는 '요청 → (글, 출처, 모델)' 함수. note: Antigravity에 붙이는 마지막 지시(기본은 '초안 전체 출력')."""
     if provider == "antigravity":
         model = cfg.get("agy_model", "")
-        return lambda u: call_agy(system, u, web, cfg.get("agy_path", ""), store.data, model)
+        return lambda u: call_agy(system, u, web, cfg.get("agy_path", ""), store.data, model, note=note)
     if provider == "gemini_cli":
         model = cfg.get("gemini_model", "")
         if cfg.get("gemini_api_key") and not model:  # 키가 있으면 모델 목록에서 항상 최고 버전을 골라 CLI에 지정

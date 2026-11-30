@@ -1205,10 +1205,10 @@ async function writeDraft(it, btn) {
     // 화면을 연 뒤에 설치했을 수 있으니 최신 상태를 한 번 더 확인
     try { STATE = await api("/api/state"); } catch {}
     if ((STATE.ai || {}).antigravity) return writeDraft(it, btn);
-    // 이 PC에 Antigravity가 없음 (예: 회사 PC) → 설치하거나, 이번 글은 붙여넣기 방식으로
-    if (confirm("이 PC에는 Antigravity(Gemini 자동 작성)가 설치돼 있지 않아요.\n\n[확인] 지금 설치하기 (설정 화면으로 이동)\n[취소] 이번 글은 Gemini 앱에 붙여 넣는 방식으로 쓰기")) {
+    // 이 PC에 Antigravity가 없음 (예: 회사 PC) → 설치 안내(붙여넣기 창으로 빠지지 않음)
+    if (confirm("이 PC에는 Antigravity(Gemini 자동 작성)가 설치돼 있지 않아요.\n\n[확인] 지금 설치하기 (설정 화면으로 이동)")) {
       hideDrawer(); showTab("settings"); setTimeout(() => { $(".ai-card")?.scrollIntoView({ behavior: "smooth" }); $("#agyState").textContent = "← ①을 눌러 설치하세요"; }, 300);
-    } else openManual(it);
+    }  // 자동 작성 모드에서는 붙여넣기 창을 열지 않음(붙여넣기는 '직접 붙여넣기' 방식에서만 · 허브 2026-11-30)
     return;
   }
   if ((ai.provider === "claude" && !ai.claude) || (ai.provider === "gemini" && !ai.gemini) || (ai.provider === "antigravity" && !ai.antigravity)) {
@@ -1217,7 +1217,7 @@ async function writeDraft(it, btn) {
   }
   try {
     const r = await api("/api/draft", { item: it });
-    WAIT_JOBS.add(r.job);
+    WAIT_JOBS.add(r.job); JOB_ITEMS.set(r.job, it);
     toast(r.already ? `‘${it.keyword}’은(는) 이미 쓰는 중이에요 · 끝나면 바로 열어 드릴게요` : `‘${it.keyword}’ 초안을 쓰기 시작했어요 · 다른 화면을 봐도 계속 써요`);
     DQ = r.status; renderDock(); watchDrafts();
     hideDrawer();
@@ -1227,6 +1227,7 @@ async function writeDraft(it, btn) {
 /* ---------- 초안 작성 현황 (위 메뉴 바로 아래 노란 띠): 프로그램이 직접 쓰는 중인 글 ---------- */
 let DQ = null, DQ_POLL = null, DQ_SEEN = 0;
 const WAIT_JOBS = new Set();
+const JOB_ITEMS = new Map();  // 내가 맡긴 작업 → 글감(실패하면 같은 글감으로 다시 시도)
 function renderDock() {
   let el = $("#writeDock");
   if (!el) { el = document.createElement("aside"); el.id = "writeDock"; el.className = "write-dock"; const ab = $(".appbar"); ab ? ab.after(el) : document.body.appendChild(el); }
@@ -1265,13 +1266,14 @@ async function pollDrafts() {
     if (ev.quiet) { if (ev.ok && DRAFT && DRAFT.id === ev.id) { DRAFT = await api("/api/drafts/" + ev.id); renderDrafts(); } continue; }  // 그림 지시문 새 틀로(알림 없이)
     if (ev.cancelled) { if (mine || ev.auto) toast(`‘${ev.keyword}’ 초안을 취소했어요`); continue; }
     if (ev.ok) {
-      toast(`‘${ev.keyword}’ 초안 완성 · Gems 양식 ${ev.check}${ev.auto ? " · 자동으로 미리 썼어요" : ""}`);
+      toast(ev.imgframe ? `‘${ev.keyword}’ 그림 지시문을 새 그림 틀로 바꿨어요` : `‘${ev.keyword}’ 초안 완성 · Gems 양식 ${ev.check}${ev.auto ? " · 자동으로 미리 썼어요" : ""}`);
       await loadDrafts(mine ? ev.id : undefined);
       if (mine) showTab("drafts");
     } else if (mine) {
-      if (confirm(`‘${ev.keyword}’ 초안을 쓰지 못했어요.\n\n${ev.error}\n\n대신 붙여넣기 방식으로 만들까요? (요청문을 복사해 Gemini 앱·Gems에 붙여 넣는 방식)`)) {
-        const it = findItem(ev.item_id) || { keyword: ev.keyword, brief: {}, metrics: {}, src: {} }; openManual(it);
-      }
+      // 실패: 붙여넣기 창 대신 이유 한 줄과 '다시 시도'만(허브 2026-11-30)
+      const it = JOB_ITEMS.get(ev.job); JOB_ITEMS.delete(ev.job);
+      if (it) { if (confirm(`‘${ev.keyword}’을(를) 쓰지 못했어요.\n이유: ${String(ev.error || "알 수 없음").split("\n")[0]}\n\n[확인] 다시 시도`)) writeDraft(it); }
+      else alert(`‘${ev.keyword}’을(를) 쓰지 못했어요.\n이유: ${String(ev.error || "알 수 없음").split("\n")[0]}`);
     }
   }
   renderDock();
@@ -1571,6 +1573,8 @@ function renderDrafts() {
   const base = () => ({ id: "rv-" + Date.now(), keyword: d.keyword, topic: d.topic || "", style: d.style || "info", ...(d.event ? { event: true } : {}), brief: {}, metrics: {}, src: {}, target_id: d.id });
   const imgRedo = async () => {
     if (!confirm("전체 수정: 본문은 그대로 두고 이미지 프롬프트 전체를 새로 쓸까요? (이 초안을 덮어쓰고, 되돌리기 가능)")) return;
+    // 자동 작성 모드: 그림 지시문 칸만 지금 그림 틀로 다시 씀(초안 전체를 다시 쓰지 않음 · 붙여넣기 창 안 뜸, 허브 2026-11-30)
+    if ((STATE.ai || {}).provider !== "manual") return writeDraft({ imgframe: true, target_id: d.id, keyword: d.title || d.keyword });
     await writeDraft({ ...base(),
       revise_instruction: "본문·참고한 공식 자료·태그는 한 글자도 바꾸지 말고 그대로 두세요. '■ Gemini 이미지 프롬프트' 부분만 작가 지침의 '그림 틀'(이 글 종류의 꼴: 일상 정보·할인 A, 문화·읽을거리 G, 여행 T2 · 특별 이벤트 상품이면 '특별 이벤트 상품 그림')과 장수 규칙에 따라 전면 다시 쓰세요: 대표 1장 + 보여 줄 내용이 있는 소제목마다 1장(3~6장), 이미지마다 '전하는 핵심'(본문 문장)을 먼저 정하고, 본문의 고유 대상이 주인공이며, 그림 글자는 꼴이 정한 것만 씁니다. 내용과 상관없는 분위기 이미지는 빼세요. 본문 속 [📸 이미지 #N …] 자리 표시도 새 프롬프트와 번호·개수를 맞추세요." });
   };
