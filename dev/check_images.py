@@ -293,6 +293,17 @@ _KO = GOOD + " 카드 머리띠는 남색 면에 흰 그림 기호."
 ok(not any("배색 4번 밖" in x for x in issues(sec([_KO] * 3))), "남색 면(카드 머리띠) → 통과")
 ok(any("배색 4번 밖" in x for x in issues(sec([GOOD + " 남색 바탕 전체."] * 3))), "남색 바탕 → 여전히 실패")
 
+# Gemini 글 꼴(본문 중간에 대략적인 그림 지시문, 그림 칸 없음 · 호규상 11/30 '이미지 프롬프트 전체 새로 쓰기' 오류)
+_gm = open(os.path.join(ROOT, "dev", "sample_gemini_inline.md"), encoding="utf-8").read()
+_gc = writer.txt_to_markdown(_gm, keyword="미국 주식 주문 방법")
+_gb = writer.body_part(_gc)
+ok(len(re.findall(r"\[📸 이미지 #\d+ 삽입 위치", _gb)) == 4 and len(writer.prompt_blocks(_gc)) == 4 and not re.search(r"A clean financial|Prompt:|이미지 프롬프트:", _gb), "가져오기: 본문 속 지시문 4개 → 그림 자리 4·칸 4, 본문에 지시문 안 남음")
+ok("| 시장가 | 바로 |" in _gb and _gc.rstrip().splitlines()[-1].startswith("#미국주식"), "가져오기: 표·태그(맨 끝) 그대로")
+_ns = re.sub(r"\n\n(이미지: [^\n]+|A clean financial[^\n]+|\[이미지 프롬프트:[^\n]+|Prompt:[^\n]+)", "", _gm)
+_nt, _ = writer.ensure_img_section(_ns, add_spots=True)
+ok(re.findall(r"이미지 #(\d+) 삽입 위치: ([^\]]*)", writer.body_part(_nt)) == [("1", "대표 이미지"), ("2", "시장가 주문"), ("3", "지정가 주문"), ("4", "조건부 주문")] and writer.img_section_span(_nt), "칸·자리 없는 초안: 도입 뒤 대표 + 소제목마다 자리(마무리 빼고)와 칸")
+ok(writer.ensure_img_section(_gc)[0] == _gc, "칸이 이미 있으면 그대로")
+
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
     for x in FAIL:

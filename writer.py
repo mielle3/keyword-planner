@@ -1491,7 +1491,7 @@ def txt_to_markdown(text, prompts="", title="", tags="", keyword=""):
         if p and not IMG_SEC_HEAD.search(t):
             i = t.rfind("■ 네이버 블로그")
             t = (t[:i].rstrip() + "\n\n---\n\n" + p + "\n\n---\n\n" + t[i:]) if i >= 0 else (t + "\n\n---\n\n" + p)
-        return t
+        return ensure_img_section(t)[0]  # 그림 칸이 없으면 본문 중간에 끼어 있는 지시문을 그림 자리·칸으로(Gemini 글 꼴)
     tg = (tags or "").strip()
     m = re.search(r"(?:^|\n)((?:#[^\s#]+[ \t]*){5,})\s*$", t)
     if m:
@@ -1530,7 +1530,7 @@ def txt_to_markdown(text, prompts="", title="", tags="", keyword=""):
         parts.append(p)
     if tg:
         parts.append("■ 네이버 블로그 태그 (10~15개)\n" + tg)
-    return "\n\n---\n\n".join(parts) + "\n"
+    return ensure_img_section("\n\n---\n\n".join(parts) + "\n")[0]
 
 
 def check_draft(text, style="info", img=False, fmt=None, lead_style=None):
@@ -1961,6 +1961,94 @@ def _img_try(rec):
     return int(rec.get("img_redo_try") or 0) if rec.get("img_redo_rules") == IMG_RULES_VER else 0
 
 
+_INLINE_LABEL = re.compile(r"^\s*[\[(（]?\s*(?:🖼️?|📷|📸)?\s*(?:이미지|그림|사진|삽화|image|prompt|프롬프트)(?:\s*(?:프롬프트|지시문|prompt))?\s*(?:#?\s*\d+)?\s*[:：]\s*(?P<body>[\s\S]+?)\s*[\])）]?\s*$", re.I)
+_EN_IMG_WORDS = re.compile(r"\b(image|illustration|infographic|photo(?:graph)?|render(?:ing)?|scene|style|background|aspect ratio|square|close-?up|wide shot|composition)\b", re.I)
+
+
+def _is_inline_prompt(par):
+    """본문 단락이 그림 지시문인가(Gemini 등이 본문 중간에 끼워 넣은 꼴). 그림 자리 표시·표·소제목은 아님."""
+    s = par.strip()
+    if not s or s.startswith(("|", "#", ">", "■", "※")) or "삽입 위치" in s:
+        return None
+    m = _INLINE_LABEL.match(s)
+    if m and len(m.group("body")) >= 8:
+        return m.group("body").strip()
+    letters = re.findall(r"[A-Za-z]", s)
+    hangul = re.findall(r"[가-힣]", s)
+    if len(s) >= 120 and len(letters) > 3 * max(1, len(hangul)) and _EN_IMG_WORDS.search(s):
+        return s
+    return None
+
+
+def ensure_img_section(text, add_spots=False):
+    """그림 지시문 칸('■ Gemini 이미지 프롬프트')이 없는 글을 초안 꼴로(호규상 11/30 Gemini 글을 '원고 가져오기'로 넣고 '이미지 프롬프트 전체 새로 쓰기'를 누르니 오류).
+    ① 본문 중간에 끼어 있는 그림 지시문(영어 단락·'이미지:'·'[이미지 …]'·'Prompt:')을 그림 자리 '[📸 이미지 #N 삽입 위치: …]'로 바꾸고 내용은 새 칸의 #N으로 옮김
+    ② add_spots면 그림 자리가 하나도 없을 때 도입 뒤(#1 대표)와 소제목마다 자리를 넣음(최대 6)
+    이미 칸이 있으면 그대로 돌려줌. (새 글, 옮긴 지시문 수)"""
+    t = text or ""
+    if img_section_span(t):
+        return t, 0
+    bi = t.find("[본문 시작]")
+    head, rest = (t[:bi + len("[본문 시작]")], t[bi + len("[본문 시작]"):]) if bi >= 0 else ("", t)
+    ends = [m.start() for m in (re.search(r"\n(?:-{3,}\s*\n+\s*)?■\s*참고한", rest), re.search(r"\n(?:-{3,}\s*\n+\s*)?■\s*네이버 블로그", rest)) if m]
+    cut = min(ends) if ends else len(rest)
+    body, tail = rest[:cut], rest[cut:]
+    pars = re.split(r"(\n\s*\n)", body)
+    out, prompts, k, last_head = [], {}, 0, ""
+    for p in pars:
+        if re.fullmatch(r"\n\s*\n", p or ""):
+            out.append(p)
+            continue
+        s = p.strip()
+        hm = re.match(r"^##\s*(.+)", s)
+        if hm:
+            last_head = re.sub(r"^\d+[.)]\s*", "", hm.group(1)).strip()
+        spot = re.match(r"^\[📸\s*이미지\s*#\d+\s*삽입 위치\s*[:：]\s*([^\]]*)\]\s*$", s)
+        if spot:
+            k += 1
+            out.append(f"[📸 이미지 #{k} 삽입 위치: {spot.group(1).strip()}]")
+            continue
+        ip = _is_inline_prompt(s)
+        if ip:
+            k += 1
+            ko = re.findall(r"[가-힣][가-힣\s·]{1,24}", ip)
+            label = ("대표 이미지" if k == 1 else (last_head or (ko[0].strip() if ko else f"그림 {k}")))[:30]
+            prompts[k] = (label, ip)
+            out.append(f"[📸 이미지 #{k} 삽입 위치: {label}]")
+            continue
+        out.append(p)
+    body = "".join(out)
+    if add_spots and k == 0:  # 그림 자리도 없으면: 도입 뒤 #1 대표, 소제목마다 하나(최대 6)
+        lines, res, k, seen_head, intro_done = body.split("\n"), [], 0, False, False
+        for idx, ln in enumerate(lines):
+            if re.match(r"^##\s", ln) and not re.match(r"^##\s*(마무리|정리|맺음말)", ln):
+                if not intro_done:
+                    k += 1
+                    res += [f"[📸 이미지 #{k} 삽입 위치: 대표 이미지]", ""]
+                    intro_done = True
+                res.append(ln)
+                if k < 6:
+                    k += 1
+                    res += ["", f"[📸 이미지 #{k} 삽입 위치: {re.sub(r'^##\s*(\d+[.)]\s*)?', '', ln).strip()[:30]}]"]
+                continue
+            res.append(ln)
+        if not intro_done:
+            k += 1
+            res = [f"[📸 이미지 #{k} 삽입 위치: 대표 이미지]", ""] + res
+        body = "\n".join(res)
+    if k == 0:
+        return t, 0
+    blocks = []
+    for n in range(1, k + 1):
+        lab, ptxt = prompts.get(n, ("대표 이미지" if n == 1 else f"그림 {n}", ""))
+        blocks.append(f"[📸 이미지 #{n}: {lab} (1:1)]\n~~~\n{ptxt or '(지시문 없음 — 이미지 프롬프트 새로 쓰기로 채움)'}\n~~~")
+    sec = f"■ Gemini 이미지 프롬프트 ({k}장 · 본문 그림 자리와 같은 수 · 복사해서 붙여 넣기)\n\n" + "\n\n".join(blocks)
+    tm = re.search(r"\n(?:-{3,}\s*\n+\s*)?■\s*네이버 블로그", tail)
+    tail = (tail[:tm.start()].rstrip() + "\n\n---\n\n" + sec + "\n\n---\n\n" + tail[tm.start():].lstrip("-\n ")) if tm else (tail.rstrip() + "\n\n---\n\n" + sec + "\n")
+    return head + body + tail, len(prompts)
+
+
+
 def img_section_span(text):
     """초안에서 '■ Gemini 이미지 프롬프트' 칸의 (시작, 끝). 없으면 None."""
     t = text or ""
@@ -1986,8 +2074,13 @@ def redo_image_prompts(store, cfg, did, progress=None):
         raise WriterError("초안을 찾지 못했어요")
     text = rec["text"]
     span = img_section_span(text)
-    if not span:
-        raise WriterError("그림 지시문 칸이 없는 초안이에요")
+    if not span:  # 그림 칸 없는 초안(Gemini 글을 가져온 경우 등): 본문 속 지시문을 옮기고, 그림 자리도 없으면 소제목마다 자리를 넣어 칸을 만듦
+        text, _ = ensure_img_section(text, add_spots=True)
+        span = img_section_span(text)
+        if not span:
+            raise WriterError("본문에서 그림 자리를 만들 곳(소제목)을 찾지 못했어요")
+        store.overwrite(did, text)  # 되돌리기 가능(앞 판은 .v{n}.md로 남음)
+        rec = store.get(did)
     store.set_meta(did, img_redo_try=_img_try(rec) + 1, img_redo_rules=IMG_RULES_VER)
     provider = cfg.get("ai_provider", "antigravity")
     if provider == "manual":
