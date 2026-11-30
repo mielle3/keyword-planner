@@ -15,6 +15,7 @@ path = os.path.join(ROOT, "rules.json")
 nb = os.path.join(os.path.dirname(ROOT), "naver-blog", "scripts", "prompt_base.py")
 if os.path.exists(nb):
     import importlib.util
+    sys.dont_write_bytecode = True  # naver-blog 저장소에 .pyc를 남기지 않음(그 저장소가 __pycache__를 추적함 → pull이 막혔음)
     _s = importlib.util.spec_from_file_location("prompt_base", nb); _m = importlib.util.module_from_spec(_s); _s.loader.exec_module(_m)
     _want = _m.BASE.strip().replace(*writer.NB_BASE_BAND)
     if _want not in writer.IMAGE_CONCEPT:
