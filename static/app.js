@@ -1344,7 +1344,7 @@ async function tablePng(t, tag = "정리") {
   font(400, 27); const bodyLines = body.map(r => colW.map((w, ci) => wrap(r[ci] || "", w - CELLX * 2)));
   const rowH = bodyLines.map((cells, ri) => Math.max(...cells.map(l => l.length)) * 27 * 1.35 + 32 + (ri < bodyLines.length - 1 ? 1 : 0));
   const BAND = Math.ceil(24 * 1.2) + 28, cardH = 20 + headH + rowH.reduce((a, b) => a + b, 0);
-  const H = Math.round(BAND + 36 + 53 + 10 + (t.unit ? 31 : 0) + 24 + cardH + (t.source ? 18 + 27 : 0) + 40);  // cat people 줄 뺌(호규상 11/30)
+  const H = Math.round(BAND + 36 + 53 + 10 + (t.unit ? 31 : 0) + 24 + cardH + (t.source ? 18 + 27 : 0) + 40);  // 서명 줄 없음(호규상 11/30)
   c.width = W; c.height = H;
   x.fillStyle = "#F4EFE0"; x.fillRect(0, 0, W, H);
   x.fillStyle = "#E2A72A"; x.fillRect(0, 0, W, BAND);  // 밝은 겨자 면, 그 위 글자는 차콜(허브 546799b)
