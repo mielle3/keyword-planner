@@ -1450,14 +1450,21 @@ function imagePrompts(md) {
   const s = t.search(/■\s*(Gemini 이미지 프롬프트|이미지 생성 가이드)/);
   if (s < 0) return [];
   let sec = t.slice(s); const tg = sec.search(/\n(?:-{3,}\s*\n+\s*)?■\s*네이버 블로그/); if (tg > 0) sec = sec.slice(0, tg);
-  const parts = sec.split(/(?=\[📸\s*이미지\s*#\d)/).slice(1);
+  let parts = sec.split(/(?=\[📸\s*이미지\s*#\d)/).slice(1);
+  if (!parts.length) {  // 머리가 없으면 울타리만, 그것도 없으면 '**N.' 굵은 번호 머리로 (writer.prompt_blocks와 같은 규칙)
+    const fs = [...sec.matchAll(/^\s*(?:~~~|```)[^\n]*\n([\s\S]*?)\n\s*(?:~~~|```)/gm)].map(m => m[1].trim()).filter(Boolean);
+    if (fs.length) return fs.map((f, i) => ({ head: `이미지 #${i + 1}`, what: "", ko: "", prompt: f }));
+    parts = sec.split(/(?=^\s*\*\*\s*\d+\s*[.)])/m).slice(1);
+  }
   return parts.map(p => {
-    const head = (p.match(/\[📸\s*([^\]]+)\]/) || [, ""])[1].trim();
+    const head = ((p.match(/\[📸\s*([^\]]+)\]/) || p.match(/^\s*\*\*\s*([^*\n]+)\*\*/) || [, ""])[1]).trim();
     const fence = p.match(/(?:~~~|```)[a-z]*\n([\s\S]*?)\n\s*(?:~~~|```)/i);
     const line = p.match(/Prompt:\s*([\s\S]*?)(?:\n\s*-\s|\n\s*\n|$)/);
+    // 울타리·Prompt: 줄이 없으면 머리 아래 단락(writer.prompt_blocks와 같은 규칙 · 2026-11-30)
+    const para = p.split("\n").slice(1).filter(x => x.trim() && !/^\s*(?:-\s|▶|\[📸|\*\*\s*\d)/.test(x)).join("\n");
     const what = (p.match(/-\s*담을 내용:\s*(.+)/) || p.match(/-\s*(?:대표할 내용|핵심 메시지):\s*(.+)/) || [, ""])[1].trim();
     const ko = (p.match(/-\s*(?:이미지 속 한글|카드 문구):\s*(.+)/) || [, ""])[1].trim();
-    return { head, what, ko, prompt: (fence ? fence[1] : line ? line[1] : "").trim() };
+    return { head, what, ko, prompt: (fence ? fence[1] : line ? line[1] : para).trim() };
   }).filter(x => x.prompt);
 }
 function visitBarHTML(d) {

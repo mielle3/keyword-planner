@@ -1590,21 +1590,47 @@ def fix_headline_questions(text):
 
 
 def prompt_blocks(text):
-    """'■ Gemini 이미지 프롬프트' 칸의 ~~~ 블록 내용 목록."""
+    """'■ Gemini 이미지 프롬프트' 칸의 그림 지시문 목록. 화면(app.js imagePrompts)과 같은 규칙으로 읽는다:
+    [📸 이미지 #N] 머리마다 ~~~ 울타리 → 'Prompt:' 줄 → 머리 아래 단락. 머리가 없으면 울타리·'**N.' 굵은 번호 머리로 나눈다.
+    (2026-11-30: 검사는 울타리만 읽어 울타리 없는 지시문은 검사 없이 복사 칸으로만 나가 남색 대표 그림이 걸리지 않았음)"""
     t = text or ""
-    s = t.find("■ Gemini 이미지 프롬프트")
-    if s < 0:
+    m = re.search(r"■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드)", t)
+    if not m:
         return []
-    e = t.find("■ 네이버 블로그", s + 1)
-    sec = t[s:e if e > 0 else len(t)]
-    return [m.strip() for m in re.findall(r"(?ms)^(?:~~~|```)[^\n]*\n(.*?)\n\s*(?:~~~|```)", sec) if m.strip()]
+    sec = t[m.start():]
+    g = re.search(r"\n(?:-{3,}\s*\n+\s*)?■\s*네이버 블로그", sec)
+    if g:
+        sec = sec[:g.start()]
+    fence = r"(?ms)^\s*(?:~~~|```)[^\n]*\n(.*?)\n\s*(?:~~~|```)"
+    parts = re.split(r"(?=\[📸\s*이미지\s*#\d)", sec)[1:]
+    if not parts:
+        fs = [x.strip() for x in re.findall(fence, sec) if x.strip()]
+        if fs:
+            return fs
+        parts = re.split(r"(?m)(?=^\s*\*\*\s*\d+\s*[.)])", sec)[1:]
+    out = []
+    for p in parts:
+        f = re.search(fence, p)
+        ln = re.search(r"Prompt:\s*(.*?)(?:\n\s*-\s|\n\s*\n|$)", p, re.S)
+        if f:
+            b = f.group(1)
+        elif ln:
+            b = ln.group(1)
+        else:  # 머리 다음 단락(목록 줄 '- '과 머리 줄은 뺌)
+            body = p.split("\n", 1)[1] if "\n" in p else ""
+            b = "\n".join(x for x in body.splitlines() if x.strip() and not re.match(r"\s*(?:-\s|▶|\[📸|\*\*\s*\d)", x))
+        if b.strip():
+            out.append(b.strip())
+    return out
 
 
 def image_prompt_issues(text, style="info"):
     """그림 지시문 점검(허브 COMMON_RULES 14번): 배색 코드·cat people·테두리/띠·숫자 많은 물건·날짜 표기."""
     blocks = prompt_blocks(text)
-    if not blocks or style in ("visit",):
+    if style in ("visit",):
         return None
+    if not blocks:  # 칸은 있는데 지시문을 못 읽으면 '검사 대상 아님'으로 넘기지 않고 알린다
+        return ["지시문을 읽지 못함('[📸 이미지 #N]' 아래 ~~~ 안에 한 단락씩)"] if re.search(r"■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드)", text or "") else None
     event = "특별 이벤트" in (text or "")[:4000] or any("traditional-market" in b for b in blocks)
     travel = bool(re.search(r"여행|숙소|숙박|가볼만한|가볼 곳|명소|관광|나들이|코스", (text or "")[:3000]))
     need_band = not travel and style in ("info", "deal", "essay", "culture")  # A·G 꼴은 맨 위 분류 띠, T2는 없음
@@ -1696,7 +1722,7 @@ def local_fix(text):
 
 
 # AI에게 다시 쓰게 할 만큼 큰 문제 (나머지는 프로그램이 고치거나 화면에 표시만)
-MAJOR = ("기획", "핵심만 먼저", "한눈에 보기", "소제목 5~6개", "소제목 3~6개", "소제목 1~5", "표 3개", "대표 제품 실가격", "이미지 삽입", "Gemini 카드뉴스", "Gemini 이미지 프롬프트", "자주 묻는", "섹션마다 핵심")
+MAJOR = ("기획", "핵심만 먼저", "한눈에 보기", "소제목 5~6개", "소제목 3~6개", "소제목 1~5", "표 3개", "대표 제품 실가격", "이미지 삽입", "Gemini 카드뉴스", "Gemini 이미지 프롬프트", "자주 묻는", "섹션마다 핵심", "그림 지시문")
 
 
 def _needs_rewrite(chk):
