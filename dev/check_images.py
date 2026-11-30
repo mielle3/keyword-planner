@@ -67,6 +67,16 @@ for extra, want in (("남색 그라데이션 바탕 위에.", True), ("남색 �
 # 옛 강조색(#C98A12)으로 쓴 지시문은 배색 코드 빠짐으로 실패(새 틀로 다시 씀)
 ok(any("배색 코드" in x for x in issues(sec([GOOD.replace("#E2A72A", "#C98A12")] * 3))), "옛 강조색 #C98A12 → 실패")
 ok(any("옛 배색" in x for x in issues(sec([GOOD + " 보조 #CFC6AA 가는 선."] * 3))), "옛 배색 값(#CFC6AA 등) → 실패")
+# 맛집·여행만 바깥 얇은 흰 테두리 + 네 변 같은 굵기 실선(호규상 11/30), 그 밖의 글은 테두리 금지
+TRAVB = "# 성수동 맛집 추천\n\n## 1. 첫 번째 가게\n\n[📸 이미지 #1 삽입 위치: 대표]\n\n"
+tp = writer._frame_piece("T2 공통 앞") + " 틀 안에는 김이 오르는 칼국수 한 그릇을 밝은 자연광 아래 위에서 본 장면, 틀 아래 SemiBold 차콜 제목 '성수동 칼국수 3곳'. " + writer._frame_piece("공통 뒤(모든 꼴)")
+ok(issues(TRAVB + sec([tp] * 3) + TAGS, "essay") == [], "맛집: 흰 테두리 + 네 변 같은 실선 → 통과 " + str(issues(TRAVB + sec([tp] * 3) + TAGS, "essay")[:2]))
+tp2 = tp.replace("그 바깥 네 변에 같은 굵기의 옅은 회색 실선(그림 폭의 약 0.3%, 위·아래·왼쪽·오른쪽 모두 같은 굵기)", "좌우에 옅은 회색 실선")
+ok(any("네 변" in x for x in issues(TRAVB + sec([tp2] * 3) + TAGS, "essay")), "맛집: 네 변 같은 굵기를 안 적으면 실패")
+ok(any("테두리" in x for x in issues(sec([GOOD + " 바깥에 흰 테두리(그림 폭의 1.5%).", GOOD, GOOD]))), "정보글 흰 테두리 → 실패")
+# 구분색(호규상 11/30 "다른 계열의 색상(옅은 푸른색 등)으로 변별력"): 옅은 푸른 면·선은 통과, 바탕 전체를 푸른색으로는 실패
+ok(not issues(sec([GOOD + " 세금 칸은 겨자 면, 지원금 칸은 옅은 푸른 #D6E7F5 면, 구분선은 #3F78B0.", GOOD, GOOD])), "옅은 푸른 구분색 면·선 → 통과")
+ok(any("배색 4번 밖" in x for x in issues(sec([GOOD + " 전체 푸른 바탕.", GOOD, GOOD]))), "바탕 전체를 푸른색 → 실패")
 ok(any("너무 굵은" in x for x in issues(sec([GOOD.replace("Bold 차콜", "아주 굵은 차콜")] * 3))), "'아주 굵게' → 실패")
 ok(any("너무 굵은" in x for x in issues(sec([GOOD.replace("Noto Sans KR", "Pretendard")] * 3))), "옛 서체 Pretendard → 실패")
 # 레이아웃은 검사하지 않음(허브 4c70f57 "구성 방식은 통일하지 않는다"): 카드 구조·같은 크기·배치를 강제하지 않음
@@ -133,11 +143,11 @@ for f in ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "d
 st = writer.Store(tempfile.mkdtemp())
 for style in ("info", "essay", "deal", "culture"):
     sp = writer.system_prompt(st.guide(style), "", True, style)
-    ok(all(x in sp for x in ("#FBF8F2", "#E2A72A", "#2B2B2B", "#ECE5D3", "Noto Sans KR", "그림 틀 (고정", "그림 내용 (고정", "썸네일", "PPT")) and not re.search(OLDRX + r"|#C98A12|#F4EFE0|#CFC6AA|Pretendard", sp, re.I), f"요청문 {style}: 그림 틀 + 그림 내용")
+    ok(all(x in sp for x in ("#FEFDFA", "#E2A72A", "#2B2B2B", "#ECE5D3", "#D6E7F5", "구분색", "Noto Sans KR", "그림 틀 (고정", "그림 내용 (고정", "썸네일", "PPT")) and not re.search(OLDRX + r"|#C98A12|#F4EFE0|#CFC6AA|Pretendard", sp, re.I), f"요청문 {style}: 그림 틀 + 그림 내용")
     ok(not re.search(r'"cat people"\(|글자 "cat people"', sp), f"요청문 {style}: cat people 넣으라는 문장 없음")
 
 # 틀/내용 나눔: 허브 rules/IMAGE_FRAME.md(틀)·IMAGE_CONCEPT.md(내용)과 같은 핵심 값(허브 rulecheck 대조 낱말)
-ok(all(x in writer.image_frame() for x in ("#FBF8F2", "#2B2B2B", "#E2A72A", "#ECE5D3", "정사각형", "Noto Sans KR", "약 11%", "자료:", "차콜")) and not re.search(r"#C98A12|#F4EFE0|#CFC6AA|Pretendard", writer.image_frame()), "IMAGE_FRAME: 고정 규격(밝은 판 배색·Noto Sans KR·띠 11%·출처)")
+ok(all(x in writer.image_frame() for x in ("#FEFDFA", "#2B2B2B", "#E2A72A", "#ECE5D3", "정사각형", "Noto Sans KR", "약 11%", "자료:", "차콜")) and not re.search(r"#C98A12|#F4EFE0|#CFC6AA|Pretendard", writer.image_frame()), "IMAGE_FRAME: 고정 규격(밝은 판 배색·Noto Sans KR·띠 11%·출처)")
 ok(all(x in writer.image_concept() for x in ("대표 이미지", "후속 이미지", "썸네일", "확인한 값만", "강제하지 않", "PPT")) and "#FBF8F2" not in writer.image_concept(), "IMAGE_CONCEPT: 구성·내용(배색 값 없음)")
 
 # 붙여넣기 창은 '직접 붙여넣기' 방식에서만(자동 작성 모드에서 실패·미설치로 빠지지 않게 · 허브 2026-11-30)
