@@ -265,13 +265,17 @@ _tt = writer.text_tables_to_md("문장, 쉼표가 있는 문장입니다.\n\n분
 ok(len(re.findall(r"(?m)^\|( :--- \|)+$", _tt)) == 3 and "| 4 | 5 | 6 |" in _tt and "문장, 쉼표가 있는 문장입니다." in _tt, "글자 표(탭·쉼표·구분줄 없는 세로줄) → 표, 문장 속 쉼표는 그대로")
 
 # 품질 문장: 3D 렌더·스튜디오 조명(v215~v226) → 보고서 슬라이드(호규상 11/30 "괴물 같은 이미지", 허브 IMAGE_CONCEPT 7절)
-_NEWQ = "polished professional report slide"
+_NEWQ = "Style: production-quality, a polished professional report slide"
 ok(_NEWQ in writer.image_frame() and "studio lighting" not in writer.image_frame() and "3D rendered" not in writer.image_frame(), "그림 틀: 새 품질 문장, 3D 렌더·스튜디오 조명 0곳")
 _oldp = writer._frame_piece("A 공통 앞").replace(writer.OLD_STYLE_MAP[0][1], writer.OLD_QUALITY_V215) + " Below the band, a clean bar chart of three values on white cards with source text '자료: 한국전력(2026. 11. 30.)'. " + writer._frame_piece("공통 뒤(모든 꼴)")
 _od = BODY + sec([_oldp] * 3) + TAGS
 ok(any("옛 품질 문장" in x for x in issues(_od)), "옛 품질 문장(3D 렌더) 초안 → 바꿀 대상")
 _os = writer.reframe_prompts_offline({"style": "info", "keyword": "에너지캐시백"}, _od) or ""
 ok(_NEWQ in _os and "studio lighting" not in _os and "bar chart" in _os, "옛 품질 문장 → AI 없이 새 문장, 내용 그대로")
+_r3 = BODY + sec([_oldp.replace(writer.OLD_QUALITY_V215, writer.OLD_QUALITY_R03)] * 3) + TAGS
+_r3s = writer.reframe_prompts_offline({"style": "info", "keyword": "에너지캐시백"}, _r3) or ""
+ok(_NEWQ in _r3s and "no 3D objects" not in _r3s and "bar chart" in _r3s, "규칙판 03 문장(3D 금지) → 04 문장(2D·3D는 필요할 때만)")
+ok("2D or 3D graphics only where the content needs them" in writer.image_frame() and "without excessive detail" in writer.image_frame() and "rich and three-dimensional" not in writer.image_frame(), "그림 틀: 규칙판 04 문장")
 
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
