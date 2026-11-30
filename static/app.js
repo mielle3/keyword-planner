@@ -2022,7 +2022,7 @@ $("#rewriteBtn").onclick = () => openFix("", {});
 /* ---------- 원고 가져오기: 다른 세션·사람이 쓴 원고(.md)를 초안함으로 → '본문 복사'로 네이버 서식 ---------- */
 let IMP_ZIP = null;
 function impReset() {
-  IMP_ZIP = null; IMP_PARTS = null; $("#impPack").hidden = true; $("#impPack").innerHTML = "";
+  IMP_ZIP = null; IMP_PARTS = null; $("#impPack").hidden = true; $("#impPack").innerHTML = ""; $("#impTxtOpts").hidden = false; $("#impStyleTxt").value = "";
   $("#impText").disabled = false; $("#impText").rows = 12; $("#impText").value = "";
   $("#impText").placeholder = "[블로그 포스팅 기획]\n■ 메인 키워드: …\n…\n[본문 시작]\n…";
   $("#impMeta").textContent = "zip이면 안의 파일(원고·메모·표·이미지)을 살펴보고 글을 씁니다 · 글만 있으면 아래 칸에 붙여 넣어도 돼요";
@@ -2049,7 +2049,7 @@ $("#impFile").onchange = async e => {
   }
   const data = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
   let pk; try { pk = await api("/api/draft/import_zip", { mode: "inspect", data }); } catch (err) { toast(err.message); return; }
-  IMP_ZIP = { name: f.name, data, pack: pk };
+  IMP_ZIP = { name: f.name, data, pack: pk }; $("#impTxtOpts").hidden = true;  // zip은 아래 묶음 칸에 글 종류가 따로 있음
   const docs = pk.docs.map(d => `<li><b>${esc(d.name)}</b> · ${esc(d.kind)} · ${d.chars.toLocaleString()}자</li>`).join("");
   const tbl = pk.tables.map(t => `<li><b>${esc(t.name)}</b> · 데이터 표 · ${t.rows}줄</li>`).join("");
   const img = pk.images.length ? `<li><b>이미지 ${pk.images.length}장</b> · ${pk.images.map(i => esc(i.name)).join(", ")}</li>` : "";
@@ -2090,10 +2090,12 @@ $("#impGo").onclick = async () => {
   const text = $("#impText").value.replace(/<!--[\s\S]*?-->\s*/g, "").trim();   // 원고 맨 위 작업 메모(<!-- -->)는 넣지 않음
   if (text.length < 200) { toast("원고가 너무 짧아요. 원고 전체를 넣어 주세요"); return; }
   const P = IMP_PARTS || {}, title = (P.title || "").trim();
-  // 키워드: 원고에 적힌 메인 키워드 → 제목 파일·제목 줄의 쉼표 앞 → 없으면 '가져온 원고'. 글 종류는 서버가 글 내용으로 정함(키워드만 보지 않음)
-  const kw = ((text.match(/메인 키워드\s*[:：]\s*([^\n]+)/) || [])[1] || (title || (text.match(/^#\s+(.+)$/m) || [])[1] || "").split(/[,，:：]/)[0] || "가져온 원고").replace(/[「」『』*]/g, "").trim().slice(0, 40);
+  // 키워드: 원고에 적힌 메인 키워드 → 제목 파일·제목 줄의 쉼표 앞 → 대표 그림 지시문의 제목 글자(제목 "…") → 없으면 '가져온 원고'. 글 종류는 서버가 글 내용으로 정함(키워드만 보지 않음)
+  const leadTitle = (((P.prompts || "") + "\n" + text).match(/제목\s*["“]([^"”\n]{2,40})["”]/) || [])[1] || "";
+  const kw = ((text.match(/메인 키워드\s*[:：]\s*([^\n]+)/) || [])[1] || (title || (text.match(/^#\s+(.+)$/m) || [])[1] || "").split(/[,，:：]/)[0] || leadTitle || "가져온 원고").replace(/[「」『』*]/g, "").trim().slice(0, 40);
   try {
-    const rec = await api("/api/draft/import", { item: { id: "imp-" + Date.now(), keyword: kw, topic: "가져온 원고", brief: {}, metrics: {}, src: {} }, text,
+    const sty = $("#impStyleTxt").value;
+    const rec = await api("/api/draft/import", { item: { id: "imp-" + Date.now(), keyword: kw, topic: "가져온 원고", brief: {}, metrics: {}, src: {}, ...(sty ? { style: sty } : {}) }, text,
                                                   prompts: P.prompts || "", title, tags: P.tags || "", where: "원고 가져오기" });
     $("#importDialog").close();
     DRAFTS = await api("/api/drafts"); DRAFT = rec; renderDrafts();

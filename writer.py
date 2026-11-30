@@ -1417,6 +1417,53 @@ def style_from_text(text, keyword=""):
     return pick_style({"keyword": keyword or ""})
 
 
+def text_tables_to_md(t):
+    """글자로만 된 표 → 표(호규상 11/30 "표 양식이 아닌 데이터들로 보여지잖아. 그걸 표에 넣어야").
+    - 세로줄 표('| 가 | 나 |'): 구분줄(':---')이 없으면 넣음
+    - 탭으로 나눈 줄 2줄 이상(칸 수 같음) → 표
+    - 쉼표로 나눈 줄 3줄 이상(칸 수 같음·칸마다 짧고 문장 끝이 아님) → 표(문장 속 쉼표를 표로 오인하지 않게 조건을 좁힘)"""
+    lines = t.split("\n")
+    out, i = [], 0
+
+    def emit(rows):
+        out.append("| " + " | ".join(rows[0]) + " |")
+        out.append("| " + " | ".join(":---" for _ in rows[0]) + " |")
+        out.extend("| " + " | ".join(r) + " |" for r in rows[1:])
+
+    while i < len(lines):
+        s = lines[i].strip()
+        if s.startswith("|") and s.endswith("|") and s.count("|") >= 3:  # 세로줄 표
+            j = i
+            while j < len(lines) and lines[j].strip().startswith("|") and lines[j].strip().endswith("|"):
+                j += 1
+            block = [lines[k].strip() for k in range(i, j)]
+            if len(block) >= 2 and not re.fullmatch(r"\|[\s:|-]+\|", block[1]):
+                out.append(block[0])
+                out.append("| " + " | ".join(":---" for _ in block[0].strip("|").split("|")) + " |")
+                out.extend(block[1:])
+            else:
+                out.extend(block)
+            i = j
+            continue
+        for sep, need in (("\t", 2), (",", 3)):
+            if sep in s:
+                j, rows = i, []
+                while j < len(lines) and sep in lines[j]:
+                    rows.append([c.strip() for c in lines[j].strip().split(sep)])
+                    j += 1
+                n = len(rows[0])
+                short = all(len(c) <= 30 and not re.search(r"(니다|어요|해요|세요|이다|였다|한다|된다|있다|없다|했다)[.!]?$|[.!?。]$", c) for r in rows for c in r)  # 문장이 아닌 짧은 칸만('바다' 같은 낱말은 표 칸)
+                if len(rows) >= need and n >= 2 and all(len(r) == n for r in rows) and (sep == "\t" or short):
+                    emit(rows)
+                    i = j
+                    break
+        else:
+            out.append(lines[i])
+            i += 1
+            continue
+    return "\n".join(out)
+
+
 def txt_to_markdown(text, prompts="", title="", tags="", keyword=""):
     """본문.txt(+ 이미지프롬프트.txt·제목·태그)를 초안 꼴로(호규상 11/30 "그냥 TXT와 이미지 프롬프트만 있을 때 어떻게 프로그램을 활용해서 네이버용 글로").
     - 번호 붙은 짧은 줄(앞뒤 빈 줄, 문장 끝 아님) → '## N. 소제목', '마무리' 한 줄 → '## 마무리'
@@ -1446,7 +1493,9 @@ def txt_to_markdown(text, prompts="", title="", tags="", keyword=""):
     j = t.find("■ 참고한")
     if j >= 0:
         ref, t = t[j:].strip(), re.sub(r"[\s-]+$", "", t[:j])
-    labels = {int(n): lab.strip() for n, lab in re.findall(r"\[📸 이미지 #(\d+)\s*[:：]\s*([^\]\n]+)\]", p)}
+    labels = {int(n): re.sub(r"\s*(·\s*[A-Z]\d?\s*)?\(\d+:\d+\)\s*$", "", lab).strip()  # 그림 자리 이름: 꼴·비율 표시는 뺌
+              for n, lab in re.findall(r"\[📸 이미지 #(\d+)\s*[:：]\s*([^\]\n]+)\]", p)}
+    t = text_tables_to_md(t)
     lines = t.split("\n")
     out = []
     for k, line in enumerate(lines):

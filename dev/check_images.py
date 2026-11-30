@@ -254,11 +254,14 @@ _B = "도입 문단입니다.\n\n(여기에 그림 1)\n\n| 가 | 나 |\n| :--- |
 _P = "[📸 이미지 #1: 대표 이미지 · G (1:1)]\n~~~\nA\n~~~\n\n[📸 이미지 #2: 둘째 그림 (1:1)]\n~~~\nB\n~~~\n"
 _m = writer.txt_to_markdown(_B, _P, "제목입니다", "#a #b #c #d #e #f #g #h #i #j", "키워드")
 ok(re.findall(r"(?m)^## .+", writer.body_part(_m)) == ["## 1. 첫 소제목", "## 2. 둘째 소제목", "## 마무리"], "txt: 번호 짧은 줄만 소제목(문장 끝 줄은 그대로) " + str(re.findall(r"(?m)^## .+", _m)))
-ok("[📸 이미지 #2 삽입 위치: 둘째 그림 (1:1)]" in _m and len(writer.prompt_blocks(_m)) == 2, "txt: 그림 자리 번호를 프롬프트와 맞춤")
+ok("[📸 이미지 #2 삽입 위치: 둘째 그림]" in _m and len(writer.prompt_blocks(_m)) == 2, "txt: 그림 자리 번호를 프롬프트와 맞춤")
 ok("| 1 | 2 |" in _m and writer.plan_ok(_m), "txt: 표 그대로 · 가져온 원고 기획(제목 1개) 인정")
 ok(writer.txt_to_markdown(_B + "\n\n" + _P, keyword="키워드").count("~~~") == 4, "txt: 본문과 프롬프트를 이어 붙여도 나눠 읽음")
 ok(writer.style_from_text(_m, "2026 이그노벨상") == "essay" and writer.style_from_text("✔ 핵심만 먼저 보기\n■ 목차\n자주 묻는 질문", "x") == "info", "글 종류: 키워드가 아니라 글 꼴로 판정")
 ok(not writer.plan_ok("■ 메인 키워드: x\n■ 추천 제목\n1. 하나\n"), "AI 초안은 여전히 추천 제목 3개 요구")
+ok("[📸 이미지 #1 삽입 위치: 대표 이미지]" in _m, "txt: 그림 자리 이름에서 꼴·비율 표시 뺌")
+_tt = writer.text_tables_to_md("문장, 쉼표가 있는 문장입니다.\n\n분야\t연구\n화학\t젖\n\n가,나,다\n1,2,3\n4,5,6\n\n| 가 | 나 |\n| 1 | 2 |")
+ok(len(re.findall(r"(?m)^\|( :--- \|)+$", _tt)) == 3 and "| 4 | 5 | 6 |" in _tt and "문장, 쉼표가 있는 문장입니다." in _tt, "글자 표(탭·쉼표·구분줄 없는 세로줄) → 표, 문장 속 쉼표는 그대로")
 
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))

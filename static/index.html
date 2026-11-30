@@ -688,7 +688,8 @@
     <div class="mine-body">
       <div class="ix-bar"><label class="btn sm"><input type="file" id="impFile" accept=".zip,.md,.txt,application/zip,text/markdown,text/plain" multiple hidden>파일 고르기 (.zip · .md · .txt · 본문·이미지프롬프트·제목·태그 여러 개)</label><span class="muted" id="impMeta">zip이면 원고와 이미지를 함께 가져와요 · 글만 있으면 아래 칸에 붙여 넣어도 돼요</span></div>
       <div class="imp-pack" id="impPack" hidden></div>
-      <textarea id="impText" rows="12" placeholder="[블로그 포스팅 기획]&#10;■ 메인 키워드: …&#10;…&#10;[본문 시작]&#10;…"></textarea>
+      <div class="imp-opts" id="impTxtOpts"><label><span>글 종류</span><select id="impStyleTxt"><option value="">자동(원고 꼴로 판정)</option><option value="info">정보형</option><option value="essay">읽을거리형</option><option value="culture">문화</option><option value="deal">할인·구매형</option></select></label></div>
+      <textarea id="impText" rows="12" placeholder="[블로그 포스팅 기획]&#10;■ 메인 키워드: …&#10;…&#10;[본문 시작]&#10;…&#10;&#10;또는 본문.txt·이미지프롬프트.txt·제목.txt·태그.txt를 위에서 함께 고르세요"></textarea>
     </div>
     <div class="dlg-foot"><button class="btn primary" type="button" id="impGo">초안함에 넣기</button></div>
   </form>

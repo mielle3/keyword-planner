@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-224"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-225"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -4539,6 +4539,7 @@ def update_loop():
     설정에서 auto_update를 false로 두면 예전처럼 알림만."""
     time.sleep(15)
     while True:
+        wait = 3600
         try:
             u = check_update(force=True)
             if u.get("available") and load_config().get("auto_update", True):
@@ -4547,9 +4548,11 @@ def update_loop():
                 if not busy:
                     print(f"[{datetime.now(KST):%H:%M}] 새 판 {u.get('latest')} 자동 업데이트")
                     apply_update()
+                else:
+                    wait = 300  # 글·그림 작업 중이면 5분 뒤 다시(켜자마자 배경 그림 작업이 돌 때 1시간 밀리던 것 · 허브 11/30)
         except Exception:
             traceback.print_exc()
-        time.sleep(3600)
+        time.sleep(wait)
 
 
 # ---------- 집·회사 같이 쓰기: 데이터 폴더를 동기화 폴더(OneDrive 등)로 ----------
