@@ -1312,10 +1312,10 @@ async function loadDrafts(openId) {
   if (id) DRAFT = await api("/api/drafts/" + id); else DRAFT = null;
   renderDrafts();
 }
-/* 표 그림(PNG): naver-blog scripts/make_mobile.py의 table_html과 같은 틀(A 꼴 · 배색 4번 · Pretendard)을 캔버스로 그림 */
+/* 표 그림(PNG): 배색 4번 밝은 판 · Noto Sans KR(굵기 Bold까지) · 맨 위 겨자 띠 약 11% (허브 rules/IMAGE_FRAME.md e2ca4f6) */
 async function tablePng(t, tag = "정리") {
-  const F = "'Pretendard Variable', Pretendard, sans-serif";
-  try { await Promise.all(["800 44px", "700 26px", "800 27px", "400 27px", "400 22px", "700 24px"].map(w => document.fonts.load(`${w} ${F}`, "가A1"))); } catch {}
+  const F = "'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif";
+  try { await Promise.all(["600 44px", "400 26px", "600 27px", "400 27px", "300 22px", "600 28px"].map(w => document.fonts.load(`${w} ${F}`, "가A1"))); } catch {}
   const W = 1080, PADX = 56, CARD = W - PADX * 2, CELLX = 10, INNER = CARD - 48;
   const c = document.createElement("canvas"), x = c.getContext("2d");
   const font = (w, s) => { x.font = `${w} ${s}px ${F}`; };
@@ -1343,33 +1343,33 @@ async function tablePng(t, tag = "정리") {
   const sMin = minW.reduce((a, b) => a + b, 0), sMax = maxW.reduce((a, b) => a + b, 0);
   const colW = sMax <= INNER ? maxW.map(v => v + (INNER - sMax) * v / sMax)
     : minW.map((v, ci) => v + (INNER - sMin) * (maxW[ci] - v) / Math.max(1, sMax - sMin));
-  font(800, 27); const headH = 33 + 32 + 3;  // 머리글 줄 + 위아래 여백 + 겨자 선 3px (make_mobile 측정값)
+  font(600, 27); const headH = 33 + 32 + 3;  // 머리글 줄 + 위아래 여백 + 겨자 선 3px (make_mobile 측정값)
   font(400, 27); const bodyLines = body.map(r => colW.map((w, ci) => wrap(r[ci] || "", w - CELLX * 2)));
   const rowH = bodyLines.map((cells, ri) => Math.max(...cells.map(l => l.length)) * 27 * 1.35 + 32 + (ri < bodyLines.length - 1 ? 1 : 0));
-  const BAND = Math.ceil(24 * 1.2) + 28, cardH = 20 + headH + rowH.reduce((a, b) => a + b, 0);
+  const BAND = 88,  /* 표 그림(높이 약 800px)의 약 11% */ cardH = 20 + headH + rowH.reduce((a, b) => a + b, 0);
   const H = Math.round(BAND + 36 + 53 + 10 + (t.unit ? 31 : 0) + 24 + cardH + (t.source ? 18 + 27 : 0) + 40);  // 서명 줄 없음(호규상 11/30)
   c.width = W; c.height = H;
-  x.fillStyle = "#F4EFE0"; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#FBF8F2"; x.fillRect(0, 0, W, H);
   x.fillStyle = "#E2A72A"; x.fillRect(0, 0, W, BAND);  // 밝은 겨자 면, 그 위 글자는 차콜(허브 546799b)
-  x.textBaseline = "middle"; x.fillStyle = "#222222"; font(800, 24); x.fillText(tag, PADX, BAND / 2);
+  x.textBaseline = "middle"; x.fillStyle = "#2B2B2B"; font(600, 28); x.fillText(tag, PADX, BAND / 2);
   x.textBaseline = "top"; let y = BAND + 36;
-  font(800, 44); x.fillText(t.caption, PADX, y + 7); y += 53 + 10;
-  if (t.unit) { x.fillStyle = "#222222"; font(700, 26); x.fillText(t.unit, PADX, y + 2); y += 31; }
+  font(600, 44); x.fillText(t.caption, PADX, y + 7); y += 53 + 10;
+  if (t.unit) { x.fillStyle = "#2B2B2B"; font(400, 26); x.fillText(t.unit, PADX, y + 2); y += 31; }
   y += 24;
   x.fillStyle = "#FFFFFF"; x.beginPath(); x.roundRect(PADX, y, CARD, cardH, 14); x.fill();
   let ty = y + 10, cx0 = PADX + 24;
-  x.fillStyle = "#222222"; font(800, 27);
+  x.fillStyle = "#2B2B2B"; font(600, 27);
   colW.reduce((cx, w, ci) => { x.fillText(head[ci] || "", cx + CELLX, ty + 16 + 4); return cx + w; }, cx0);
   ty += headH; x.fillStyle = "#E2A72A"; x.fillRect(cx0, ty - 3, INNER, 3);
   font(400, 27);
   bodyLines.forEach((cells, ri) => {
-    x.fillStyle = "#222222";
+    x.fillStyle = "#2B2B2B";
     colW.reduce((cx, w, ci) => { cells[ci].forEach((ln, li) => x.fillText(ln, cx + CELLX, ty + 16 + li * 27 * 1.35 + 5)); return cx + w; }, cx0);
     ty += rowH[ri];
     if (ri < bodyLines.length - 1) { x.fillStyle = "#E6DFCB"; x.fillRect(cx0, Math.round(ty) - 1, INNER, 1); }
   });
   y += cardH;
-  if (t.source) { y += 18; x.fillStyle = "#7A7462"; font(400, 22); x.fillText(t.source, PADX, y + 2); y += 27; }
+  if (t.source) { y += 18; x.fillStyle = "#7A7462"; font(300, 22); x.fillText(t.source, PADX, y + 2); y += 27; }
   return new Promise(ok => c.toBlob(ok, "image/png"));
 }
 document.addEventListener("click", async e => {

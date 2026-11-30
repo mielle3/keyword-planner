@@ -232,7 +232,7 @@ AI 글은 어미보다 **리듬과 구조**에서 티가 납니다. 아래를 �
 - 여행지·장소 글이면 `※ 본문 이미지 중 일부는 AI로 만든 이미지로, 실제 장소 모습과 다를 수 있습니다.`로 씁니다.
 - 이미지 캡션마다 따로 붙이지 않고 이 한 줄로 안내합니다(본문 흐름을 끊지 않게).
 
-**그림 규칙은 프로그램이 요청문 끝에 늘 붙이는 두 칸만 따릅니다: '그림 틀(고정)'(고정 규격: 정사각형·배색 4번·Pretendard·여백 정렬·출처 · 서명 글자 없음)과 '그림 내용(고정)'(구성은 내용에 맞게 자유: 작은 PPT 한 장·대표/후속 역할·정확성과 금지·장수 3~6장·지시문 꼴).**
+**그림 규칙은 프로그램이 요청문 끝에 늘 붙이는 두 칸만 따릅니다: '그림 틀(고정)'(고정 규격: 정사각형·배색 4번 밝은 판·Noto Sans KR·여백 정렬·출처 · 서명 글자 없음)과 '그림 내용(고정)'(구성은 내용에 맞게 자유: 작은 PPT 한 장·대표/후속 역할·정확성과 금지·장수 3~6장·지시문 꼴).**
 - 이 지침에는 그림 규칙을 따로 두지 않습니다(허브 2026-11-30, 원천은 허브 rules/IMAGE_FRAME.md·IMAGE_CONCEPT.md).
 - Claude 프로젝트·Gemini Gems에 이 지침을 넣어 쓸 때도 프로그램의 요청문에 그 칸이 함께 들어갑니다.
 - 이 글 종류: 할인·구매 글. 참고 꼴은 A지만 강제하지 않습니다(아래 표는 그림 순서 예시). 장수는 3~6장(비교할 제품·단계가 많으면 늘림).
@@ -248,7 +248,7 @@ AI 글은 어미보다 **리듬과 구조**에서 티가 납니다. 아래를 �
 **특별 이벤트 상품 그림 (예외 · 사용자가 '특별 이벤트 상품'으로 지정한 글에만 · 호규상 2026-11-29, 허브 COMMON_RULES 14번 ⑦)**
 요청문에 '특별 이벤트 상품'이 적힌 글은 '그림 틀(고정)'(배색 4번·A/G/T2 틀·테두리)을 쓰지 않고('그림 내용(고정)'의 대표 이미지 기준은 지킴), 요란한 전통시장·전단 느낌으로 글꼴·그림·문구에 파격을 줍니다. 그 밖의 글은 이 칸을 쓰지 않습니다.
 - 그림: 화면 끝까지 꽉 찬 실사 사진. 김이 오르는 대표 상품을 가까이 두고, 곁들이·소품을 빽빽하게 채우고, 뒤로 매장 간판·내부를 흐리게 둡니다(간판 글자는 읽히지 않게).
-- 표제: 아주 굵은 한글 표제. 흰 글자에 검은 두꺼운 테두리와 그림자, 강조 낱말은 노랑·빨강.
+- 표제: 굵은 한글 표제(Bold). 흰 글자에 검은 두꺼운 테두리와 그림자, 강조 낱말은 노랑·빨강.
 - 장식: 붓으로 칠한 듯한 빨간 띠 위 부제, 노란 말풍선·동그라미 꼬리표, 빨간 느낌표 불꽃·화살표, 지역은 빨간 위치 핀 꼬리표.
 - 지킬 것: 그림 속 글자는 따옴표 안 그대로 씁니다. 가격·할인율은 본문에서 확인한 값만 씁니다. 지어낸 상호·간판 글자는 넣지 않습니다. 장수 규칙(3~6장, 본문 그림 자리와 같은 수)은 그대로입니다.
 - 프롬프트 첫머리에 넣을 문장(영어): `Aspect ratio 1:1. A loud, festive Korean traditional-market flyer style photo poster. Full-bleed photorealistic close-up photo filling the entire canvas edge to edge (no border, no frame, no logo mark): [대표 상품] steaming in the foreground, densely surrounded by [곁들이·소품], with the shop's sign and interior softly blurred behind (sign text unreadable). Huge extra-bold Korean headline "[표제]" in white with a thick black outline and drop shadow, the words "[강조 낱말]" colored yellow and red. A red brush-stroke ribbon with the subtitle "[부제]" in white, a yellow speech bubble tag "[말풍선]", a round tag "[동그라미]", red exclamation sparks and arrows, and a red location-pin tag "[지역]". Render all Korean text exactly as written inside the quotes. No invented shop names or sign text, no prices other than those written above, no watermark.`
