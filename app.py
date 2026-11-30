@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-207"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-208"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -4152,7 +4152,7 @@ def draft_worker():
             except _writer.DraftCancelled if job.get("yield") else ():  # 사람이 누른 일 때문에 비켜선 뒤 작업: 시도 횟수 되돌리고 맨 뒤로
                 tid = job["item"].get("target_id")
                 cur = WRITER.get(tid) or {}
-                WRITER.set_meta(tid, img_redo_try=max(0, int(cur.get("img_redo_try") or 1) - 1))
+                WRITER.set_meta(tid, img_redo_try=max(0, _writer._img_try(cur) - 1))
                 with _dq_lock:
                     job.pop("yield", None)
                     DRAFT_Q["current"] = None
@@ -4167,7 +4167,7 @@ def draft_worker():
                 if job["item"].get("imgframe"):  # AI가 새 틀로 못 쓰면 틀 문장으로 옮겨 담음(옛 지시문이 남지 않게)
                     try:
                         cur = WRITER.get(job["item"]["target_id"]) or {}
-                        if int(cur.get("img_redo_try") or 0) >= _writer.IMG_REDO_MAX and _writer.reframe_offline_and_save(WRITER, job["item"]["target_id"]):
+                        if _writer._img_try(cur) >= _writer.IMG_REDO_MAX and _writer.reframe_offline_and_save(WRITER, job["item"]["target_id"]):
                             ev.update(ok=True, id=job["item"]["target_id"], error="")
                     except Exception:
                         traceback.print_exc()
