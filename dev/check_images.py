@@ -71,7 +71,7 @@ ok(any("옛 배색" in x for x in issues(sec([GOOD + " 보조 #CFC6AA 가는 선
 TRAVB = "# 성수동 맛집 추천\n\n## 1. 첫 번째 가게\n\n[📸 이미지 #1 삽입 위치: 대표]\n\n"
 tp = writer._frame_piece("T2 공통 앞") + " 틀 안에는 김이 오르는 칼국수 한 그릇을 밝은 자연광 아래 위에서 본 장면, 틀 아래 SemiBold 차콜 제목 '성수동 칼국수 3곳'. " + writer._frame_piece("공통 뒤(모든 꼴)")
 ok(issues(TRAVB + sec([tp] * 3) + TAGS, "essay") == [], "맛집: 흰 테두리 + 네 변 같은 실선 → 통과 " + str(issues(TRAVB + sec([tp] * 3) + TAGS, "essay")[:2]))
-tp2 = tp.replace("그 바깥 네 변에 같은 굵기의 옅은 회색 실선(그림 폭의 약 0.3%, 위·아래·왼쪽·오른쪽 모두 같은 굵기)", "좌우에 옅은 회색 실선")
+tp2 = tp.replace("outlined by a thin light-gray solid line of the same thickness on all four sides (about 0.3%)", "with a thin light-gray line on the left and right")
 ok(any("네 변" in x for x in issues(TRAVB + sec([tp2] * 3) + TAGS, "essay")), "맛집: 네 변 같은 굵기를 안 적으면 실패")
 ok(any("테두리" in x for x in issues(sec([GOOD + " 바깥에 흰 테두리(그림 폭의 1.5%).", GOOD, GOOD]))), "정보글 흰 테두리 → 실패")
 # 구분색(호규상 11/30 "다른 계열의 색상(옅은 푸른색 등)으로 변별력"): 옅은 푸른 면·선은 통과, 바탕 전체를 푸른색으로는 실패
