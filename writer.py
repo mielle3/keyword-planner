@@ -1642,6 +1642,13 @@ FOREIGN_COLOR = (r"(남색|네이비|감색|군청|짙은 파랑|파란|하늘�
                  r"|\b(navy|orange|red|purple|pink|green|teal|black|gold|beige|dark blue|blue)\s+(background|gradient|backdrop|accent)")
 
 
+def _drawn(prompt):
+    """그림 지시문에서 '그리라는' 부분만: '남색 바탕은 쓰지 않음'·'달력 없음' 같은 금지 구절을 뺀다.
+    쉼표로 길게 이은 지시문이 많아 쉼표 구절 단위로 자른다(문장 단위면 '글자 없음' 하나로 'DSLR·필름 톤'까지 같이 빠짐 · v200)."""
+    parts = re.split(r"\n|[,，;]\s*|(?<=[.!?。])\s+", prompt or "")
+    return " ".join(p for p in parts if not re.search(r"않|없음|없이|금지|빼|\bno\b|\bnot\b|without", p, re.I))
+
+
 def draft_img_issues(rec, text):
     """저장된 초안의 그림 지시문을 '지금' 규칙으로 검사(저장 때 검사 결과가 아니라 열 때마다). 방문 후기·특별 이벤트는 그림 규칙 예외."""
     if rec.get("visit") or rec.get("style") == "visit" or rec.get("event"):
@@ -1661,7 +1668,7 @@ def image_prompt_issues(text, style="info"):
     need_band = not travel and style in ("info", "deal", "essay", "culture")  # A·G 꼴은 맨 위 분류 띠, T2는 없음
     bad = []
     lead = blocks[0]
-    lead_draw = " ".join(s for s in re.split(r"(?<=[.!?。])\s+|\n", lead) if not re.search(r"않|없음|없이|금지|빼|\bno\b|\bnot\b|without", s, re.I))
+    lead_draw = _drawn(lead)
     if not re.search(r"가장 크|가장 큰|아주 큰|거대한|절반 넘|절반을 넘|huge|largest|dominant|giant", lead, re.I):  # 허브 14④-2: 모든 글
         bad.append("#1 대표: 핵심 하나를 가장 크게 지정 없음")
     m = re.search(r"주인공|가장 크|절반 넘|절반을 넘", lead)  # 주인공 설명: 처음 나온 자리부터 작은 카드·따라오는 요소 앞까지('12. 1.'의 마침표로 문장을 자르지 않음)
@@ -1679,14 +1686,15 @@ def image_prompt_issues(text, style="info"):
         miss = [c for c in ("#F4EFE0", "#C98A12") if c not in b]
         if miss or "cat people" not in b:
             bad.append(f"#{i} 배색 코드·cat people 빠짐")
-        draw = " ".join(s for s in re.split(r"(?<=[.!?。])\s+|\n", b) if not re.search(r"않|없음|없이|금지|빼|\bno\b|\bnot\b|without", s, re.I))
+        draw = _drawn(b)
         if re.search(FOREIGN_COLOR, draw, re.I):  # 배색 4번은 호규상 고유 표지(허브 14④): HEX가 있어도 다른 바탕·강조색을 같이 적으면 안 됨
             bad.append(f"#{i} 배색 4번 밖의 바탕·강조색")
+        if re.search(r"Kodak|Portra|Fujifilm|film (look|stock|grain)|필름 (톤|룩|느낌)|teal\s*(&|and)\s*orange|color grad|색 보정|시네마틱 톤|cinematic (tone|grade)|DSLR|Canon EOS|Sony A7", draw, re.I):  # 그림 틀(고정): 필름 이름·색 보정·카메라 기종 문구 없음(v200, 옛 '사진 연출 레시피')
+            bad.append(f"#{i} 필름 톤·색 보정·카메라 기종 문구")
         if need_band and "띠" not in b and "band" not in b.lower():
             bad.append(f"#{i} 맨 위 머스터드 분류 띠 빠짐")
         if re.search(r"polaroid|instant[- ]?film|즉석사진|흰 테두리를|white border|bottom border|손글씨 캡션|캡션:", b, re.I):
             bad.append(f"#{i} 테두리·흰 띠·캡션")
-        draw = " ".join(s for s in re.split(r"(?<=[.!?。])\s+|\n", b) if not re.search(r"않|없음|없이|금지|빼|\bno\b|\bnot\b|without", s, re.I))  # '달력은 그리지 않음' 같은 금지 문장은 빼고 봄
         if re.search(r"달력|calendar|시계|clock|영수증|receipt", draw, re.I):
             bad.append(f"#{i} 숫자 많은 물건(달력·시계·영수증)")
         if re.search(r"\b20\d\d\.\d{1,2}\.\d{1,2}\b", b):
