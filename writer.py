@@ -1935,7 +1935,8 @@ def prompt_blocks(text):
 
 # 그림에 정보를 싣는 시각 요소(그림 내용 0절): 사진·삽화·도표·그래프·도안·수식·지도·캐릭터·사물·장면
 VISUAL_RX = (r"사진|실사|삽화|일러스트|그림[^ ]{0,3} (한|하나|두|세)|도표|그래프|막대|차트|타임라인|흐름도|절차도|개념도|도안|도식|수식|지도|캐릭터|장면|렌더링|사물|단면|모형|"
-             r"photo|illustration|chart|graph|diagram|render(ing|ed)|timeline|map\b|3D|objects?\b|still life|scene|figurines?|sculpture|model\b|landscape|product|"  # 영어 지시문(v215~)의 시각 요소 낱말 — 2026-11-30 이그노벨상 초안 '3D object'를 글자뿐으로 잘못 봄
+             r"photo|illustration|chart|graph|diagram|render(ing|ed)|timeline|map\b|3D|objects?\b|still life|scene|figurines?|sculpture|model\b|landscape|product|"
+             r"grid|squares|pie|donut|bars?\b|line chart|pictograms?|icons?|arrows?|gauge|flow ?chart|infographic|silhouette|"  # 깔끔한 큰 시각 요소 하나(격자·원그래프·막대·그림표) — 2026-11-30 '98칸 중 66칸 격자'를 글자뿐으로 잘못 봄  # 영어 지시문(v215~)의 시각 요소 낱말 — 2026-11-30 이그노벨상 초안 '3D object'를 글자뿐으로 잘못 봄
              r"계량기|봉투|건물|풍경|전시장|책|상품|제품")
 # 배색 4번 밖의 색을 바탕·강조·그라데이션으로 적은 말
 FOREIGN_COLOR = (r"(남색|네이비|감색|군청|주황|오렌지|빨간|붉은|보라|분홍|핑크|초록|녹색|민트|검은|검정|흑색|회색|금색|골드|베이지)\s*(색\s*)?(그라데이션|바탕|배경|강조|면|톤)"

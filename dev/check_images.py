@@ -277,6 +277,10 @@ _r3s = writer.reframe_prompts_offline({"style": "info", "keyword": "에너지캐
 ok(_NEWQ in _r3s and "no 3D objects" not in _r3s and "bar chart" in _r3s, "규칙판 03 문장(3D 금지) → 04 문장(2D·3D는 필요할 때만)")
 ok("2D or 3D graphics only where the content needs them" in writer.image_frame() and "without excessive detail" in writer.image_frame() and "rich and three-dimensional" not in writer.image_frame(), "그림 틀: 규칙판 04 문장")
 
+# 깔끔한 큰 시각 요소 하나(허브 cb346a3 '깔끔함이 먼저다'): 격자·원그래프·막대도 시각 요소
+_g = writer._frame_piece("A 공통 앞") + " Below the band, the short title '98년 중 66년 상승' and one large grid of 98 squares with 66 filled in mustard, label attached; source '자료: S&P(2026. 11. 30.)'. " + writer._frame_piece("공통 뒤(모든 꼴)")
+ok(not any("시각 요소" in x for x in writer.image_prompt_issues(sec([_g] * 3), "info", None, lang=True) or []), "큰 격자 하나 → 시각 요소로 봄")
+
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
     for x in FAIL:
