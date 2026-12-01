@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-246"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-247"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -99,7 +99,7 @@ DEFAULT_CONFIG = {
     "watchlist": ["악동뮤지션", "아이유", "임영웅", "성시경", "데이식스"],
     "scale": "보통", "use_signal_bz": True, "port": 8765,
     "anthropic_api_key": "", "gemini_api_key": "", "ai_provider": "antigravity", "agy_path": "", "agy_model": "", "ai_web_check": True, "gemini_model": "", "claude_code_path": "", "gemini_cli_path": "",
-    "blog_id": "", "dislikes": [], "auto_refresh_hours": 4, "auto_draft_per_day": 2, "morning_drafts": True, "morning_time": "07:30",
+    "blog_id": "", "dislikes": [], "auto_refresh_hours": 4, "auto_draft_per_day": 3, "morning_drafts": True, "morning_time": "07:30",
 }
 # 수집 규모: 씨앗당 2단계 확장 수, 분석할 키워드 총량
 SCALES = {"빠름": {"depth2": 1, "budget": 120}, "보통": {"depth2": 3, "budget": 240}, "정밀": {"depth2": 5, "budget": 420}}
@@ -529,6 +529,9 @@ def read_key_file():
 _cfg_lock = threading.Lock()
 
 
+AUTO3_FROM = "2026-12-02"  # 하루 3편 시작일(호규상 12/1 "내일부터")
+
+
 def load_config():
     cfg = dict(DEFAULT_CONFIG)
     if CONFIG_PATH.exists():
@@ -552,6 +555,15 @@ def load_config():
         if cfg.get("ai_provider") in ("claude_code", None, ""):
             cfg["ai_provider"] = "antigravity"
         cfg["ai_default_v"] = 2
+        try:
+            DATA.mkdir(parents=True, exist_ok=True)
+            CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+    if cfg.get("auto_draft_v", 0) < 3 and datetime.now(KST).date().isoformat() >= AUTO3_FROM:  # 미리 써 두기 하루 3편(호규상 12/1 "미리 써 두기 내일부터 매일 하루에 3편 쓰기") — 예전 기본값 2만 한 번 3으로, 뒤에 고친 값은 그대로
+        if cfg.get("auto_draft_per_day", 2) == 2:
+            cfg["auto_draft_per_day"] = 3
+        cfg["auto_draft_v"] = 3
         try:
             DATA.mkdir(parents=True, exist_ok=True)
             CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -3251,7 +3263,7 @@ def app_state():
                      "host": HOST, "others": other_hosts()},
             "auto": {"startup": bool(startup_shortcut_path() and startup_shortcut_path().exists()),
                      "windows": os.name == "nt", "hours": cfg.get("auto_refresh_hours", 4),
-                     "drafts_per_day": cfg.get("auto_draft_per_day", 2),
+                     "drafts_per_day": cfg.get("auto_draft_per_day", 3),
                      "morning": bool(cfg.get("morning_drafts", True)), "morning_time": cfg.get("morning_time", "07:30"),
                      "morning_last": MORNING["last"] or _morning_state(), "morning_running": MORNING["running"]},
             "learn": {"blog_id": cfg.get("blog_id", ""), "dislikes": cfg.get("dislikes", [])[-30:],
@@ -4303,6 +4315,8 @@ def draft_worker():
                         except Exception:
                             traceback.print_exc()
                     rec = _writer.make_draft(WRITER, cfg, job["item"], load_saved(), datetime.now(KST).date(), progress=say)
+                    if rec and rec.get("id") and job["item"].get("auto_pre"):  # 미리 써 두기로 쓴 초안 표시(하루 편수는 이것으로 셈 — 전에는 다 쓴 자동 초안을 세지 못해 분석이 다시 돌면 더 썼음)
+                        WRITER.set_meta(rec["id"], auto_pre=True)
                     if rec and rec.get("id"):  # 붙여 넣은 글·부분 수정에 밖의 지시문이 남았으면 그 글 포맷 틀로(들어오는 길 공통)
                         _writer.conform_img_format(WRITER, rec["id"])
                     ev.update(ok=True, id=rec["id"], title=rec.get("title", ""), check=f"{rec['check']['passed']}/{rec['check']['total']}")
@@ -4364,33 +4378,53 @@ def ai_ready(cfg):
 
 
 def auto_drafts(result):
-    """분석이 끝나면 오늘의 추천 상위 글감으로 초안을 미리 써 둠 (하루 N편, 이미 쓴 글감·관심 없음·내 블로그에 있는 주제는 건너뜀)."""
+    """분석이 끝나면 오늘의 추천 상위 글감으로 초안을 미리 써 둠(하루 N편, 이미 쓴 글감·관심 없음·내 블로그에 있는 주제는 건너뜀).
+    주제는 섞어서(호규상 12/1 "단 주제는 섞어서"): 서로 다른 분야에서 하나씩, 같은 날 아침 글·이미 써 둔 글과 겹치는 분야·대상은 피함. 분야가 모자라면 다음 순위로."""
     cfg = load_config()
     try:
-        per_day = int(float(cfg.get("auto_draft_per_day", 2) or 0))
+        per_day = int(float(cfg.get("auto_draft_per_day", 3) or 0))
     except Exception:
         per_day = 0
     if per_day <= 0 or not ai_ready(cfg) or not result or not i_lead(need_ai=True):
         return
-    today = datetime.now(KST).date().isoformat()
-    idx = WRITER.index()
-    done_today = sum(1 for r in idx if r.get("auto") and (r.get("created_at") or "").startswith(today))
+    picks = pick_auto_drafts(result, per_day, WRITER.index(), _queued_auto(), _morning_state())
+    for c in picks:
+        if (enqueue_draft({**c, "auto_pre": True}, auto=True) or 0) > 0:
+            print(f"  → 자동 초안 예약: {c['keyword']} ({c.get('topic', '')})")
+
+
+def _queued_auto():
+    """대기·작성 중인 '미리 써 두기' 작업의 글감(그림 지시문 작업·아침 글은 세지 않음)."""
     with _dq_lock:
-        done_today += sum(1 for q in DRAFT_Q["queue"] if q["auto"]) + (1 if DRAFT_Q["current"] and DRAFT_Q["current"]["auto"] else 0)
-    room = per_day - done_today
+        jobs = ([DRAFT_Q["current"]] if DRAFT_Q["current"] else []) + DRAFT_Q["queue"]
+        return [dict(j["item"]) for j in jobs if j.get("auto") and j["item"].get("auto_pre")]
+
+
+def pick_auto_drafts(result, per_day, idx, queued, morning):
+    """미리 써 두기 고르기(시험할 수 있게 따로): 오늘 이미 쓴·쓰는 중인 미리 써 두기 편수만큼 빼고, 서로 다른 분야에서 하나씩.
+    오늘 아침 글(대상·분야)과 오늘 써 둔 글의 분야는 먼저 피하고, 분야가 모자라면 남은 칸은 다음 순위로 채움."""
+    today = datetime.now(KST).date().isoformat()
+    mine_today = [r for r in idx if r.get("auto_pre") and (r.get("created_at") or "").startswith(today)]
+    room = per_day - len(mine_today) - len(queued)
     if room <= 0:
-        return
+        return []
     written = {norm(r.get("keyword", "")) for r in idx}
     items = {c["id"]: c for t in result.get("topics", []) for c in t.get("items", [])}
-    for cid in result.get("top", []):
-        c = items.get(cid)
-        if not c or c.get("learned") in ("dislike", "written") or norm(c["keyword"]) in written:
-            continue
-        if (enqueue_draft(c, auto=True) or 0) > 0:
-            print(f"  → 자동 초안 예약: {c['keyword']}")
-            room -= 1
-        if room <= 0:
-            break
+    by_kw = {norm(c.get("keyword", "")): c for c in items.values()}
+    m = morning or {}
+    m_kw = [norm(re.sub(r"^\(이슈\)\s*", "", k)) for k in (m.get("evergreen") or "", m.get("today") or "") if k] if m.get("date") == today else []
+    used_topics = {r.get("topic") for r in mine_today} | {q.get("topic") for q in queued} | {by_kw[k].get("topic") for k in m_kw if k in by_kw}
+    used_topics -= {None, ""}
+    cands = [c for cid in result.get("top", []) for c in [items.get(cid)]
+             if c and c.get("learned") not in ("dislike", "written") and norm(c["keyword"]) not in written and norm(c["keyword"]) not in m_kw]
+    picks, topics = [], set(used_topics)
+    for c in cands:  # 1차: 서로 다른 분야(아침 글·이미 써 둔 분야 피함)
+        if len(picks) < room and c.get("topic") not in topics:
+            picks.append(c); topics.add(c.get("topic"))
+    for c in cands:  # 2차: 분야가 모자라면 다음 순위로
+        if len(picks) < room and c not in picks:
+            picks.append(c)
+    return picks
 
 
 # ---------- 매일 아침 글 2편: 상시 주제 1 + 오늘 최적 주제 1 (기본 07:30 · PC가 꺼져 있었으면 켜진 뒤 그날 한 번) ----------

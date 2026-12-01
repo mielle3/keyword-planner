@@ -797,7 +797,7 @@ function renderAuto() {
   const au = STATE.auto || {}, le = STATE.learn || {};
   $("#autoStartup").checked = !!au.startup; $("#autoStartup").disabled = au.windows === false;
   $("#autoHours").value = String(au.hours ?? 4);
-  $("#autoDrafts").value = String(au.drafts_per_day ?? 2);
+  $("#autoDrafts").value = String(au.drafts_per_day ?? 3);
   if ($("#morningOn")) {
     $("#morningOn").checked = au.morning !== false;
     if (document.activeElement !== $("#morningTime")) $("#morningTime").value = au.morning_time || "07:30";
