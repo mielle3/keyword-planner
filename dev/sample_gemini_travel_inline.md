@@ -17,13 +17,13 @@ Prompt: A cinematic aerial photograph of the Goseong coastline along Route 7 at 
 
 화진포는 동해안에서 큰 석호 가운데 하나입니다. 호수와 바다가 모래톱 하나를 사이에 두고 붙어 있습니다.
 
-Prompt: A photorealistic wide shot of Hwajinpo lagoon in Goseong, a calm lake separated from the East Sea by a thin sand bar, pine trees, soft morning mist, high detail, 8k.
+Prompt: Wide 3:2 image (1620×1080). A photorealistic wide shot of Hwajinpo lagoon in Goseong, a calm lake separated from the East Sea by a thin sand bar, pine trees, soft morning mist, high detail, 8k.
 
 ## 2. 통일전망대
 
 통일전망대에서는 맑은 날 금강산 쪽 해안선이 보입니다.
 
-Prompt: Photograph of the Goseong Unification Observatory on a clear day, viewing deck facing the northern coastline, blue sky, people silhouettes, ultra realistic.
+Prompt: Tall 4:5 image (1080×1350). Photograph of the Goseong Unification Observatory on a clear day, viewing deck facing the northern coastline, blue sky, people silhouettes, ultra realistic.
 
 ## 3. 송지호
 

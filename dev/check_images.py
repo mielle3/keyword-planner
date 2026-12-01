@@ -334,6 +334,8 @@ for _nm in ("sample_gemini_travel_end.md", "sample_gemini_travel_inline.md"):
     _bl = writer.prompt_blocks(_st.get(_rc["id"])["text"])
     ok(_had and _ok and len(_bl) == 4 and "only the photograph" not in _bl[0] and all("only the photograph" in b and "one single flat layer" in b for b in _bl[1:])
        and not writer.draft_img_issues(_st.get(_rc["id"]), _st.get(_rc["id"])["text"]) and "sand bar" in _bl[1], f"{_nm}: 가져오면 #1 표지·#2부터 흰 매트(only the photograph), 장면 그대로, 검사 0건")
+    _hd = writer._prompt_heads(_st.get(_rc["id"])["text"])
+    ok(_bl[1].startswith("Wide 3:2 image (1620×1080)") and "(3:2)" in _hd[1] and _bl[2].startswith("Tall 4:5 image (1080×1350)") and "(4:5)" in _hd[2], f"{_nm}: 옛 지시문 비율 이어받음(#2 3:2·#3 4:5) " + str([b[:28] for b in _bl[:3]]))
 
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))

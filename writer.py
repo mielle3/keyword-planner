@@ -2051,7 +2051,7 @@ def ensure_img_section(text, add_spots=False):
     blocks = []
     for n in range(1, k + 1):
         lab, ptxt = prompts.get(n, ("대표 이미지" if n == 1 else f"그림 {n}", ""))
-        blocks.append(f"[📸 이미지 #{n}: {lab} (1:1)]\n~~~\n{ptxt or '(지시문 없음 — 이미지 프롬프트 새로 쓰기로 채움)'}\n~~~")
+        blocks.append(f"[📸 이미지 #{n}: {lab} ({prompt_ratio('', ptxt) if ptxt else '1:1'})]\n~~~\n{ptxt or '(지시문 없음 — 이미지 프롬프트 새로 쓰기로 채움)'}\n~~~")
     sec = f"■ Gemini 이미지 프롬프트 ({k}장 · 본문 그림 자리와 같은 수 · 복사해서 붙여 넣기)\n\n" + "\n\n".join(blocks)
     tm = re.search(r"\n(?:-{3,}\s*\n+\s*)?■\s*네이버 블로그", tail)
     tail = (tail[:tm.start()].rstrip() + "\n\n---\n\n" + sec + "\n\n---\n\n" + tail[tm.start():].lstrip("-\n ")) if tm else (tail.rstrip() + "\n\n---\n\n" + sec + "\n")
@@ -2105,7 +2105,7 @@ def redo_image_prompts(store, cfg, did, progress=None):
               "- 답은 '■ Gemini 이미지 프롬프트'로 시작하는 그 칸 하나만, 인사·설명 없이 씁니다.")
     fmt_note = IMG_FORMAT_NOTE.get(rec.get("img_format") or "", "") + ("\n\n" + LEAD_STYLE_NOTE[rec["lead_style"]] if rec.get("lead_style") in LEAD_STYLE_NOTE else "")
     user = (fmt_note + "\n\n" if fmt_note else "") + (f"글 종류: {kind} 꼴(그림 틀 참고). 그림 수: {n}장. 본문의 그림 자리(`[📸 이미지 #N …]`)와 번호·역할을 같게 맞춥니다.\n"
-            f"그림마다 `[📸 이미지 #N: 역할 · {kind} (1:1)]` 머리, `- 그림 글자:` 한 줄, `~~~` 블록 안 영어 한 단락(그림 속 한글만 따옴표 안 한글).\n"
+            f"그림마다 `[📸 이미지 #N: 역할 · {kind} (비율 — 1:1·3:2·2:1·4:5 중 그 그림에 맞게)]` 머리, `- 그림 글자:` 한 줄, `~~~` 블록 안 영어 한 단락(그림 속 한글만 따옴표 안 한글).\n"
             "그림 속 숫자·날짜는 아래 본문에 있는 값만 씁니다.\n\n[본문]\n\n" + body[:24000])
     call = _caller(provider, cfg, store, system, False, note="파일을 만들거나 고치지 말고, '■ Gemini 이미지 프롬프트'로 시작하는 그 칸 하나만 답변으로 출력하세요.")
 
@@ -2204,6 +2204,38 @@ def _prompt_parts(text):
     return out
 
 
+RATIO_FRONT = {"1:1": "Square 1:1 image (1080×1080)", "3:2": "Wide 3:2 image (1620×1080)", "2:1": "Wide 2:1 image (2160×1080)",
+               "4:5": "Tall 4:5 image (1080×1350)", "16:9": "Wide 16:9 image (1920×1080)"}
+_RATIO_SIZE = {"1080×1080": "1:1", "1620×1080": "3:2", "2160×1080": "2:1", "1080×1350": "4:5", "1920×1080": "16:9"}
+
+
+def prompt_ratio(head, prompt):
+    """그림 하나의 비율: 머리 '(3:2)'·지시문 첫마디 '… image (W×H)'·'3:2' → 없으면 장면 낱말로(넓은 풍경·거리 3:2 / 음식 클로즈업·건물·폭포·탑 4:5 / 그 밖 정사각).
+    AI 없이 옮겨 담을 때 옛 지시문의 비율을 이어받게(허브 IMAGE_FRAME 1항 · 2026-12-01 고성 초안 #2 3:2·#3 4:5가 정사각으로 바뀜)."""
+    s = f"{head or ''} {(prompt or '')[:200]}"
+    m = re.search(r"\b(1:1|3:2|2:1|4:5|16:9)\b", s)
+    if m:
+        return m.group(1)
+    m = re.search(r"(\d{3,4})\s*[×x]\s*(\d{3,4})", s)
+    if m and f"{m.group(1)}×{m.group(2)}" in _RATIO_SIZE:
+        return _RATIO_SIZE[f"{m.group(1)}×{m.group(2)}"]
+    p = (prompt or "")
+    if re.search(r"close-?up|dish|bowl|plate|food|waterfall|tower|lighthouse|pagoda|building|temple gate|portrait|tall", p, re.I):
+        return "4:5"
+    if re.search(r"aerial|panoram|wide (?:shot|view|angle)|landscape|coastline|beach|lagoon|lake|street|road|valley|harbor|skyline|interior", p, re.I):
+        return "3:2"
+    return "1:1"
+
+
+def _prompt_heads(text):
+    """그림 지시문 칸의 그림별 머리 줄('[📸 이미지 #N: … (3:2)]') — 비율을 읽을 때 씀."""
+    span = img_section_span(text)
+    if not span:
+        return []
+    sec = (text or "")[span[0]:span[1]]
+    return [(re.search(r"\[📸[^\]]*\]", h) or [""])[0] for h in re.split(r"(?=\[📸\s*이미지\s*#\d)", sec)[1:]]
+
+
 def _labels(lab_line, prompt):
     """그림에 들어갈 한글 글자: '그림 글자' 줄 → 지시문 속 따옴표 글자 순서로, 겹침·cat people 빼고."""
     got = []
@@ -2220,6 +2252,7 @@ def reframe_prompts_offline(rec, text):
     """AI 없이 옛 그림 지시문을 새 그림 틀 문장으로 옮겨 담음(호규상 "프레임 디자인만 교체하면 될 일").
     그림 글자·장면은 옛 지시문에서 가져오고, 배색·틀·대표 기준은 IMAGE_FRAME 문장 그대로. 새 칸 문자열(없으면 None)."""
     parts = _prompt_parts(text)
+    heads_raw = _prompt_heads(text)
     if not parts or rec.get("img_format") == "pure":  # 그림만: 틀 문장으로 옮겨 담을 것이 없음 → AI가 장면으로 새로 씀
         return None
     style = rec.get("style") or "info"
@@ -2260,13 +2293,17 @@ def reframe_prompts_offline(rec, text):
             if n == 1 and not re.search(r"가장 크|절반 넘", fixed):
                 fixed = fixed.replace(back, "핵심 하나를 그림에서 가장 크게, 그림 면적의 절반 넘게 둡니다. " + back) if back in fixed else fixed + " 핵심 하나를 그림에서 가장 크게, 그림 면적의 절반 넘게 둡니다."
             head0 = role or ("대표" if n == 1 else f"섹션 {n - 1}")
-            out += [f"[📸 이미지 #{n}: {head0} · {kind} (1:1)]", "- 그림 글자: " + (lab or " / ".join(_labels("", old)) or head0), "~~~", fixed, "~~~", ""]
+            rt = prompt_ratio(heads_raw[n - 1] if n - 1 < len(heads_raw) else "", old)
+            fixed = fixed.replace(RATIO_FRONT["1:1"], RATIO_FRONT.get(rt, RATIO_FRONT["1:1"]), 1) if not re.match(r"\s*(Wide|Tall) ", fixed) else fixed
+            out += [f"[📸 이미지 #{n}: {head0} · {kind} ({rt})]", "- 그림 글자: " + (lab or " / ".join(_labels("", old)) or head0), "~~~", fixed, "~~~", ""]
             continue
         labs = [x for x in _labels(lab, old) if not x.startswith("자료")]
         scene = ", ".join(c.strip() for c in re.split(r"[,.;\n]\s*", old) if c.strip() and not _OLD_CLAUSE.search(c) and not _FILM_RX.search(c)
                           and not re.search(r"['\"“”‘’]", c) and len(c.strip()) > 3)
         head = sect.get(n) if (not role or re.fullmatch(r"(섹션|section)\s*\d*|대표( 이미지| 썸네일)?", role, re.I)) and n > 1 and sect.get(n) else (role or ("대표" if n == 1 else f"섹션 {n - 1}"))
         f = front.replace("[분류] · [주제]", f"{cat} · {topic}").replace("[분류]", cat)
+        rt = prompt_ratio(heads_raw[n - 1] if n - 1 < len(heads_raw) else "", old)  # 옛 지시문의 비율을 이어받음(없으면 장면 낱말로)
+        f = f.replace(RATIO_FRONT["1:1"], RATIO_FRONT.get(rt, RATIO_FRONT["1:1"]), 1)
         if n == 1:
             labs = [x for x in labs if not re.search(r"오늘|내일|지금|긴급|임박", x)]  # 때에 묶인 말은 그림에 넣지 않음(내용 ⑥)
             short = [x for x in labs if len(x) <= 16]  # 긴 캡션 문장은 주인공으로 쓰지 않음(썸네일에서 안 읽히고 지난 날짜가 섞임)
@@ -2298,7 +2335,7 @@ def reframe_prompts_offline(rec, text):
             else:
                 mid = "Inside the photo area, " + (scene or f"a realistic view of {head}") + f", photorealistic, with no text inside the photo. In the bottom white margin, the short caption '{title}'."
         tail = f" Below, small text '자료: {src}'." if src and kind == "A" else ""
-        out += [f"[📸 이미지 #{n}: {head} · {kind} (1:1)]", "- 그림 글자: " + (" / ".join(labs) if labs else head), "~~~", (f + " " + mid + tail + " " + back).strip(), "~~~", ""]
+        out += [f"[📸 이미지 #{n}: {head} · {kind} ({rt})]", "- 그림 글자: " + (" / ".join(labs) if labs else head), "~~~", (f + " " + mid + tail + " " + back).strip(), "~~~", ""]
     return "\n".join(out).rstrip()
 
 
