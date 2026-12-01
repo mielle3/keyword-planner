@@ -394,11 +394,11 @@ ok(open(os.path.join(ROOT, "app.py"), encoding="utf-8").read().count("_writer.co
 # 포맷 고정표 대조(허브 rules/FORMATS.md 8d125eb · 호규상 12/1 "자꾸 뭐가 꼬여서 이상하게 바뀌어가"): 포맷마다 대표·본문 머리 문장의 필수 낱말·금지 요소
 _FP = writer._frame_piece
 FORMAT_TABLE = [
-    ("정보·읽을거리·할인", _FP("A 대표 앞"), ["no full-width band", "never cut off or truncated", "#FFFFFF"], ["small tag", "full-width mustard band about"],
+    ("정보·읽을거리·할인", _FP("A 대표 앞"), ["No full-width band", "never cut off or truncated", "#FFFFFF", "condenses the whole post title", "want to click", "key phrase is the largest text"], ["small tag", "full-width mustard band about", "small mustard badge", "scene frame"],
                           _FP("A 공통 앞"), ["full-width mustard band", "#FFFFFF"], ["small tag"]),
-    ("여행·맛집", _FP("T2 대표 앞"), ["one single flat layer", "fills about 97%", "about 1.5%", "about 6%", "navy pill", "mustard", "Regular", "not handwriting", "never cut off or truncated"], ["small tag", "full-width mustard band about", "hairline", "1.8%", "92%"],
-                 _FP("T2 공통 앞"), ["one single flat layer", "only the photograph", "fills about 97%", "about 1.5%", "about 6%", "no line inside the mat"], ["hairline", "1.8%", "92%", "small tag"]),
-    ("문화·컨셉", _FP("G 대표 앞"), ["no full-width band", "never cut off or truncated"], ["small tag", "full-width mustard band about"],
+    ("여행·맛집", _FP("T2 대표 앞"), ["one single flat layer", "fills about 97%", "about 1.5%", "about 6%", "navy pill", "mustard", "Regular", "not handwriting", "never cut off or truncated", "four outer edges", "condenses the whole post title"], ["small tag", "full-width mustard band about", "hairline", "1.8%", "92%"],
+                 _FP("T2 공통 앞"), ["one single flat layer", "only the photograph", "fills about 97%", "about 1.5%", "about 6%", "no line inside the mat", "four outer edges"], ["hairline", "1.8%", "92%", "small tag"]),
+    ("문화·컨셉", _FP("G 대표 앞"), ["No full-width band", "never cut off or truncated", "condenses the whole post title", "key phrase is the largest text", "scene frame"], ["small tag", "full-width mustard band about", "small mustard badge"],
                  _FP("G 공통 앞"), ["full-width mustard band", "scene frame"], ["small tag"]),
     ("그림만", writer.IMG_FORMAT_NOTE["pure"], ["No text, no letters, no numbers, no logos, no watermark"], ["Noto Sans KR(", "띠를 넣"], writer.IMG_FORMAT_NOTE["pure"], ["No text, no letters"], []),
     ("일러스트 코스", writer.LEAD_STYLE_NOTE["course"], ["16:9", "1일차", "맨 위 전폭 띠(겨자·차콜)는 넣지 않습니다"], ["small tag"], _FP("T2 공통 앞"), ["only the photograph"], []),
