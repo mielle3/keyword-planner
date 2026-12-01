@@ -24,8 +24,6 @@ const PORT = 8899;
     { name: "실측꼴_1268x850", W: 1268, H: 850, px: 62, py: 48, pw: 1144, ph: 712, capAbove: 40, capBelow: 18, cap: "강원 고성 7번 국도 해안" },
     { name: "세로_1080x1350", W: 1080, H: 1350, px: 90, py: 80, pw: 900, ph: 1110, capAbove: 70, capBelow: 22, cap: "속초 중앙시장 닭강정" },
     // 3겹(호규상 12/1 캡처 "이건 마치 3중이잖아"): 옅은 회색 바깥 + 작은 흰 폴라로이드 카드 + 사진
-    // 새 지시문(허브 c30d540): Gemini는 사진만 꽉 차게 — 흰 매트 없이 위쪽이 아주 밝은 하늘인 사진도 그림 전체를 사진으로
-    { name: "꽉찬사진_1620x1080", W: 1620, H: 1080, px: 0, py: 0, pw: 1620, ph: 1080, capAbove: 0, capBelow: 0, cap: "강원 고성 화진포", full: true },
     { name: "3겹_768x1000", W: 768, H: 1000, px: 125, py: 140, pw: 460, ph: 535, capAbove: 38, capBelow: 40, cap: "매장 카운터 · 모바일 웹 이용", card: true },
   ];
   let fail = font ? 0 : 1; const rep = [];
@@ -37,11 +35,11 @@ const PORT = 8899;
       if (c.card) { g.save(); g.shadowColor = "rgba(0,0,0,.25)"; g.shadowBlur = 12; g.fillStyle = "#fff"; g.fillRect(c.px - 25, c.py - 25, c.pw + 50, c.ph + 25 + c.capAbove + 22 + c.capBelow); g.restore(); }
       g.strokeStyle = "#d0d0d0"; g.lineWidth = 2; g.strokeRect(6, 6, c.W - 12, c.H - 12);
       g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 10; g.fillStyle = "#888"; g.fillRect(c.px, c.py, c.pw, c.ph); g.restore();
-      const sky = g.createLinearGradient(0, c.py, 0, c.py + c.ph); sky.addColorStop(0, c.full ? "#f4f8fb" : "#cfe6f7"); sky.addColorStop(0.45, "#e9f3fb"); sky.addColorStop(0.46, "#1f7fa8"); sky.addColorStop(1, "#2b5d3a");
+      const sky = g.createLinearGradient(0, c.py, 0, c.py + c.ph); sky.addColorStop(0, "#cfe6f7"); sky.addColorStop(0.45, "#e9f3fb"); sky.addColorStop(0.46, "#1f7fa8"); sky.addColorStop(1, "#2b5d3a");
       g.fillStyle = sky; g.fillRect(c.px, c.py, c.pw, c.ph);
       for (let k = 0; k < 900; k++) { g.fillStyle = `hsl(${(k * 37) % 360},45%,${30 + (k % 40)}%)`; g.fillRect(c.px + (k * 97) % (c.pw - 8), c.py + c.ph * 0.5 + (k * 53) % (c.ph * 0.5 - 8), 6, 6); }
       g.fillStyle = "#222"; g.font = '400 22px "Noto Sans KR"'; g.textAlign = "center"; await document.fonts.load('400 22px "Noto Sans KR"', c.cap);
-      const m = g.measureText(c.cap); if (!c.full) g.fillText(c.cap, c.W / 2, c.py + c.ph + c.capAbove + m.actualBoundingBoxAscent);
+      const m = g.measureText(c.cap); g.fillText(c.cap, c.W / 2, c.py + c.ph + c.capAbove + m.actualBoundingBoxAscent);
       const inUrl = cv.toDataURL("image/png");
       const img = new Image(); await new Promise(ok => { img.onload = ok; img.src = inUrl; });
       // 2) 다시 맞추기
@@ -51,18 +49,15 @@ const PORT = 8899;
       const far = (i) => Math.max(255 - d[i], 255 - d[i + 1], 255 - d[i + 2]) > 40;
       const rows = [], cols = [];
       for (let y = 0; y < H; y++) { let n = 0; for (let x = 0; x < W; x++) n += far((y * W + x) * 4); rows.push(n / W > 0.5); }
-      let y0 = rows.indexOf(true); const y1 = rows.lastIndexOf(true);
-      if (c.full) {  // 아주 밝은 하늘은 흰 매트·사진 그림자와 밝기가 겹쳐 픽셀로 위 끝을 못 가름 → 도구가 사진을 놓은 자리(out.side)에서 사진 첫 줄이 순백이 아닌지만 확인
-        const cx = Math.floor(W / 2), i0 = ((out.side + 1) * W + cx) * 4, iw = ((Math.floor(out.side / 2)) * W + cx) * 4;
-        if (d[i0] < 252 && d[iw] >= 240) y0 = out.side;
-      }
+      const y0 = rows.indexOf(true), y1 = rows.lastIndexOf(true);
       for (let x = 0; x < W; x++) { let n = 0; for (let y = y0; y <= y1; y++) n += far((y * W + x) * 4); cols.push(n / (y1 - y0 + 1) > 0.5); }
       const x0 = cols.indexOf(true), x1 = cols.lastIndexOf(true);
       let t0 = -1, t1 = -1;
       for (let y = y1 + 1; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (d[i] < 160 && d[i + 1] < 160 && d[i + 2] < 160) { if (t0 < 0) t0 = y; t1 = y; break; } }
       const inM = { left: c.px, right: c.W - c.px - c.pw, top: c.py, bottom: c.H - c.py - c.ph, capAbove: c.capAbove, capBelow: c.capBelow };
       return { inUrl, outUrl: out.canvas.toDataURL("image/png"), W, H, inM,
-        m: { top: y0, left: x0, right: W - 1 - x1, bottom: H - 1 - y1, photoW: x1 - x0 + 1, capAbove: t0 - (y1 + 1), capBelow: H - 1 - t1 } };
+        m: { top: y0, left: x0, right: W - 1 - x1, bottom: H - 1 - y1, photoW: x1 - x0 + 1, capAbove: t0 - (y1 + 1), capBelow: H - 1 - t1,
+          edge: Math.min(...[[0, 0], [W >> 1, 0], [0, H >> 1], [W - 1, H - 1], [W >> 1, H - 1], [W - 1, H >> 1]].map(([x, y]) => { const i = (y * W + x) * 4; return Math.min(d[i], d[i + 1], d[i + 2]); })) } };
     }, c);
     const { W, H, m } = r, side = W * 0.015, bot = H * 0.08;
     const checks = [
@@ -70,6 +65,7 @@ const PORT = 8899;
       ["위·좌·우 1.5%", [m.top, m.left, m.right].every(v => Math.abs(v - side) <= 1) && Math.max(m.top, m.left, m.right) - Math.min(m.top, m.left, m.right) <= 1, `위 ${m.top} 좌 ${m.left} 우 ${m.right}px (기준 ${side.toFixed(1)}px)`],
       ["아래 8%", Math.abs(m.bottom - bot) <= 1, `아래 ${m.bottom}px (기준 ${bot.toFixed(1)}px)`],
       ["설명 정가운데", Math.abs(m.capAbove - m.capBelow) <= 2, `설명 위 ${m.capAbove}px / 아래 ${m.capBelow}px`],
+      ["매트 바깥 그림자 없음", m.edge >= 254, `매트 가장자리 가장 어두운 값 ${m.edge}(255 = 순백 · 허브 e6f0f56)`],
     ];
     const bad = checks.filter(x => !x[1]); fail += bad.length;
     const line = `${bad.length ? "✗" : "✓"} ${c.name}: 넣은 그림 ${c.W}×${c.H} (위 ${r.inM.top} 좌 ${r.inM.left} 우 ${r.inM.right} 아래 ${r.inM.bottom}px, 설명 위 ${r.inM.capAbove} / 아래 ${r.inM.capBelow}px) → 결과 ${W}×${H}: ` + checks.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
