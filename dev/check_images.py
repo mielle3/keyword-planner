@@ -112,6 +112,11 @@ ok("fills about 97% of the canvas width" in s10 and "1.5%" in s10 and "92%" not 
 _cut = LEADT.replace("The chip reads '3곳'. The title reads '성수동 칼국수 맛집'.", "The chip reads '01'. The title reads '북적임은 두고 떠나는 동해의'.")
 _ci = issues(TRAVB + sec([_cut, tp, tp]) + TAGS, "essay")
 ok(any("조사로 끝남" in x for x in _ci) and any("순번" in x for x in _ci), "대표 문구가 조사로 끝남·칩이 순번 → 실패 " + str(_ci[:2]))
+# 설명 줄 = 아래 흰 띠 정가운데(호규상 12/1 "바깥 테두리쪽에 더 붙어 있다", 허브 05f3ee4): 옛 '가운데'만 문장은 실패, 옛 판은 새 문장으로
+_old_mid = writer.OLD_T2_V237 + " The photograph: a steaming bowl of Korean knife-cut noodle soup. " + writer._frame_piece("공통 뒤(모든 꼴)")
+ok(any("정가운데" in x for x in issues(TRAVB + sec([LEADT, _old_mid, _old_mid]) + TAGS, "essay")), "설명 줄 위아래 빈칸 같음 문장 없는 흰 매트 → 실패")
+_mid = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛집"}, TRAVB + sec([LEADT, _old_mid, _old_mid]) + TAGS) or ""
+ok(all("equals the empty space below" in b for b in writer.prompt_blocks(_mid)) and "noodle soup" in _mid, "v237 판 흰 매트·대표 → 설명 줄 정가운데 문장으로, 내용 그대로")
 _gt = writer.txt_to_markdown(open(os.path.join(ROOT, "dev", "sample_gemini_travel_end.md"), encoding="utf-8").read(), keyword="강원 고성 가볼만한 곳")
 _gs = writer.reframe_prompts_offline({"style": "essay", "keyword": "강원 고성 가볼만한 곳"}, _gt) or ""
 _g1 = writer.prompt_blocks(_gs)[0]

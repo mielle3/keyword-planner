@@ -1522,10 +1522,11 @@ function promptCardsHTML(md, state, wait) {
   const ps = imagePrompts(md);
   if (!ps.length) return "";
   const fmtSeg = imgFmtSeg();
+  const matOn = (DRAFT?.img_format || guessImg(DRAFT?.keyword || "", DRAFT?.style || "")) === "travel";  // 흰 테두리 다시 맞추기: 여행·맛집 포맷만(허브 05f3ee4)
   return `<section class="img-prompts"><div class="ip-head"><b>Gemini 이미지 프롬프트</b><span>복사해서 Gemini에 붙여 넣으면 이미지가 만들어져요</span><a class="btn sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini 열기 ↗</a></div>${fmtSeg}
 
     <div class="ip-grid">${ps.map((x, i) => `<article class="ip-card"><div class="ip-no">#${i + 1}</div><h4>${esc(x.head)}</h4>${x.what ? `<p class="ip-what">${esc(x.what)}</p>` : ""}${x.ko ? `<p class="ip-ko">${esc(x.ko)}</p>` : ""}
-      <pre class="ip-pre">${esc(x.prompt)}</pre><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button></article>`).join("")}</div></section>`;
+      <pre class="ip-pre">${esc(x.prompt)}</pre>${matOn ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-remat="${i}" data-cap="${esc(captionOf(x.prompt))}" title="Gemini가 만든 그림을 넣으면 사진만 잘라 흰 테두리(사진 폭 97%·위좌우 1.5%·아래 6%)와 설명 줄(아래 흰 띠 정가운데)을 정확히 다시 붙여요">그림 넣고 테두리 맞추기</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : `<button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>`}</article>`).join("")}</div></section>`;
 }
 function refsPart(md) { const m = (md || "").match(/■\s*참고한 공식 자료[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 참고한 공식 자료\n" + m[1].trim()) : ""; }
 function tagsPart(md) { const m = (md || "").match(/■\s*네이버 블로그[^\n]*\n+([^\n]+)/); return m ? m[1].trim() : ""; }
@@ -2619,3 +2620,85 @@ async function goIndex() {
                      index_topic: { id: s.id, name: s.name, name_en: s.name_en, cat: s.cat, sub: s.sub, org: s.org, scope: s.scope, cycle: s.cycle, summary: s.summary, url: s.url, conf: s.conf, hook: s.hook } });
   IX_SEL = null;
 }
+
+/* ===== 흰 테두리 다시 맞추기(여행·맛집, 호규상 12/1 "아래 텍스트가 … 정중앙이 아니라 바깥 테두리쪽에 더 붙어 있다" · 허브 05f3ee4)
+   Gemini 그림에서 사진(흰 바탕이 아닌 영역)만 잘라 새 캔버스에 붙인다: 사진 폭 약 97%, 위·좌·우 흰 여백 같게 약 1.5%(폭 기준), 아래 약 6%(높이 기준),
+   설명 줄은 Noto Sans KR Regular 차콜 작은 글자로 아래 흰 띠 좌우·위아래 정가운데(픽셀로 잰 글자 윗끝·아랫끝 기준), 매트 바깥 네 변과 사진 네 변에 아주 얇은 그림자, 선 없음. */
+const MAT = { photo: 0.97, side: 0.015, bottom: 0.06, ink: "#2B2B2B" };
+function captionOf(prompt) { const m = String(prompt || "").match(/caption\s*['‘]([^'‘’]+)['’]/i); return m ? m[1].trim() : ""; }
+function findPhoto(img) {  // 흰 바탕이 아닌 가장 큰 덩어리(사진)의 상자: 행·열마다 흰색 아닌 점의 비율로 이어진 가장 긴 구간
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, W, H).data;
+  const off = (i) => { const r = d[i], gg = d[i + 1], b = d[i + 2], mn = Math.min(r, gg, b), mx = Math.max(r, gg, b); return mn < 236 || mx - mn > 16; };
+  const run = (arr, th) => { let best = [0, -1], s = -1; for (let k = 0; k <= arr.length; k++) { if (k < arr.length && arr[k] > th) { if (s < 0) s = k; } else if (s >= 0) { if (k - 1 - s > best[1] - best[0]) best = [s, k - 1]; s = -1; } } return best; };
+  const rows = new Float32Array(H); for (let y = 0; y < H; y++) { let n = 0; for (let x = 0; x < W; x++) n += off((y * W + x) * 4); rows[y] = n / W; }
+  let [y0, y1] = run(rows, 0.5);
+  const cols = new Float32Array(W); for (let x = 0; x < W; x++) { let n = 0; for (let y = y0; y <= y1; y++) n += off((y * W + x) * 4); cols[x] = n / Math.max(1, y1 - y0 + 1); }
+  let [x0, x1] = run(cols, 0.5);
+  // 가장자리의 그림자·선(한 줄 전체가 고른 회색)은 사진이 아니므로 안쪽으로 깎음(각 변 최대 2%)
+  const flat = (pts) => { let s = 0, s2 = 0; for (const i of pts) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; s += v; s2 += v * v; } const n = pts.length, m = s / n; return Math.sqrt(Math.max(0, s2 / n - m * m)) < 7; };
+  const rowPts = (y) => { const a = []; for (let x = x0; x <= x1; x += 2) a.push((y * W + x) * 4); return a; };
+  const colPts = (x) => { const a = []; for (let y = y0; y <= y1; y += 2) a.push((y * W + x) * 4); return a; };
+  const lim = Math.round(Math.max(W, H) * 0.02);
+  for (let k = 0; k < lim && y1 - y0 > 10 && flat(rowPts(y0)); k++) y0++;
+  for (let k = 0; k < lim && y1 - y0 > 10 && flat(rowPts(y1)); k++) y1--;
+  for (let k = 0; k < lim && x1 - x0 > 10 && flat(colPts(x0)); k++) x0++;
+  for (let k = 0; k < lim && x1 - x0 > 10 && flat(colPts(x1)); k++) x1--;
+  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, W, H };
+}
+async function rematImage(img, caption) {
+  const p = findPhoto(img);
+  if (p.w < 40 || p.h < 40) throw new Error("그림에서 사진 영역을 찾지 못했어요");
+  const W = Math.round(p.w / MAT.photo), side = Math.round(W * MAT.side), pw = W - 2 * side, ph = Math.round(pw * p.h / p.w);
+  const H = Math.round((side + ph) / (1 - MAT.bottom)), bottom = H - side - ph;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, H);
+  const sh = Math.max(2, Math.round(W * 0.004));  // 아주 얇은 그림자 폭
+  const edge = (x, y, w, h, gx0, gy0, gx1, gy1) => { const gr = g.createLinearGradient(gx0, gy0, gx1, gy1); gr.addColorStop(0, "rgba(0,0,0,0.10)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(x, y, w, h); };
+  edge(0, 0, W, sh, 0, 0, 0, sh); edge(0, H - sh, W, sh, 0, H, 0, H - sh); edge(0, 0, sh, H, 0, 0, sh, 0); edge(W - sh, 0, sh, H, W, 0, W - sh, 0);  // 매트 바깥 네 변(선 없이 안쪽으로 옅어지는 그림자)
+  g.save(); g.shadowColor = "rgba(0,0,0,0.22)"; g.shadowBlur = sh; g.fillStyle = "#FFFFFF"; g.fillRect(side, side, pw, ph); g.restore();  // 사진 네 변 그림자
+  g.imageSmoothingQuality = "high"; g.drawImage(img, p.x, p.y, p.w, p.h, side, side, pw, ph);
+  let gap = null;
+  const cap = String(caption || "").trim();
+  if (cap) {
+    let size = Math.round(bottom * 0.36);
+    await document.fonts.load(`400 ${size}px "Noto Sans KR"`, cap);
+    g.font = `400 ${size}px "Noto Sans KR"`;
+    while (g.measureText(cap).width > pw * 0.9 && size > 8) { size--; g.font = `400 ${size}px "Noto Sans KR"`; }
+    const m = g.measureText(cap), asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent;
+    const top = side + ph, base = top + (bottom - (asc + desc)) / 2 + asc;  // 위 빈칸(사진 아래 끝~글자 윗끝) = 아래 빈칸(글자 아랫끝~매트 아래 끝)
+    g.fillStyle = MAT.ink; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(cap, W / 2, base);
+    gap = { above: Math.round(base - asc - top), below: Math.round(H - (base + desc)) };
+  }
+  return { canvas: c, src: p, W, H, side, bottom, pw, ph, gap };
+}
+window.rematImage = rematImage;  // 시험(dev/check_remat.py)에서 부름
+const REMAT = {};
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-remat]"); if (!b) return;
+  const i = b.dataset.remat, inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+  inp.hidden = true; document.body.appendChild(inp);  // 문서에 붙여야 모든 브라우저에서 파일 고르기 창이 뜸
+  inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if (!f) return; const img = new Image(); img.onload = () => { REMAT[i] = { img, cap: REMAT[i]?.cap ?? b.dataset.cap }; drawRemat(i); }; img.onerror = () => toast("그림을 열지 못했어요"); img.src = URL.createObjectURL(f); };
+  inp.click();
+});
+async function drawRemat(i) {
+  const box = document.getElementById("ipRemat" + i), st = REMAT[i]; if (!box || !st) return;
+  try {
+    const r = await rematImage(st.img, st.cap); st.r = r;
+    const url = r.canvas.toDataURL("image/png");
+    box.hidden = false;
+    box.innerHTML = `<img alt="테두리를 맞춘 그림 #${+i + 1}" src="${url}"><label>설명 <input type="text" value="${esc(st.cap || "")}" data-rematcap="${i}" maxlength="40"></label>
+      <p class="ip-meas">${r.W}×${r.H}px · 사진 폭 ${(r.pw / r.W * 100).toFixed(1)}% · 위·좌·우 ${r.side}px · 아래 ${r.bottom}px${r.gap ? ` · 설명 위 ${r.gap.above}px / 아래 ${r.gap.below}px` : ""}</p>
+      <div class="ip-btns"><a class="btn dark sm" download="그림${+i + 1}_테두리.png" href="${url}">PNG 받기</a><button class="btn sm" type="button" data-rematcopy="${i}">그림 복사</button></div>`;
+  } catch (err) { toast(err.message); }
+}
+let REMAT_T = 0;
+document.addEventListener("input", e => { const t = e.target.closest("[data-rematcap]"); if (!t) return; const i = t.dataset.rematcap; REMAT[i].cap = t.value; clearTimeout(REMAT_T); REMAT_T = setTimeout(async () => { await drawRemat(i); const n = document.querySelector(`[data-rematcap="${i}"]`); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 350); });
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-rematcopy]"); if (!b) return; const r = REMAT[b.dataset.rematcopy]?.r; if (!r) return;
+  try { const blob = await new Promise(ok => r.canvas.toBlob(ok, "image/png")); await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("그림을 복사했어요 — 네이버 편집기에 붙여 넣으세요"); }
+  catch (err) { toast("이 브라우저에서는 그림 복사가 안 돼요 — ‘PNG 받기’로 받아 주세요"); }
+});

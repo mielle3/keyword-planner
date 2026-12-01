@@ -1,0 +1,75 @@
+// 흰 테두리 다시 맞추기 시험(허브 05f3ee4 · 호규상 12/1): Gemini 꼴 그림(두꺼운 매트·아래로 치우친 설명)을 넣고
+// 결과 PNG의 여백·설명 위아래 빈칸을 픽셀로 잰다. 실행: node dev/check_remat.js [결과 폴더]
+// 기준: 사진 폭 97%(±0.5%p) · 위·좌·우 여백 = 폭의 1.5%(±1px, 세 변 차이 1px 안) · 아래 = 높이의 6%(±1px) · 설명 위·아래 빈칸 차이 2px 안
+const { chromium } = require("playwright");
+const { spawn } = require("child_process");
+const fs = require("fs"), os = require("os"), path = require("path");
+const ROOT = path.resolve(__dirname, ".."), OUT = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), "remat-"));
+const PORT = 8899;
+
+(async () => {
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), "kpdata-"));
+  fs.writeFileSync(path.join(data, "config.json"), JSON.stringify({ port: PORT }));
+  const srv = spawn("python3", ["app.py", "--no-browser"], { cwd: ROOT, env: { ...process.env, KEYWORD_PLANNER_DATA: data, PYTHONDONTWRITEBYTECODE: "1" }, stdio: "ignore" });
+  let ok = false;
+  for (let k = 0; k < 60 && !ok; k++) { await new Promise(r => setTimeout(r, 500)); try { ok = (await fetch(`http://127.0.0.1:${PORT}/api/version`)).ok; } catch (e) {} }
+  if (!ok) { srv.kill(); throw new Error("app.py가 뜨지 않음"); }
+  const br = await chromium.launch(); const pg = await br.newPage();
+  await pg.goto(`http://127.0.0.1:${PORT}/`);
+  await pg.waitForFunction(() => typeof window.rematImage === "function");
+  await pg.evaluate(() => document.fonts.load('400 20px "Noto Sans KR"', "고성"));
+  const font = await pg.evaluate(() => [...document.fonts].filter(f => /Noto Sans KR/.test(f.family) && f.status === "loaded").length);
+  console.log(font ? `✓ 설명 글꼴 Noto Sans KR Regular 읽힘(${font}개 파일)` : "✗ 설명 글꼴 Noto Sans KR를 읽지 못함");
+  const cases = [  // 실측(1268×850, 설명 위 약 40px·아래 약 18px)과 같은 꼴 + 세로 그림
+    { name: "실측꼴_1268x850", W: 1268, H: 850, px: 62, py: 48, pw: 1144, ph: 712, capAbove: 40, capBelow: 18, cap: "강원 고성 7번 국도 해안" },
+    { name: "세로_1080x1350", W: 1080, H: 1350, px: 90, py: 80, pw: 900, ph: 1110, capAbove: 70, capBelow: 22, cap: "속초 중앙시장 닭강정" },
+  ];
+  let fail = font ? 0 : 1; const rep = [];
+  for (const c of cases) {
+    const r = await pg.evaluate(async (c) => {
+      // 1) Gemini 꼴 입력 그림: 흰 매트 + 바깥 회색 선 + 사진 둘레 그림자 + 밝은 하늘이 있는 사진 + 아래로 치우친 설명
+      const cv = document.createElement("canvas"); cv.width = c.W; cv.height = c.H; const g = cv.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, c.W, c.H);
+      g.strokeStyle = "#d0d0d0"; g.lineWidth = 2; g.strokeRect(6, 6, c.W - 12, c.H - 12);
+      g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 10; g.fillStyle = "#888"; g.fillRect(c.px, c.py, c.pw, c.ph); g.restore();
+      const sky = g.createLinearGradient(0, c.py, 0, c.py + c.ph); sky.addColorStop(0, "#cfe6f7"); sky.addColorStop(0.45, "#e9f3fb"); sky.addColorStop(0.46, "#1f7fa8"); sky.addColorStop(1, "#2b5d3a");
+      g.fillStyle = sky; g.fillRect(c.px, c.py, c.pw, c.ph);
+      for (let k = 0; k < 900; k++) { g.fillStyle = `hsl(${(k * 37) % 360},45%,${30 + (k % 40)}%)`; g.fillRect(c.px + (k * 97) % (c.pw - 8), c.py + c.ph * 0.5 + (k * 53) % (c.ph * 0.5 - 8), 6, 6); }
+      g.fillStyle = "#222"; g.font = '400 22px "Noto Sans KR"'; g.textAlign = "center"; await document.fonts.load('400 22px "Noto Sans KR"', c.cap);
+      const m = g.measureText(c.cap); g.fillText(c.cap, c.W / 2, c.py + c.ph + c.capAbove + m.actualBoundingBoxAscent);
+      const inUrl = cv.toDataURL("image/png");
+      const img = new Image(); await new Promise(ok => { img.onload = ok; img.src = inUrl; });
+      // 2) 다시 맞추기
+      const out = await window.rematImage(img, c.cap);
+      const W = out.canvas.width, H = out.canvas.height, d = out.canvas.getContext("2d").getImageData(0, 0, W, H).data;
+      // 3) 결과를 따로 잼(도구 내부 값을 믿지 않음): 사진 = 흰색에서 40 넘게 벗어난 점이 행·열의 절반 넘는 구간, 설명 = 아래 띠에서 160보다 어두운 점
+      const far = (i) => Math.max(255 - d[i], 255 - d[i + 1], 255 - d[i + 2]) > 40;
+      const rows = [], cols = [];
+      for (let y = 0; y < H; y++) { let n = 0; for (let x = 0; x < W; x++) n += far((y * W + x) * 4); rows.push(n / W > 0.5); }
+      const y0 = rows.indexOf(true), y1 = rows.lastIndexOf(true);
+      for (let x = 0; x < W; x++) { let n = 0; for (let y = y0; y <= y1; y++) n += far((y * W + x) * 4); cols.push(n / (y1 - y0 + 1) > 0.5); }
+      const x0 = cols.indexOf(true), x1 = cols.lastIndexOf(true);
+      let t0 = -1, t1 = -1;
+      for (let y = y1 + 1; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (d[i] < 160 && d[i + 1] < 160 && d[i + 2] < 160) { if (t0 < 0) t0 = y; t1 = y; break; } }
+      const inM = { left: c.px, right: c.W - c.px - c.pw, top: c.py, bottom: c.H - c.py - c.ph, capAbove: c.capAbove, capBelow: c.capBelow };
+      return { inUrl, outUrl: out.canvas.toDataURL("image/png"), W, H, inM,
+        m: { top: y0, left: x0, right: W - 1 - x1, bottom: H - 1 - y1, photoW: x1 - x0 + 1, capAbove: t0 - (y1 + 1), capBelow: H - 1 - t1 } };
+    }, c);
+    const { W, H, m } = r, side = W * 0.015, bot = H * 0.06;
+    const checks = [
+      ["사진 폭 97%", Math.abs(m.photoW / W - 0.97) <= 0.005, `${(m.photoW / W * 100).toFixed(2)}%`],
+      ["위·좌·우 1.5%", [m.top, m.left, m.right].every(v => Math.abs(v - side) <= 1) && Math.max(m.top, m.left, m.right) - Math.min(m.top, m.left, m.right) <= 1, `위 ${m.top} 좌 ${m.left} 우 ${m.right}px (기준 ${side.toFixed(1)}px)`],
+      ["아래 6%", Math.abs(m.bottom - bot) <= 1, `아래 ${m.bottom}px (기준 ${bot.toFixed(1)}px)`],
+      ["설명 정가운데", Math.abs(m.capAbove - m.capBelow) <= 2, `설명 위 ${m.capAbove}px / 아래 ${m.capBelow}px`],
+    ];
+    const bad = checks.filter(x => !x[1]); fail += bad.length;
+    const line = `${bad.length ? "✗" : "✓"} ${c.name}: 넣은 그림 ${c.W}×${c.H} (위 ${r.inM.top} 좌 ${r.inM.left} 우 ${r.inM.right} 아래 ${r.inM.bottom}px, 설명 위 ${r.inM.capAbove} / 아래 ${r.inM.capBelow}px) → 결과 ${W}×${H}: ` + checks.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
+    rep.push(line); console.log(line);
+    fs.writeFileSync(path.join(OUT, `${c.name}_전.png`), Buffer.from(r.inUrl.split(",")[1], "base64"));
+    fs.writeFileSync(path.join(OUT, `${c.name}_후.png`), Buffer.from(r.outUrl.split(",")[1], "base64"));
+  }
+  fs.writeFileSync(path.join(OUT, "측정.txt"), rep.join("\n") + "\n");
+  await br.close(); srv.kill();
+  console.log(fail ? `✗ 흰 테두리 다시 맞추기 시험 ${fail}곳 실패` : `✓ 흰 테두리 다시 맞추기 시험 모두 통과 (결과: ${OUT})`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
