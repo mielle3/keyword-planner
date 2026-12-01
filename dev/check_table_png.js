@@ -66,13 +66,17 @@ const T = JSON.parse(fs.readFileSync(path.join(ROOT, "dev", "sample_table_movie.
   for (const d of ["2026-12-01_지수_한국여권순위", "2026-12-01_지수_EF영어능력지수"]) {
     const f = path.join(nbPosts, d, "원고.md"); if (!fs.existsSync(f)) { ok(false, `naver-blog ${d} 원고 없음`); continue; }
     const raw = fs.readFileSync(f, "utf8"), L = raw.split("\n");
-    const key = (raw.match(/주인공 값:\s*([^\n]+)/) || [])[1] || "", keyrow = (raw.match(/주인공 행:\s*([^\n]+)/) || [])[1] || "";
+    const memo = fs.existsSync(path.join(nbPosts, d, "메모.txt")) ? fs.readFileSync(path.join(nbPosts, d, "메모.txt"), "utf8") : "";  // 발행 메모(주인공 값·행)는 메모.txt(naver-blog 규칙)
+    const key = (raw.match(/주인공 값:\s*([^\n]+)/) || memo.match(/주인공 값:\s*([^\n]+)/) || [])[1] || "", keyrow = (raw.match(/주인공 행:\s*([^\n]+)/) || memo.match(/주인공 행:\s*([^\n]+)/) || [])[1] || "";
     let sec = "", k = 0;
     for (let i = 0; i < L.length; i++) {
       const t = L[i].trim(); if (t.startsWith("## ")) sec = t.slice(3).replace(/^\d+\.\s*/, "");
       if (!t.startsWith("|")) continue;
+      let unit = ""; for (let u = i - 1; u >= 0 && u > i - 4; u--) { const s0 = L[u].trim(); if (!s0) continue; if (/^\(단위/.test(s0)) unit = s0; break; }
       const rows = []; while (i < L.length && L[i].trim().startsWith("|")) { const c = L[i].trim(); if (!/^\|[-:| ]+\|$/.test(c)) rows.push(c.replace(/^\||\|$/g, "").split("|").map(x => x.trim())); i++; }
-      specs.push([`${d.split("_").pop()} 표${++k}`, { caption: sec, rows, key: key.trim(), keyrow: keyrow.trim() }]);
+      let j = i; while (j < L.length && !L[j].trim()) j++;
+      const source = j < L.length && /^(자료|출처)\s*[:：]/.test(L[j].trim()) ? L[j].trim() : "";  // make_mobile과 같이 표 아래 '자료:' 줄
+      specs.push([`${d.split("_").pop()} 표${++k}`, { caption: sec, unit, rows, source, key: key.trim(), keyrow: keyrow.trim() }]);
     }
   }
   const reg = await pg.evaluate(async specs => {
@@ -80,6 +84,10 @@ const T = JSON.parse(fs.readFileSync(path.join(ROOT, "dev", "sample_table_movie.
     const norm = s => String(s).replace(/\u00A0/g, " ").replace(/\*\*/g, "").replace(/\s*\(/g, " (").replace(/\s+/g, " ").trim();
     return specs.map(([name, t]) => {
       const cv = KPTable.draw(t), p = KPTable.prepare(t), bad = [];
+      if (t.source && !cv.kpSrcPx) bad.push("자료 줄 없음");
+      const hasKey = !!t.keyrow && p.body.some(r => r[0] === t.keyrow || r[1] === t.keyrow);
+      if (hasKey && !cv.kpKeyRows) bad.push(`주인공 행 '${t.keyrow}' 겨자 받침 없음`);
+      (cv.kpNumW || []).forEach(([ci, w, need]) => { if (w > need + 1) bad.push(`숫자 열 ${ci + 1} 폭 ${Math.round(w)} > 내용+여백 ${Math.round(need)}`); });
       const cellsTxt = [p.head, ...p.body];
       cv.kpLines.forEach((row, ri) => row.forEach((lines, ci) => {
         const want = norm(cellsTxt[ri][ci] || ""), got = norm(lines.map(l => l.join(" ")).join(" "));
@@ -89,11 +97,11 @@ const T = JSON.parse(fs.readFileSync(path.join(ROOT, "dev", "sample_table_movie.
         if (ri > 0 && ci > 0 && short && mainLines.length > 1) bad.push(`짧은 칸 두 줄 '${want}'`);
         if (ri > 0 && ci === 0 && lines.length > 1) bad.push(`첫 열 두 줄 '${want}'`);  // 첫 열은 한 줄(make_mobile td.f nowrap)
       }));
-      return { png: cv.toDataURL("image/png"), name, size: cv.kpSize.slice(0, 2).join("×"), cells: cv.kpLines.flat().length, bad, sample: cv.kpLines.flat().filter(ls => ls.flat().some(w => /역대|192곳|130곳/.test(w))).map(ls => ls.map(l => l.join(" ")).join(" / ")) };
+      return { src: !!cv.kpSrcPx, keyrow: t.keyrow || "", keyed: cv.kpKeyRows > 0, png: cv.toDataURL("image/png"), name, size: cv.kpSize.slice(0, 2).join("×"), cells: cv.kpLines.flat().length, bad, sample: cv.kpLines.flat().filter(ls => ls.flat().some(w => /역대|192곳|130곳/.test(w))).map(ls => ls.map(l => l.join(" ")).join(" / ")) };
     });
   }, specs);
   reg.forEach(r => fs.writeFileSync(path.join(OUT, `대조_${r.name.replace(/\s+/g, "_")}.png`), Buffer.from(r.png.split(",")[1], "base64")));
-  reg.forEach(r => ok(!r.bad.length, `${r.name} (${r.size}, 칸 ${r.cells}): 글자·띄어쓰기 그대로·짧은 칸 한 줄${r.bad.length ? " — " + r.bad.slice(0, 3).join(" · ") : ""}${r.sample.length ? " · " + r.sample.join(" | ") : ""}`));
+  reg.forEach(r => ok(!r.bad.length, `${r.name} (${r.size}, 칸 ${r.cells}${r.src ? ", 자료 줄" : ""}${r.keyed ? ", 주인공 행 " + r.keyrow + " 겨자" : ""}): 글자·띄어쓰기 그대로·짧은 칸 한 줄·숫자 열 폭${r.bad.length ? " — " + r.bad.slice(0, 3).join(" · ") : ""}${r.sample.length ? " · " + r.sample.join(" | ") : ""}`));
   // naver-blog check_tables(남색 머리 행·겨자·아래 빈칸) — 원천 하나를 불러 씀
   const nb = path.resolve(ROOT, "..", "naver-blog", "scripts");
   if (fs.existsSync(path.join(nb, "make_mobile.py"))) {

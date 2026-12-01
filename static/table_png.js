@@ -75,6 +75,7 @@
     let W = nrow <= 3 ? 2160 : (ncol <= 2 && nrow >= 7 ? 1080 : 1620), H = W === 2160 ? 1080 : W === 1080 ? 1350 : 1080;
     const cells = [t.head.map(c => pieces(c, false, true)), ...t.body.map(r => r.map((c, ci) => pieces(c, ci === 0, false, t.key)))];
     const keyRows = t.body.map(r => !!t.keyrow && (r[0] === t.keyrow || r[1] === t.keyrow));
+    const NUMCOL = t.head.map((_, ci) => t.body.length > 0 && t.body.every(r => /^[\d.,~\-−+]+\s*(?:위|점|%|%p|개|곳|명|세)?$/.test(String(r[ci] || "").trim())));  // 숫자만 있는 열
     // 조각 → 낱말 토큰(띄어쓰기에서만 끊음, NBSP는 묶음)
     const tokens = cellP => {  // 조각 사이 띄어쓰기도 지킴: 앞 조각이 공백으로 끝났거나 이 조각이 공백으로 시작하면 띄움('핀란드 130곳'이 '핀란드130곳'으로 붙던 것 · 허브 12/1)
       const out = []; let pend = false;
@@ -125,11 +126,14 @@
       const L = layout(fs, pv);
       const sMin = L.minW.reduce((a, b) => a + b, 0), sMax = L.maxW.reduce((a, b) => a + b, 0);
       if (sMin > CW) return null;
-      const colW = sMax <= CW ? L.maxW.map(v => v + (CW - sMax) * v / sMax) : L.minW.map((v, ci) => v + (CW - sMin) * (L.maxW[ci] - v) / Math.max(1, sMax - sMin));
+      // 남는 폭은 글자 칸에만 나눔 — 숫자만 있는 칸(순위·점수 등)은 내용+여백 그대로(호규상 12/1 "칸 폭은 내용 길이로", EF 순위 칸이 360px로 넓었던 것)
+      const grow = NUMCOL.map((n, ci) => n ? 0 : L.maxW[ci]), gSum = grow.reduce((a, b) => a + b, 0) || 1;
+      const cardW = sMax <= CW ? Math.min(CW, sMax * 1.5) : CW;  // 글자가 높이에 막혀 표가 좁으면 한 칸만 지나치게 넓히지 않고 카드를 줄여 가운데(EF 순위표 나라 칸)
+      const colW = sMax <= CW ? L.maxW.map((v, ci) => v + (cardW - sMax) * (gSum > 1 ? grow[ci] / gSum : v / sMax)) : L.minW.map((v, ci) => v + (CW - sMin) * (L.maxW[ci] - v) / Math.max(1, sMax - sMin));
       const wrapped = TK.map(r => r.map((tk, ci) => wrapCell(tk, colW[ci] - L.padX * 2 - (tk.some(ch => ch.parts.some(k => k.key)) ? fs : 0), fs)));
       const lineH = l => Math.max(...l.map(k => fs * k.s)) * 1.3;
       const rowH = wrapped.map((r, ri) => Math.max(...r.map(ls => ls.reduce((a, l) => a + lineH(l), 0))) + L.padY * 2 * (ri === 0 ? (pv + 0.05) / pv : 1));
-      return { ...L, colW, wrapped, rowH, lineH, tableH: rowH.reduce((a, b) => a + b, 0) };
+      return { ...L, cardW, colW, wrapped, rowH, lineH, tableH: rowH.reduce((a, b) => a + b, 0) };
     }
     const SRC_PX = 22, srcFont = () => font(400, SRC_PX);  // 자료 줄은 표 크기와 상관없이 같은 크기(기준 품질 그림 · 허브 12/1), 길면 줄바꿈
     const srcLines = cw => { if (!t.source) return []; srcFont(); const out = []; let line = ""; for (const w of t.source.split(/\s+/)) { const c = line ? line + " " + w : w; if (x.measureText(c).width <= cw || !line) line = c; else { out.push(line); line = w; } } if (line) out.push(line); return out; };
@@ -147,7 +151,11 @@
     let F = fit(W, H, 18, 64);
     if (!F) { W = 1080; H = 1350; F = fit(W, H, 15, 48) || (() => { for (let fs = 15; fs >= 12; fs--) { const b = build(fs, 0.55, W - 144); if (b) return { fs, b, band: H * 0.11, padX: 72, CW: W - 144, avail: 0 }; } return null; })(); }
     if (!F) throw new Error("표가 너무 넓어 그릴 수 없어요");
-    const { fs, b, band, padX, CW } = F;
+    if (F && W !== 1080 && F.b.cardW < F.CW * 0.75) {  // 좁고 긴 표(카드가 폭의 3/4도 안 참)는 세로 4:5로 다시 맞춰 보고 글자가 더 커지면 그쪽(빈칸 없이 채움)
+      const P = fit(1080, 1350, 15, 64);
+      if (P && P.fs > F.fs) { F = P; W = 1080; H = 1350; }
+    }
+    const { fs, b, band } = F, CW = b.cardW, padX = (W - CW) / 2;
     cv.width = W; cv.height = H;
     x.fillStyle = C.white; x.fillRect(0, 0, W, H);
     x.fillStyle = C.band; x.fillRect(0, 0, W, band);
@@ -155,7 +163,7 @@
     let bf = H * 0.048; font(700, bf); while (x.measureText(t.caption).width > W - 120 && bf > 14) { bf--; font(700, bf); }
     x.fillText(t.caption, W / 2, band / 2);
     x.textAlign = "left";
-    const unitH = t.unit ? fs * 0.62 + 10 : 0, srcH = srcHeight(CW);
+    const unitH = t.unit ? fs * 0.62 + 10 : 0, srcH = srcHeight(Math.max(CW, F.CW * 0.6));
     let y = band + (H - band - (unitH + b.tableH + srcH)) / 2;
     if (t.unit) { font(400, fs * 0.62); x.fillStyle = C.na; x.textAlign = "right"; x.fillText(t.unit, padX + CW, y + fs * 0.31); x.textAlign = "left"; y += unitH; }
     // 카드
@@ -175,7 +183,7 @@
         let ly = ry + (rh - textH) / 2;
         lines.forEach(l => {
           const lw = l.reduce((a, k) => a + k.sp0 + k.w0, 0), lhh = b.lineH(l);
-          let lx = ci === 0 && ri > 0 ? cx + b.padX : cx + (cw - lw) / 2;
+          let lx = ci === 0 && ri > 0 && !NUMCOL[0] ? cx + b.padX : cx + (cw - lw) / 2;  // 숫자만 있는 첫 열은 가운데
           if (l.some(k => k.key)) {  // 주인공 값 겨자 받침(둥근)
             x.fillStyle = C.band; x.beginPath(); x.roundRect(lx - fs * 0.5, ly + lhh * 0.05, lw + fs, lhh * 0.9, 12); x.fill();
           }
@@ -195,12 +203,14 @@
     x.restore();
     x.strokeStyle = C.cardLine; x.lineWidth = 2; x.beginPath(); x.roundRect(padX, cy, CW, ch, R); x.stroke();
     y = cy + ch;
-    if (t.source) { const ls = srcLines(CW); srcFont(); x.fillStyle = C.na; x.textBaseline = "top"; ls.forEach((ln, i) => x.fillText(ln, padX, y + 14 + i * SRC_PX * 1.4)); cv.kpSrcPx = SRC_PX; }
+    if (t.source) { const ls = srcLines(Math.max(CW, F.CW * 0.6)); srcFont(); x.fillStyle = C.na; x.textBaseline = "top"; ls.forEach((ln, i) => x.fillText(ln, padX, y + 14 + i * SRC_PX * 1.4)); cv.kpSrcPx = SRC_PX; }
     cv.dataset.dropped = JSON.stringify(t.dropped);
     const joinLine = l => { const out = []; l.forEach(k => { if (!out.length || k.sp0 > 0) out.push(k.text); else out[out.length - 1] += k.text; }); return out; };
     cv.kpLines = b.wrapped.map(r => r.map(ls => ls.map(joinLine)));  // 시험: 줄마다 덩어리 목록
     cv.kpWords = TK.map(r => r.map(tk => tk.map(ch => ch.parts.map(k => k.text).join(""))));
     cv.kpSize = [W, H, fs];
+    cv.kpKeyRows = keyRows.filter(Boolean).length;  // 시험: 주인공 행 겨자 받침 줄 수
+    cv.kpNumW = NUMCOL.map((n, ci) => n ? [ci, b.colW[ci], b.maxW[ci]] : null).filter(Boolean);  // 시험: 숫자 열 폭 ≤ 내용+여백
     cv.dataset.fs = String(fs);
     return cv;
   }
