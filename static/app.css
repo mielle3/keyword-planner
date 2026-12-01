@@ -937,7 +937,7 @@ body[data-tab="news"] #view-news { flex: 1; min-height: 0; display: flex; flex-d
 .news-row.done .nr-meta em { background: var(--tint); color: var(--muted); }
 .nr-check { position: relative; width: 22px; height: 22px; margin-top: 3px; cursor: pointer; }
 .nr-check input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
-.nr-check span { position: absolute; inset: 0; border: var(--bw) solid var(--ink); background: var(--sheet); }
+.nr-check span { position: absolute; inset: 0; border: var(--bw) solid var(--ink); background: var(--sheet); pointer-events: none; }  /* 누르면 아래 네모(input)가 받음 */
 .nr-check input:checked + span { background: var(--ink); }
 .nr-check input:checked + span::after { content: ""; position: absolute; left: 6px; top: 2px; width: 5px; height: 10px; border: solid var(--mark); border-width: 0 var(--bw) var(--bw) 0; transform: rotate(45deg); }
 .nr-check input:focus-visible + span { outline: 2px solid var(--link); outline-offset: 2px; }
@@ -1837,3 +1837,14 @@ html { overflow-y: scroll; scrollbar-gutter: stable; }
 .imp-sum details p { margin: 4px 0 0; color: var(--ink-2); }
 @media (max-width: 760px) { .imp-prev-grid { grid-template-columns: 1fr; } }
 #impRows .seg button:disabled { opacity: .4; cursor: default; }  /* AI 없음·지시문 없음으로 고를 수 없는 칸(가져오기 imp-way와 같은 꼴) */
+/* 뉴스 화면: 여러 개 골라 기획안 한꺼번에(v249, 호규상 12/1 "몇 가지를 선택한 후 기획안을 자동으로 한꺼번에") — 네모 = 고르기 */
+.news-plans li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; padding-left: 12px; }
+.news-plans li .nr-check { margin-top: 0; }
+.news-batch { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: var(--bw) solid var(--ink); padding: 10px 8px 10px 0; margin-right: 8px; }
+.news-batch .nb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.news-batch .nb-line { font-size: 13.5px; }
+.news-batch .nb-line b { font-weight: 800; }
+.news-batch .nb-fail { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.news-batch .nb-fail li { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; }
+.news-batch .nb-fail li span { color: #c62828; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .news-batch .nb-fail li { grid-template-columns: minmax(0, 1fr) auto; } .news-batch .nb-fail li span { grid-column: 1 / -1; grid-row: 2; } }

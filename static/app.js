@@ -982,6 +982,8 @@ $("#saveSite").onclick = async () => {
 /* ---------- 뉴스 검토 ---------- */
 let NEWS = null, NEWS_SEC = "전체", NEWS_FILTER = "all";
 const NEWS_KEY = "kp-news-reviewed";
+const PICKS = new Set();  // 뉴스 화면에서 고른 것: "nw:기사id" · "it:제안id"
+let NEWS_ALL = [], BATCH = null;  // BATCH = { list: [{key, kw, state: wait|run|ok|fail|same, error}], running }
 function reviewedSet() { try { return new Set(JSON.parse(localStorage.getItem(NEWS_KEY) || "[]")); } catch { return new Set(); } }
 function saveReviewed(set) { try { localStorage.setItem(NEWS_KEY, JSON.stringify([...set].slice(-3000))); } catch {} }
 const newsId = r => (r.link || r.title).slice(-120);
@@ -1001,7 +1003,7 @@ function newsPlansHTML() {
   const title = NEWS_SEC === "전체" ? "뉴스에서 뽑은 블로그 제안" : `${NEWS_SEC} 분야 블로그 제안`;
   if (!pool.length) return `<div class="news-plans empty"><b>${esc(title)}</b><span>${RESULT.topics.some(t => t.name === "분야별 뉴스 이슈") ? "이전 버전 결과예요. 오늘의 추천을 다시 실행하면 분야별로 나뉘어 나와요." : "이번 분석에서는 이 분야 제안이 없었어요. 아래 기사에서 [기획안 만들기]를 눌러 보세요."}</span></div>`;
   return `<div class="news-plans"><div class="np-head"><b>${esc(title)}</b><span>${fmtTime(RESULT.generated_at)} 분석 · 누르면 기획안</span></div>
-    <ol>${pool.map((it, i) => `<li><button data-open="${it.id}"><i>${i + 1}</i><span class="np-kw">${esc(it.keyword)}</span><span class="np-line">${esc(it.brief.titles[0])}</span><em>${Math.round(it.score)}</em></button></li>`).join("")}</ol></div>`;
+    <ol>${pool.map((it, i) => `<li><label class="nr-check" title="고르기"><input type="checkbox" data-pick="it:${esc(it.id)}" ${PICKS.has("it:" + it.id) ? "checked" : ""}><span></span></label><button data-open="${it.id}"><i>${i + 1}</i><span class="np-kw">${esc(it.keyword)}</span><span class="np-line">${esc(it.brief.titles[0])}</span><em>${Math.round(it.score)}</em></button></li>`).join("")}</ol></div>`;
 }
 async function newsPlan(btn) {
   const r = NEWS_ROWS[+btn.dataset.newsplan];
@@ -1024,6 +1026,7 @@ function renderNews() {
   if (!NEWS) return;
   const secs = NEWS.sections || {}, done = reviewedSet();
   const all = Object.entries(secs).flatMap(([k, rows]) => rows.map(r => ({ ...r, section: k })));
+  NEWS_ALL = all;
   const total = all.length, seen = all.filter(r => done.has(newsId(r))).length;
   const dropped = Object.values(NEWS.dropped || {}).reduce((a, b) => a + b, 0);
   $("#newsMeta").textContent = `${fmtTime(NEWS.fetched_at)} 기준 · 정치·사건사고 기사 ${dropped}건 자동 제외`;
@@ -1037,12 +1040,12 @@ function renderNews() {
   let rows = (tabs.find(t => t[0] === NEWS_SEC) || tabs[0])[1];
   if (NEWS_FILTER === "todo") rows = rows.filter(r => !done.has(newsId(r)));
   if (q) rows = rows.filter(r => r.title.toLowerCase().includes(q));
-  $("#newsPlans").innerHTML = newsPlansHTML();
+  $("#newsPlans").innerHTML = newsBatchHTML() + newsPlansHTML();
   NEWS_ROWS = rows;
   $("#newsList").innerHTML = rows.length ? rows.map((r, idx) => {
     const id = newsId(r), ok = done.has(id);
     return `<li class="news-row ${ok ? "done" : ""}">
-      <label class="nr-check" title="검토 표시"><input type="checkbox" data-review="${esc(id)}" ${ok ? "checked" : ""}><span></span></label>
+      <label class="nr-check" title="고르기"><input type="checkbox" data-pick="nw:${esc(id)}" ${PICKS.has("nw:" + id) ? "checked" : ""}><span></span></label>
       <div class="nr-main">
         <div class="nr-meta"><em>${esc(r.section)}</em><span>${esc(r.source || "")}</span><span>${esc(r.pub || "")}</span></div>
         <a class="nr-title" href="${esc(r.link)}" target="_blank" rel="noopener" data-readlink="${esc(id)}">${esc(r.title)}</a>
@@ -1068,10 +1071,69 @@ document.addEventListener("click", e => {
   const rl = e.target.closest("[data-readlink]");
   if (rl) { const s = reviewedSet(); s.add(rl.dataset.readlink); saveReviewed(s); setTimeout(renderNews, 200); }
 });
-document.addEventListener("change", e => {
-  const cb = e.target.closest("[data-review]");
+document.addEventListener("change", e => {  // 네모 = 고르기(호규상 12/1 "몇 가지를 선택한 후 기획안을 자동으로 한꺼번에") — 검토 표시는 기획안을 만들거나 기사를 열면 저절로
+  const cb = e.target.closest("[data-pick]");
   if (!cb) return;
-  const s = reviewedSet(); cb.checked ? s.add(cb.dataset.review) : s.delete(cb.dataset.review); saveReviewed(s); renderNews();
+  cb.checked ? PICKS.add(cb.dataset.pick) : PICKS.delete(cb.dataset.pick);
+  $("#newsBatch") ? ($("#newsBatch").outerHTML = newsBatchHTML() || `<div id="newsBatch" hidden></div>`) : renderNews();
+});
+/* ---------- 여러 개 골라 기획안 한꺼번에(뒤에서 차례로, 서랍 없이 → 저장함) ---------- */
+function newsBatchHTML() {
+  const n = PICKS.size, B = BATCH;
+  if (!n && !B) return `<div id="newsBatch" hidden></div>`;
+  const done = B ? B.list.filter(x => x.state === "ok" || x.state === "same").length : 0, fail = B ? B.list.filter(x => x.state === "fail") : [];
+  const cur = B && B.list.find(x => x.state === "run");
+  const line = B ? `<span class="nb-line">기획안 ${B.list.length}개 중 <b>${done}</b>개 완료${fail.length ? ` · 실패 ${fail.length}` : ""}${cur ? ` · 지금 ‘${esc(cur.kw)}’` : B.running ? "" : " · 저장함에 담았어요"}</span>` : "";
+  return `<div id="newsBatch" class="news-batch">
+    <div class="nb-row">${n ? `<span class="nb-line">선택 <b>${n}</b>개</span><button class="btn primary sm" type="button" id="nbGo"${B?.running ? " disabled" : ""}>선택한 ${n}개 기획안 만들기</button><button class="btn sm" type="button" id="nbClear">선택 해제</button>` : ""}${line}${B && !B.running ? `<button class="btn sm" type="button" data-tab-go="saved">저장함 열기</button><button class="btn sm" type="button" id="nbClose">닫기</button>` : ""}</div>
+    ${fail.length ? `<ul class="nb-fail">${fail.map(x => `<li><b>${esc(x.kw)}</b><span>${esc(x.error || "")}</span><button class="btn sm" type="button" data-nbretry="${esc(x.key)}"${B.running ? " disabled" : ""}>다시</button></li>`).join("")}</ul>` : ""}
+  </div>`;
+}
+function newsPickJob(key) {  // 고른 것 → 기획안 만들 핵심어(뉴스 기획안 하나 만들기와 같은 규칙)
+  if (key.startsWith("it:")) {
+    const it = RESULT?.topics.flatMap(t => t.items).find(x => x.id === key.slice(3));
+    return it ? { key, kw: it.keyword, item: it } : null;
+  }
+  const r = NEWS_ALL.find(x => "nw:" + newsId(x) === key);
+  if (!r) return null;
+  const kw = (r.terms && r.terms[0]) || r.title.replace(/\[[^\]]*\]/g, "").trim().split(/\s+/).slice(0, 2).join(" ");
+  return { key, kw, row: r };
+}
+async function newsBatchRun(keys) {
+  const jobs = keys.map(newsPickJob).filter(Boolean).map(x => ({ ...x, state: "wait" }));
+  if (!jobs.length) return;
+  BATCH = { list: BATCH && !BATCH.running ? BATCH.list.filter(x => !keys.includes(x.key)).concat(jobs) : jobs, running: true };
+  keys.forEach(k => PICKS.delete(k)); renderNews();
+  for (const x of jobs) {
+    x.state = "run"; renderNews();
+    try {
+      const same = (s) => s.replace(/\s/g, "") === x.kw.replace(/\s/g, "");
+      let it = x.item || RESULT?.topics.flatMap(t => t.items).find(i => same(i.keyword)) || SAVED.find(s => same(s.item.keyword))?.item;  // 같은 핵심어가 이미 있으면 다시 만들지 않음
+      if (it) x.state = "same";
+      else {
+        const r = x.row;
+        const res = await api("/api/analyze", { keyword: x.kw, section: r.section, title: r.title, source: r.source || "", link: /^https?:/.test(r.link || "") ? r.link : "" });
+        it = res.items && res.items[0];
+        if (!it) throw new Error("기획안이 비어 있어요");
+        x.state = "ok";
+      }
+      if (!SAVED.some(s => s.item.keyword === it.keyword)) { SAVED = await api("/api/saved", { action: "add", item: it }); $("#savedCount").textContent = SAVED.length || 0; }
+      if (x.row) { const s = reviewedSet(); s.add(newsId(x.row)); saveReviewed(s); }  // 기획안을 만들면 검토 표시가 저절로
+    } catch (e) { x.state = "fail"; x.error = e.message; }
+    renderNews();
+  }
+  BATCH.running = false; renderNews();
+  const ok = BATCH.list.filter(y => y.state === "ok" || y.state === "same").length, bad = BATCH.list.filter(y => y.state === "fail").length;
+  toast(`기획안 ${ok}개를 저장함에 담았어요${bad ? ` · 실패 ${bad}개는 '다시'` : ""}`);
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("#nbGo")) { newsBatchRun([...PICKS]); return; }
+  if (e.target.closest("#nbClear")) { PICKS.clear(); renderNews(); return; }
+  if (e.target.closest("#nbClose")) { BATCH = null; renderNews(); return; }
+  const rt = e.target.closest("[data-nbretry]");
+  if (rt && BATCH && !BATCH.running) { newsBatchRun([rt.dataset.nbretry]); return; }
+  const tg = e.target.closest("[data-tab-go]");
+  if (tg) { showTab(tg.dataset.tabGo); }
 });
 $("#newsSearch").addEventListener("input", renderNews);
 $("#newsRefresh").onclick = () => loadNews(true);
