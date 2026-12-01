@@ -2804,7 +2804,18 @@ def is_travel_fmt(text, fmt=None):
     """여행·맛집 포맷인가: 사용자가 고른 포맷이 먼저, '자동'이면 키워드·글로 판단."""
     if fmt in IMG_FORMATS:
         return fmt == "travel"
-    return bool(TRAVEL_RE.search(re.sub(r"\s+", "", (text or "")[:3000])))
+    return bool(TRAVEL_RE.search(re.sub(r"\s+", "", travel_basis(text))))
+
+
+def travel_basis(text):
+    """'자동' 그림 포맷을 정하는 글자: 메인 키워드와 글 제목만(본문 낱말은 보지 않음).
+    2026-12-01 「소상공인 AI 도우미 … 지원금 조회부터 상권분석까지」: 본문 3,000자에 '카페·음식점'이 나와 여행·맛집으로 판정 → 정보 글 그림 지시문 다섯 개가 흰 매트 사진('매장 카운터 · 모바일 웹 이용')으로 바뀌어 내용이 빠짐(호규상 "정말 뜬금없고 아무런 내용도 거의 없는 이미지들")."""
+    t = text or ""
+    kw = re.search(r"메인 키워드\s*[:：]\s*([^\n]+)", t)
+    t1 = re.search(r"추천 제목[^\n]*\n+\s*1\.\s*([^\n]+)", t) or re.search(r"(?m)^#\s+(.+)$", t)
+    if kw or t1:
+        return " ".join(x.group(1) for x in (kw, t1) if x)
+    return t[:200]  # 키워드·제목만 넘긴 경우(예: '강원 고성 가볼만한 곳 …')
 
 
 def _drawn(prompt):
@@ -2814,6 +2825,7 @@ def _drawn(prompt):
     return " ".join(p for p in parts if not re.search(r"않|없음|없이|금지|빼|\bno\b|\bnot\b|without", p, re.I))
 
 
+BODY_LINK_SINCE = "2026-12-01T17:30"  # 본문 그림이 본문 내용을 싣는지 검사는 이 시각 뒤 초안부터(이미 만든 초안은 저절로 다시 쓰지 않음)
 LEAD_CONTENT_SINCE = "2026-12-01T12:30"  # 대표 = 제목 문구+핵심 컨셉+실사(본문 구체 내용 없음) 검사는 이 시각 뒤에 만든 초안부터(호규상 12/1 "다음 글부터는 수정될 수 있도록" — 마운자로 글 등 이미 만든 초안은 저절로 다시 쓰지 않음)
 
 
@@ -2822,10 +2834,11 @@ def draft_img_issues(rec, text):
     if rec.get("visit") or rec.get("style") == "visit" or rec.get("event"):
         return None
     return image_prompt_issues(text, rec.get("style") or "info", rec.get("img_format"), lead_style=rec.get("lead_style"),
-                               lead_content=str(rec.get("created_at") or "9") >= LEAD_CONTENT_SINCE)
+                               lead_content=str(rec.get("created_at") or "9") >= LEAD_CONTENT_SINCE,
+                               body_link=str(rec.get("created_at") or "9") >= BODY_LINK_SINCE)
 
 
-def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=None, lead_content=True):
+def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=None, lead_content=True, body_link=False):
     """그림 지시문 점검(허브 그림 규칙): 배색 코드·서명 없음·테두리·배치·숫자 많은 물건·날짜 표기."""
     blocks = prompt_blocks(text)
     if style in ("visit",):
@@ -2854,6 +2867,18 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=Non
     _lc = lead
     for _pc in (_frame_piece("공통 앞(모든 그림)"), _frame_piece("A 공통 앞"), _frame_piece("G 공통 앞"), _frame_piece("A 대표 앞"), _frame_piece("G 대표 앞"), _frame_piece("T2 대표 앞"), _frame_piece("T2 공통 앞"), _frame_piece("공통 뒤(모든 꼴)")):
         _lc = _lc.replace(_pc, " ") if _pc else _lc  # 틀 문장을 뺀 '이 그림 내용'
+    if body_link and fmt != "pure" and not event:  # 본문 그림(#2~)은 그 글 내용을 실어야 함: 지시문 속 따옴표 글자·숫자가 본문 소제목·숫자와 하나도 안 겹치면 실패(2026-12-01 「소상공인 AI 도우미」 첫 지시문 다섯 개가 내용 없이 나감)
+        _bs, _be = _body_bounds(text)
+        _body = (text or "")[_bs:_be]
+        _heads = " ".join(re.findall(r"(?m)^##\s*(?:\d+[.)]\s*)?(.+)$", _body))
+        _bwords = set(re.findall(r"[가-힣]{2,}", _heads)) | set(re.findall(r"\d[\d,.]*\s*[가-힣%]?", re.sub(r"\[📸[^\]]*\]", "", _body)))  # 소제목 낱말 + 본문 숫자(단위 포함) — 본문 아무 낱말('매장')과 겹쳐서는 통과 못 함
+        for _i, _b in enumerate(blocks[1:], 2):
+            _q = re.findall(r"['‘]([^'‘’]{1,40})['’]", _b)
+            _toks = {t for q in _q for t in re.findall(r"[가-힣]{2,}|\d[\d,.]*\s*[가-힣%]?", q)}
+            if _bwords and _q and not (_toks & _bwords):
+                bad.append(f"#{_i} 본문 내용 없음(그림 글자가 본문 소제목·숫자와 겹치지 않음)")
+            elif _bwords and not _q and not re.search(r"[가-힣]{2,}", _b):
+                bad.append(f"#{_i} 본문 내용 없음(그 소제목의 대상·숫자가 그림 지시문에 없음)")
     if lead_content and fmt != "pure" and not event and (lead_style or "") not in ("map", "course"):  # 대표 = 제목 문구 + 핵심 컨셉 한마디 + 실사 큰 몫, 본문 구체 내용 없음(호규상 12/1, 허브 38f811e · 지도·코스 대표는 꼴이 장소 이름을 씀)
         _kq = re.findall(r"['‘]([^'‘’]*[가-힣][^'‘’]*)['’]", _lc)
         if len(_kq) > 3:

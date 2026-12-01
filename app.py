@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-254"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-255"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -4340,8 +4340,12 @@ def draft_worker():
                     rec = _writer.make_draft(WRITER, cfg, job["item"], load_saved(), datetime.now(KST).date(), progress=say)
                     if rec and rec.get("id") and job["item"].get("auto_pre"):  # 미리 써 두기로 쓴 초안 표시(하루 편수는 이것으로 셈 — 전에는 다 쓴 자동 초안을 세지 못해 분석이 다시 돌면 더 썼음)
                         WRITER.set_meta(rec["id"], auto_pre=True)
-                    if rec and rec.get("id"):  # 붙여 넣은 글·부분 수정에 밖의 지시문이 남았으면 그 글 포맷 틀로(들어오는 길 공통)
-                        _writer.conform_img_format(WRITER, rec["id"])
+                    if rec and rec.get("id"):
+                        # 우리 AI가 지금 규칙으로 쓴 초안은 AI 없는 '옮겨 담기'로 덮지 않음 — 그림 규칙에 어긋난 곳이 남았으면 AI가 본문을 읽고 그림 지시문만 다시 씀
+                        # (2026-12-01 「소상공인 AI 도우미」: 저장 직후 옮겨 담기가 AI 지시문 다섯 개를 소제목 이름뿐인 틀 문장으로 바꿔 내용이 빠졌음 — 옮겨 담기는 밖에서 들어온 글 전용)
+                        cur = WRITER.get(rec["id"]) or {}
+                        if _writer.draft_img_issues(cur, cur.get("text", "")) and not job["item"].get("imgframe"):
+                            enqueue_draft({"imgframe": True, "target_id": rec["id"], "keyword": rec.get("title") or rec.get("keyword") or rec["id"]}, auto=job["auto"])
                     ev.update(ok=True, id=rec["id"], title=rec.get("title", ""), check=f"{rec['check']['passed']}/{rec['check']['total']}")
                     if job["item"].get("reformat"):
                         ev["reformat"] = job["item"]["reformat"]  # 화면: '○○ 포맷으로 다시 짰어요(되돌리기 가능)'

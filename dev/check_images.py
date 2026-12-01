@@ -167,6 +167,16 @@ ok(len(writer.prompt_blocks(_t0)) == 4 and not writer.img_spot_issues(_t0) and "
 _tt = "[본문 시작]\n\n도입.\n\n[📸 이미지 #1 삽입 위치: 대표 이미지]\n\n## 핵심만 먼저 보기\n\n요약.\n\n## 1. 가\n\n문단.\n\n## 2. 나\n\n문단.\n\n## 자주 묻는 질문\n\nQ.\n\n---\n\n■ Gemini 이미지 프롬프트 (1장)\n\n[📸 이미지 #1: 대표 (1:1)]\n~~~\nA photo.\n~~~\n"
 _tf = writer.fill_heading_spots(_tt)
 ok(re.findall(r"삽입 위치: ([^\]]+)", _tf) == ["대표 이미지", "가", "나"] and len(writer.prompt_blocks(_tf)) == 3, "AI가 다시 짠 뒤 새 소제목에도 그림 자리(요약·질문 칸 제외) " + str(re.findall(r"삽입 위치: ([^\]]+)", _tf)))
+# 자동 그림 포맷은 키워드·제목으로만(본문 '카페·음식점' 낱말로 여행·맛집이 되지 않음 · 12/1 「소상공인 AI 도우미」)
+_sb = "[블로그 포스팅 기획]\n■ 메인 키워드: 소상공인 AI 도우미\n■ 추천 제목\n1. 소상공인 AI 도우미 12월 2일 무료 개시, 지원금 조회부터 상권분석까지 2가지 핵심 기능\n\n[본문 시작]\n\n카페·음식점 사장님도 매장 카운터에서 씁니다.\n"
+ok(not writer.is_travel_fmt(_sb) and writer.is_travel_fmt(_dump), "자동 포맷: 본문 낱말(카페·음식점)로 여행·맛집 안 됨, 키워드·제목(가볼만한 곳)으로만")
+# 본문 그림이 본문 내용을 싣는지(새 초안부터): 소제목 이름뿐인 틀 문장은 실패
+_bd = _sb + "\n## 1. 지원금 조회\n\n사업자번호로 받을 수 있는 지원금 12종을 찾아 줍니다.\n\n[📸 이미지 #2 삽입 위치: 지원금 조회]\n\n## 2. 상권분석\n\n반경 500m 유동 인구를 보여 줍니다.\n\n---\n\n■ Gemini 이미지 프롬프트\n\n[📸 이미지 #1: 대표]\n~~~\nA photo.\n~~~\n\n"
+_thin = _bd + "[📸 이미지 #2: 그림]\n~~~\nA photorealistic view of a shop counter, with the caption '매장 이용 모습'.\n~~~\n"
+_rich = _bd + "[📸 이미지 #2: 그림]\n~~~\nA card titled '지원금 조회' with the number '12종' in Bold.\n~~~\n"
+_new = {"style": "info", "created_at": "2026-12-01T18:00:00+09:00"}
+ok(any("본문 내용 없음" in x for x in (writer.draft_img_issues(_new, _thin) or [])) and not any("본문 내용 없음" in x for x in (writer.draft_img_issues(_new, _rich) or [])), "본문 그림: 본문 소제목·숫자와 겹치는 글자가 없으면 실패, 있으면 통과")
+ok(not any("본문 내용 없음" in x for x in (writer.draft_img_issues({**_new, "created_at": "2026-12-01T16:00:00+09:00"}, _thin) or [])), "이미 만든 초안은 이 검사로 저절로 다시 쓰지 않음")
 _dx = writer.docx_to_text(writer.build_docx(writer.txt_to_markdown(_dump, keyword="고성"), "고성"))
 ok("## " in _dx or "통일전망대" in _dx, "Word(.docx) 원고 읽기")
 _gt = writer.txt_to_markdown(open(os.path.join(ROOT, "dev", "sample_gemini_travel_end.md"), encoding="utf-8").read(), keyword="강원 고성 가볼만한 곳")
@@ -454,7 +464,7 @@ def _revise(st):
     return writer.save_draft(st, {}, {"keyword": "강원 고성 가볼만한 곳", "style": "essay", "target_id": did}, [], _GE, "manual", "부분 수정", None)["id"]
 _path("5 부분 수정(새 지시문)", _revise)
 import inspect as _insp  # 앱의 네 저장 자리(가져오기·zip·편집 저장·작성/부분 수정 작업)가 모두 같은 함수를 부르는지
-ok(open(os.path.join(ROOT, "app.py"), encoding="utf-8").read().count("_writer.conform_img_format(WRITER") == 6, "앱 저장 자리 여섯 곳(가져오기·지시문만 넣기·zip·편집 저장·작성/부분 수정·다시 짠 뒤 그림 자리) 모두 conform_img_format 호출")
+ok(open(os.path.join(ROOT, "app.py"), encoding="utf-8").read().count("_writer.conform_img_format(WRITER") == 5, "밖에서 들어온 글 저장 자리 다섯 곳(가져오기·지시문만 넣기·zip·편집 저장·다시 짠 뒤 그림 자리)만 conform_img_format — 우리 AI가 쓴 초안은 옮겨 담기로 덮지 않음(12/1 소상공인 AI 도우미)")
 
 # 포맷 고정표 대조(허브 rules/FORMATS.md 8d125eb · 호규상 12/1 "자꾸 뭐가 꼬여서 이상하게 바뀌어가"): 포맷마다 대표·본문 머리 문장의 필수 낱말·금지 요소
 _FP = writer._frame_piece
