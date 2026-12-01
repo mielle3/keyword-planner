@@ -1838,7 +1838,7 @@ html { overflow-y: scroll; scrollbar-gutter: stable; }
 @media (max-width: 760px) { .imp-prev-grid { grid-template-columns: 1fr; } }
 #impRows .seg button:disabled { opacity: .4; cursor: default; }  /* AI 없음·지시문 없음으로 고를 수 없는 칸(가져오기 imp-way와 같은 꼴) */
 /* 뉴스 화면: 여러 개 골라 기획안 한꺼번에(v249, 호규상 12/1 "몇 가지를 선택한 후 기획안을 자동으로 한꺼번에") — 네모 = 고르기 */
-.news-plans li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; padding-left: 12px; }
+.news-plans li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; padding-left: calc(4px - var(--bw)); }  /* 고르기 네모를 아래 기사 줄 네모(.news-row 왼쪽 여백 4px)와 같은 열로 — 제안 칸 테두리 두께만큼 뺌 */
 .news-plans li .nr-check { margin-top: 0; }
 .news-batch { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: var(--bw) solid var(--ink); padding: 10px 8px 10px 0; margin-right: 8px; }
 .news-batch .nb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }

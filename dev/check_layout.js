@@ -67,6 +67,14 @@ const ROOT = path.resolve(__dirname, ".."), OUT = process.argv[2] || "", PORT = 
       const rights = segs.map(s => s.right);
       if (rights.length) say(Math.max(...rights) - Math.min(...rights) <= 2, `${w} ${name} 줄 끝 맞춤: ${rights.join(", ")} (어긋남 ${(Math.max(...rights) - Math.min(...rights)).toFixed(1)}px)`);
     }
+    // 뉴스 화면: 위 '블로그 제안' 줄과 아래 기사 줄의 고르기 네모가 같은 열(왼쪽 끝·크기) — 뉴스·분석 결과는 견본(v250)
+    await pg.route("**/api/news*", r => r.fulfill({ json: { fetched_at: new Date().toISOString(), sections: { "경제": [1, 2, 3].map(i => ({ title: `견본 기사 ${i}`, link: `https://example.com/${i}`, source: "견본", pub: "12/1", terms: ["견본 " + i] })) }, dropped: {} } }));
+    await pg.click("[data-tab=news]"); await pg.waitForSelector("[data-pick^='nw:']");
+    await pg.evaluate(() => { RESULT = { generated_at: new Date().toISOString(), topics: [{ name: "경제 뉴스", items: [{ id: "p1", keyword: "견본 제안", topic: "경제 뉴스", score: 70, brief: { titles: ["견본 제안 정리"] }, metrics: {}, src: {} }] }], top: [] }; renderNews(); });
+    const boxes = await pg.$$eval("#view-news .nr-check", ls => ls.map(l => { const r = l.getBoundingClientRect(); return [Math.round(r.left * 10) / 10, Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]; }));
+    const lefts = boxes.map(b => b[0]), sizes = boxes.map(b => b[1] + "×" + b[2]);
+    say(boxes.length >= 4 && Math.max(...lefts) - Math.min(...lefts) <= 1 && new Set(sizes).size === 1, `${w} 뉴스 고르기 네모 같은 열: 왼쪽 끝 ${[...new Set(lefts)].join("/")} · 크기 ${[...new Set(sizes)].join("/")} (${boxes.length}개)`);
+    if (OUT) await pg.screenshot({ path: path.join(OUT, `뉴스_${w}.png`) });
     await pg.close();
   }
   await br.close(); srv.kill();
