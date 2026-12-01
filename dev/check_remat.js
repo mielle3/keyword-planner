@@ -23,13 +23,16 @@ const PORT = 8899;
   const cases = [  // 실측(1268×850, 설명 위 약 40px·아래 약 18px)과 같은 꼴 + 세로 그림
     { name: "실측꼴_1268x850", W: 1268, H: 850, px: 62, py: 48, pw: 1144, ph: 712, capAbove: 40, capBelow: 18, cap: "강원 고성 7번 국도 해안" },
     { name: "세로_1080x1350", W: 1080, H: 1350, px: 90, py: 80, pw: 900, ph: 1110, capAbove: 70, capBelow: 22, cap: "속초 중앙시장 닭강정" },
+    // 3겹(호규상 12/1 캡처 "이건 마치 3중이잖아"): 옅은 회색 바깥 + 작은 흰 폴라로이드 카드 + 사진
+    { name: "3겹_768x1000", W: 768, H: 1000, px: 125, py: 140, pw: 460, ph: 535, capAbove: 38, capBelow: 40, cap: "매장 카운터 · 모바일 웹 이용", card: true },
   ];
   let fail = font ? 0 : 1; const rep = [];
   for (const c of cases) {
     const r = await pg.evaluate(async (c) => {
       // 1) Gemini 꼴 입력 그림: 흰 매트 + 바깥 회색 선 + 사진 둘레 그림자 + 밝은 하늘이 있는 사진 + 아래로 치우친 설명
       const cv = document.createElement("canvas"); cv.width = c.W; cv.height = c.H; const g = cv.getContext("2d");
-      g.fillStyle = "#fff"; g.fillRect(0, 0, c.W, c.H);
+      g.fillStyle = c.card ? "#f2f2f2" : "#fff"; g.fillRect(0, 0, c.W, c.H);
+      if (c.card) { g.save(); g.shadowColor = "rgba(0,0,0,.25)"; g.shadowBlur = 12; g.fillStyle = "#fff"; g.fillRect(c.px - 25, c.py - 25, c.pw + 50, c.ph + 25 + c.capAbove + 22 + c.capBelow); g.restore(); }
       g.strokeStyle = "#d0d0d0"; g.lineWidth = 2; g.strokeRect(6, 6, c.W - 12, c.H - 12);
       g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 10; g.fillStyle = "#888"; g.fillRect(c.px, c.py, c.pw, c.ph); g.restore();
       const sky = g.createLinearGradient(0, c.py, 0, c.py + c.ph); sky.addColorStop(0, "#cfe6f7"); sky.addColorStop(0.45, "#e9f3fb"); sky.addColorStop(0.46, "#1f7fa8"); sky.addColorStop(1, "#2b5d3a");
