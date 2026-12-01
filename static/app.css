@@ -922,7 +922,7 @@ body[data-tab="news"] #view-news { flex: 1; min-height: 0; display: flex; flex-d
 .np-track { width: 160px; height: 6px; background: var(--tint); margin-left: 10px; align-self: center; }
 .np-track i { display: block; height: 100%; background: var(--mark); border-right: var(--bw) solid var(--ink); }
 .news-body { min-height: 0; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; }
-.news-sections { display: flex; flex-direction: column; gap: 6px; overflow: auto; }
+.news-sections { display: flex; flex-direction: column; gap: 6px; overflow: auto; padding: 0 3px 3px 0; }  /* 고른 칸 그림자(--hard-sm 3px) 자리, 세로·가로(휴대폰) 둘 다 */
 .news-sections button { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: baseline; text-align: left; padding: 12px 14px; border: var(--bw) solid var(--rule); background: var(--sheet); cursor: pointer; font: inherit; color: inherit; }
 .news-sections button span { font: 900 17px/1.2 var(--sans); letter-spacing: -0.04em; }
 .news-sections button small { font-size: 12px; color: var(--muted); font-weight: 650; }
@@ -1169,7 +1169,7 @@ dialog .mine-body > * { min-width: 0; }  /* 격자 칸이 긴 글자 때문에 �
 .guide-box textarea { width: 100%; margin: 10px 0; font: 13px/1.6 ui-monospace, Consolas, monospace; border: var(--bw) solid var(--ink); padding: 12px; background: var(--sheet); resize: vertical; }
 .guide-box pre { white-space: pre-wrap; font: 12.5px/1.6 ui-monospace, Consolas, monospace; background: var(--sheet); border: var(--bw) solid var(--rule); padding: 12px; max-height: 360px; overflow: auto; }
 .drafts-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 18px; }
-.draft-list { display: grid; gap: 8px; max-height: calc(100vh - 220px); overflow: auto; padding-right: 4px; }
+.draft-list { display: grid; gap: 8px; max-height: calc(100vh - 220px); overflow: auto; padding: 0 4px 4px 0; }  /* 고른 카드 그림자(4px 4px) 자리를 오른쪽·아래 같게 — 아래가 없어 마지막 카드 아래 그림자가 잘렸음(호규상 12/1 "왜 밑에는 그림자가 없어?") */
 .dl-item { text-align: left; border: var(--bw) solid var(--ink); background: var(--sheet); padding: 12px 14px; cursor: pointer; display: grid; gap: 4px; font: inherit; color: var(--ink); }
 .dl-item:hover { background: #fff8cc; }
 .dl-item.on { background: #ffd400; box-shadow: 4px 4px 0 var(--ink); }
