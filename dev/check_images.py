@@ -36,6 +36,12 @@ TAGS = "\n■ 네이버 블로그 태그\n#세금 #종부세\n"
 def sec(blocks, fmt="fence"):
     out = []
     for i, b in enumerate(blocks, 1):
+        if i == 1:  # 대표(#1)는 모든 포맷에서 맨 위 띠 없음(호규상 12/1) — 견본의 띠 구절을 대표용 꼬리표로
+            b = re.sub(r"At the top, a full-width mustard band about 11% of the image height with the charcoal label '([^']*)' centered; below it a large", r"Cover image: no full-width band at the top in any color; a small tag '\1' above a large", b)
+            b = re.sub(r"At the top, a full-width mustard band about 11% of the image height with the charcoal label '([^']*)' centered in it\.", r"Cover image: no full-width band at the top in any color; only a small tag '\1' near the title.", b)
+            if "Cover image:" in b:  # 띠 구절을 바꾼 대표 앞 문장에서만 배색 구절도(공통 앞(모든 그림)은 그대로 두어야 틀 문장으로 알아봄)
+                b = b.replace("for the full-width top band plus at most one or two small key highlights", "only for one or two small key highlights")
+            b = re.sub(r"맨 위에 그림 높이 약 11%의 겨자 띠, 그 가운데에 차콜 글씨 '([^']*)'\.", r"제목 위 작은 꼬리표 '\1'.", b)
         out.append(f"[📸 이미지 #{i}: {'대표' if i == 1 else '섹션'}]")
         out += (["~~~", b, "~~~", ""] if fmt == "fence" else ["Prompt: " + b, ""] if fmt == "prompt" else [b, ""])
     return H + "\n".join(out)
@@ -82,15 +88,26 @@ ok(any("사진만" in x for x in issues(TRAVB + sec([LEADT, tp3, tp3]) + TAGS, "
 # 옛 판(v220) 여행 문장은 켤 때 승인 본보기 비율 문장으로(내용 그대로)
 t4 = TRAVB + sec([writer.OLD_T2_V220 + " The photograph: a steaming bowl of Korean knife-cut noodle soup. " + writer._frame_piece("공통 뒤(모든 꼴)")] * 3) + TAGS
 s4 = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛집"}, t4) or ""
-ok("fills about 92% of the canvas width" in s4 and "noodle soup" in s4 and issues(t4[:writer.img_section_span(t4)[0]] + s4 + TAGS, "essay") == [], "옛 v220 여행 문장 → 지금 흰 매트 문장(사진 폭 약 92%·안쪽 선 없음)으로, 내용 그대로")
+ok("fills about 97% of the canvas width" in s4 and "noodle soup" in s4 and issues(t4[:writer.img_section_span(t4)[0]] + s4 + TAGS, "essay") == [], "옛 v220 여행 문장 → 지금 흰 매트 문장(사진 폭 약 97%·안쪽 선 없음)으로, 내용 그대로")
 # 흰 매트 안쪽 선·사진 크기(호규상 12/1 "테두리가 왜 2개야?", "왜 저렇게 넓어??", 허브 715e2e7)
 ok(any("안쪽 선" in x for x in issues(TRAVB + sec([LEADT, tp + " A hairline light-gray line runs about 1.8% inside the canvas edge.", tp]) + TAGS, "essay")), "흰 매트: 1.8% 안쪽 선·hairline → 실패")
-ok(any("사진 크기" in x for x in issues(TRAVB + sec([LEADT, tp.replace("the photograph fills about 92% of the canvas width, ", ""), tp]) + TAGS, "essay")), "흰 매트: 사진 크기 문구 없음 → 실패")
+ok(any("얇은 테두리" in x for x in issues(TRAVB + sec([LEADT, tp.replace("the photograph fills about 97% of the canvas width, ", ""), tp]) + TAGS, "essay")), "흰 매트: 사진 크기 문구 없음 → 실패")
 ok("no border line of any kind" in writer._frame_piece("T2 공통 앞") and "1.8%" not in writer._frame_piece("T2 공통 앞") and "hairline" not in writer._frame_piece("T2 공통 앞"), "T2 공통 앞: 바깥 선·테두리 선 없음, 안쪽 선 구절 0곳")
 t9 = TRAVB + sec([LEADT] + [writer.OLD_T2_V219 + " The photograph: a steaming bowl of Korean knife-cut noodle soup. " + writer._frame_piece("공통 뒤(모든 꼴)")] * 2) + TAGS
 ok(any("안쪽 선" in x for x in issues(t9, "essay")), "가평 본보기 판(1.8% 선) 초안 → 바꿀 대상")
 s9 = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛집"}, t9) or ""
-ok("fills about 92% of the canvas width" in s9 and "1.8%" not in s9 and "noodle soup" in s9 and issues(t9[:writer.img_section_span(t9)[0]] + s9 + TAGS, "essay") == [], "가평 본보기 판 → AI 없이 새 흰 매트 문장, 내용 그대로")
+ok("fills about 97% of the canvas width" in s9 and "1.8%" not in s9 and "noodle soup" in s9 and issues(t9[:writer.img_section_span(t9)[0]] + s9 + TAGS, "essay") == [], "가평 본보기 판 → AI 없이 새 흰 매트 문장, 내용 그대로")
+# 대표(#1)는 모든 포맷에서 맨 위 띠 없음 · 흰 매트는 얇은 테두리 97%·1.5%(호규상 12/1 "대표이미지의 포맷이 언제 위에 차콜 띠를…", "언제부터 … 테두리가 저렇게 두꺼웠어???")
+_bandlead = writer._frame_piece("A 공통 앞") + " Title '12월 세금' with a bar chart. Source '자료: 국세청(2026. 12. 1.)'. " + writer._frame_piece("공통 뒤(모든 꼴)")
+_bl1 = H + "[📸 이미지 #1: 대표]\n~~~\n" + _bandlead + "\n~~~\n\n" + "".join(f"[📸 이미지 #{k}: 섹션]\n~~~\n{GOOD}\n~~~\n\n" for k in (2, 3))
+ok(any("맨 위 전폭 띠" in x for x in writer.image_prompt_issues(_bl1, "info") or []), "대표에 맨 위 띠 → 실패")
+ok("full-width mustard band" not in writer._frame_piece("A 대표 앞") and "full-width mustard band" not in writer._frame_piece("G 대표 앞") and "full-width mustard band" in writer._frame_piece("A 공통 앞"), "대표 앞 문장엔 띠 없음, 후속 공통 앞엔 띠 그대로")
+_s1 = writer.reframe_prompts_offline({"style": "info", "keyword": "12월 세금"}, BODY + _bl1[len(H):].join([H, ""]) + TAGS) or ""
+ok(_s1 and "full-width mustard band" not in writer.prompt_blocks(_s1)[0], "옛 대표(띠 있음) → AI 없이 띠 없는 대표 문장으로")
+t10 = TRAVB + sec([LEADT] + [writer.OLD_T2_V233 + " The photograph: a steaming bowl of Korean knife-cut noodle soup. " + writer._frame_piece("공통 뒤(모든 꼴)")] * 2) + TAGS
+ok(any("92%" in x or "얇은 테두리" in x for x in issues(t10, "essay")), "v233 판(사진 92%) 초안 → 바꿀 대상")
+s10 = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛집"}, t10) or ""
+ok("fills about 97% of the canvas width" in s10 and "1.5%" in s10 and "92%" not in s10 and "noodle soup" in s10, "v233 판 → 얇은 테두리 문장(97%·1.5%), 내용 그대로")
 # 띄어쓰기를 무시하고 여행·맛집 판정(호규상 예 '가평 가볼만한 곳')
 ok(all(writer.is_travel_fmt(k) for k in ("가평 가볼 만한 곳", "가평 가 볼 만한 곳", "가평 가볼만한 곳", "서울 갈 만한 곳", "부산 볼거리", "성수 핫플", "홍대 데이트 코스", "성수 카페")) and not writer.is_travel_fmt("12월 세금 마감"), "여행·맛집 판정: 띄어쓰기 무시")
 # 새로 쓰는 지시문이 한국어 위주면 실패(저장된 옛 초안 검사에는 걸지 않음)
