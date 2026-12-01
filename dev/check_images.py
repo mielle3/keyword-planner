@@ -324,6 +324,17 @@ ok(any("섞임" in x for x in writer.image_prompt_issues(sec([_P1, _P2.replace("
 ok(writer.reframe_prompts_offline({"style": "info", "img_format": "pure"}, BODY + sec([_P1, _P2, _P2]) + TAGS) is None, "그림만: AI 없이 틀로 옮겨 담지 않음")
 ok("그림만" in writer.draft_request({"keyword": "미국 주식 주문", "img_format": "pure"}, {}, __import__("datetime").date(2026, 12, 1)), "요청문에 그림만 지시")
 
+# Gemini 꼴 여행 글(지시문이 끝에 모인 것·본문 사이에 섞인 것): 가져오면 그 글의 포맷 틀로 옮겨 담음 — #1 표지, #2부터 흰 매트(호규상 12/1 고성 초안)
+for _nm in ("sample_gemini_travel_end.md", "sample_gemini_travel_inline.md"):
+    _st = writer.Store(tempfile.mkdtemp())
+    _tx = writer.txt_to_markdown(open(os.path.join(ROOT, "dev", _nm), encoding="utf-8").read(), keyword="강원 고성 가볼만한 곳")
+    _rc = writer.save_draft(_st, {}, {"keyword": "강원 고성 가볼만한 곳", "style": "essay"}, [], _tx, "manual", "원고 가져오기", None)
+    _had = bool(writer.draft_img_issues(_st.get(_rc["id"]), _st.get(_rc["id"])["text"]))
+    _ok = writer.reframe_offline_and_save(_st, _rc["id"])
+    _bl = writer.prompt_blocks(_st.get(_rc["id"])["text"])
+    ok(_had and _ok and len(_bl) == 4 and "only the photograph" not in _bl[0] and all("only the photograph" in b and "one single flat layer" in b for b in _bl[1:])
+       and not writer.draft_img_issues(_st.get(_rc["id"]), _st.get(_rc["id"])["text"]) and "sand bar" in _bl[1], f"{_nm}: 가져오면 #1 표지·#2부터 흰 매트(only the photograph), 장면 그대로, 검사 0건")
+
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
     for x in FAIL:

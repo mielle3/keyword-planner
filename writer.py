@@ -2274,30 +2274,30 @@ def reframe_prompts_offline(rec, text):
             hero = next((x for x in short if re.search(r"\d", x)), short[0] if short else (first_fact or topic))
             labs = short
             small = [x for x in labs if x != hero][:2]
-            mid = (f"가운데 정렬 큰 SemiBold 차콜 제목 '{topic}'. " if kind != "T2" else "")
-            mid += (f"그 아래 같은 좌우 끝선의 겨자 둥근 면 하나 위 가운데에 주인공 '{hero}'를 Bold 차콜로 그림에서 가장 크게, 그림 면적의 절반 넘게 둡니다. " if kind == "A" else
-                    f"틀 속 장면의 주인공 하나를 가장 크게, 그림 면적의 절반 넘게 담습니다. ")
+            mid = (f"A large centered SemiBold charcoal title '{topic}'. " if kind != "T2" else "")  # AI 없이 옮겨 담는 문장도 영어(호규상 11/30 "프롬프트 영어로", 12/1 고성 초안에 한영 섞인 문장)
+            mid += (f"Below it, on one rounded mustard shape with the same left and right edges, the hero '{hero}' in Bold charcoal, the largest element, over half of the image area. " if kind == "A" else
+                    f"The main subject of the scene is the largest element, filling over half of the image area. ")
             if kind == "A":
                 pts = small or facts.get(min(facts), [])[:3] if facts else small
-                mid += ("주인공 아래 같은 끝선의 가로 타임라인 도표에 이름표 " + ", ".join(f"'{x}'" for x in pts) + "를 차례로 둡니다(이름표는 차콜, 점은 겨자). " if pts else
-                        f"주인공 옆에 '{topic}' 내용을 나타내는 구체적인 사물 삽화 하나(본문에 나온 대상 그대로, 배색 4번 톤). ")
+                mid += ("Below the hero, a horizontal timeline chart on the same edges with the labels " + ", ".join(f"'{x}'" for x in pts) + " in order (charcoal labels, mustard dots). " if pts else
+                        f"Beside the hero, one concrete illustration of what '{topic}' is about (the object named in the post, in the palette tones). ")
             if kind == "G":
-                mid += f"겨자 사각 꼬리표 '{hero}'(차콜 글자). "
+                mid += f"A small square mustard tag '{hero}' with charcoal text. "
             if kind != "A":
-                mid += ("틀 속에는 " + (scene or f"{topic}의 사실적인 장면") + "을 사실적으로(틀 속 글자 없음). ")
+                mid += ("Inside the frame, " + (scene or f"a realistic scene of {topic}") + ", photorealistic, with no text inside the frame. ")
             if kind == "T2":
-                mid += f"In the thicker bottom white margin, the short caption '{topic}'. "
-            mid += "휴대폰 검색 썸네일(가로 약 100px)에서도 읽히게 크기 차이와 명도 대비를 크게. 달력·시계·만년필·계산기 같은 소품은 그리지 않음."
+                mid += f"In the bottom white margin, the short caption '{topic}'. "
+            mid += "Strong size and value contrast so it reads even as a 100 px mobile thumbnail. No generic desk props."
         else:
             title = labs[0] if labs else head
             cards = labs[1:5] if labs else facts.get(n, [])
             if kind == "A":
-                mid = f"큰 굵은 차콜 제목 '{title}'. " + ("그 아래 비교 도표: 같은 크기 흰 칸 " + ", ".join(f"'{x}'" for x in cards) + ", 강조는 첫 칸 하나만 겨자 면." if cards else f"그 아래 '{title}' 내용을 나타내는 구체적인 사물 삽화 하나(본문에 나온 대상 그대로, 배색 4번 톤).")
+                mid = f"A large SemiBold charcoal title '{title}'. " + ("Below it, a comparison chart of equal white cells " + ", ".join(f"'{x}'" for x in cards) + ", only the first cell highlighted in mustard." if cards else f"Below it, one concrete illustration of what '{title}' is about (the object named in the post, in the palette tones).")
             elif kind == "G":
-                mid = f"큰 굵은 차콜 제목 '{title}'. 틀 속에는 " + (scene or f"{head}의 사실적인 장면") + "을 사실적으로(틀 속 글자 없음)."
+                mid = f"A large SemiBold charcoal title '{title}'. Inside the frame, " + (scene or f"a realistic scene of {head}") + ", photorealistic, with no text inside the frame."
             else:
-                mid = "틀 속에는 " + (scene or f"{head}의 사실적인 풍경") + f"을 사실적으로(틀 속 글자 없음). In the thicker bottom white margin, the short caption '{title}'."
-        tail = f" 아래 작은 글씨 '자료: {src}'." if src and kind == "A" else ""
+                mid = "Inside the photo area, " + (scene or f"a realistic view of {head}") + f", photorealistic, with no text inside the photo. In the bottom white margin, the short caption '{title}'."
+        tail = f" Below, small text '자료: {src}'." if src and kind == "A" else ""
         out += [f"[📸 이미지 #{n}: {head} · {kind} (1:1)]", "- 그림 글자: " + (" / ".join(labs) if labs else head), "~~~", (f + " " + mid + tail + " " + back).strip(), "~~~", ""]
     return "\n".join(out).rstrip()
 

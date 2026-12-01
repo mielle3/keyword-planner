@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-230"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-231"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3628,6 +3628,12 @@ class Handler(BaseHTTPRequestHandler):
                     item["style"] = _writer.style_from_text(text, item.get("keyword", ""))
                 # 붙여 넣은 원고도 AI가 쓴 초안과 똑같이 정리(태그 위치·제목 말투·소제목 모양 등)한 뒤 저장
                 rec = _writer.save_draft(WRITER, load_config(), item, load_saved(), _writer.local_fix(text), "manual", where, None)
+                # 다른 곳(Gemini 등)이 쓴 그림 지시문이 들어 있으면 들어오는 순간 그 글의 그림 포맷 틀로 옮겨 담음(장면·그림 글자는 그대로, 되돌리기 가능)
+                # 호규상 12/1 "gemini에서 … 이미지 프롬프트까지 썼어 … 갖다 붙이니까 여행용 이미지 프롬프트가 적용되지 않았어"
+                cur = WRITER.get(rec["id"]) or rec
+                if _writer.img_section_span(cur.get("text", "")) and _writer.draft_img_issues(cur, cur.get("text", "")) and _writer.reframe_offline_and_save(WRITER, rec["id"]):
+                    fmt = cur.get("img_format") or ("travel" if _writer.is_travel_fmt(cur.get("text", ""), None) else "")
+                    rec = dict(WRITER.get(rec["id"]) or rec, reframed=_writer.IMG_FORMATS.get(fmt, "지금 그림 틀"))
                 return self._send(200, rec)
             except _writer.WriterError as e:
                 return self._send(400, {"error": str(e)})
@@ -3688,6 +3694,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(400, {"error": "알 수 없는 그림 포맷이에요"})
                 WRITER.set_meta(m.group(1), img_format=fmt or None, img_redo_try=0, img_redo_undone=False)
                 cur = WRITER.get(m.group(1)) or {}
+                if _writer.draft_img_issues(cur, cur.get("text", "")) and _writer.reframe_offline_and_save(WRITER, m.group(1)):  # 지금 틀과 다른 지시문만 AI 없이 옮겨 담음 · 같은 포맷을 다시 눌러도 '이 포맷으로 다시 맞추기'(호규상 12/1 고성 초안: 자동=여행·맛집인데 Gemini 지시문 그대로)
+                    return self._send(200, dict(WRITER.get(m.group(1)) or {}, reframed=_writer.IMG_FORMATS.get(fmt or ("travel" if _writer.is_travel_fmt(cur.get("text", ""), None) else ""), "자동 판정")))
                 if ai_ready(load_config()):
                     job = enqueue_draft({"imgframe": True, "target_id": m.group(1), "keyword": cur.get("title") or cur.get("keyword") or m.group(1)})
                     return self._send(200, {"queued": True, "job": abs(job), "status": draft_status()})

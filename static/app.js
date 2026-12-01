@@ -1497,9 +1497,9 @@ document.addEventListener("click", async e => {  // 초안 화면 대표 그림 
 });
 document.addEventListener("click", async e => {  // 초안 화면 그림 포맷 바꾸기: 그 초안 그림 지시문만 그 포맷으로 다시 씀
   const f = e.target.closest("[data-dvimg]"); if (!f || !DRAFT) return;
-  const fmt = f.dataset.dvimg; if (fmt === (DRAFT.img_format || "")) return;
-  if (!confirm(`그림 포맷을 '${fmt ? IMG_NAME[fmt] : "자동"}'으로 바꾸고 이 초안의 그림 지시문만 다시 쓸까요? (본문은 그대로, 되돌리기 가능)`)) return;
-  try { const r = await api("/api/drafts/" + DRAFT.id, { action: "img_format", fmt }); if (r.job) { WAIT_JOBS.add(r.job); DQ = r.status; renderDock(); watchDrafts(); toast("그림 지시문을 새 포맷으로 쓰는 중이에요"); } else { DRAFT = r; renderDrafts(); toast("그림 포맷을 바꿨어요"); } } catch (err) { toast(err.message); }
+  const fmt = f.dataset.dvimg, same = fmt === (DRAFT.img_format || ""), name = fmt ? IMG_NAME[fmt] : "자동";  // 같은 값을 다시 눌러도 '이 포맷으로 다시 맞추기'(호규상 12/1)
+  if (!confirm(same ? `그림 지시문을 '${name}' 포맷 틀로 다시 맞출까요? (장면·그림 글자는 그대로, 본문 그대로, 되돌리기 가능)` : `그림 포맷을 '${name}'으로 바꾸고 이 초안의 그림 지시문만 다시 쓸까요? (본문은 그대로, 되돌리기 가능)`)) return;
+  try { const r = await api("/api/drafts/" + DRAFT.id, { action: "img_format", fmt }); if (r.job) { WAIT_JOBS.add(r.job); DQ = r.status; renderDock(); watchDrafts(); toast("그림 지시문을 새 포맷으로 쓰는 중이에요"); } else { DRAFT = r; renderDrafts(); toast(r.reframed ? `그림 지시문을 ${r.reframed} 포맷으로 바꿨어요(되돌리기 가능)` : "그림 포맷을 바꿨어요"); } } catch (err) { toast(err.message); }
 });
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-vopen]"); if (!b) return;
@@ -2112,7 +2112,7 @@ $("#impGo").onclick = async () => {
                                                   prompts: P.prompts || "", title, tags: P.tags || "", where: "원고 가져오기" });
     $("#importDialog").close();
     DRAFTS = await api("/api/drafts"); DRAFT = rec; renderDrafts();
-    toast(`‘${kw}’ 원고를 초안함에 넣었어요 · '본문 복사'로 네이버에 붙여 넣으세요`);
+    toast(rec.reframed ? `‘${kw}’ 원고를 넣고 그림 지시문을 ${rec.reframed} 포맷으로 바꿨어요(되돌리기 가능)` : `‘${kw}’ 원고를 초안함에 넣었어요 · '본문 복사'로 네이버에 붙여 넣으세요`);
   } catch (err) { toast(err.message); }
 };
 $("#writeNew").addEventListener("click", () => { FIX_TARGET = null; });
