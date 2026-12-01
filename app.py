@@ -3598,6 +3598,7 @@ class Handler(BaseHTTPRequestHandler):
                         "visit": {"vid": vid, "name": kw, "photos": photos, "imported": True}}
                 try:
                     rec = _writer.save_draft(WRITER, load_config(), item, load_saved(), _writer.local_fix(text), "manual", "원고 가져오기(zip)", None)
+                    _writer.conform_img_format(WRITER, rec["id"])  # 밖에서 쓴 그림 지시문 → 그 글 포맷 틀로(들어오는 길 공통)
                 except _writer.WriterError as e:
                     return self._send(400, {"error": str(e)})
                 return self._send(200, {**rec, "imported_images": len(photos)})
@@ -3630,10 +3631,9 @@ class Handler(BaseHTTPRequestHandler):
                 rec = _writer.save_draft(WRITER, load_config(), item, load_saved(), _writer.local_fix(text), "manual", where, None)
                 # 다른 곳(Gemini 등)이 쓴 그림 지시문이 들어 있으면 들어오는 순간 그 글의 그림 포맷 틀로 옮겨 담음(장면·그림 글자는 그대로, 되돌리기 가능)
                 # 호규상 12/1 "gemini에서 … 이미지 프롬프트까지 썼어 … 갖다 붙이니까 여행용 이미지 프롬프트가 적용되지 않았어"
-                cur = WRITER.get(rec["id"]) or rec
-                if _writer.img_section_span(cur.get("text", "")) and _writer.draft_img_issues(cur, cur.get("text", "")) and _writer.reframe_offline_and_save(WRITER, rec["id"]):
-                    fmt = cur.get("img_format") or ("travel" if _writer.is_travel_fmt(cur.get("text", ""), None) else "")
-                    rec = dict(WRITER.get(rec["id"]) or rec, reframed=_writer.IMG_FORMATS.get(fmt, "지금 그림 틀"))
+                done = _writer.conform_img_format(WRITER, rec["id"])
+                if done:
+                    rec = dict(WRITER.get(rec["id"]) or rec, reframed=done)
                 return self._send(200, rec)
             except _writer.WriterError as e:
                 return self._send(400, {"error": str(e)})
@@ -3709,6 +3709,8 @@ class Handler(BaseHTTPRequestHandler):
                                 status=body.get("status") if act == "status" else None)
             if not rec:
                 return self._send(404, {"error": "초안을 찾지 못했어요"})
+            if act == "save":  # 편집에서 지시문 칸을 통째로 바꿔 넣어도 그 글 포맷 틀로(들어오는 길 공통)
+                _writer.conform_img_format(WRITER, m.group(1))
             _writer.build_memory(WRITER, load_config(), load_saved())
             return self._send(200, WRITER.get(m.group(1)))
         if path == "/api/memory":
@@ -4238,6 +4240,8 @@ def draft_worker():
                         except Exception:
                             traceback.print_exc()
                     rec = _writer.make_draft(WRITER, cfg, job["item"], load_saved(), datetime.now(KST).date(), progress=say)
+                    if rec and rec.get("id"):  # 붙여 넣은 글·부분 수정에 밖의 지시문이 남았으면 그 글 포맷 틀로(들어오는 길 공통)
+                        _writer.conform_img_format(WRITER, rec["id"])
                     ev.update(ok=True, id=rec["id"], title=rec.get("title", ""), check=f"{rec['check']['passed']}/{rec['check']['total']}")
                     print(f"[{datetime.now(KST):%H:%M}] 초안 완성{' (자동)' if job['auto'] else ''}: {job['keyword']} · 양식 {ev['check']}")
             except _writer.DraftCancelled if job.get("yield") else ():  # 사람이 누른 일 때문에 비켜선 뒤 작업: 시도 횟수 되돌리고 맨 뒤로

@@ -2339,6 +2339,19 @@ def reframe_prompts_offline(rec, text):
     return "\n".join(out).rstrip()
 
 
+def conform_img_format(store, did):
+    """밖에서 쓴 그림 지시문(Gemini 등)이 들어온 초안을 그 글의 그림 포맷 틀로 맞춤 — 들어오는 길마다 이 함수 하나만 부름
+    (원고 가져오기·zip·TXT, 붙여 넣어 쓰기·부분 수정 뒤 저장, 초안 편집 저장 · 호규상 12/1 "이런 방식으로 이미지 프롬프트를 받았을 때 항상 … 여행 프롬프트 방식으로 변형").
+    지금 규칙과 다른 지시문만 AI 없이 옮겨 담고(장면·그림 글자·비율 그대로, 되돌리기 가능), 바꾼 포맷 이름을 돌려줌(안 바꿨으면 None)."""
+    rec = store.get(did)
+    if not rec or not img_section_span(rec.get("text", "")) or not draft_img_issues(rec, rec.get("text", "")):
+        return None
+    if not reframe_offline_and_save(store, did):
+        return None
+    fmt = rec.get("img_format") or ("travel" if is_travel_fmt(rec.get("text", ""), None) else "")
+    return IMG_FORMATS.get(fmt, "지금 그림 틀")
+
+
 def reframe_offline_and_save(store, did):
     """AI가 없는 PC: 옛 그림 지시문을 새 틀 문장으로 옮겨 담아 저장(되돌리기 가능). 성공하면 True."""
     rec = store.get(did)

@@ -337,9 +337,41 @@ for _nm in ("sample_gemini_travel_end.md", "sample_gemini_travel_inline.md"):
     _hd = writer._prompt_heads(_st.get(_rc["id"])["text"])
     ok(_bl[1].startswith("Wide 3:2 image (1620×1080)") and "(3:2)" in _hd[1] and _bl[2].startswith("Tall 4:5 image (1080×1350)") and "(4:5)" in _hd[2], f"{_nm}: 옛 지시문 비율 이어받음(#2 3:2·#3 4:5) " + str([b[:28] for b in _bl[:3]]))
 
+# 밖에서 쓴 그림 지시문이 들어오는 다섯 길 — 모두 writer.conform_img_format 하나로 그 글 포맷 틀(여행·맛집: #2부터 흰 매트·옛 비율)로(호규상 12/1 "항상 … 여행 프롬프트 방식으로 변형")
+_GE = open(os.path.join(ROOT, "dev", "sample_gemini_travel_end.md"), encoding="utf-8").read()
+_GSEC = _GE[_GE.index("■ Gemini 이미지 프롬프트"):_GE.index("■ 네이버 블로그")].rstrip().rstrip("-").rstrip()
+_GBODY = _GE[:_GE.index("■ Gemini 이미지 프롬프트")].rstrip().rstrip("-").rstrip()
+_GTAG = _GE[_GE.index("■ 네이버 블로그"):]
+PATH_HEADS = {}
+def _path(name, make):
+    st = writer.Store(tempfile.mkdtemp()); did = make(st); writer.conform_img_format(st, did)
+    t = st.get(did)["text"]; bl = writer.prompt_blocks(t)
+    PATH_HEADS[name] = bl[1][:60] if len(bl) > 1 else ""
+    ok(len(bl) == 4 and all("only the photograph" in b and "one single flat layer" in b for b in bl[1:]) and bl[1].startswith("Wide 3:2") and bl[2].startswith("Tall 4:5")
+       and not writer.draft_img_issues(st.get(did), t), f"들어오는 길 '{name}': #2부터 흰 매트·비율 유지·검사 0건 " + str([b[:24] for b in bl[:3]]))
+_sv = lambda st, txt, **kw: writer.save_draft(st, {}, {"keyword": "강원 고성 가볼만한 곳", "style": "essay", **kw}, [], txt, "manual", "시험", None)["id"]
+_path("1 원고 가져오기(파일·zip)", lambda st: _sv(st, writer.txt_to_markdown(_GE, keyword="강원 고성 가볼만한 곳")))
+_path("2 붙여 넣어 쓰기(작성 뒤 저장)", lambda st: _sv(st, _GE))
+_path("3 TXT + 이미지프롬프트", lambda st: _sv(st, writer.txt_to_markdown(_GBODY.split("[본문 시작]")[1] + "\n\n" + _GTAG, _GSEC, "강원 고성 가볼만한 곳 6곳", "", "강원 고성 가볼만한 곳")))
+def _edit(st):
+    did = _sv(st, writer.txt_to_markdown(_GBODY + "\n\n---\n\n" + _GTAG, keyword="강원 고성 가볼만한 곳"))
+    t = st.get(did)["text"]; sp = writer.img_section_span(t)
+    st.update(did, text=(t[:sp[0]] + _GSEC + "\n\n" + t[sp[1]:]) if sp else (t.replace("■ 네이버 블로그", _GSEC + "\n\n---\n\n■ 네이버 블로그", 1)))
+    return did
+_path("4 초안 편집(지시문 칸 통째로)", _edit)
+def _revise(st):
+    did = _sv(st, writer.txt_to_markdown(_GBODY + "\n\n---\n\n" + _GTAG, keyword="강원 고성 가볼만한 곳"))
+    return writer.save_draft(st, {}, {"keyword": "강원 고성 가볼만한 곳", "style": "essay", "target_id": did}, [], _GE, "manual", "부분 수정", None)["id"]
+_path("5 부분 수정(새 지시문)", _revise)
+import inspect as _insp  # 앱의 네 저장 자리(가져오기·zip·편집 저장·작성/부분 수정 작업)가 모두 같은 함수를 부르는지
+ok(open(os.path.join(ROOT, "app.py"), encoding="utf-8").read().count("_writer.conform_img_format(WRITER") == 4, "앱 저장 자리 네 곳 모두 conform_img_format 호출")
+
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
     for x in FAIL:
         print(" ✕", x)
     sys.exit(1)
 print("✓ 그림·글 검사 시험 모두 통과")
+if "--paths" in sys.argv:
+    for k, v in PATH_HEADS.items():
+        print(f"| {k} | writer.conform_img_format | {v}… |")
