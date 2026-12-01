@@ -392,7 +392,7 @@ _g = writer._frame_piece("A 공통 앞") + " Below the band, the short title '98
 ok(not any("시각 요소" in x for x in writer.image_prompt_issues(sec([_g] * 3), "info", None, lang=True) or []), "큰 격자 하나 → 시각 요소로 봄")
 
 # 카드 머리띠(진한 파랑·청록) 흰 글자는 허용, 겨자 위 흰 글자만 금지(허브 a3a12e2 기준 품질)
-_c = writer._frame_piece("A 공통 앞") + " Below the band, three equal rounded white cards in one row, each with a deep blue #1F4E79 header strip with white text and a white line icon, a small bar chart and a box in #FFF4D6; source '자료: 한국거래소(2026. 11. 30.)'. " + writer._frame_piece("공통 뒤(모든 꼴)")
+_c = writer._frame_piece("A 공통 앞").replace("[분류] · [주제]", "일상 정보 · 세금") + " Below the band, three equal rounded white cards in one row, each with a deep blue #1F4E79 header strip with white text and a white line icon, a small bar chart and a box in #FFF4D6; source '자료: 한국거래소(2026. 11. 30.)'. " + writer._frame_piece("공통 뒤(모든 꼴)")
 ok(not writer.image_prompt_issues(sec([_c] * 3), "info", None, lang=True), "진한 파랑 머리띠 흰 글자 → 통과 " + str(writer.image_prompt_issues(sec([_c] * 3), "info", None, lang=True)[:1]))
 ok(any("흰 글자" in x for x in writer.image_prompt_issues(sec([_c.replace("deep blue #1F4E79 header strip with white text", "mustard header strip with white text")] * 3), "info", None, lang=True) or []), "겨자 머리띠 흰 글자 → 여전히 실패")
 
@@ -515,7 +515,7 @@ ok(_snapped(_ss.get(_ra["id"])["text"], writer._frame_piece("T2 대표 앞"), wr
 # 소상공인: 정보 글에 여행 흰 매트 대표가 들어와도 저장 때 정보 틀(A 대표 앞·A 공통 앞)로
 _rs = writer.save_draft(_ss, {}, {"keyword": "소상공인 AI 도우미", "style": "info"}, [], _tv.replace("강원 고성", "소상공인"), "manual", "x", None)
 _bs = writer.prompt_blocks(_ss.get(_rs["id"])["text"])
-ok(_bs[0].startswith(writer._frame_piece("A 대표 앞")) and all(b.startswith(writer._frame_piece("A 공통 앞")) for b in _bs[1:]) and not any(re.search(r"white mat|navy pill", b) for b in _bs), "소상공인(정보·자동): 여행 흰 매트 지시문 → 저장 때 정보 대표·정보 본문 틀")
+ok(_bs[0].startswith(writer._frame_piece("A 대표 앞")) and all(b.startswith(writer._frame_piece("A 공통 앞").split("[분류]")[0]) and "label '일상 정보 · 소상공인 AI 도우미' centered" in b for b in _bs[1:]) and not any(re.search(r"white mat|navy pill", b) for b in _bs), "소상공인(정보·자동): 여행 흰 매트 지시문 → 저장 때 정보 대표·정보 본문 틀")
 # v256(취소된 사진만 꼴)으로 바뀐 초안 → 흰 매트로 되돌림(RULES_VER)
 import importlib.util as _iu
 _sp = _iu.spec_from_file_location("w256", "/tmp/claude-0/-home-user/3f464d88-7cd4-5942-873d-a0d672998ef2/scratchpad/v256keep/writer256.py")
@@ -527,6 +527,25 @@ if os.path.exists(_sp.origin):
     _s6 = writer.Store(tempfile.mkdtemp()); _r6 = _s6.add({"id": "d256", "keyword": "강원 고성 가볼만한 곳", "style": "essay", "created_at": "2026-12-01T17:00:00+09:00"}, _t6)
     writer.conform_img_format(_s6, "d256"); _b6 = writer.prompt_blocks(_s6.get("d256")["text"])
     ok("full-bleed" in _n6 and _b6 and all("one single flat layer" in b and "full-bleed" not in b and _SH not in b for b in _b6) and not writer.draft_img_issues(_s6.get("d256"), _s6.get("d256")["text"]), f"v256 사진만 꼴 초안 → 흰 매트 한 겹으로 되돌림({len(_b6)}칸)")
+
+# 띠 자리표시(2026-12-01 소상공인 본문 그림 띠에 '[분류] · [주제]'가 찍힘 — snap_frames가 AI가 채운 띠 문장을 날 틀 문장으로 바꿔 끼움): 모든 길에서 채움, 남으면 실패
+_A = writer._frame_piece("A 공통 앞"); _AL = writer._frame_piece("A 대표 앞")
+ok("[분류] · [주제]" in _A, "A 공통 앞 틀에는 자리표시가 있음(채우는 쪽 시험의 전제)")
+ok(any("자리표시" in x for x in writer.image_prompt_issues(sec([_AL + " Title '소상공인 AI 도우미'.", _A + " Three cards '지원금 조회', '상권분석'.", _A + " A chart '매출'."]), "info", "info")), "검사: '[분류] · [주제]'가 남은 지시문 → 실패")
+ok(any("자리표시" in x for x in writer.image_prompt_issues(sec([_AL + " Title '[제목]'.", _A.replace("[분류] · [주제]", "일상 정보 · 소상공인") + " Cards '지원금 조회'.", _A.replace("[분류] · [주제]", "일상 정보 · 소상공인") + " Chart '매출'."]), "info", "info")), "검사: 그림 글자 따옴표 안 '[제목]' → 실패")
+_fill = _A.replace("[분류] · [주제]", "일상 정보 · 소상공인 AI 도우미")
+_iv = ("# 소상공인 AI 도우미\n\n## 1. 지원금 조회\n\n본문 12. 2.부터.\n\n■ Gemini 이미지 프롬프트\n\n" + "".join(f"[📸 이미지 #{k}: x]\n~~~\n{b}\n~~~\n\n" for k, b in ((1, _AL + " Title '소상공인 AI 도우미'."), (2, _fill + " Three cards '지원금 조회', '상권분석'."), (3, _A + " A bar chart '지원금 조회'."))) + "■ 네이버 블로그 태그\n#a\n")
+def _no_ph(t):
+    bl = writer.prompt_blocks(t)
+    return len(bl) == 3 and not any(writer._PLACEHOLDER_RX.search(b) for b in bl) and "label '일상 정보 · 소상공인 AI 도우미' centered" in bl[1] and "label '일상 정보 · 소상공인 AI 도우미' centered" in bl[2]
+_sp2 = writer.Store(tempfile.mkdtemp())
+_rp = writer.save_draft(_sp2, {}, {"keyword": "소상공인 AI 도우미", "style": "info"}, [], _iv, "manual", "x", None)
+ok(_no_ph(_sp2.get(_rp["id"])["text"]), "자리표시 ① 새 초안 저장(AI 첫 초안·가져오기): AI가 채운 띠 글자 유지·날 자리표시는 분류·주제로")
+_sp2.update(_rp["id"], text=_iv); ok(_no_ph(_sp2.get(_rp["id"])["text"]), "자리표시 ② 편집 저장")
+_sp2.overwrite(_rp["id"], _iv); ok(_no_ph(_sp2.get(_rp["id"])["text"]), "자리표시 ③ 다시 쓰기·전체 새로 쓰기(overwrite)")
+_o = writer.reframe_prompts_offline({"style": "info", "keyword": "소상공인 AI 도우미"}, _iv)
+ok(_o and not writer._PLACEHOLDER_RX.search(_o), "자리표시 ④ 옮겨 담기(AI 없이)")
+ok(not writer._PLACEHOLDER_RX.search(writer.snap_frames(_iv, {"style": "info"})) and all("full-width mustard band" not in b for b in writer.prompt_blocks(writer.snap_frames(_iv.replace("일상 정보 · 소상공인 AI 도우미", "x"), {"style": "info"}))[2:]), "자리표시 ⑤ 채울 주제가 없으면 띠 문장을 뺌")
 
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
