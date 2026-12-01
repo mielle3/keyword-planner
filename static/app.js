@@ -1375,66 +1375,8 @@ async function loadDrafts(openId) {
   renderDrafts();
 }
 /* 표 그림(PNG): 배색 4번 밝은 판 · Noto Sans KR(굵기 Bold까지) · 맨 위 겨자 띠 약 11% (허브 rules/IMAGE_FRAME.md e2ca4f6) */
-async function tablePng(t, tag = "정리") {
-  const F = "'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif";
-  try { await Promise.all(["600 44px", "400 26px", "600 27px", "400 27px", "300 22px", "600 28px"].map(w => document.fonts.load(`${w} ${F}`, "가A1"))); } catch {}
-  const W = 1080, PADX = 56, CARD = W - PADX * 2, CELLX = 10, INNER = CARD - 48;
-  const c = document.createElement("canvas"), x = c.getContext("2d");
-  const font = (w, s) => { x.font = `${w} ${s}px ${F}`; };
-  const wrap = (txt, maxW) => {  // 낱말 단위 줄바꿈(word-break: keep-all), 낱말이 칸보다 길면 글자 단위
-    const out = []; let line = "";
-    for (const word of String(txt).split(/\s+/).filter(Boolean)) {
-      const cand = line ? line + " " + word : word;
-      if (x.measureText(cand).width <= maxW) { line = cand; continue; }
-      if (line) out.push(line);
-      if (x.measureText(word).width <= maxW) { line = word; continue; }
-      line = ""; for (const ch of word) { if (x.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; } else line += ch; }
-    }
-    if (line || !out.length) out.push(line);
-    return out;
-  };
-  const head = t.rows[0] || [], body = t.rows.slice(1), ncol = Math.max(...t.rows.map(r => r.length));
-  // 열 너비: 브라우저 자동 표 배치처럼 최소폭(긴 낱말·머리글)·최대폭(한 줄)을 재서 나눔
-  const minW = [], maxW = [];
-  for (let ci = 0; ci < ncol; ci++) {
-    font(800, 27); let mn = x.measureText(head[ci] || "").width, mx = mn;
-    font(400, 27);
-    for (const r of body) { const v = r[ci] || ""; mx = Math.max(mx, x.measureText(v).width); for (const wd of v.split(/\s+/)) mn = Math.max(mn, x.measureText(wd).width); }
-    minW.push(mn + CELLX * 2); maxW.push(mx + CELLX * 2);
-  }
-  const sMin = minW.reduce((a, b) => a + b, 0), sMax = maxW.reduce((a, b) => a + b, 0);
-  const colW = sMax <= INNER ? maxW.map(v => v + (INNER - sMax) * v / sMax)
-    : minW.map((v, ci) => v + (INNER - sMin) * (maxW[ci] - v) / Math.max(1, sMax - sMin));
-  font(600, 27); const headH = 33 + 32 + 3;  // 머리글 줄 + 위아래 여백 + 겨자 선 3px (make_mobile 측정값)
-  font(400, 27); const bodyLines = body.map(r => colW.map((w, ci) => wrap(r[ci] || "", w - CELLX * 2)));
-  const rowH = bodyLines.map((cells, ri) => Math.max(...cells.map(l => l.length)) * 27 * 1.35 + 32 + (ri < bodyLines.length - 1 ? 1 : 0));
-  const BAND = 88,  /* 표 그림(높이 약 800px)의 약 11% */ cardH = 20 + headH + rowH.reduce((a, b) => a + b, 0);
-  font(600, 44); const capLines = wrap(t.caption || "", CARD);  // 긴 제목은 줄바꿈(2026-11-30 이그노벨상 제목이 오른쪽 끝에서 잘림)
-  font(300, 22); const srcLines = t.source ? wrap(t.source, CARD) : [];
-  const H = Math.round(BAND + 36 + 53 * capLines.length + 10 + (t.unit ? 31 : 0) + 24 + cardH + (srcLines.length ? 18 + 27 * srcLines.length : 0) + 40);  // 서명 줄 없음(호규상 11/30)
-  c.width = W; c.height = H;
-  x.fillStyle = "#FFFFFF"; x.fillRect(0, 0, W, H);  // 바탕 순백(호규상 11/30 13:45 "배색 화이트로", 허브 f96d81c)
-  x.fillStyle = "#E2A72A"; x.fillRect(0, 0, W, BAND);  // 밝은 겨자 면, 그 위 글자는 차콜(허브 546799b)
-  x.textBaseline = "middle"; x.fillStyle = "#2B2B2B"; font(600, 28); x.fillText(tag, PADX, BAND / 2);
-  x.textBaseline = "top"; let y = BAND + 36;
-  font(600, 44); capLines.forEach(ln => { x.fillText(ln, PADX, y + 7); y += 53; }); y += 10;
-  if (t.unit) { x.fillStyle = "#2B2B2B"; font(400, 26); x.fillText(t.unit, PADX, y + 2); y += 31; }
-  y += 24;
-  x.fillStyle = "#FFFFFF"; x.beginPath(); x.roundRect(PADX, y, CARD, cardH, 14); x.fill(); x.strokeStyle = "#C8C8C8"; x.lineWidth = 2; x.stroke();  // 흰 바탕 위 표 테두리는 회색 선으로
-  let ty = y + 10, cx0 = PADX + 24;
-  x.fillStyle = "#2B2B2B"; font(600, 27);
-  colW.reduce((cx, w, ci) => { x.fillText(head[ci] || "", cx + CELLX, ty + 16 + 4); return cx + w; }, cx0);
-  ty += headH; x.fillStyle = "#E2A72A"; x.fillRect(cx0, ty - 3, INNER, 3);
-  font(400, 27);
-  bodyLines.forEach((cells, ri) => {
-    x.fillStyle = "#2B2B2B";
-    colW.reduce((cx, w, ci) => { cells[ci].forEach((ln, li) => x.fillText(ln, cx + CELLX, ty + 16 + li * 27 * 1.35 + 5)); return cx + w; }, cx0);
-    ty += rowH[ri];
-    if (ri < bodyLines.length - 1) { x.fillStyle = "#C8C8C8"; x.fillRect(cx0, Math.round(ty) - 1, INNER, 1); }
-  });
-  y += cardH;
-  if (srcLines.length) { y += 18; x.fillStyle = "#6B6B6B"; font(300, 22); srcLines.forEach(ln => { x.fillText(ln, PADX, y + 2); y += 27; }); }
-  return new Promise(ok => c.toBlob(ok, "image/png"));
+async function tablePng(t) {  // 표 그림은 static/table_png.js 하나로 그림(naver-blog make_mobile과 같은 원천 · 허브 2026-12-01 8b09d40)
+  return KPTable.png({ ...t, title: DRAFT?.title || "" });
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-tblpng]"); if (!b) return;
@@ -1444,7 +1386,8 @@ document.addEventListener("click", async e => {
     const n = [...document.querySelectorAll("[data-tblpng]")].indexOf(b) + 1;
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `표${n}_${(t.caption || "표").replace(/[\\/:*?"<>|]/g, "").slice(0, 20)}.png`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast(`표 그림 ${n}을 내려받았어요 · 네이버 휴대폰 앱에서는 이 그림을 표 자리에 넣으세요`);
+    const dropped = KPTable.prepare(t).dropped;
+    toast(`표 그림 ${n}을 내려받았어요` + (dropped.length ? ` · ‘${dropped.join("·")}’ 열은 모두 확인 필요라 그림에서 뺐어요(본문에 한 줄로)` : "") + " · 네이버 휴대폰 앱에서는 이 그림을 표 자리에 넣으세요");
   } catch (err) { toast("표 그림을 만들지 못했어요: " + err.message); }
 });
 function draftMd(md) {  // 간단한 마크다운 → 보기용 HTML
@@ -1463,7 +1406,7 @@ function draftMd(md) {  // 간단한 마크다운 → 보기용 HTML
       let k = i0 - 1; while (k >= 0 && !lines[k].trim()) k--;
       const unit = k >= 0 && /^\(단위/.test(lines[k].trim()) ? lines[k].trim() : "";
       let h = i0 - 1; while (h >= 0 && !/^##\s/.test(lines[h].trim())) h--;
-      const caption = h >= 0 ? lines[h].trim().replace(/^##\s*/, "").replace(/^\d+[.)]\s*/, "").replace(/\*\*/g, "") : (DRAFT?.title || "");
+      const caption = h >= 0 ? lines[h].trim().replace(/^##\s*/, "").replace(/^\d+[.)]\s*/, "").replace(/\*\*/g, "") : "";  // 띠 = 표 주제(소제목), 글 제목은 그림에 반복 안 함(호규상 12/1)
       let nx = i; while (nx < lines.length && !lines[nx].trim()) nx++;
       const source = nx < lines.length && /^(자료|출처)\s*[:：]/.test(lines[nx].trim()) ? lines[nx].trim() : "";
       const tbl = { caption, unit, source, rows: rows.map(r => r.map(c => c.replace(/\*\*/g, ""))) };
