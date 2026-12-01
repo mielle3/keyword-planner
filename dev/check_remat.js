@@ -1,6 +1,6 @@
 // 흰 테두리 다시 맞추기 시험(허브 05f3ee4 · 호규상 12/1): Gemini 꼴 그림(두꺼운 매트·아래로 치우친 설명)을 넣고
 // 결과 PNG의 여백·설명 위아래 빈칸을 픽셀로 잰다. 실행: node dev/check_remat.js [결과 폴더]
-// 기준: 사진 폭 97%(±0.5%p) · 위·좌·우 여백 = 폭의 1.5%(±1px, 세 변 차이 1px 안) · 아래 = 높이의 6%(±1px) · 설명 위·아래 빈칸 차이 2px 안
+// 기준: 사진 폭 97%(±0.5%p) · 위·좌·우 여백 = 폭의 1.5%(±1px, 세 변 차이 1px 안) · 아래 = 높이의 8%(±1px) (호규상 12/1 "위 좌, 우 1.5% 그대로 두고 아래만 8%로", 허브 d95ac9c) · 설명 위·아래 빈칸 차이 2px 안
 const { chromium } = require("playwright");
 const { spawn } = require("child_process");
 const fs = require("fs"), os = require("os"), path = require("path");
@@ -55,11 +55,11 @@ const PORT = 8899;
       return { inUrl, outUrl: out.canvas.toDataURL("image/png"), W, H, inM,
         m: { top: y0, left: x0, right: W - 1 - x1, bottom: H - 1 - y1, photoW: x1 - x0 + 1, capAbove: t0 - (y1 + 1), capBelow: H - 1 - t1 } };
     }, c);
-    const { W, H, m } = r, side = W * 0.015, bot = H * 0.06;
+    const { W, H, m } = r, side = W * 0.015, bot = H * 0.08;
     const checks = [
       ["사진 폭 97%", Math.abs(m.photoW / W - 0.97) <= 0.005, `${(m.photoW / W * 100).toFixed(2)}%`],
       ["위·좌·우 1.5%", [m.top, m.left, m.right].every(v => Math.abs(v - side) <= 1) && Math.max(m.top, m.left, m.right) - Math.min(m.top, m.left, m.right) <= 1, `위 ${m.top} 좌 ${m.left} 우 ${m.right}px (기준 ${side.toFixed(1)}px)`],
-      ["아래 6%", Math.abs(m.bottom - bot) <= 1, `아래 ${m.bottom}px (기준 ${bot.toFixed(1)}px)`],
+      ["아래 8%", Math.abs(m.bottom - bot) <= 1, `아래 ${m.bottom}px (기준 ${bot.toFixed(1)}px)`],
       ["설명 정가운데", Math.abs(m.capAbove - m.capBelow) <= 2, `설명 위 ${m.capAbove}px / 아래 ${m.capBelow}px`],
     ];
     const bad = checks.filter(x => !x[1]); fail += bad.length;

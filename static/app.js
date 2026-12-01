@@ -1527,7 +1527,7 @@ function promptCardsHTML(md, state, wait) {
   return `<section class="img-prompts"><div class="ip-head"><b>Gemini 이미지 프롬프트</b><span>복사해서 Gemini에 붙여 넣으면 이미지가 만들어져요</span><a class="btn sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini 열기 ↗</a></div>${fmtSeg}
 
     <div class="ip-grid">${ps.map((x, i) => `<article class="ip-card"><div class="ip-no">#${i + 1}</div><h4>${esc(x.head)}</h4>${x.what ? `<p class="ip-what">${esc(x.what)}</p>` : ""}${x.ko ? `<p class="ip-ko">${esc(x.ko)}</p>` : ""}
-      <pre class="ip-pre">${esc(x.prompt)}</pre>${matOn ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-remat="${i}" data-cap="${esc(captionOf(x.prompt))}" title="Gemini가 만든 그림을 넣으면 사진만 잘라 흰 테두리(사진 폭 97%·위좌우 1.5%·아래 6%)와 설명 줄(아래 흰 띠 정가운데)을 정확히 다시 붙여요">그림 넣고 테두리 맞추기</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : `<button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>`}</article>`).join("")}</div></section>`;
+      <pre class="ip-pre">${esc(x.prompt)}</pre>${matOn ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-remat="${i}" data-cap="${esc(captionOf(x.prompt))}" title="Gemini가 만든 그림을 넣으면 사진만 잘라 흰 테두리(사진 폭 97%·위좌우 1.5%·아래 8%)와 설명 줄(아래 흰 띠 정가운데)을 정확히 다시 붙여요">그림 넣고 테두리 맞추기</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : `<button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>`}</article>`).join("")}</div></section>`;
 }
 function refsPart(md) { const m = (md || "").match(/■\s*참고한 공식 자료[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 참고한 공식 자료\n" + m[1].trim()) : ""; }
 function tagsPart(md) { const m = (md || "").match(/■\s*네이버 블로그[^\n]*\n+([^\n]+)/); return m ? m[1].trim() : ""; }
@@ -1585,6 +1585,7 @@ function renderDrafts() {
       <textarea id="dvReviseText" rows="3" placeholder="예) 소제목 2를 더 짧게, 마무리 문단을 담백하게, 대표 이미지 프롬프트를 겨울 분위기로 다시"></textarea>
       <div class="row-end"><button class="btn" type="button" id="dvReviseCancel">닫기</button><button class="btn dark" type="button" id="dvReviseGo">고치기 시작 ✍</button></div>
     </div>
+    ${d.fact_check ? `<details class="dv-sources dv-facts"><summary>사실 대조: 빠진 것 ${d.fact_check.missing.length} · 생긴 것 ${d.fact_check.new.length}</summary><ul>${d.fact_check.missing.map(x => `<li>빠짐: ${esc(x)}</li>`).join("")}${d.fact_check.new.map(x => `<li>생김: ${esc(x)}</li>`).join("")}</ul></details>` : ""}
     ${d.visit ? visitBarHTML(d) : promptCardsHTML(d.text, d.img_state, d.img_wait)}
     ${d.sources?.length ? `<details class="dv-sources"><summary>AI가 확인한 웹 자료 ${d.sources.length}개</summary><ul>${d.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join("")}</ul></details>` : ""}
     ${DRAFT_MODE === "edit"
@@ -2034,42 +2035,131 @@ async function goVisit() {
 }
 $("#writeNew").onclick = () => openPlan(null, {});
 $("#rewriteBtn").onclick = () => openFix("", {});
-/* ---------- 원고 가져오기: 다른 세션·사람이 쓴 원고(.md)를 초안함으로 → '본문 복사'로 네이버 서식 ---------- */
-let IMP_ZIP = null;
+/* ---------- 원고 가져오기: 어디서 쓴 글·지시문이든 플래너 포맷으로 (호규상 12/1 "어디에서 어떤 글과 어떤 프롬프트를 가져오든 … 플래너의 포맷에 맞게 편집 배치 … 옵션을 선택할 수 있도록 인터페이스를 직관적으로")
+   1 넣기 → 2 고르기·확인(고르기 줄 7줄 + 미리 보기, 고르면 바로 다시 계산) → 3 만들기. 미리 보기와 만들기는 서버의 같은 함수(writer.import_pipeline) · 허브 설계 19dfc7d·검토 03:34 */
+let IMP_ZIP = null, IMP_PARTS = null, IMP_DOCX = null, IMP_PREV = null, IMP_OPT = null, IMP_T = 0;
+const IMP_LATER = `<span class="seg-later" aria-disabled="true" title="대표 그림 꼴은 나중에 추가할 수 있는 자리">추후 추가</span>`;
+function impStep(n) {
+  $$("#impSteps [data-istep]").forEach(b => b.setAttribute("aria-checked", String(+b.dataset.istep === n)));
+  $("#impS1").hidden = n !== 1; $("#impS2").hidden = n !== 2;
+  $("#impBack").hidden = n === 1;
+  $("#impGo").textContent = n === 1 ? (IMP_ZIP ? (IMP_ZIP.way === "as_is" ? "초안함에 넣기" : "AI 초안 쓰기 ✍") : "다음") : "만들기";
+}
 function impReset() {
-  IMP_ZIP = null; IMP_PARTS = null; $("#impPack").hidden = true; $("#impPack").innerHTML = ""; $("#impTxtOpts").hidden = false; $("#impStyleTxt").value = "";
-  $("#impText").disabled = false; $("#impText").rows = 12; $("#impText").value = "";
-  $("#impText").placeholder = "[블로그 포스팅 기획]\n■ 메인 키워드: …\n…\n[본문 시작]\n…";
-  $("#impMeta").textContent = "zip이면 안의 파일(원고·메모·표·이미지)을 살펴보고 글을 씁니다 · 글만 있으면 아래 칸에 붙여 넣어도 돼요";
-  $("#impGo").textContent = "초안함에 넣기";
+  IMP_ZIP = null; IMP_PARTS = null; IMP_DOCX = null; IMP_PREV = null; IMP_OPT = null;
+  $("#impPack").hidden = true; $("#impPack").innerHTML = "";
+  $("#impText").disabled = false; $("#impText").hidden = false; $("#impText").rows = 12; $("#impText").value = "";
+  $("#impMeta").textContent = ""; $("#impRows").innerHTML = ""; $("#impPrev").innerHTML = ""; $("#impNoAi").hidden = true;
+  impStep(1);
 }
 $("#importBtn").onclick = () => { impReset(); openDialog($("#importDialog")); };
-// 본문.txt·이미지프롬프트.txt·제목.txt·태그.txt를 따로 받음(호규상 11/30 "그냥 TXT와 이미지 프롬프트만 있을 때") — 이름으로, 이름이 다르면 내용으로 나눔
-let IMP_PARTS = null;
+$$("#impSteps [data-istep]").forEach(b => b.onclick = () => { const n = +b.dataset.istep; if (n === 1) impStep(1); else if (n === 2 && IMP_PREV) impStep(2); else if (n === 3 && IMP_PREV) $("#impGo").click(); });
+$("#impBack").onclick = () => impStep(1);
+// 본문.txt·이미지프롬프트.txt·제목.txt·태그.txt를 따로 받음(호규상 11/30) — 이름으로, 이름이 다르면 내용으로 나눔
 function txtRole(name, s) {
   if (/프롬프트|prompt/i.test(name) || /^\s*(■\s*Gemini 이미지 프롬프트|\[📸 이미지 #1\s*[:：])/.test(s)) return "prompts";
   if (/제목|title/i.test(name) || (s.trim().split("\n").length === 1 && s.trim().length <= 80)) return "title";
   if (/태그|tag/i.test(name) || /^\s*(#[^\s#]+\s*){5,}$/.test(s)) return "tags";
   return "text";
 }
+function impText() { return $("#impText").value.replace(/<!--[\s\S]*?-->\s*/g, "").trim(); }  // 원고 맨 위 작업 메모(<!-- -->)는 넣지 않음
+function impKeyword() {  // 원고에 적힌 메인 키워드 → 제목 파일·제목 줄의 쉼표 앞 → 대표 그림 지시문의 제목 글자 → '가져온 원고'
+  const text = impText(), P = IMP_PARTS || {}, title = (P.title || "").trim();
+  const leadTitle = (((P.prompts || "") + "\n" + text).match(/제목\s*["“]([^"”\n]{2,40})["”]/) || [])[1] || "";
+  return ((text.match(/메인 키워드\s*[:：]\s*([^\n]+)/) || [])[1] || (title || (text.match(/^#\s+(.+)$/m) || [])[1] || "").split(/[,，:：]/)[0] || leadTitle || "가져온 원고").replace(/[「」『』*]/g, "").trim().slice(0, 40);
+}
+function impBody(extra = {}) {
+  const P = IMP_PARTS || {};
+  return { ...(IMP_DOCX ? { docx: IMP_DOCX } : { text: impText() }), prompts: P.prompts || "", title: (P.title || "").trim(), tags: P.tags || "", target_id: DRAFT?.id || "", ...extra };
+}
+function impRow(id, label, items, cur, key) {  // 새 글 창과 같은 다섯 칸 고르기 줄(빈 자리는 빈칸, 대표 그림 줄은 '추후 추가')
+  const cells = items.map(([v, l, o = {}]) => `<button type="button" role="radio" aria-checked="${v === cur}" data-${key}="${esc(v)}"${o.off ? " disabled" : ""}${o.rec ? ' class="rec" title="일차가 있는 여행 글이라 추천"' : ""}>${esc(l)}</button>`);
+  while (cells.length < 5) cells.push(id === "iLead" ? IMP_LATER : `<span aria-hidden="true"></span>`);
+  return `<div class="w-style"><span>${label}</span><div class="seg" id="${id}" role="radiogroup" aria-label="${label}">${cells.join("")}</div></div>`;
+}
+function impRender() {
+  const P = IMP_PREV, o = IMP_OPT;
+  if (P.prompts_only) {
+    $("#impRows").innerHTML = impRow("iPrompt", "그림 지시문", [["conform", "원문 장면 살려 틀 맞추기"], ["ai", "AI가 새로 쓰기", { off: !P.ai }]], o.prompts, "ip");
+    $("#impNoAi").hidden = !!P.ai;
+    $("#impPrev").innerHTML = `<dl class="imp-sum"><dt>원고 꼴</dt><dd>그림 지시문만 ${P.count}개</dd><dt>넣을 곳</dt><dd>${P.target ? `열린 초안 ‘${esc(P.target.title || "")}’의 그림 지시문 칸(되돌리기 가능)` : "열린 초안이 없어 넣을 곳이 없음"}</dd></dl>`;
+    $("#impGo").disabled = !P.target;
+    return;
+  }
+  $("#impGo").disabled = false;
+  const travel = o.img_format === "travel";
+  $("#impRows").innerHTML = [
+    impRow("iStyle", "글 종류", [["info", "정보"], ["essay", "읽을거리"], ["deal", "할인·구매"], ["culture", "문화"]], o.style, "is"),
+    impRow("iCat", "카테고리", [["", "자동"], ["지수", "지수"], ["교육", "교육"], ["문화", "문화"]], o.cat, "ic"),
+    impRow("iImg", "이미지 포맷", [["info", "정보"], ["travel", "여행·맛집"], ["concept", "문화·컨셉"], ["pure", "그림만"]], o.img_format, "ii"),
+    impRow("iLead", "대표 그림", [["", "표지"], ["map", "가로 지도"]].concat(travel ? [["course", "일러스트 코스", { rec: P.auto.course }]] : []), o.lead_style, "il"),
+    impRow("iBody", "본문 처리", [["reformat", "포맷 꼴로 다시 짜기", { off: !P.ai }], ["keep", "원문 유지"]], o.body, "ib"),
+    impRow("iPrompt", "그림 지시문", [["conform", "원문 장면 살려 틀 맞추기", { off: !P.prompts }], ["ai", "AI가 새로 쓰기", { off: !P.ai }]], o.prompts, "ip"),
+    impRow("iSpots", "그림 자리", [["auto", "소제목마다 자동"], ["keep", "원문 자리 그대로"]], o.spots, "isp"),
+  ].join("");
+  $("#impNoAi").hidden = !!P.ai;
+  const ord = P.order.map(x => x.kind === "img" ? `<li class="o-img"><b>#${x.n}</b><span>${esc(x.n === 1 ? "대표" : x.name)}</span></li>` : `<li class="o-head"><b>##</b><span>${esc(x.name)}</span></li>`).join("");
+  const fm = (a) => a.length ? `<span class="bad">${a.map(esc).join(" · ")}</span>` : "맞음";
+  const facts = P.facts || [];
+  $("#impPrev").innerHTML = `<div class="imp-prev-grid">
+    <div><h4>순서표</h4><ol class="imp-order">${ord}</ol></div>
+    <div><dl class="imp-sum">
+      <dt>원고 꼴</dt><dd>${esc(P.kind)} · 소제목 ${P.heads} · 그림 자리 ${P.imgs} · 지시문 ${P.prompts}</dd>
+      <dt>대표 문구</dt><dd>${P.lead.phrase ? "‘" + esc(P.lead.phrase) + "’" : "없음"}${o.prompts === "ai" || o.body === "reformat" ? " → 만든 뒤 AI가 글 제목 전체로 새로 씀" : ""}</dd>
+      <dt>대표 칩</dt><dd>${P.lead.chip ? "‘" + esc(P.lead.chip) + "’" : "없음"}</dd>
+      <dt>고정표 대조</dt><dd>대표 ${fm(P.formats.lead)} · 본문 ${fm(P.formats.body)}</dd>
+      <dt>사실 목록</dt><dd><details><summary>숫자·고유명사 ${facts.length}개(다시 짠 뒤 대조)</summary><p>${facts.map(esc).join(" · ")}</p></details></dd>
+    </dl></div></div>`;
+}
+async function impPreview(go) {
+  const text = impText();
+  if (!IMP_DOCX && text.length < 20) { toast("원고를 넣어 주세요"); return; }
+  const o = IMP_OPT || {};
+  try {
+    const item = { keyword: impKeyword(), ...(o.style ? { style: o.style } : {}), ...(o.img_format ? { img_format: o.img_format } : {}), ...(o.lead_style ? { lead_style: o.lead_style } : {}) };
+    const P = await api("/api/draft/import_preview", impBody({ item, opts: IMP_OPT ? { body: o.body, prompts: o.prompts, spots: o.spots } : {} }));
+    if (!IMP_OPT) {  // 처음: 판정값을 바로 골라 둠(카테고리만 '자동' · 허브 여쭙기 ④)
+      IMP_OPT = P.prompts_only ? { prompts: "conform" } : { style: P.auto.style, img_format: P.auto.img_format, lead_style: "", cat: "",
+        body: P.ai ? "reformat" : "keep", prompts: P.prompts ? "conform" : (P.ai ? "ai" : "conform"), spots: "auto" };
+    }
+    IMP_PREV = P; impRender(); if (go) impStep(2);
+  } catch (err) { toast(err.message); }
+}
+document.addEventListener("click", e => {  // 고르기 줄: 바꾸면 미리 보기를 바로 다시 계산
+  const b = e.target.closest("#impRows [role=radio]"); if (!b || b.disabled || !IMP_OPT) return;
+  const map = { is: "style", ic: "cat", ii: "img_format", il: "lead_style", ib: "body", ip: "prompts", isp: "spots" };
+  const k = Object.keys(map).find(x => b.hasAttribute("data-" + x)); if (!k) return;
+  IMP_OPT[map[k]] = b.getAttribute("data-" + k);
+  if (k === "ii" && IMP_OPT.img_format !== "travel" && IMP_OPT.lead_style === "course") IMP_OPT.lead_style = "";
+  impRender(); clearTimeout(IMP_T); IMP_T = setTimeout(() => impPreview(false), 150);
+});
+$("#impText").addEventListener("paste", () => setTimeout(() => { if (impText().length >= 20) impPreview(true); }, 0));  // 붙여 넣으면 바로 고르기·확인 화면
 $("#impFile").onchange = async e => {
   const fs = [...e.target.files]; e.target.value = ""; if (!fs.length) return;
   const f = fs[0];
+  if (fs.length === 1 && /\.docx$/i.test(f.name)) {  // Word 원고: 서버가 제목 스타일·표를 읽음
+    impReset();
+    IMP_DOCX = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.readAsDataURL(f); });
+    $("#impText").value = ""; $("#impText").hidden = true; $("#impMeta").textContent = `${f.name} 불러옴`;
+    return impPreview(true);
+  }
   if (fs.length > 1 || !/\.zip$/i.test(f.name)) {
     impReset(); IMP_PARTS = { text: "", prompts: "", title: "", tags: "" };
     for (const x of fs.filter(x => !/\.zip$/i.test(x.name))) { const s = await x.text(), r = txtRole(x.name, s); IMP_PARTS[r] += (IMP_PARTS[r] ? "\n\n" : "") + s; }
-    $("#impText").value = IMP_PARTS.text;
-    $("#impMeta").textContent = `${fs.map(x => x.name).join(", ")} 불러옴` + (IMP_PARTS.prompts ? " · 이미지 프롬프트 따로 받음" : "") + (IMP_PARTS.title ? ` · 제목 '${IMP_PARTS.title.trim().slice(0, 30)}'` : "") + (IMP_PARTS.tags ? " · 태그 받음" : "");
-    return;
+    $("#impText").value = IMP_PARTS.text || IMP_PARTS.prompts;
+    if (!IMP_PARTS.text) IMP_PARTS.prompts = "";
+    $("#impMeta").textContent = `${fs.map(x => x.name).join(", ")} 불러옴`;
+    return impPreview(true);
   }
+  // 자료 묶음(zip): 원고 그대로 넣기 · AI가 자료로 글쓰기(메모·표·사진)
   const data = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
   let pk; try { pk = await api("/api/draft/import_zip", { mode: "inspect", data }); } catch (err) { toast(err.message); return; }
-  IMP_ZIP = { name: f.name, data, pack: pk }; $("#impTxtOpts").hidden = true;  // zip은 아래 묶음 칸에 글 종류가 따로 있음
+  impReset(); IMP_ZIP = { name: f.name, data, pack: pk };
   const docs = pk.docs.map(d => `<li><b>${esc(d.name)}</b> · ${esc(d.kind)} · ${d.chars.toLocaleString()}자</li>`).join("");
   const tbl = pk.tables.map(t => `<li><b>${esc(t.name)}</b> · 데이터 표 · ${t.rows}줄</li>`).join("");
   const img = pk.images.length ? `<li><b>이미지 ${pk.images.length}장</b> · ${pk.images.map(i => esc(i.name)).join(", ")}</li>` : "";
   const skip = pk.skipped.length ? `<li class="muted">읽지 못하는 파일 ${pk.skipped.length}개 · ${pk.skipped.map(esc).join(", ")}</li>` : "";
-  $("#impMeta").textContent = `${f.name} — 안의 파일을 살펴봤어요`;
+  $("#impMeta").textContent = `${f.name}`;
   $("#impPack").hidden = false;
   $("#impPack").innerHTML = `<ul class="imp-files">${docs}${tbl}${img}${skip}</ul>
     <div class="seg imp-way" role="radiogroup" aria-label="가져오는 방법">
@@ -2078,9 +2168,8 @@ $("#impFile").onchange = async e => {
     </div>
     <div class="imp-opts"><label><span>글 종류</span><select id="impStyle"><option value="">자동</option><option value="info">정보형</option><option value="essay">읽을거리형</option><option value="culture">문화</option><option value="deal">할인·구매형</option></select></label>
       <label><span>주제(키워드)</span><input id="impKw" value="${esc(pk.topic_guess || "")}" placeholder="비우면 자료에서 정함"></label></div>`;
-  $("#impText").value = ""; $("#impText").rows = 3; $("#impText").placeholder = "AI에게 덧붙일 말 (선택) · 예) 수험생 학부모 눈높이로, 표는 30위까지";
-  const setWay = w => { $$("#impPack [data-way]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.way === w))); IMP_ZIP.way = w;
-    $("#impText").hidden = w === "as_is"; $("#impGo").textContent = w === "as_is" ? "초안함에 넣기" : "AI 초안 쓰기 ✍"; };
+  $("#impText").value = ""; $("#impText").rows = 3; $("#impText").placeholder = "AI에게 덧붙일 말 (선택)";
+  const setWay = w => { $$("#impPack [data-way]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.way === w))); IMP_ZIP.way = w; $("#impText").hidden = w === "as_is"; impStep(1); };
   $$("#impPack [data-way]").forEach(b => b.onclick = () => { if (!b.disabled) setWay(b.dataset.way); });
   setWay(pk.has_manuscript ? "as_is" : "write");
 };
@@ -2102,23 +2191,22 @@ $("#impGo").onclick = async () => {
     } catch (err) { toast(err.message); }
     return;
   }
-  const text = $("#impText").value.replace(/<!--[\s\S]*?-->\s*/g, "").trim();   // 원고 맨 위 작업 메모(<!-- -->)는 넣지 않음
-  if (text.length < 200) { toast("원고가 너무 짧아요. 원고 전체를 넣어 주세요"); return; }
-  const P = IMP_PARTS || {}, title = (P.title || "").trim();
-  // 키워드: 원고에 적힌 메인 키워드 → 제목 파일·제목 줄의 쉼표 앞 → 대표 그림 지시문의 제목 글자(제목 "…") → 없으면 '가져온 원고'. 글 종류는 서버가 글 내용으로 정함(키워드만 보지 않음)
-  const leadTitle = (((P.prompts || "") + "\n" + text).match(/제목\s*["“]([^"”\n]{2,40})["”]/) || [])[1] || "";
-  const kw = ((text.match(/메인 키워드\s*[:：]\s*([^\n]+)/) || [])[1] || (title || (text.match(/^#\s+(.+)$/m) || [])[1] || "").split(/[,，:：]/)[0] || leadTitle || "가져온 원고").replace(/[「」『』*]/g, "").trim().slice(0, 40);
+  if ($("#impS2").hidden) return impPreview(true);  // 1 넣기 → 2 고르기·확인
+  const P = IMP_PREV, o = IMP_OPT; if (!P) return;
+  impStep(3); $$("#impSteps [data-istep]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.istep === "3")));
   try {
-    const sty = $("#impStyleTxt").value;
-    const rec = await api("/api/draft/import", { item: { id: "imp-" + Date.now(), keyword: kw, topic: "가져온 원고", brief: {}, metrics: {}, src: {}, ...(sty ? { style: sty } : {}) }, text,
-                                                  prompts: P.prompts || "", title, tags: P.tags || "", where: "원고 가져오기" });
+    const kw = impKeyword();
+    const rec = P.prompts_only
+      ? await api("/api/draft/import", impBody({ prompts_only: true, opts: { prompts: o.prompts }, where: "원고 가져오기" }))
+      : await api("/api/draft/import", impBody({ item: { id: "imp-" + Date.now(), keyword: kw, topic: o.cat || "가져온 원고", brief: {}, metrics: {}, src: {}, style: o.style, img_format: o.img_format, lead_style: o.lead_style },
+                                                 opts: { body: o.body, prompts: o.prompts, spots: o.spots }, where: "원고 가져오기" }));
     $("#importDialog").close();
-    DRAFTS = await api("/api/drafts"); DRAFT = rec; renderDrafts();
-    if (rec.reformat_job) { WAIT_JOBS.add(rec.reformat_job); watchDrafts(); }  // 본문을 그 글 포맷 꼴로 AI가 다시 짬(호규상 12/1)
-    if (rec.img_job) { WAIT_JOBS.add(rec.img_job); watchDrafts(); }  // 들어온 글의 그림 지시문은 AI가 글 제목을 읽고 새로 씀(진행 표시)
-    const first = rec.reframed ? `‘${kw}’ 원고를 넣고 그림 지시문을 ${rec.reframed} 포맷으로 바꿨어요(되돌리기 가능)` : `‘${kw}’ 원고를 초안함에 넣었어요`;
-    toast(first + (rec.reformat_job ? ` · 본문을 ${rec.reformat} 포맷으로 다시 짜는 중이에요(사실·장소·숫자 그대로)` : rec.reformat_skipped ? " · 본문은 포맷으로 다시 짜지 않았어요(AI 필요) · 그림 자리만 소제목 아래로 나눴어요" : ""));
-  } catch (err) { toast(err.message); }
+    DRAFTS = await api("/api/drafts"); DRAFT = await api("/api/drafts/" + rec.id); renderDrafts();
+    if (rec.reformat_job) { WAIT_JOBS.add(rec.reformat_job); watchDrafts(); }  // 본문을 그 글 포맷 꼴로 AI가 다시 짬
+    if (rec.img_job) { WAIT_JOBS.add(rec.img_job); watchDrafts(); }  // 그림 지시문 AI가 새로 씀(진행 표시)
+    const first = P.prompts_only ? `그림 지시문 ${P.count}개를 ‘${rec.title || rec.keyword}’에 넣었어요(되돌리기 가능)` : rec.reframed ? `‘${kw}’ 원고를 넣고 그림 지시문을 ${rec.reframed} 포맷 틀로 맞췄어요(되돌리기 가능)` : `‘${kw}’ 원고를 초안함에 넣었어요`;
+    toast(first + (rec.reformat_job ? ` · 본문을 ${rec.reformat} 포맷으로 다시 짜는 중이에요` : rec.reformat_skipped ? " · 본문은 포맷으로 다시 짜지 않았어요(AI 필요)" : ""));
+  } catch (err) { impStep(2); toast(err.message); }
 };
 $("#writeNew").addEventListener("click", () => { FIX_TARGET = null; });
 $("#wSwitch").onclick = () => setWMode(W_MODE === "new" ? "fix" : "new");
@@ -2625,9 +2713,9 @@ async function goIndex() {
 }
 
 /* ===== 흰 테두리 다시 맞추기(여행·맛집, 호규상 12/1 "아래 텍스트가 … 정중앙이 아니라 바깥 테두리쪽에 더 붙어 있다" · 허브 05f3ee4)
-   Gemini 그림에서 사진(흰 바탕이 아닌 영역)만 잘라 새 캔버스에 붙인다: 사진 폭 약 97%, 위·좌·우 흰 여백 같게 약 1.5%(폭 기준), 아래 약 6%(높이 기준),
+   Gemini 그림에서 사진(흰 바탕이 아닌 영역)만 잘라 새 캔버스에 붙인다: 사진 폭 약 97%, 위·좌·우 흰 여백 같게 약 1.5%(폭 기준), 아래 약 8%(높이 기준),
    설명 줄은 Noto Sans KR Regular 차콜 작은 글자로 아래 흰 띠 좌우·위아래 정가운데(픽셀로 잰 글자 윗끝·아랫끝 기준), 매트 바깥 네 변과 사진 네 변에 아주 얇은 그림자, 선 없음. */
-const MAT = { photo: 0.97, side: 0.015, bottom: 0.06, ink: "#2B2B2B" };
+const MAT = { photo: 0.97, side: 0.015, bottom: 0.08, ink: "#2B2B2B" };  // 사진 폭 97%·위좌우 1.5%·아래 8%(호규상 12/1 "위 좌, 우 1.5% 그대로 두고 아래만 8%로", 허브 d95ac9c)
 function captionOf(prompt) { const m = String(prompt || "").match(/caption\s*['‘]([^'‘’]+)['’]/i); return m ? m[1].trim() : ""; }
 function findPhoto(img) {  // 흰 바탕이 아닌 가장 큰 덩어리(사진)의 상자: 행·열마다 흰색 아닌 점의 비율로 이어진 가장 긴 구간
   const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
@@ -2667,7 +2755,7 @@ async function rematImage(img, caption) {
   let gap = null;
   const cap = String(caption || "").trim();
   if (cap) {
-    let size = Math.round(bottom * 0.36);
+    let size = Math.round(H * 0.06 * 0.36);  // 설명 글자 크기는 아래 칸을 8%로 늘리기 전(6%)과 같게 — 바꾼 값은 테두리 두께뿐(호규상 12/1)
     await document.fonts.load(`400 ${size}px "Noto Sans KR"`, cap);
     g.font = `400 ${size}px "Noto Sans KR"`;
     while (g.measureText(cap).width > pw * 0.9 && size > 8) { size--; g.font = `400 ${size}px "Noto Sans KR"`; }

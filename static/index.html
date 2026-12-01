@@ -683,16 +683,27 @@
 <dialog id="importDialog" aria-labelledby="importTitle">
   <form method="dialog">
     <div class="dlg-head">
-      <div><h2 id="importTitle">원고 가져오기</h2><p class="muted">완성 원고는 그대로 초안함에 넣고, 메모·표·이미지 묶음(zip)은 AI가 읽고 글을 씁니다. 넣은 뒤 '본문 복사'를 누르면 네이버 서식으로 복사됩니다.</p></div>
+      <div><h2 id="importTitle">원고 가져오기</h2></div>
       <button class="x-fixed" value="cancel" aria-label="닫기 (ESC)" title="닫기 (ESC)">✕</button>
     </div>
     <div class="mine-body">
-      <div class="ix-bar"><label class="btn sm"><input type="file" id="impFile" accept=".zip,.md,.txt,application/zip,text/markdown,text/plain" multiple hidden>파일 고르기 (.zip · .md · .txt · 본문·이미지프롬프트·제목·태그 여러 개)</label><span class="muted" id="impMeta">zip이면 원고와 이미지를 함께 가져와요 · 글만 있으면 아래 칸에 붙여 넣어도 돼요</span></div>
-      <div class="imp-pack" id="impPack" hidden></div>
-      <div class="imp-opts" id="impTxtOpts"><label><span>글 종류</span><select id="impStyleTxt"><option value="">자동(원고 꼴로 판정)</option><option value="info">정보형</option><option value="essay">읽을거리형</option><option value="culture">문화</option><option value="deal">할인·구매형</option></select></label></div>
-      <textarea id="impText" rows="12" placeholder="[블로그 포스팅 기획]&#10;■ 메인 키워드: …&#10;…&#10;[본문 시작]&#10;…&#10;&#10;또는 본문.txt·이미지프롬프트.txt·제목.txt·태그.txt를 위에서 함께 고르세요"></textarea>
+      <div class="seg imp-steps" id="impSteps" role="tablist" aria-label="단계">
+        <button type="button" role="tab" data-istep="1" aria-checked="true">1 넣기</button>
+        <button type="button" role="tab" data-istep="2" aria-checked="false">2 고르기·확인</button>
+        <button type="button" role="tab" data-istep="3" aria-checked="false">3 만들기</button>
+      </div>
+      <section id="impS1">
+        <div class="ix-bar"><label class="btn sm"><input type="file" id="impFile" accept=".zip,.md,.txt,.docx,application/zip,text/markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>파일 고르기 (.md · .txt · .docx · .zip)</label><span class="muted" id="impMeta"></span></div>
+        <div class="imp-pack" id="impPack" hidden></div>
+        <textarea id="impText" rows="12" placeholder="원고 붙여 넣기 (Gemini · ChatGPT · 네이버 · 키워드 플래너 꼴, 그림 지시문이 섞여 있어도 됨)&#10;그림 지시문만 붙여 넣으면 열린 초안의 그림 지시문으로"></textarea>
+      </section>
+      <section id="impS2" hidden>
+        <div id="impRows"></div>
+        <p class="imp-noai" id="impNoAi" hidden>AI 없음 — 그림 자리 배치·그림 틀 맞추기는 됨 · 본문 다시 짜기·그림 지시문 새로 쓰기는 안 됨</p>
+        <div class="imp-prev" id="impPrev"></div>
+      </section>
     </div>
-    <div class="dlg-foot"><button class="btn primary" type="button" id="impGo">초안함에 넣기</button></div>
+    <div class="dlg-foot"><button class="btn" type="button" id="impBack" hidden>이전</button><button class="btn primary" type="button" id="impGo">다음</button></div>
   </form>
 </dialog>
 

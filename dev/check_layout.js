@@ -22,8 +22,10 @@ const ROOT = path.resolve(__dirname, ".."), OUT = process.argv[2] || "", PORT = 
   const br = await chromium.launch();
   const measure = (sel) => [...document.querySelectorAll(sel)].filter(s => s.offsetParent).map(s => {
     // 잘림: 칸 안 내용(추천 표시 포함)이 칸 밖으로 넘치지 않고, 추천 표시는 칸 밖에 걸쳐 놓지 않음(호규상 12/1 '추천' 잘림)
-    const clip = [...s.children].filter(c => getComputedStyle(c).display !== "none" && (c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1 || (c.classList.contains("rec") && getComputedStyle(c, "::after").position === "absolute"))).map(c => c.textContent.trim());
+    const clip = [...s.children].filter(c => getComputedStyle(c).display !== "none" && (c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1 || (c.textContent.trim() && c.getBoundingClientRect().height < parseFloat(getComputedStyle(c).fontSize) * 1.6) || (c.classList.contains("rec") && getComputedStyle(c, "::after").position === "absolute"))).map(c => c.textContent.trim());
     const recs = s.querySelectorAll(".rec").length;
+    const squash = s.getBoundingClientRect().height + 1 < Math.max(0, ...[...s.children].filter(c => getComputedStyle(c).display !== "none").map(c => c.getBoundingClientRect().height));  // 줄이 칸보다 낮게 눌림(12/1 가져오기 창 단계 줄 2px)
+    if (squash) clip.push("줄 높이 눌림");
     const els = [...s.children].filter(c => getComputedStyle(c).display !== "none"), kids = els.map(c => c.getBoundingClientRect());
     // 칸 구분선: 같은 줄에서 앞 칸 바로 뒤 칸(빈칸 포함)은 왼쪽 구분선이 보여야 함 — 없으면 앞 칸이 넓어 보임(12/1 '문화' 칸)
     const noLine = els.filter((c, i) => i && Math.round(kids[i].top) === Math.round(kids[i - 1].top) && parseFloat(getComputedStyle(c).borderLeftWidth) === 0 && parseFloat(getComputedStyle(els[i - 1]).borderRightWidth) === 0
@@ -41,7 +43,15 @@ const ROOT = path.resolve(__dirname, ".."), OUT = process.argv[2] || "", PORT = 
     const groups = [["새 글 창", await pg.evaluate(measure, "#writeDialog .seg")]];
     if (OUT) await pg.screenshot({ path: path.join(OUT, `새글창_${w}.png`), fullPage: false });
     await pg.keyboard.press("Escape"); await pg.waitForTimeout(200);
-    await pg.click("[data-tab=drafts]"); await pg.evaluate(async id => { await loadDrafts(id); }, rec.id); await pg.waitForTimeout(600);
+    // 원고 가져오기 창(v245): 고성 견본(그림 지시문이 끝에 몰린 Gemini 꼴)을 넣고 '고르기·확인' 화면
+    await pg.click("[data-tab=drafts]"); await pg.waitForTimeout(300);
+    await pg.click("#importBtn"); await pg.waitForSelector("#impText", { state: "visible" });
+    await pg.fill("#impText", fs.readFileSync(path.join(ROOT, "dev", "sample_gemini_travel_dump.md"), "utf8"));
+    await pg.evaluate(() => impPreview(true)); await pg.waitForSelector("#iStyle", { state: "visible" }); await pg.waitForTimeout(300);
+    groups.push(["가져오기 창", await pg.evaluate(measure, "#importDialog .seg")]);
+    if (OUT) await pg.screenshot({ path: path.join(OUT, `가져오기창_${w}.png`), fullPage: false });
+    await pg.keyboard.press("Escape"); await pg.waitForTimeout(200);
+    await pg.evaluate(async id => { await loadDrafts(id); }, rec.id); await pg.waitForTimeout(600);
     groups.push(["초안 화면", await pg.evaluate(measure, ".img-prompts .seg")]);
     const over = await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     if (OUT) { const s = await pg.$(".img-prompts"); await s.scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(OUT, `초안화면_${w}.png`) }); }

@@ -27,7 +27,7 @@ PALETTE = {"name": "4번 흰 판 — 겨자 띠·차콜 글자·순백 바탕(�
 # 모든 요청문(전체·짧은 요청문)에 fill_palette로 색을 채워 붙인다(허브 지시 2026-11-30: PC의 옛 지침·Gem 지침과 상관없이 늘 최신).
 IMAGE_FRAME = """# 그림 틀 (고정 · 모든 그림에 고정하는 규격만 · 허브 rules/IMAGE_FRAME.md와 같은 값 · 프로그램이 모든 요청문에 붙임 · 작가 지침의 다른 그림 규칙보다 우선 (호규상 2026-11-30 "통일해야 할 것은 시각적 정체성과 편집 품질이지, 이미지의 구성 방식이 아니다"))
 구성(레이아웃·카드·사진 여부·이미지와 글자 비중)은 고정하지 않습니다 — 아래 '그림 내용(고정)'. 고정하는 것은 이 다섯 가지입니다. 그림에 \"cat people\" 같은 서명·로고 글자는 넣지 않습니다(호규상 2026-11-30 \"cat people 마킹 뺄 것\").
-- **① 비율: 모든 그림이 내용에 따라 정사각·직사각을 유동적으로**(호규상 2026-11-30 "내용따라 변화를 줘야 해", "좌에서 우로 화살표 같은 것을 통해 프로세스를 표현해야 할 때도 있고, 그 반대로 위에서 아래로일 수도 있고, 목록형도 있고 등등", "아니 맛집/여행 등 흰 매트에도", "정사각형 직사각형 유동적으로 써" · 허브 IMAGE_FRAME 1항). 지시문을 쓰기 전에 그림마다 짜임을 먼저 정하고 비율을 고릅니다: **왼쪽→오른쪽 단계 흐름(화살표)·나란한 비교 카드·표 = 가로 3:2(1620×1080) 또는 2:1(2160×1080)**, **위→아래 단계 흐름·목록형·시간표·순위 = 세로 4:5(1080×1350)**, **한 가지 강조(핵심 숫자·도표 하나·사진) = 정사각 1080×1080**, 가로 일러스트 지도 대표 = 16:9. **맛집·여행 흰 매트 그림도 사진 내용에 따라**: 넓은 풍경·거리·실내 전경 = 3:2, 음식 클로즈업·건물·폭포·탑처럼 세로가 자연스러운 것 = 4:5, 그릇 하나·한 대상 = 정사각(매트 여백·바깥 선·아래 설명 줄은 가평 본보기 비율 그대로). **대표(#1)도 고정하지 않되 한 가지만 지킵니다: 네이버 썸네일이 가운데를 정사각으로 잘라 쓰므로 제목·핵심 숫자·핵심 표현은 그림 가운데 정사각 안에 둡니다.** 고른 비율은 지시문 첫마디에 적습니다 — 고정 문장(A·G·T2 공통 앞) 첫머리 'Square 1:1 image (1080×1080)'를 그 그림의 비율로 바꿔 씁니다(예: 'Wide 3:2 image (1620×1080)', 'Wide 2:1 image (2160×1080)', 'Tall 4:5 image (1080×1350)'; 뒤 문장은 그대로). 그림 머리 '[📸 이미지 #N: … (1:1)]'의 괄호에도 같은 비율을 적습니다. 테두리·흰 띠·즉석사진 틀·캡션 띠로 그림을 감싸지 않습니다(호규상 2026-11-29 "테두리 하얀 띠 없앨 것"). **맛집·여행 글의 #1 대표 그림은 다른 글과 같은 표지입니다**(호규상 2026-11-30 "대표 이미지는 그렇게 만들면 안되지 … 기존에 잘 했으면서", "제목과도 연관이 있는 핵심적인 표현이 있어야 하고"): 'T2 대표 앞' 문장으로 시작하는 흰 매트 표지입니다 — 본문 흰 매트와 같은 매트 위 그 글을 상징하는 실사 사진 한 장, 사진 위쪽에 남색 알약 칩(핵심 숫자, 예: '12~2월 · 6곳')과 그 아래 큰 제목(핵심 낱말만 겨자, 나머지 흰 글자), 아래 흰 여백에 작은 Noto Sans KR Regular 설명 한 줄. 위 띠·꼬리표는 없습니다(호규상 2026-12-01 "이런 대표 이미지(여행/맛집) 포맷 도대체 어디다 갖다버린거야?", "아래 프레임이 좀 너무 두껍고, 설명 폰트가 너무 크고 일반 폰트로 바꿔야 하고"). **예외 — 맛집·여행 포맷의 후속 그림(#2부터)(호규상 2026-11-30 "맛집/여행용은 이미지 바깥에 얇은 화이트 테두리", "화이트테두리 좌우 위는 같은 두께, 아래만 좀 더 두꺼운 두께 … 짧고 작은 글씨(기본 폰트)로 이미지 설명을 넣기 위해서", "당연히 4면엔 아주 얇은 그림자", "내부엔 그냥 이미지만 들어가는 거야 … 특별한 지시 없다면", "진짜 여러가지 한다"):** 후속 그림(#2부터)은 아래 'T2 공통 앞' 문장 그대로 씁니다 — 캔버스 전체가 흰 매트이고 그 위에 사진 한 장만 놓습니다(한 겹 · 호규상 "매트 자체가 white야", "전체 이미지 프레임 안에 사진 하나만", "도대체 이게 몇 겹의 이미지야?"). 사진이 그림 폭의 약 97%를 채우고, 위·왼쪽·오른쪽 흰 여백은 같은 두께로 그림 폭의 약 1.5%, 아래만 약 6%로 두껍게 해서 가운데에 기본 글꼴(Noto Sans KR Regular)의 짧고 작은 설명 한 줄, 사진 네 변에만 아주 얇은 그림자. **바깥 선·테두리 선은 어떤 것도 없습니다**(호규상 2026-12-01 "테두리가 왜 2개야?", "왜 저렇게 넓어??", "업데이트본으로 그렇게 해줘" — 앞 판의 '캔버스 가장자리에서 약 1.8% 안쪽 얇은 회색 선'을 Gemini가 흰 매트 안 두 번째 테두리로 그렸고, 여백 8%만 적은 것을 무시하고 약 12%로 잡았음(고성 아야진 그림 1264×848 실측). 사진 크기를 직접 적어야 지킴 · 허브 IMAGE_FRAME 1항 715e2e7). 12/1 다시: '92%·4%'도 Gemini가 따르지 않고 여백 좌 14%·우 13%·위 10%(청간정 실측) — 호규상 "언제부터 여행/맛집 이미지 테두리가 저렇게 두꺼웠어??? 기존의 기본 테두리 포맷을 적용해서 수정할 것" → 11/30 처음 정한 얇은 테두리(사진 97%·위좌우 1.5%·아래 6%)로. 사진 밑 카드·종이·두 번째 테두리·바깥 배경은 그리지 않습니다(허브 rules/IMAGE_FRAME.md c81deec). 테두리 안에는 사진만 넣고 글자·띠·카드·도형은 넣지 않습니다(사용자가 따로 지시하면 그대로).
+- **① 비율: 모든 그림이 내용에 따라 정사각·직사각을 유동적으로**(호규상 2026-11-30 "내용따라 변화를 줘야 해", "좌에서 우로 화살표 같은 것을 통해 프로세스를 표현해야 할 때도 있고, 그 반대로 위에서 아래로일 수도 있고, 목록형도 있고 등등", "아니 맛집/여행 등 흰 매트에도", "정사각형 직사각형 유동적으로 써" · 허브 IMAGE_FRAME 1항). 지시문을 쓰기 전에 그림마다 짜임을 먼저 정하고 비율을 고릅니다: **왼쪽→오른쪽 단계 흐름(화살표)·나란한 비교 카드·표 = 가로 3:2(1620×1080) 또는 2:1(2160×1080)**, **위→아래 단계 흐름·목록형·시간표·순위 = 세로 4:5(1080×1350)**, **한 가지 강조(핵심 숫자·도표 하나·사진) = 정사각 1080×1080**, 가로 일러스트 지도 대표 = 16:9. **맛집·여행 흰 매트 그림도 사진 내용에 따라**: 넓은 풍경·거리·실내 전경 = 3:2, 음식 클로즈업·건물·폭포·탑처럼 세로가 자연스러운 것 = 4:5, 그릇 하나·한 대상 = 정사각(매트 여백·아래 설명 줄은 'T2 공통 앞' 값 그대로: 사진 폭 약 97%·위좌우 약 1.5%·아래 약 8%, 바깥 선 없음). **대표(#1)도 고정하지 않되 한 가지만 지킵니다: 네이버 썸네일이 가운데를 정사각으로 잘라 쓰므로 제목·핵심 숫자·핵심 표현은 그림 가운데 정사각 안에 둡니다.** 고른 비율은 지시문 첫마디에 적습니다 — 고정 문장(A·G·T2 공통 앞) 첫머리 'Square 1:1 image (1080×1080)'를 그 그림의 비율로 바꿔 씁니다(예: 'Wide 3:2 image (1620×1080)', 'Wide 2:1 image (2160×1080)', 'Tall 4:5 image (1080×1350)'; 뒤 문장은 그대로). 그림 머리 '[📸 이미지 #N: … (1:1)]'의 괄호에도 같은 비율을 적습니다. 테두리·흰 띠·즉석사진 틀·캡션 띠로 그림을 감싸지 않습니다(호규상 2026-11-29 "테두리 하얀 띠 없앨 것"). **맛집·여행 글의 #1 대표 그림은 다른 글과 같은 표지입니다**(호규상 2026-11-30 "대표 이미지는 그렇게 만들면 안되지 … 기존에 잘 했으면서", "제목과도 연관이 있는 핵심적인 표현이 있어야 하고"): 'T2 대표 앞' 문장으로 시작하는 흰 매트 표지입니다 — 본문 흰 매트와 같은 매트 위 그 글을 상징하는 실사 사진 한 장, 사진 위쪽에 남색 알약 칩(핵심 숫자, 예: '12~2월 · 6곳')과 그 아래 큰 제목(핵심 낱말만 겨자, 나머지 흰 글자), 아래 흰 여백에 작은 Noto Sans KR Regular 설명 한 줄. 위 띠·꼬리표는 없습니다(호규상 2026-12-01 "이런 대표 이미지(여행/맛집) 포맷 도대체 어디다 갖다버린거야?", "아래 프레임이 좀 너무 두껍고, 설명 폰트가 너무 크고 일반 폰트로 바꿔야 하고"). **예외 — 맛집·여행 포맷의 후속 그림(#2부터)(호규상 2026-11-30 "맛집/여행용은 이미지 바깥에 얇은 화이트 테두리", "화이트테두리 좌우 위는 같은 두께, 아래만 좀 더 두꺼운 두께 … 짧고 작은 글씨(기본 폰트)로 이미지 설명을 넣기 위해서", "당연히 4면엔 아주 얇은 그림자", "내부엔 그냥 이미지만 들어가는 거야 … 특별한 지시 없다면", "진짜 여러가지 한다"):** 후속 그림(#2부터)은 아래 'T2 공통 앞' 문장 그대로 씁니다 — 캔버스 전체가 흰 매트이고 그 위에 사진 한 장만 놓습니다(한 겹 · 호규상 "매트 자체가 white야", "전체 이미지 프레임 안에 사진 하나만", "도대체 이게 몇 겹의 이미지야?"). 사진이 그림 폭의 약 97%를 채우고, 위·왼쪽·오른쪽 흰 여백은 같은 두께로 그림 폭의 약 1.5%, 아래만 약 8%로 두껍게(호규상 2026-12-01 "위 좌, 우 1.5% 그대로 두고 아래만 8%로 수정", 허브 d95ac9c) 해서 가운데에 기본 글꼴(Noto Sans KR Regular)의 짧고 작은 설명 한 줄, 사진 네 변에만 아주 얇은 그림자. **바깥 선·테두리 선은 어떤 것도 없습니다**(호규상 2026-12-01 "테두리가 왜 2개야?", "왜 저렇게 넓어??", "업데이트본으로 그렇게 해줘" — 앞 판의 '캔버스 가장자리에서 약 1.8% 안쪽 얇은 회색 선'을 Gemini가 흰 매트 안 두 번째 테두리로 그렸고, 여백 8%만 적은 것을 무시하고 약 12%로 잡았음(고성 아야진 그림 1264×848 실측). 사진 크기를 직접 적어야 지킴 · 허브 IMAGE_FRAME 1항 715e2e7). 12/1 다시: '92%·4%'도 Gemini가 따르지 않고 여백 좌 14%·우 13%·위 10%(청간정 실측) — 호규상 "언제부터 여행/맛집 이미지 테두리가 저렇게 두꺼웠어??? 기존의 기본 테두리 포맷을 적용해서 수정할 것" → 11/30 처음 정한 얇은 테두리(사진 97%·위좌우 1.5%·아래 6%)로. 사진 밑 카드·종이·두 번째 테두리·바깥 배경은 그리지 않습니다(허브 rules/IMAGE_FRAME.md c81deec). 테두리 안에는 사진만 넣고 글자·띠·카드·도형은 넣지 않습니다(사용자가 따로 지시하면 그대로).
 - **② 배색 4번 밝은 판(호규상 트레이드):** {{배색}} 지면의 바탕·글자·강조는 이 값으로 짭니다(보조색은 카드·칸 바탕). 본문 지면(메인 파트) 바탕은 거의 흰색에 가깝게 채도를 낮춰 글자·메시지가 잘 보이게 합니다(호규상 2026-11-30 "메인파트 배색이 아직도 좀 진한 느낌이야. 거의 화이트에 가까운 색으로"). **밝은 겨자({{강조색}})는 맨 위 띠 + 핵심 강조 한두 곳까지**(배지 하나·핵심 막대 한 칸·결론 핵심 낱말처럼 작게, 넓은 겨자 면은 맨 위 띠뿐 — 호규상 기준 그림, 허브 25837e6), **겨자 면 위 글자는 차콜 {{글자색}}**(대비 6.6:1). 겨자 위에 흰 글자를 올리거나 흰 바탕에 겨자색 글자를 쓰지 않습니다(대비 2:1, 썸네일에서 안 읽힘 — 진한 파랑 결론 막대 위 핵심 낱말만 예외). 실사 사진·삽화를 넣을 때도 빛·배경 톤을 밝고 맑게 이 배색에 맞춥니다(어둡고 칙칙한 사진 톤 금지). 다른 바탕색(남색·주황 등)·그러데이션 바탕으로 바꾸지 않습니다(호규상 2026-11-30 "좀 더 밝은 겨자색", "전체적으로 본 내용의 배색은 좀 더 밝았으면 해, 너무 칙칙해").
 - **②-1 구분색(다른 계열, 호규상 2026-11-30 "내용에 따라 색상의 변화를 주어 시인성을 높일 것 · 같은 계열이 아닌 다른 계열의 색상(옅은 푸른색 등)으로 같은 이미지 내에서 변별력을 높일 것"):** 맨 위 띠(겨자 면 + 차콜 글자)와 바탕·글자·강조는 그대로 두고, 같은 그림 안에서 서로 다른 항목·비교 대상·단계·범주를 나눌 때는 겨자 한 계열로만 칠하지 말고 옅은 푸른 구분색 {{구분색}}(면)과 {{구분선색}}(선·작은 도형·아이콘 선)을 겨자와 번갈아 써서 한눈에 갈리게 합니다. 구분색 면 위 글자도 차콜입니다. 바탕 전체를 푸른색으로 칠하지는 않습니다.
 - **③ 서체·타이포그래피:** 한글은 Noto Sans KR(본고딕)(호규상 2026-11-30 "글자가 너무 두꺼워 … 무난한 글자체로 변경"). 굵기는 제목 SemiBold(600)·주인공 숫자 Bold(700)·본문·이름표 Regular(400)·출처 Light(300)까지만 쓰고, 그보다 두꺼운 굵기는 쓰지 않습니다. 크기 위계(표제 > 주인공 숫자·핵심 낱말 > 부제 > 본문·카드 글자 > 출처)는 굵기보다 크기 차이로 내고, 글자 사이·줄 간격을 고르게 합니다.
@@ -42,8 +42,8 @@ IMAGE_FRAME = """# 그림 틀 (고정 · 모든 그림에 고정하는 규격만
   - G 공통 앞(문화 견본: 띠·제목 아래 가로 장면 틀): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Style: production-quality, a polished professional report slide in the style of a high-end consulting or financial report — clean real photographs, well-designed charts, diagrams and shapes, and 2D or 3D graphics only where the content needs them, kept clean and simple without excessive detail (only real photographs are fully detailed); refined editorial layout with strict grid alignment; not flat or generic, and not experimental: no glass or chrome pedestals or podiums, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks. Color palette (fixed): pure white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} for the full-width top band plus at most one or two small key highlights (a badge, a key bar segment, the key words of a conclusion), never another large mustard area, with charcoal text on mustard fills, very light gray {{보조색}} for any panel, thin lines in light gray {{선색}} so they stay visible on white, pale blue {{구분색}} (lines, icons and small shapes {{구분선색}}) to set different items apart from the mustard ones, card header strips in deep blue {{머리띠색}} or teal {{머리띠색2}} carrying a white line icon and a white bold label, and small pros/cautions boxes in very light yellow {{상자색}}. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. At the top, a full-width mustard band about 11% of the image height with the charcoal label '[분류]' centered; below it a large SemiBold charcoal title and a small mustard badge with charcoal text; below that a wide landscape scene frame (87% wide, about 55% tall, slightly rounded corners, no text inside).`
   - A 대표 앞(대표 #1 — 정보·읽을거리·할인, 맨 위 전폭 띠 없음 · 호규상 2026-12-01): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Style: production-quality, a polished professional report slide in the style of a high-end consulting or financial report — clean real photographs, well-designed charts, diagrams and shapes, and 2D or 3D graphics only where the content needs them, kept clean and simple without excessive detail (only real photographs are fully detailed); refined editorial layout with strict grid alignment; not flat or generic, and not experimental: no glass or chrome pedestals or podiums, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks. Color palette (fixed): pure white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} only for one or two small key highlights (a badge, a key bar segment, the key words of the title), never a large mustard area, with charcoal text on mustard fills, very light gray {{보조색}} for any panel, thin lines in light gray {{선색}} so they stay visible on white, pale blue {{구분색}} (lines, icons and small shapes {{구분선색}}) to set different items apart from the mustard ones, card header strips in deep blue {{머리띠색}} or teal {{머리띠색2}} carrying a white line icon and a white bold label, and small pros/cautions boxes in very light yellow {{상자색}}. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. Cover image: The cover carries one short, highly legible phrase that condenses the whole post title as the largest text in the image, and the cover is an attractive AI image that makes readers want to click from the image alone on both mobile thumbnails and PC. The cover does not carry any specific content from the body: no amounts, steps, conditions, cards, tables, chip lists or source line; its only text is the title phrase that sums up the whole post (the largest text) and at most one short key-concept phrase. A real photograph that fits the post (or a fitting illustration) fills a large share of the canvas, and the title phrase and the key-concept phrase are blended with it so text and image together draw readers in. No full-width band at the top in any color. Render the full title text exactly, on one or two lines, never cut off or truncated. The key phrase is the largest text, the title comes next in size, and mustard is used only once, as an underline or backing under that key phrase.`
   - G 대표 앞(대표 #1 — 문화·여행·맛집, 맨 위 전폭 띠 없음 · 호규상 2026-12-01): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Style: production-quality, a polished professional report slide in the style of a high-end consulting or financial report — clean real photographs, well-designed charts, diagrams and shapes, and 2D or 3D graphics only where the content needs them, kept clean and simple without excessive detail (only real photographs are fully detailed); refined editorial layout with strict grid alignment; not flat or generic, and not experimental: no glass or chrome pedestals or podiums, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks. Color palette (fixed): pure white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} only for one or two small key highlights (a badge, a key bar segment, the key words of the title), never a large mustard area, with charcoal text on mustard fills, very light gray {{보조색}} for any panel, thin lines in light gray {{선색}} so they stay visible on white, pale blue {{구분색}} (lines, icons and small shapes {{구분선색}}) to set different items apart from the mustard ones, card header strips in deep blue {{머리띠색}} or teal {{머리띠색2}} carrying a white line icon and a white bold label, and small pros/cautions boxes in very light yellow {{상자색}}. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. Cover image: The cover carries one short, highly legible phrase that condenses the whole post title as the largest text in the image, and the cover is an attractive AI image that makes readers want to click from the image alone on both mobile thumbnails and PC. The cover does not carry any specific content from the body: no amounts, steps, conditions, cards, tables, chip lists or source line; its only text is the title phrase that sums up the whole post (the largest text) and at most one short key-concept phrase. No full-width band at the top in any color. Render the full title text exactly, on one or two lines, never cut off or truncated. The key phrase is the largest text, the title comes next in size, and mustard is used only once, as an underline or backing under that key phrase. Below them a wide landscape scene frame (87% wide, about 55% tall, slightly rounded corners, no text inside).`
-  - T2 공통 앞(여행·맛집 포맷: 흰 테두리 안은 사진만, 위·왼쪽·오른쪽 같은 두께, 아래만 두껍게 짧은 설명 한 줄, 네 면 아주 얇은 그림자): `Square 1:1 image (1080×1080), one single flat layer: the whole canvas itself is a plain white mat, and exactly one photograph sits on it; the photograph fills about 97% of the canvas width, with an equal very thin white margin (about 1.5% of the width) on the top, left and right and a deeper white margin at the bottom (about 6% of the height); the caption sits in the exact middle of the white strip below the photo: the empty white space above the caption (from the bottom edge of the photo to the top of the letters) equals the empty space below it (from the bottom of the letters to the bottom edge of the white mat). The photograph has only a very thin, soft shadow on all four sides. The white mat itself also has a very thin, soft shadow along its four outer edges, even all the way to the four corners, with no line. No outer line, no frame line, no border line of any kind, no line inside the mat. There is nothing else: no card or paper under the photo, no second frame, no stacked sheets, no background or table around the mat. Inside the photo area there is only the photograph — no text, no labels, no badges, no bands, no graphics. The photograph is a bright, high-quality photorealistic image with realistic materials, natural light and depth, toned to stay bright and clean on the white page. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. In the bottom white margin, one short caption line (place or dish name and area, about 20 Korean characters or fewer) in small Regular charcoal Noto Sans KR, centered.`
-  - T2 대표 앞(여행·맛집 대표 #1 = 흰 매트 표지: 본문 흰 매트와 같은 매트, 사진 위쪽에 남색 알약 칩(핵심 숫자)·큰 제목(핵심 낱말 겨자·나머지 흰 글자), 아래 작은 일반 글꼴 설명 한 줄 · 호규상 2026-12-01 "이런 대표 이미지(여행/맛집) 포맷 도대체 어디다 갖다버린거야?", "아래 프레임이 좀 너무 두껍고, 설명 폰트가 너무 크고 일반 폰트로 바꿔야 하고"): `Square 1:1 image (1080×1080), one single flat layer: the whole canvas itself is a plain white #FFFFFF mat, and exactly one photograph sits on it; the photograph fills about 97% of the canvas width, with an equal very thin white margin (about 1.5% of the width) on the top, left and right and a deeper white margin at the bottom (about 6% of the height); the caption sits in the exact middle of the white strip below the photo: the empty white space above the caption (from the bottom edge of the photo to the top of the letters) equals the empty space below it (from the bottom of the letters to the bottom edge of the white mat). The photograph has only a very thin, soft shadow on all four sides. The white mat itself also has a very thin, soft shadow along its four outer edges, even all the way to the four corners, with no line. No outer line, no frame line, no border line of any kind, no line inside the mat. There is nothing else: no card or paper under the photo, no second frame, no stacked sheets, no background or table around the mat. No full-width band at the top. Cover image: The cover carries one short, highly legible phrase that condenses the whole post title as the largest text in the image, and the cover is an attractive AI image that makes readers want to click from the image alone on both mobile thumbnails and PC. The cover does not carry any specific content from the body: no amounts, steps, conditions, cards, tables, chip lists or source line; its only text is the title phrase that sums up the whole post (the largest text) and at most one short key-concept phrase. On the upper part of the photograph, a deep navy pill-shaped chip with the key number in white, and below it a large bold title with only the key words in mustard #E2A72A and the rest in white, with a soft subtle shadow so it reads on the photo. Render the full title text exactly, on one or two lines, never cut off or truncated, and keep the chip and title inside the central square. Nothing else on the photo. The photograph is a bright, high-quality photorealistic image with realistic materials, natural light and depth, toned to stay bright and clean on the white page. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. In the bottom white margin, one short caption line (place or dish name and area, about 20 Korean characters or fewer) in small Regular charcoal Noto Sans KR, centered, not handwriting.`
+  - T2 공통 앞(여행·맛집 포맷: 흰 테두리 안은 사진만, 위·왼쪽·오른쪽 같은 두께, 아래만 두껍게 짧은 설명 한 줄, 네 면 아주 얇은 그림자): `Square 1:1 image (1080×1080), one single flat layer: the whole canvas itself is a plain white mat, and exactly one photograph sits on it; the photograph fills about 97% of the canvas width, with an equal very thin white margin (about 1.5% of the width) on the top, left and right and a deeper white margin at the bottom (about 8% of the height); the caption sits in the exact middle of the white strip below the photo: the empty white space above the caption (from the bottom edge of the photo to the top of the letters) equals the empty space below it (from the bottom of the letters to the bottom edge of the white mat). The photograph has only a very thin, soft shadow on all four sides. The white mat itself also has a very thin, soft shadow along its four outer edges, even all the way to the four corners, with no line. No outer line, no frame line, no border line of any kind, no line inside the mat. There is nothing else: no card or paper under the photo, no second frame, no stacked sheets, no background or table around the mat. Inside the photo area there is only the photograph — no text, no labels, no badges, no bands, no graphics. The photograph is a bright, high-quality photorealistic image with realistic materials, natural light and depth, toned to stay bright and clean on the white page. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. In the bottom white margin, one short caption line (place or dish name and area, about 20 Korean characters or fewer) in small Regular charcoal Noto Sans KR, centered.`
+  - T2 대표 앞(여행·맛집 대표 #1 = 흰 매트 표지: 본문 흰 매트와 같은 매트, 사진 위쪽에 남색 알약 칩(핵심 숫자)·큰 제목(핵심 낱말 겨자·나머지 흰 글자), 아래 작은 일반 글꼴 설명 한 줄 · 호규상 2026-12-01 "이런 대표 이미지(여행/맛집) 포맷 도대체 어디다 갖다버린거야?", "아래 프레임이 좀 너무 두껍고, 설명 폰트가 너무 크고 일반 폰트로 바꿔야 하고"): `Square 1:1 image (1080×1080), one single flat layer: the whole canvas itself is a plain white #FFFFFF mat, and exactly one photograph sits on it; the photograph fills about 97% of the canvas width, with an equal very thin white margin (about 1.5% of the width) on the top, left and right and a deeper white margin at the bottom (about 8% of the height); the caption sits in the exact middle of the white strip below the photo: the empty white space above the caption (from the bottom edge of the photo to the top of the letters) equals the empty space below it (from the bottom of the letters to the bottom edge of the white mat). The photograph has only a very thin, soft shadow on all four sides. The white mat itself also has a very thin, soft shadow along its four outer edges, even all the way to the four corners, with no line. No outer line, no frame line, no border line of any kind, no line inside the mat. There is nothing else: no card or paper under the photo, no second frame, no stacked sheets, no background or table around the mat. No full-width band at the top. Cover image: The cover carries one short, highly legible phrase that condenses the whole post title as the largest text in the image, and the cover is an attractive AI image that makes readers want to click from the image alone on both mobile thumbnails and PC. The cover does not carry any specific content from the body: no amounts, steps, conditions, cards, tables, chip lists or source line; its only text is the title phrase that sums up the whole post (the largest text) and at most one short key-concept phrase. On the upper part of the photograph, a deep navy pill-shaped chip with the key number in white, and below it a large bold title with only the key words in mustard #E2A72A and the rest in white, with a soft subtle shadow so it reads on the photo. Render the full title text exactly, on one or two lines, never cut off or truncated, and keep the chip and title inside the central square. Nothing else on the photo. The photograph is a bright, high-quality photorealistic image with realistic materials, natural light and depth, toned to stay bright and clean on the white page. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. In the bottom white margin, one short caption line (place or dish name and area, about 20 Korean characters or fewer) in small Regular charcoal Noto Sans KR, centered, not handwriting.`
 > **예외 — '그림만' 꼴**(호규상 2026-12-01, IMAGE_CONCEPT 9절): 사용자가 고른 글은 띠·글자·출처 줄·테두리 없이 AI 그림 한 장만 둔다. 이 파일의 띠·출처·글자체 조항은 그 글에 적용하지 않는다.  (허브 IMAGE_FRAME 87faaf9)
 > **대표 그림(#1)에는 위 띠를 두지 않는다**(호규상 2026-12-01 "대표이미지의 포맷이 언제 위에 차콜 띠를 집어 넣었어? 그건 일반/정보형/읽을거리 포맷에서도 대표이미지에서는 쓰지 말아야 하는거야"). 모든 포맷(정보·읽을거리·할인·문화·여행·맛집)의 대표 그림은 겨자·차콜 어떤 색이든 전폭 띠 없이, 11/30에 정한 대로 제목·핵심 표현·시각 요소로 짠다. 띠 대신 꼬리표·칩을 새로 넣지 않고, 제목은 잘리지 않게 다 보이게 한다. 위 띠(약 11%)는 후속 정보 그림(#2부터)에만 쓴다.  (허브 IMAGE_FRAME 끝 13ea69f)
 > **여행·맛집 대표 그림(#1) = 흰 매트 표지**(호규상 2026-12-01 "이런 대표 이미지(여행/맛집) 포맷 도대체 어디다 갖다버린거야?" — 겨울 국내 여행지 6곳 그림을 본보기로 보여 줌. 11/30 "기존에 잘 했으면서"가 이 꼴이었는데 허브·keyword planner가 문화 G 표지(띠·장면 틀)로 바꿔 사라졌다): 본문 흰 매트(T2)와 같은 한 겹 흰 매트 위에 실사 사진 한 장. 대표만 사진 위쪽에 글자를 얹는다 — 진한 남색 알약 칩에 핵심 숫자(예: '12~2월 · 6곳'), 그 아래 큰 굵은 제목(핵심 낱말만 겨자, 나머지 흰 글자, 사진 위에서 읽히게 옅은 그림자). 아래 흰 여백에 짧은 설명 한 줄. 같은 날 고친 것: 아래 여백은 본보기보다 얇게(본문 흰 매트와 같은 약 6%), 설명 글자는 작게, 손글씨가 아닌 일반 글꼴 Noto Sans KR Regular(호규상 "아래 프레임이 좀 너무 두껍고, 설명 폰트가 너무 크고 일반 폰트로 바꿔야 하고"). 위 띠·꼬리표는 없다.  (허브 IMAGE_FRAME 끝 be69be8)
@@ -155,7 +155,7 @@ VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에
 # 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
 # (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
 # rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
-RULES_VER = "2026-12-01-08"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+RULES_VER = "2026-12-01-09"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
 REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE")
 REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md")
 NB_BASE_BAND = ("about 7–9% of height", "about 11% of height")  # naver blog BASE를 옮길 때 바꾸는 곳(띠 높이: 허브 IMAGE_FRAME 3-1) — dev/make_rules.py가 원천과 대조
@@ -1488,13 +1488,106 @@ def text_tables_to_md(t):
     return "\n".join(out)
 
 
-def txt_to_markdown(text, prompts="", title="", tags="", keyword=""):
+def docx_to_text(data):
+    """Word 원고(.docx)를 글자로(호규상 12/1 "어디에서 어떤 글과 어떤 프롬프트를 가져오든"): 제목 스타일 → '## ', 표 → 마크다운 표, 문단 사이 빈 줄."""
+    import io, zipfile
+    import xml.etree.ElementTree as ET
+    ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+    W = "{%s}" % ns["w"]
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        root = ET.fromstring(z.read("word/document.xml"))
+    body = root.find("w:body", ns)
+    out = []
+
+    def ptext(p):
+        return "".join(t.text or "" for t in p.iter(W + "t")).strip()
+    for el in list(body if body is not None else []):
+        if el.tag == W + "p":
+            s = ptext(el)
+            if not s:
+                continue
+            st = el.find("w:pPr/w:pStyle", ns)
+            sv = (st.get(W + "val") if st is not None else "") or ""
+            lvl = re.search(r"(?:Heading|제목)\s*(\d)", sv)
+            if re.fullmatch(r"Title|제목", sv):
+                out.append("# " + s)
+            elif lvl:
+                out.append(("# " if lvl.group(1) == "1" and not any(x.startswith("# ") for x in out) else "## ") + s)
+            else:
+                out.append(s)
+        elif el.tag == W + "tbl":
+            rows = [[ptext(c).replace("|", "/") for c in tr.findall("w:tc", ns)] for tr in el.findall("w:tr", ns)]
+            rows = [r for r in rows if any(r)]
+            if rows:
+                n = max(len(r) for r in rows)
+                rows = [r + [""] * (n - len(r)) for r in rows]
+                out.append("\n".join(["| " + " | ".join(rows[0]) + " |", "|" + " --- |" * n] + ["| " + " | ".join(r) + " |" for r in rows[1:]]))
+    return "\n\n".join(out)
+
+
+_NAVER_JUNK = re.compile(r"^(?:공감|댓글(?:\s*\d+)?|URL 복사|이웃추가|본문 기타 기능|신고하기|공유하기|프로필|통계|글쓰기|카테고리 이동|맨 위로|이 블로그의 체크인|번역보기|\d+\s*공감)$")
+
+
+def normalize_foreign(text):
+    """밖에서 쓴 원고의 꼴을 KP 초안이 읽는 꼴로(내용은 그대로): ChatGPT의 '### 1. …'·'**1. …**' 소제목 → '## ', 네이버 편집기에서 같이 복사된 메뉴 글자 줄은 뺌."""
+    t = (text or "").replace("\r", "")
+    lines = [x for x in t.split("\n") if not _NAVER_JUNK.match(x.strip())]
+    has_h2 = any(re.match(r"^##\s", x) for x in lines)
+    out = []
+    for x in lines:
+        s = x.strip()
+        if not has_h2 and re.match(r"^#{3,4}\s+\S", s):
+            out.append("## " + re.sub(r"^#{3,4}\s+", "", s))
+        elif re.fullmatch(r"\*\*\s*(\d{1,2}[.)]\s*[^*]{1,40}|마무리|정리|맺음말)\s*\*\*", s):
+            out.append("## " + re.sub(r"^\*\*\s*|\s*\*\*$", "", s))
+        else:
+            out.append(x)
+    return "\n".join(out)
+
+
+_FACT_NUM = re.compile(r"\d[\d,.]*\s*(?:만\s*|억\s*|천\s*)?(?:원|달러|%|퍼센트|곳|개|명|km|㎞|m|분|시간|년|월|일|주|배|위|점|건|회|세|층|박|kWh|달러)|\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.?|\$\s?\d[\d,.]*")
+
+
+def extract_facts(text):
+    """사실 보존 대조용 목록(본문만): 단위 붙은 숫자·날짜, 소제목 이름, 표 첫 열 값, 따옴표 안 낱말, 영문 고유명사·종목 기호."""
+    s, e = _body_bounds(text)
+    b = (text or "")[s:e]
+    b = re.sub(r"^\[📸[^\n]*$", "", b, flags=re.M)
+    b = re.sub(r"(?m)^(##\s*)\d{1,2}[.)]\s*", r"\1", b)  # 소제목 번호(1. 2.)는 사실이 아님
+    b = re.sub(r"(?m)^\s*\d{1,2}[.)]\s+", "", b)
+    facts = set()
+    for m in _FACT_NUM.finditer(b):
+        facts.add(re.sub(r"\s+", "", m.group(0)).rstrip("."))
+    for h in re.findall(r"^##\s*(?:\d+[.)]\s*)?(.+)$", b, re.M):
+        h = h.strip()
+        if not _END_HEAD.match("## " + h):
+            facts.update(tok for tok in re.findall(r"[가-힣A-Za-z]{2,}", h) if tok not in ("이용", "방법", "정보", "위치", "가는", "정리"))
+    for row in re.findall(r"^\|\s*([^|\n]+?)\s*\|", b, re.M):
+        if not re.fullmatch(r":?-{2,}:?|구분|항목|장소|이름|종류", row.strip()):
+            facts.add(row.strip())
+    facts.update(q.strip() for q in re.findall(r"['‘“\"]([^'‘’“”\"\n]{2,20})['’”\"]", b))
+    facts.update(re.findall(r"\b[A-Z]{2,5}\b", b))
+    return sorted(x for x in facts if x and x != "확인필요" and "확인 필요" not in x)
+
+
+def compare_facts(before, after_text):
+    """원문 사실 목록(before)이 다시 짠 글에 남았나: (빠진 것, 새로 생긴 것). 숫자는 공백·쉼표를 빼고 견줌."""
+    norm = lambda x: re.sub(r"[\s,]", "", x)
+    after = extract_facts(after_text)
+    a_flat = norm(after_text or "")
+    missing = [x for x in before if norm(x) not in a_flat]
+    b_set = {norm(x) for x in before}
+    new = [x for x in after if norm(x) not in b_set and _FACT_NUM.fullmatch(x)]
+    return missing, new
+
+
+def txt_to_markdown(text, prompts="", title="", tags="", keyword="", spread=True):
     """본문.txt(+ 이미지프롬프트.txt·제목·태그)를 초안 꼴로(호규상 11/30 "그냥 TXT와 이미지 프롬프트만 있을 때 어떻게 프로그램을 활용해서 네이버용 글로").
     - 번호 붙은 짧은 줄(앞뒤 빈 줄, 문장 끝 아님) → '## N. 소제목', '마무리' 한 줄 → '## 마무리'
     - '(여기에 그림 N)' → 그림 자리 #N(이미지프롬프트의 [📸 이미지 #N: 이름]과 번호를 맞춤)
     - 표('|' 줄)·출처·자료 줄은 그대로. 이미 초안 꼴([본문 시작]이 있음)이면 프롬프트만 붙임.
     - 둘을 이어 붙여 넣었으면 '■ Gemini 이미지 프롬프트' 또는 첫 '[📸 이미지 #1' 부터를 프롬프트로 봄."""
-    t = (text or "").replace("\r", "").strip()
+    t = normalize_foreign(text).strip()  # ChatGPT 소제목·네이버 메뉴 글자 정리(내용 그대로)
     p = (prompts or "").replace("\r", "").strip()
     if not p:
         m = IMG_SEC_HEAD.search(t) or re.search(r"(?m)^\[📸 이미지 #1\s*[:：]", t)
@@ -1507,7 +1600,11 @@ def txt_to_markdown(text, prompts="", title="", tags="", keyword=""):
         if p and not IMG_SEC_HEAD.search(t):
             i = t.rfind("■ 네이버 블로그")
             t = (t[:i].rstrip() + "\n\n---\n\n" + p + "\n\n---\n\n" + t[i:]) if i >= 0 else (t + "\n\n---\n\n" + p)
-        return spread_img_spots(ensure_img_section(t)[0])  # 그림 칸이 없으면 본문 중간에 끼어 있는 지시문을 그림 자리·칸으로(Gemini 글 꼴), 끝에 몰렸으면 소제목 아래로 나눔
+        return (spread_img_spots if spread else (lambda x: x))(ensure_img_section(t)[0])  # 그림 칸이 없으면 본문 중간에 끼어 있는 지시문을 그림 자리·칸으로(Gemini 글 꼴), 끝에 몰렸으면 소제목 아래로 나눔
+    if not title:
+        mt = re.match(r"^#\s+(.+)\n", t + "\n")
+        if mt:
+            title, t = mt.group(1).strip(), t[mt.end():].lstrip("\n")
     tg = (tags or "").strip()
     m = re.search(r"(?:^|\n)((?:#[^\s#]+[ \t]*){5,})\s*$", t)
     if m:
@@ -1546,7 +1643,7 @@ def txt_to_markdown(text, prompts="", title="", tags="", keyword=""):
         parts.append(p)
     if tg:
         parts.append("■ 네이버 블로그 태그 (10~15개)\n" + tg)
-    return spread_img_spots(ensure_img_section("\n\n---\n\n".join(parts) + "\n")[0])
+    return (spread_img_spots if spread else (lambda x: x))(ensure_img_section("\n\n---\n\n".join(parts) + "\n")[0])
 
 
 def check_draft(text, style="info", img=False, fmt=None, lead_style=None):
@@ -1971,7 +2068,7 @@ FOREIGN_COLOR = (r"(남색|네이비|감색|군청|주황|오렌지|빨간|붉�
 TRAVEL_RE = re.compile(r"여행|숙소|숙박|가볼만한|가볼만|가볼곳|갈만한|볼거리|핫플|명소|관광|나들이|코스|맛집|카페|식당|음식점|먹거리|빵집|베이커리|노포")  # 띄어쓰기를 지우고 봄('가볼 만한 곳'·'갈 만한')  # 맛집도 여행과 같은 꼴(호규상 11/30 "맛집/여행용")
 IMG_SEC_HEAD = re.compile(r"■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드)")
 IMG_REDO_MAX = 2  # 옛 그림 지시문 자동 새로 쓰기: 한 초안에 두 번까지만(되돌린 초안을 다시 바꾸지 않게)
-IMG_RULES_VER = "2026-12-01s"  # s: 대표 = 제목 문구+핵심 컨셉+실사 큰 몫, 본문 구체 내용 없음(호규상 12/1)  # r: r: 여행·맛집 설명 줄 = 아래 흰 띠 정가운데(위아래 빈칸 같음, 호규상 12/1)  # q: q: 흰 매트 바깥 네 변 얇은 그림자·대표 핵심 표현 가장 크게·끌어들이는 문구(호규상 12/1)  # p: 여행·맛집 대표 = 흰 매트 표지(남색 칩·큰 제목), 대표 꼬리표 없음(호규상 12/1)  # o: 여행 흰 매트 얇은 테두리(97%·1.5%·6%)·대표 위 띠 없음(호규상 12/1)  # n: 여행·맛집 흰 매트 안쪽 선 없앰·사진 폭 약 92%(호규상 12/1 "테두리가 왜 2개야?", 허브 715e2e7)  # m: 품질 문장 3D 렌더 → 프로덕션 수준 보고서 슬라이드(2D·3D는 필요할 때만, 규칙판 04)(호규상 11/30 "괴물 같은 이미지", 허브 IMAGE_CONCEPT 7절)  # l: 바탕 순백 #FFFFFF·칸 #F3F4F6·선 #C8C8C8(호규상 13:45 "배색 화이트로", 허브 f96d81c)  # k: 여행·맛집 대표는 표지(제목·핵심 표현·실사), 후속만 흰 매트  # j: 승인 본보기 비율(여백 네 변 8%·바깥 선 1.8% 안쪽)  # i: 여행·맛집 한 겹(카드·바깥 그림자 금지)  # h: 여행·맛집 흰 테두리(아래만 두껍게·사진만)·포맷 선택  # g: 맛집·여행 구성 고정(호규상 11/30)  # f: 밝은 판 배색·Noto Sans KR(허브 e2ca4f6)  # e: 레이아웃 검사 뺌·시각 요소 필수(허브 4c70f57·8d6a8b0)  # c: 강조 #E2A72A·구성 자유(허브 546799b·4c70f57)  # 그림 규칙 판(허브 927d7e9 가운데 정렬 격자). 바뀌면 이미 바꾼 초안도 새 규칙으로 다시(횟수 새로)
+IMG_RULES_VER = "2026-12-01t"  # t: 흰 매트 아래만 8%(위좌우 1.5%·사진 97% 그대로, 호규상 12/1, 허브 d95ac9c)  # s: s: 대표 = 제목 문구+핵심 컨셉+실사 큰 몫, 본문 구체 내용 없음(호규상 12/1)  # r: r: 여행·맛집 설명 줄 = 아래 흰 띠 정가운데(위아래 빈칸 같음, 호규상 12/1)  # q: q: 흰 매트 바깥 네 변 얇은 그림자·대표 핵심 표현 가장 크게·끌어들이는 문구(호규상 12/1)  # p: 여행·맛집 대표 = 흰 매트 표지(남색 칩·큰 제목), 대표 꼬리표 없음(호규상 12/1)  # o: 여행 흰 매트 얇은 테두리(97%·1.5%·6%)·대표 위 띠 없음(호규상 12/1)  # n: 여행·맛집 흰 매트 안쪽 선 없앰·사진 폭 약 92%(호규상 12/1 "테두리가 왜 2개야?", 허브 715e2e7)  # m: 품질 문장 3D 렌더 → 프로덕션 수준 보고서 슬라이드(2D·3D는 필요할 때만, 규칙판 04)(호규상 11/30 "괴물 같은 이미지", 허브 IMAGE_CONCEPT 7절)  # l: 바탕 순백 #FFFFFF·칸 #F3F4F6·선 #C8C8C8(호규상 13:45 "배색 화이트로", 허브 f96d81c)  # k: 여행·맛집 대표는 표지(제목·핵심 표현·실사), 후속만 흰 매트  # j: 승인 본보기 비율(여백 네 변 8%·바깥 선 1.8% 안쪽)  # i: 여행·맛집 한 겹(카드·바깥 그림자 금지)  # h: 여행·맛집 흰 테두리(아래만 두껍게·사진만)·포맷 선택  # g: 맛집·여행 구성 고정(호규상 11/30)  # f: 밝은 판 배색·Noto Sans KR(허브 e2ca4f6)  # e: 레이아웃 검사 뺌·시각 요소 필수(허브 4c70f57·8d6a8b0)  # c: 강조 #E2A72A·구성 자유(허브 546799b·4c70f57)  # 그림 규칙 판(허브 927d7e9 가운데 정렬 격자). 바뀌면 이미 바꾼 초안도 새 규칙으로 다시(횟수 새로)
 
 
 def _img_try(rec):
@@ -2035,11 +2132,11 @@ def img_spot_issues(text):
     return sorted(set(bad))
 
 
-def spread_img_spots(text):
+def spread_img_spots(text, force=False):
     """끝에 몰린 그림 자리를 본문에 나눠 놓음(호규상 12/1 "이미지도 다 하단에 몰아넣고 뭐지?", 허브 원인 ① — Gemini 글은 지시문을 본문 끝에 몰아 둠).
     #1은 도입 문단 뒤, #2부터는 지시문·자리 이름과 이름이 맞는 소제목 아래(첫 문단 뒤)에 하나씩, 못 맞추면 소제목 순서대로. 번호·지시문은 그대로."""
-    if not img_spot_issues(text):
-        return text
+    if not re.search(r"(?m)^\s*\[📸\s*이미지\s*#\d+\s*삽입 위치", text or "") or not (force or img_spot_issues(text)):
+        return text  # force: '그림 자리 = 소제목마다 자동'(가져오기 옵션) — 몰리지 않았어도 소제목마다 다시 놓음
     t = text
     s, e = _body_bounds(t)
     lines = t[s:e].split("\n")
@@ -2084,6 +2181,137 @@ def spread_img_spots(text):
             out += ["", sp, ""]
     body = re.sub(r"\n{3,}", "\n\n", "\n".join(out)).rstrip() + "\n"
     return t[:s] + body + t[e:]
+
+
+def fill_heading_spots(text, cap=6):
+    """'그림 자리 = 소제목마다 자동'(가져오기 옵션): 그림 자리가 없는 소제목에도 하나씩(모두 cap장까지), 번호는 글 순서대로 다시 매기고
+    그림 지시문 칸도 같은 순서로(새 자리는 '지시문 없음' — 틀 맞추기·AI 새로 쓰기가 채움)."""
+    t = text or ""
+    span = img_section_span(t)
+    if not span:
+        return t
+    s, e = _body_bounds(t)
+    lines = t[s:e].split("\n")
+    heads = [i for i, x in enumerate(lines) if re.match(r"^##\s", x.strip()) and not _END_HEAD.match(x.strip())]
+    spot_at = [i for i, x in enumerate(lines) if _SPOT_LINE.match(x)]
+    total = len(spot_at)
+    adds = {}
+    for k, h in enumerate(heads):
+        nxt = heads[k + 1] if k + 1 < len(heads) else len(lines)
+        if total >= cap:
+            break
+        if not any(h < i < nxt for i in spot_at):
+            j = h + 1
+            while j < nxt and not lines[j].strip():
+                j += 1
+            while j + 1 < nxt and lines[j + 1].strip() and not re.match(r"^##\s", lines[j + 1].strip()):
+                j += 1
+            name = re.sub(r"^##\s*(?:\d+[.)]\s*)?", "", lines[h].strip()).strip()[:30]
+            adds.setdefault(j if j < nxt else h, []).append(name)
+            total += 1
+    if not adds:
+        return t
+    sec = t[span[0]:span[1]]
+    parts = re.split(r"(?m)^(?=\[📸\s*이미지\s*#\d+\s*[:：])", sec)
+    head_txt, blocks = parts[0], {int(re.match(r"\[📸\s*이미지\s*#(\d+)", b_).group(1)): b_.rstrip() for b_ in parts[1:]}
+    out, order, n = [], [], 0
+    for i, x in enumerate(lines):
+        m = _SPOT_LINE.match(x)
+        if m:
+            n += 1
+            order.append(("old", int(m.group(1))))
+            out.append(f"[📸 이미지 #{n} 삽입 위치: {m.group(2).strip()}]")
+        else:
+            out.append(x)
+        for name in adds.get(i, []):
+            n += 1
+            order.append(("new", name))
+            out += ["", f"[📸 이미지 #{n} 삽입 위치: {name}]", ""]
+    body = re.sub(r"\n{3,}", "\n\n", "\n".join(out)).rstrip() + "\n"
+    nb = []
+    for k, (kind, v) in enumerate(order, 1):
+        if kind == "old" and v in blocks:
+            nb.append(re.sub(r"^\[📸\s*이미지\s*#\d+", f"[📸 이미지 #{k}", blocks[v], count=1))
+        else:
+            nm = v if kind == "new" else f"그림 {k}"
+            nb.append(f"[📸 이미지 #{k}: {nm} (3:2)]\n~~~\n(지시문 없음 — 이미지 프롬프트 새로 쓰기로 채움)\n~~~")
+    head_txt = re.sub(r"\(\d+장", f"({len(order)}장", head_txt, count=1)
+    new_sec = head_txt.rstrip() + "\n\n" + "\n\n".join(nb) + "\n"
+    t2 = t[:s] + body + t[e:span[0]] + new_sec + t[span[1]:]
+    return t2
+
+
+IMPORT_DEFAULTS = {"body": "reformat", "prompts": "conform", "spots": "auto"}  # 가져오기 옵션 처음 값(허브 설계 2026-12-01: 포맷 꼴로 다시 짜기 · 원문 장면 살려 틀 맞추기 · 소제목마다 자동)
+
+
+def source_kind(raw, is_docx=False):
+    """원고 꼴 판정(미리 보기 맨 위 한 줄)."""
+    r = raw or ""
+    if is_docx:
+        return "Word 원고"
+    inline = sum(1 for p in re.split(r"\n\s*\n", r) if _is_inline_prompt(p.strip()))
+    if ("[본문 시작]" in r or "[블로그 포스팅 기획]" in r) and not (inline and not IMG_SEC_HEAD.search(r)):
+        return "키워드 플래너 꼴"
+    if inline and not re.search(r"(?m)^#{3,4}\s|🖼️", r):
+        return "Gemini 꼴" + (" · 지시문이 본문 끝에 몰림" if img_spot_issues(ensure_img_section(r)[0]) else "")
+    if re.search(r"(?m)^#{3,4}\s|🖼️|^\*\*\d{1,2}[.)]", r):
+        return "ChatGPT 꼴"
+    if re.search(r"(?m)^##\s", r):
+        return "Gemini 꼴"
+    return "네이버·일반 글"
+
+
+def is_prompts_only(raw):
+    """지시문만 붙여 넣었나: 그림 머리·영어 지시문 단락뿐이고 한글 본문 문단이 없음."""
+    pars = [p.strip() for p in re.split(r"\n\s*\n", raw or "") if p.strip()]
+    if not pars:
+        return False
+    body = [p for p in pars if not re.match(r"^\[📸|^■\s*Gemini|^~~~|^```", p) and not _is_inline_prompt(p) and len(re.findall(r"[가-힣]", p)) > 30]
+    return not body and any(re.match(r"^\[📸", p) or _is_inline_prompt(p) for p in pars)
+
+
+def import_pipeline(text, prompts="", title="", tags="", keyword="", opts=None, is_docx=False):
+    """원고 가져오기 한 함수(미리 보기와 만들기가 같은 결과 — 허브 설계 2026-12-01 ③): 꼴 읽기 → 그림 자리(소제목마다 자동/원문 자리 그대로).
+    돌려줌: (초안 글, 정보{꼴·순서표·지시문 수·사실 목록})"""
+    o = {**IMPORT_DEFAULTS, **(opts or {})}
+    raw = text or ""
+    md = txt_to_markdown(raw, prompts, title, tags, keyword, spread=o["spots"] == "auto")
+    if o["spots"] == "auto":
+        md = fill_heading_spots(spread_img_spots(md, force=True))
+    s, e = _body_bounds(md)
+    order = []
+    for ln in md[s:e].split("\n"):
+        m = _SPOT_LINE.match(ln)
+        if m:
+            order.append({"kind": "img", "n": int(m.group(1)), "name": m.group(2).strip()})
+        elif re.match(r"^##\s", ln.strip()):
+            order.append({"kind": "head", "name": re.sub(r"^##\s*", "", ln.strip())})
+    blocks = prompt_blocks(md)
+    info = {"kind": source_kind(raw + "\n" + (prompts or ""), is_docx), "order": order,
+            "heads": sum(1 for x in order if x["kind"] == "head"), "imgs": sum(1 for x in order if x["kind"] == "img"),
+            "prompts": sum(1 for b in blocks if not b.startswith("(지시문 없음")), "facts": extract_facts(md), "opts": o}
+    return md, info
+
+
+def import_preview(text, prompts="", title="", tags="", keyword="", opts=None, item=None, is_docx=False):
+    """만들기 전 미리 보기(AI 없이): 순서표 · 대표 문구·칩 · 포맷 고정표 대조 · 사실 목록 · 자동 판정값."""
+    md, info = import_pipeline(text, prompts, title, tags, keyword, opts, is_docx)
+    it = dict(item or {})
+    it.setdefault("keyword", keyword or (re.search(r"메인 키워드\s*[:：]\s*([^\n]+)", md) or [None, ""])[1].strip())
+    if it.get("style") not in ("info", "essay", "deal", "culture"):
+        it["style"] = style_from_text(md, it.get("keyword", ""))
+    if not it.get("img_format"):
+        it["img_format"] = "travel" if is_travel_fmt(md, None) else ("concept" if it["style"] in ("essay", "culture") else "info")
+    info["auto"] = {"style": it["style"], "img_format": it["img_format"], "course": bool(COURSE_RE.search(md))}
+    sec = reframe_prompts_offline(it, md) if img_section_span(md) else None
+    full = (md[:img_section_span(md)[0]] + sec + "\n\n" + md[img_section_span(md)[1]:].lstrip("\n")) if sec else md
+    lead = (prompt_blocks(full) or [""])[0]
+    q = lambda rx: (re.search(rx, lead) or [None, ""])[1]
+    info["lead"] = {"phrase": q(r"(?:title phrase|title reads|key phrase|title)\s+'([^']+)'") or q(r"'([^']*[가-힣][^']*)'"), "chip": q(r"chip reads '([^']+)'")}
+    iss = image_prompt_issues(full, it["style"], it["img_format"], lead_style=it.get("lead_style")) or []
+    info["formats"] = {"lead": [x for x in iss if x.startswith("#1")], "body": [x for x in iss if not x.startswith("#1") and "지시문 없음" not in x]}
+    info["text"] = full
+    return info
 
 
 def ensure_img_section(text, add_spots=False):
@@ -2255,13 +2483,14 @@ OLD_T2_V219 = 'Square 1:1 image (1080×1080), one single flat layer: the whole c
 OLD_T2_V233 = 'Square 1:1 image (1080×1080), one single flat layer: the whole canvas itself is a plain white mat, and exactly one photograph sits on it; the photograph fills about 92% of the canvas width, with an equal thin white margin (about 4% of the width) on the top, left and right and a slightly deeper white margin at the bottom; one short caption is centered in the bottom margin. The photograph has only a very thin, soft shadow on all four sides. No outer line, no frame line, no border line of any kind. There is nothing else: no card or paper under the photo, no second frame, no stacked sheets, no background or table around the mat. Inside the photo area there is only the photograph — no text, no labels, no badges, no bands, no graphics.'  # v233 판(사진 92%·여백 4%) — Gemini가 따르지 않고 여백 10~14%(호규상 12/1 "언제부터 여행/맛집 이미지 테두리가 저렇게 두꺼웠어???")
 OLD_T2_V235 = 'Square 1:1 image (1080×1080), one single flat layer: the whole canvas itself is a plain white mat, and exactly one photograph sits on it; the photograph fills about 97% of the canvas width, with an equal very thin white margin (about 1.5% of the width) on the top, left and right and a deeper white margin at the bottom (about 6% of the height); one short caption is centered in the bottom margin. The photograph has only a very thin, soft shadow on all four sides. No outer line, no frame line, no border line of any kind, no line inside the mat. There is nothing else: no card or paper under the photo, no second frame, no stacked sheets, no background or table around the mat. Inside the photo area there is only the photograph — no text, no labels, no badges, no bands, no graphics.'  # v235 판(매트 바깥 그림자 문장 없음)
 OLD_T2_V237 = 'Square 1:1 image (1080×1080), one single flat layer: the whole canvas itself is a plain white mat, and exactly one photograph sits on it; the photograph fills about 97% of the canvas width, with an equal very thin white margin (about 1.5% of the width) on the top, left and right and a deeper white margin at the bottom (about 6% of the height); one short caption is centered in the bottom margin. The photograph has only a very thin, soft shadow on all four sides. The white mat itself also has a very thin, soft shadow along its four outer edges, even all the way to the four corners, with no line. No outer line, no frame line, no border line of any kind, no line inside the mat. There is nothing else: no card or paper under the photo, no second frame, no stacked sheets, no background or table around the mat. Inside the photo area there is only the photograph — no text, no labels, no badges, no bands, no graphics.'  # v237 판(설명 줄 '가운데'만 — 아래 흰 띠 위아래 빈칸 같음 문장 없음)
-NEW_T2_V219 = 'Square 1:1 image (1080×1080), one single flat layer: the whole canvas itself is a plain white mat, and exactly one photograph sits on it; the photograph fills about 97% of the canvas width, with an equal very thin white margin (about 1.5% of the width) on the top, left and right and a deeper white margin at the bottom (about 6% of the height); the caption sits in the exact middle of the white strip below the photo: the empty white space above the caption (from the bottom edge of the photo to the top of the letters) equals the empty space below it (from the bottom of the letters to the bottom edge of the white mat). The photograph has only a very thin, soft shadow on all four sides. The white mat itself also has a very thin, soft shadow along its four outer edges, even all the way to the four corners, with no line. No outer line, no frame line, no border line of any kind, no line inside the mat. There is nothing else: no card or paper under the photo, no second frame, no stacked sheets, no background or table around the mat. Inside the photo area there is only the photograph — no text, no labels, no badges, no bands, no graphics.'  # 캔버스 전체가 흰 매트, 그 위에 사진 한 장(호규상 "매트 자체가 white야", "전체 이미지 프레임 안에 사진 하나만")  # 한 겹(사진 + 캔버스 가장자리 흰 테두리), 바깥 그림자·카드·배경 금지(호규상 "도대체 이게 몇 겹의 이미지야?")
+OLD_T2_V244 = 'Square 1:1 image (1080×1080), one single flat layer: the whole canvas itself is a plain white mat, and exactly one photograph sits on it; the photograph fills about 97% of the canvas width, with an equal very thin white margin (about 1.5% of the width) on the top, left and right and a deeper white margin at the bottom (about 6% of the height); the caption sits in the exact middle of the white strip below the photo: the empty white space above the caption (from the bottom edge of the photo to the top of the letters) equals the empty space below it (from the bottom of the letters to the bottom edge of the white mat). The photograph has only a very thin, soft shadow on all four sides. The white mat itself also has a very thin, soft shadow along its four outer edges, even all the way to the four corners, with no line. No outer line, no frame line, no border line of any kind, no line inside the mat. There is nothing else: no card or paper under the photo, no second frame, no stacked sheets, no background or table around the mat. Inside the photo area there is only the photograph — no text, no labels, no badges, no bands, no graphics.'  # v244 판(아래 6%)
+NEW_T2_V219 = 'Square 1:1 image (1080×1080), one single flat layer: the whole canvas itself is a plain white mat, and exactly one photograph sits on it; the photograph fills about 97% of the canvas width, with an equal very thin white margin (about 1.5% of the width) on the top, left and right and a deeper white margin at the bottom (about 8% of the height); the caption sits in the exact middle of the white strip below the photo: the empty white space above the caption (from the bottom edge of the photo to the top of the letters) equals the empty space below it (from the bottom of the letters to the bottom edge of the white mat). The photograph has only a very thin, soft shadow on all four sides. The white mat itself also has a very thin, soft shadow along its four outer edges, even all the way to the four corners, with no line. No outer line, no frame line, no border line of any kind, no line inside the mat. There is nothing else: no card or paper under the photo, no second frame, no stacked sheets, no background or table around the mat. Inside the photo area there is only the photograph — no text, no labels, no badges, no bands, no graphics.'  # 캔버스 전체가 흰 매트, 그 위에 사진 한 장(호규상 "매트 자체가 white야", "전체 이미지 프레임 안에 사진 하나만")  # 한 겹(사진 + 캔버스 가장자리 흰 테두리), 바깥 그림자·카드·배경 금지(호규상 "도대체 이게 몇 겹의 이미지야?")
 OLD_T2_V220 = 'Square 1:1 image (1080×1080), one single flat layer: the whole canvas itself is a plain white mat, and exactly one photograph sits on it — the white margin around the photo is the same thin width on the top, left and right (about 1.5% of the width) and slightly thicker at the bottom (about 6% of the height) to hold one short caption. The photograph has a very thin, soft shadow on all four sides, and the outer edge of the white mat has a hairline light-gray line of the same thickness on all four sides (about 0.3%) so it reads on a white page. There is nothing else: no card or paper under the photo, no second frame, no stacked sheets, no background or table around the mat. Inside the photo area there is only the photograph — no text, no labels, no badges, no bands, no graphics.'
 OLD_QUALITY_V215 = 'Premium presentation-slide design at the level of a high-end Keynote or top-tier consulting deck: clean modern editorial layout, generous whitespace, strict grid alignment with consistent margins. Visuals are rich and three-dimensional, not flat clip-art: soft 3D rendered objects or photorealistic subjects with realistic materials and textures, soft studio lighting, gentle shadows and depth, bright and clean tone.'  # 3D 렌더·스튜디오 조명 품질 문장(v215~v226) → 보고서 슬라이드 문장(호규상 11/30 "괴물 같은 이미지")
 OLD_QUALITY_R03 = 'Style: a polished professional report slide in the style of a high-end consulting or financial report — clean real photographs, well-designed charts, diagrams and shapes, refined editorial layout with strict grid alignment; not flat or generic, and not experimental: no 3D objects or scenes, no glass, chrome or metal, no pedestals or podiums, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks.'  # 규칙판 03(3D 금지) → 04(2D·3D는 내용에 필요할 때만, 실사가 아니면 과한 세부 없이 · 호규상 "고급 PPT에도 2D, 3D 이미지가 필요에 따라 쓰이는거야")
-OLD_STYLE_MAP = [(re.escape(OLD_T2_V237), NEW_T2_V219), (re.escape(OLD_T2_V235), NEW_T2_V219), (re.escape(OLD_T2_V233), NEW_T2_V219), (re.escape(OLD_T2_V219), NEW_T2_V219), (re.escape(OLD_QUALITY_R03), 'Style: production-quality, a polished professional report slide in the style of a high-end consulting or financial report — clean real photographs, well-designed charts, diagrams and shapes, and 2D or 3D graphics only where the content needs them, kept clean and simple without excessive detail (only real photographs are fully detailed); refined editorial layout with strict grid alignment; not flat or generic, and not experimental: no glass or chrome pedestals or podiums, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks.'), (re.escape(OLD_QUALITY_V215), 'Style: production-quality, a polished professional report slide in the style of a high-end consulting or financial report — clean real photographs, well-designed charts, diagrams and shapes, and 2D or 3D graphics only where the content needs them, kept clean and simple without excessive detail (only real photographs are fully detailed); refined editorial layout with strict grid alignment; not flat or generic, and not experimental: no glass or chrome pedestals or podiums, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks.'), (re.escape(OLD_T2_V220), NEW_T2_V219), (re.escape(OLD_T2_V217), NEW_T2_V219), (re.escape(OLD_T2_V216), NEW_T2_V219),
+OLD_STYLE_MAP = [(re.escape(OLD_T2_V244), NEW_T2_V219), (re.escape(OLD_T2_V237), NEW_T2_V219), (re.escape(OLD_T2_V235), NEW_T2_V219), (re.escape(OLD_T2_V233), NEW_T2_V219), (re.escape(OLD_T2_V219), NEW_T2_V219), (re.escape(OLD_QUALITY_R03), 'Style: production-quality, a polished professional report slide in the style of a high-end consulting or financial report — clean real photographs, well-designed charts, diagrams and shapes, and 2D or 3D graphics only where the content needs them, kept clean and simple without excessive detail (only real photographs are fully detailed); refined editorial layout with strict grid alignment; not flat or generic, and not experimental: no glass or chrome pedestals or podiums, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks.'), (re.escape(OLD_QUALITY_V215), 'Style: production-quality, a polished professional report slide in the style of a high-end consulting or financial report — clean real photographs, well-designed charts, diagrams and shapes, and 2D or 3D graphics only where the content needs them, kept clean and simple without excessive detail (only real photographs are fully detailed); refined editorial layout with strict grid alignment; not flat or generic, and not experimental: no glass or chrome pedestals or podiums, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks.'), (re.escape(OLD_T2_V220), NEW_T2_V219), (re.escape(OLD_T2_V217), NEW_T2_V219), (re.escape(OLD_T2_V216), NEW_T2_V219),
                  (r"on the top, left and right \(about 4% of the width\)", "on the top, left and right (about 1.5% of the width)"),
-                 (r"at the bottom \(about 12% of the height\)", "at the bottom (about 6% of the height)"),
+                 (r"at the bottom \(about (?:12|6)% of the height\)", "at the bottom (about 8% of the height)"),
                  (r"#F4EFE0|#FBF8F2|#FEFDFA", "#FFFFFF"), (r"#222222", "#2B2B2B"), (r"#CFC6AA|#ECE5D3", "#F3F4F6"), (r"#C98A12", "#E2A72A"),
                  (r"near-white background", "pure white background"), (r"light beige (#F3F4F6) for cards and panels,", r"very light gray \1 for cards and panels, table and cell lines in light gray #C8C8C8 so they stay visible on white,"),
                  (r"바탕 (?:밝은 )?크림", "바탕 순백"),
@@ -2407,6 +2636,7 @@ def reframe_prompts_offline(rec, text):
             old_s = re.sub(o_, n_, old_s)
         for pc in (_frame_piece("공통 앞(모든 그림)"), _frame_piece("A 공통 앞"), _frame_piece("G 공통 앞"), _frame_piece("A 대표 앞"), _frame_piece("G 대표 앞"), _frame_piece("T2 대표 앞"), _frame_piece("T2 공통 앞"), _frame_piece("공통 뒤(모든 꼴)"), NEW_T2_V219):
             old_s = old_s.replace(pc, " ") if pc else old_s
+        old_s = re.sub(r"\b(?:photo-?realistic|ultra[- ]?realistic|hyper[- ]?realistic|high[- ]detail|8k|4k|cinematic)\b\s*", "", old_s, flags=re.I)  # 꾸밈 낱말만 지움 — 그 낱말이 든 구절째 버리면 장소 이름이 빠짐('A photorealistic wide shot of Hwajinpo lagoon' → 화진포가 사라졌음, v245)
         scene = ", ".join(c.strip() for c in re.split(r"[,.;\n]\s*", old_s) if c.strip() and not _OLD_CLAUSE.search(c) and not _FILM_RX.search(c)
                           and not re.search(r"['\"“”‘’]", c) and len(c.strip()) > 3)
         head = sect.get(n) if (not role or re.fullmatch(r"(섹션|section)\s*\d*|대표( 이미지| 썸네일)?", role, re.I)) and n > 1 and sect.get(n) else (role or ("대표" if n == 1 else f"섹션 {n - 1}"))
@@ -2451,6 +2681,33 @@ def reframe_prompts_offline(rec, text):
         tail = f" Below, small text '자료: {src}'." if src and kind == "A" and n > 1 else ""  # 대표에는 출처 줄 없음(호규상 12/1)
         out += [f"[📸 이미지 #{n}: {head} · {kind} ({rt})]", "- 그림 글자: " + (" / ".join(labs) if labs else head), "~~~", (f + " " + mid + tail + " " + back).strip(), "~~~", ""]
     return "\n".join(out).rstrip()
+
+
+def replace_img_section(store, did, prompts_text):
+    """지시문만 붙여 넣었을 때: 그 초안의 그림 지시문 칸을 바꿈(되돌리기 가능 · 허브 2026-12-01 여쭙기 ① '바꾼다'). 본문 그림 자리 수가 모자라면 소제목마다 채움."""
+    rec = store.get(did)
+    t = rec["text"]
+    p = (prompts_text or "").replace("\r", "").strip()
+    if not IMG_SEC_HEAD.search(p):
+        p = f"■ Gemini 이미지 프롬프트 ({len(re.findall(r'(?m)^\[📸 이미지 #\d+', p))}장 · 본문 그림 자리와 같은 수 · 복사해서 붙여 넣기)\n\n" + p
+    if not re.search(r"(?m)^\[📸[^\n]*\]\s*\n\s*~~~", p):  # 머리 아래 단락만 있으면 울타리로 감쌈(prompt_blocks가 읽는 꼴)
+        p = re.sub(r"(?m)^(\[📸[^\n]*\])\s*\n((?:(?!\[📸)[^\n]+\n?)+)", lambda m: m.group(1) + "\n~~~\n" + m.group(2).strip() + "\n~~~\n", p)
+    span = img_section_span(t)
+    if span:
+        new = t[:span[0]] + p + "\n\n" + t[span[1]:].lstrip("\n")
+    else:
+        i = t.rfind("■ 네이버 블로그")
+        new = (t[:i].rstrip() + "\n\n---\n\n" + p + "\n\n---\n\n" + t[i:]) if i >= 0 else (t.rstrip() + "\n\n---\n\n" + p + "\n")
+    n_sp = len(re.findall(r"(?m)^\s*\[📸\s*이미지\s*#\d+\s*삽입 위치", new))
+    nb = len(prompt_blocks(new))
+    if n_sp < nb:
+        new = fill_heading_spots(new)
+    elif n_sp > nb:  # 그림 자리가 더 많으면 모자란 번호는 '지시문 없음'(틀 맞추기·AI 새로 쓰기가 채움)
+        sp = img_section_span(new)
+        add = "\n\n".join(f"[📸 이미지 #{k}: 그림 {k} (3:2)]\n~~~\n(지시문 없음 — 이미지 프롬프트 새로 쓰기로 채움)\n~~~" for k in range(nb + 1, n_sp + 1))
+        new = new[:sp[1]].rstrip() + "\n\n" + add + "\n\n" + new[sp[1]:].lstrip("\n")
+    out = store.overwrite(did, new)
+    return {**out, "text": new}
 
 
 def reformat_name(rec):
@@ -2689,15 +2946,15 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=Non
             bad.append(f"#{i} 맛집·여행 테두리: 아래 여백 설명·네 변 그림자·선 지정 없음")
         if tb and not re.search(r"equals the empty space below", b, re.I):  # 설명 줄 = 아래 흰 띠 정가운데(호규상 12/1 "바깥 테두리쪽에 더 붙어 있다", 허브 05f3ee4)
             bad.append(f"#{i} 맛집·여행: 설명 줄이 아래 흰 띠 정가운데 아님(위아래 빈칸 같음 문장 없음)")
-        if tb and re.search(r"1\.8\s*%|hairline|line[^.]{0,40}inside the canvas edge|\b92\s*%|about 8\s*%", _drawn(b), re.I):  # 흰 매트 안 두 번째 테두리로 그려짐(호규상 12/1 "테두리가 왜 2개야?")
-            bad.append(f"#{i} 맛집·여행: 안쪽 선·두꺼운 여백(92%·8%·1.8%) — 사진 97%·위좌우 1.5%·선 없이")
-        if tb and not (re.search(r"fills about 97\s*% of the canvas width|그림 폭의 약 97%를 채", b, re.I) and re.search(r"1\.5\s*%", b)):  # 얇은 테두리: 사진 크기를 직접(호규상 12/1, 허브 IMAGE_FRAME 1항)
-            bad.append(f"#{i} 맛집·여행: 얇은 테두리 지정 없음(사진 폭 약 97%·위좌우 여백 약 1.5%)")
+        if tb and re.search(r"1\.8\s*%|hairline|line[^.]{0,40}inside the canvas edge|\b92\s*%|\b98\s*% of the canvas|margin of about 8\s*%|about 1\s*% of the width|about 6\s*% of the height", _drawn(b), re.I):  # 흰 매트 안 두 번째 테두리로 그려짐(호규상 12/1 "테두리가 왜 2개야?")
+            bad.append(f"#{i} 맛집·여행: 안쪽 선·다른 여백(92%·98%·1%·아래 6%·1.8%) — 사진 97%·위좌우 1.5%·아래 8%·선 없이(호규상 12/1 위좌우 1.5% 그대로·아래만 8%)")
+        if tb and not (re.search(r"fills about 97\s*% of the canvas width|그림 폭의 약 97%를 채", b, re.I) and re.search(r"about 1\.5\s*% of the width", b) and re.search(r"about 8\s*% of the height", b)):  # 얇은 테두리: 사진 크기를 직접(호규상 12/1, 허브 IMAGE_FRAME 1항)
+            bad.append(f"#{i} 맛집·여행: 얇은 테두리 지정 없음(사진 폭 약 97%·위좌우 약 1.5%·아래 약 8%)")
         if tb and (re.search(r"on a white mat|drop shadow (evenly|around)", _drawn(b), re.I) or not re.search(r"one single flat layer|한 겹", b, re.I)):  # 겹 그림(인화지 카드·바깥 그림자) 막기
             bad.append(f"#{i} 맛집·여행: 한 겹 지정 없음(카드·배경·바깥 그림자 겹 그림)")
         mb = re.search(r"(?:thicker white margin at the bottom|thicker at the bottom) \(about (\d+(?:\.\d+)?)%", b)
         if tb and mb and float(mb.group(1)) > 14:  # 아래 흰 칸은 약 6%(허브 c81deec), 옛 폴라로이드처럼 크게 키우지 않음
-            bad.append(f"#{i} 맛집·여행 테두리: 아래 흰 칸이 너무 큼(약 6%로)")
+            bad.append(f"#{i} 맛집·여행 테두리: 아래 흰 칸이 너무 큼(약 8%로)")
         if re.search(r"달력|calendar|시계|clock|영수증|receipt", draw, re.I):
             bad.append(f"#{i} 숫자 많은 물건(달력·시계·영수증)")
         if re.search(r"\b20\d\d\.\d{1,2}\.\d{1,2}\b", b):

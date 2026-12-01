@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-244"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-245"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3618,32 +3618,70 @@ class Handler(BaseHTTPRequestHandler):
                     "visit": {"vid": vid, "name": kw, "photos": photos, "imported": True}}
             job = enqueue_draft(item)
             return self._send(200, {"queued": True, "job": abs(job), "keyword": item["keyword"], "status": draft_status()})
+        if path == "/api/draft/import_preview":  # 원고 가져오기 '고르기·확인' 화면: AI 없이 계산(만들기와 같은 함수 · 허브 설계 2026-12-01)
+            try:
+                text, prompts = _import_text(body)
+                if _writer.is_prompts_only(text + "\n" + prompts) and not re.search(r"[가-힣]{20}", re.sub(r"\[📸[^\]]*\]|'[^']*'", "", text)):
+                    tid = str(body.get("target_id") or "")
+                    cur = WRITER.get(tid) if tid else None
+                    return self._send(200, {"prompts_only": True, "target": ({"id": tid, "title": cur.get("title") or cur.get("keyword")} if cur else None),
+                                            "count": len(_writer.prompt_blocks("■ Gemini 이미지 프롬프트\n\n" + text)) or len(re.findall(r"(?m)^\[📸", text)), "ai": ai_ready(load_config())})
+                info = _writer.import_preview(text, prompts, str(body.get("title", "")), str(body.get("tags", "")), str((body.get("item") or {}).get("keyword", "")),
+                                              body.get("opts") or {}, body.get("item") or {}, is_docx=bool(body.get("docx")))
+                info.pop("text", None)
+                info["ai"] = ai_ready(load_config())
+                return self._send(200, info)
+            except _writer.WriterError as e:
+                return self._send(400, {"error": str(e)})
+            except Exception as e:
+                traceback.print_exc()
+                return self._send(400, {"error": f"원고를 읽지 못했어요({type(e).__name__})"})
         if path == "/api/draft/import":
             item = body.get("item") or {}
             try:
                 where = str(body.get("where", "붙여넣기"))[:30]
-                # 본문.txt + 이미지프롬프트.txt(+제목·태그)도 초안 꼴로(호규상 11/30 "그냥 TXT와 이미지 프롬프트만 있을 때")
-                text = _writer.txt_to_markdown(str(body.get("text", "")), str(body.get("prompts", "")), str(body.get("title", "")),
-                                               str(body.get("tags", "")), item.get("keyword", ""))
+                text, prompts = _import_text(body)
+                opts = body.get("opts")  # 새 가져오기 창만 보냄(붙여넣기로 초안 만들기 창은 KP 꼴 그대로 넣음)
+                ai = ai_ready(load_config())
+                if body.get("prompts_only"):  # 지시문만: 열린 초안의 그림 지시문 칸을 바꿈(되돌리기 가능 · 허브 2026-12-01 여쭙기 ①)
+                    tid = str(body.get("target_id") or "")
+                    cur = WRITER.get(tid) if tid else None
+                    if not cur:
+                        return self._send(400, {"error": "열린 초안이 없어 지시문을 넣을 곳이 없어요"})
+                    rec = _writer.replace_img_section(WRITER, tid, text)
+                    done = _writer.conform_img_format(WRITER, tid)
+                    rec = dict(WRITER.get(tid) or rec, reframed=done, prompts_replaced=True)
+                    if (opts or {}).get("prompts") == "ai" and ai:
+                        rec["img_job"] = abs(enqueue_draft({"imgframe": True, "target_id": tid, "keyword": cur.get("keyword") or tid}))
+                    return self._send(200, rec)
+                if opts is None:
+                    text = _writer.txt_to_markdown(text, prompts, str(body.get("title", "")), str(body.get("tags", "")), item.get("keyword", ""))
+                    info = {"facts": _writer.extract_facts(text)}
+                    opts = {"body": "keep", "prompts": "conform", "spots": "auto"}
+                else:
+                    opts = {**_writer.IMPORT_DEFAULTS, **opts}
+                    text, info = _writer.import_pipeline(text, prompts, str(body.get("title", "")), str(body.get("tags", "")), item.get("keyword", ""), opts, is_docx=bool(body.get("docx")))
                 if item.get("style") not in ("info", "essay", "deal", "culture", "visit"):  # 고르지 않았으면 글 내용으로 판정(키워드만 보지 않음)
                     item["style"] = _writer.style_from_text(text, item.get("keyword", ""))
                 # 붙여 넣은 원고도 AI가 쓴 초안과 똑같이 정리(태그 위치·제목 말투·소제목 모양 등)한 뒤 저장
                 rec = _writer.save_draft(WRITER, load_config(), item, load_saved(), _writer.local_fix(text), "manual", where, None)
-                # 다른 곳(Gemini 등)이 쓴 그림 지시문이 들어 있으면 들어오는 순간 그 글의 그림 포맷 틀로 옮겨 담음(장면·그림 글자는 그대로, 되돌리기 가능)
-                # 호규상 12/1 "gemini에서 … 이미지 프롬프트까지 썼어 … 갖다 붙이니까 여행용 이미지 프롬프트가 적용되지 않았어"
+                WRITER.set_meta(rec["id"], src_facts=info.get("facts", [])[:300], import_opts=opts)
+                # 그림 지시문: 원문 장면 살려 틀 맞추기(AI 없이) — 'AI가 새로 쓰기'를 골라도 AI 작업 전까지 틀은 맞춰 둠
                 done = _writer.conform_img_format(WRITER, rec["id"])
                 if done:
                     rec = dict(WRITER.get(rec["id"]) or rec, reframed=done)
-                if ai_ready(load_config()):  # 본문도 그 글 포맷 꼴로 AI가 다시 짬(사실·장소·숫자 그대로, 되돌리기 가능 · 호규상 12/1 "왜 기존의 여행/맛집 포맷으로 글을 쓰지 않았어?")
-                    cur = WRITER.get(rec["id"]) or rec
-                    nm = _writer.reformat_name(cur)
-                    rj = enqueue_draft({"target_id": rec["id"], "keyword": cur.get("keyword") or rec["id"], "style": cur.get("style") or "info",
-                                        "img_format": cur.get("img_format") or "", "revise_instruction": _writer.reformat_instruction(nm), "reformat": nm})
-                    rec = dict(rec, reformat_job=abs(rj), reformat=nm)
-                else:
-                    rec = dict(rec, reformat_skipped=True)  # AI가 없으면 그림 자리만 나눔 → 화면에 '본문은 포맷으로 다시 짜지 않았어요(AI 필요)'
-                if _writer.img_section_span((WRITER.get(rec["id"]) or {}).get("text", "")) and ai_ready(load_config()):
-                    # 들어온 글의 그림 지시문(대표 문구·칩)은 AI가 글 제목 전체를 읽고 새로 씀(호규상 12/1 "제목이 저게 뭐야" — 남이 쓴 잘린 제목·순번이 대표에 들어감)
+                if opts.get("body") == "reformat":
+                    if ai:  # 본문을 그 글 포맷 꼴로 AI가 다시 짬(사실·장소·숫자 그대로, 되돌리기 가능 · 호규상 12/1 "왜 기존의 여행/맛집 포맷으로 글을 쓰지 않았어?")
+                        cur = WRITER.get(rec["id"]) or rec
+                        nm = _writer.reformat_name(cur)
+                        rj = enqueue_draft({"target_id": rec["id"], "keyword": cur.get("keyword") or rec["id"], "style": cur.get("style") or "info",
+                                            "img_format": cur.get("img_format") or "", "lead_style": cur.get("lead_style") or "",
+                                            "revise_instruction": _writer.reformat_instruction(nm), "reformat": nm})
+                        rec = dict(rec, reformat_job=abs(rj), reformat=nm)
+                    else:
+                        rec = dict(rec, reformat_skipped=True)
+                if ai and _writer.img_section_span((WRITER.get(rec["id"]) or {}).get("text", "")) and (opts.get("prompts") == "ai" or opts.get("body") == "reformat" or body.get("opts") is None):
+                    # 들어온 글의 대표 문구·칩은 AI가 글 제목 전체를 읽고 새로 씀(호규상 12/1 "제목이 저게 뭐야") — 본문을 다시 짠 뒤에 돌도록 그 뒤에 넣음
                     job = enqueue_draft({"imgframe": True, "target_id": rec["id"], "keyword": rec.get("keyword") or rec["id"]})
                     rec = dict(rec, img_job=abs(job))
                 return self._send(200, rec)
@@ -4053,6 +4091,19 @@ def index_topics():
     return d
 
 
+def _import_text(body):
+    """가져오기 요청의 글: docx(base64)면 글자로 바꿈. (본문, 지시문)"""
+    if body.get("docx"):
+        import base64
+        try:
+            text = _writer.docx_to_text(base64.b64decode(str(body["docx"])))
+        except Exception:
+            raise _writer.WriterError("Word 파일(.docx)을 읽지 못했어요")
+    else:
+        text = str(body.get("text", ""))
+    return text, str(body.get("prompts", ""))
+
+
 def enqueue_draft(item, auto=False):
     with _dq_lock:
         k = norm(item.get("keyword", ""))
@@ -4257,6 +4308,13 @@ def draft_worker():
                     ev.update(ok=True, id=rec["id"], title=rec.get("title", ""), check=f"{rec['check']['passed']}/{rec['check']['total']}")
                     if job["item"].get("reformat"):
                         ev["reformat"] = job["item"]["reformat"]  # 화면: '○○ 포맷으로 다시 짰어요(되돌리기 가능)'
+                        src = (WRITER.get(rec["id"]) or {}).get("src_facts") or []
+                        miss, new = _writer.compare_facts(src, (WRITER.get(rec["id"]) or {}).get("text", ""))  # 사실 보존 대조(허브 설계 ④)
+                        WRITER.set_meta(rec["id"], fact_check={"missing": miss[:40], "new": new[:40], "at": datetime.now(KST).isoformat(timespec="seconds")})
+                        ev["facts"] = {"missing": len(miss), "new": len(new)}
+                        if miss and not job["item"].get("fact_retry"):  # 빠진 사실이 있으면 한 번만 다시 짬
+                            enqueue_draft({**{k: v for k, v in job["item"].items() if k not in ("revise_source",)}, "fact_retry": True,
+                                           "revise_instruction": job["item"]["revise_instruction"] + " 앞서 다시 짠 글에서 원문의 다음 사실이 빠졌습니다. 모두 원문 그대로 넣어 주세요: " + ", ".join(miss[:40])})
                     print(f"[{datetime.now(KST):%H:%M}] 초안 완성{' (자동)' if job['auto'] else ''}: {job['keyword']} · 양식 {ev['check']}")
             except _writer.DraftCancelled if job.get("yield") else ():  # 사람이 누른 일 때문에 비켜선 뒤 작업: 시도 횟수 되돌리고 맨 뒤로
                 tid = job["item"].get("target_id")
