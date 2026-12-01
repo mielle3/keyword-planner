@@ -1511,8 +1511,8 @@ function imgFmtSeg() {  // 그림 포맷 고르기(초안 화면): 자동이면 
   const lead = DRAFT?.lead_style || "";
   const travel = (cur || auto) === "travel", rec = travel && COURSE_RE.test(DRAFT?.text || "");  // 일러스트 코스: 여행·맛집만, 일차가 있으면 추천 표시(기본은 표지 · 허브 IMAGE_CONCEPT 8절)
   const opts = [["", "표지(기본)"], ["map", "가로 지도"]].concat(travel || lead === "course" ? [["course", "일러스트 코스"]] : []);
-  const leadSeg = `<div class="ip-fmt"><span>대표 그림</span><div class="seg" id="dvLead" role="radiogroup" aria-label="대표 그림">${opts.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === lead}" data-dvlead="${k}"${k === "course" && rec ? ' class="rec" title="일차가 있는 여행 글이라 추천"' : ""}>${l}</button>`).join("")}${"<span aria-hidden=\"true\"></span>".repeat(4 - opts.length)}</div></div>`;
-  return leadSeg + `<div class="ip-fmt"><span>그림 포맷</span><div class="seg" id="dvImg" role="radiogroup" aria-label="그림 포맷">${[["", `자동(${IMG_NAME[auto]})`], ["info", "정보"], ["travel", "여행·맛집"], ["concept", "문화·컨셉"]].map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === cur}" data-dvimg="${k}">${l}</button>`).join("")}</div></div>`;
+  const leadSeg = `<div class="ip-fmt"><span>대표 그림</span><div class="seg" id="dvLead" role="radiogroup" aria-label="대표 그림">${opts.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === lead}" data-dvlead="${k}"${k === "course" && rec ? ' class="rec" title="일차가 있는 여행 글이라 추천"' : ""}>${l}</button>`).join("")}${"<span aria-hidden=\"true\"></span>".repeat(5 - opts.length)}</div></div>`;
+  return leadSeg + `<div class="ip-fmt"><span>그림 포맷</span><div class="seg" id="dvImg" role="radiogroup" aria-label="그림 포맷">${[["", `자동(${IMG_NAME[auto]})`], ["info", "정보"], ["travel", "여행·맛집"], ["concept", "문화·컨셉"], ["pure", "그림만"]].map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === cur}" data-dvimg="${k}">${l}</button>`).join("")}</div></div>`;
 }
 function promptCardsHTML(md, state, wait) {
   // 옛 그림 규칙으로 쓴 지시문은 보이지 않게: 프로그램이 새 그림 틀로 알아서 다시 쓰는 중(허브 2026-11-30 · 호규상 "프레임 디자인만 교체하면 될 일")
@@ -1874,7 +1874,7 @@ if ($("#saveTools")) $("#saveTools").onclick = async () => {
 let W_MODE = "new", PLAN_BASE = null;
 const TRAVEL_IMG_RE = /여행|숙소|숙박|가볼만한|가볼만|가볼곳|갈만한|볼거리|핫플|명소|관광|나들이|코스|맛집|카페|식당|음식점|먹거리|빵집|베이커리|노포/;  // writer.TRAVEL_RE와 같음(띄어쓰기 지우고)
 function guessImg(kw, style) { if (TRAVEL_IMG_RE.test(String(kw || "").replace(/\s+/g, ""))) return "travel"; const st = style || guessStyle(kw); return st === "essay" || st === "culture" ? "concept" : "info"; }
-const IMG_NAME = { info: "정보", travel: "여행·맛집", concept: "문화·컨셉" };
+const IMG_NAME = { info: "정보", travel: "여행·맛집", concept: "문화·컨셉", pure: "그림만" };
 function wImgHint() { try { wLeadCourse(); } catch {} const kw = $("#wKeyword").value.trim(); const sel = $("#wImg [aria-checked=true]")?.dataset.wi || ""; $("#wImgHint").textContent = kw && !sel ? `자동 → ${IMG_NAME[guessImg(kw, $("#wStyle [aria-checked=true]")?.dataset.ws || "")]}` : "여행·맛집: 흰 테두리 안 사진만, 아래 칸에 짧은 설명"; }
 const COURSE_RE = /\d\s*일\s*차|첫\s*째\s*날|둘\s*째\s*날|셋\s*째\s*날|\bDay\s*\d|\d\s*박\s*\d\s*일/;  // writer.COURSE_RE와 같음
 function wLeadCourse() {  // 새 글 창 '일러스트 코스': 이미지 포맷이 여행·맛집(자동 판정 포함)일 때만, 일차·박/일이 보이면 '추천'

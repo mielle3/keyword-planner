@@ -313,6 +313,17 @@ ok(any("일러스트 코스" in x for x in writer.image_prompt_issues(TRAVB + se
 ok(writer.course_recommended("제주 2박 3일 여행 코스") and writer.course_recommended("1일차 성산") and not writer.course_recommended("가평 가볼만한 곳 5곳"), "일차·박/일 → 추천 표시")
 ok("일러스트 코스" in writer.draft_request({"keyword": "제주 2박 3일", "lead_style": "course"}, {}, __import__("datetime").date(2026, 11, 30)), "요청문에 일러스트 코스 지시")
 
+# '그림만' 포맷(허브 IMAGE_CONCEPT 9절): 띠·배색·서체·출처를 요구하지 않고 글자 금지 문구·글자 없음·톤 통일을 봄
+_PN = " No text, no letters, no numbers, no logos, no watermark. No glass or chrome pedestals, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks, no real people's faces, no real brands."
+_P1 = "Square 1:1 image (1080×1080). A photorealistic photograph of a smartphone on a clean white desk showing a stock trading screen, soft morning window light, shallow depth of field, the phone centered in the frame." + _PN
+_P2 = "Wide 3:2 image (1620×1080). A photorealistic photograph of a hand pressing a large buy button on a tablet, bright clean tone, calm office background softly blurred." + _PN
+ok(writer.image_prompt_issues(sec([_P1, _P2, _P2]), "info", "pure", lang=True) == [], "그림만: 장면·글자 금지 문구 → 통과 " + str(writer.image_prompt_issues(sec([_P1, _P2, _P2]), "info", "pure", lang=True)[:2]))
+ok(any("글자 금지 문구" in x for x in writer.image_prompt_issues(sec([_P1.replace(_PN, ""), _P2, _P2]), "info", "pure") or []), "그림만: 글자 금지 문구 빠짐 → 실패")
+ok(any("글자·띠" in x for x in writer.image_prompt_issues(sec([_P1 + " At the top, the title '주문 유형'.", _P2, _P2]), "info", "pure") or []), "그림만: 그림 속 한글 글자 → 실패")
+ok(any("섞임" in x for x in writer.image_prompt_issues(sec([_P1, _P2.replace("A photorealistic photograph of", "A clean editorial illustration of"), _P2]), "info", "pure") or []), "그림만: 실사·일러스트 섞임 → 실패")
+ok(writer.reframe_prompts_offline({"style": "info", "img_format": "pure"}, BODY + sec([_P1, _P2, _P2]) + TAGS) is None, "그림만: AI 없이 틀로 옮겨 담지 않음")
+ok("그림만" in writer.draft_request({"keyword": "미국 주식 주문", "img_format": "pure"}, {}, __import__("datetime").date(2026, 12, 1)), "요청문에 그림만 지시")
+
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
     for x in FAIL:

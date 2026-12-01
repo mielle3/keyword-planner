@@ -1437,7 +1437,8 @@ dialog .mine-body > * { min-width: 0; }  /* 격자 칸이 긴 글자 때문에 �
 .dv-revise textarea { width: 100%; box-sizing: border-box; margin: 8px 0; font: 14px/1.5 var(--sans); padding: 8px; border: 1.5px solid var(--rule); }
 
 /* v63: 글 종류 버튼 같은 폭 · 맨 위 검색창 넓게 */
-#wStyle, #dStyle, #wImg, #dvImg, #wLead, #dvLead, #wCat { display: grid !important; grid-template-columns: repeat(4, 1fr); flex: 1; min-width: 0; }
+#wStyle, #dStyle, #wImg, #wLead, #wCat { display: grid !important; grid-template-columns: repeat(4, 1fr); flex: 1; min-width: 0; }
+#dvImg, #dvLead { display: grid !important; grid-template-columns: repeat(5, 1fr); flex: 1; min-width: 0; }  /* 초안 화면 두 줄 같은 다섯 칸(그림 포맷: 자동·정보·여행·맛집·문화·컨셉·그림만)  */
 #wStyle button, #dStyle button, #wImg button, #dvImg button, #wLead button, #dvLead button, #wCat button { width: 100%; text-align: center; justify-content: center; white-space: nowrap; }
 #guideStyle { display: grid !important; grid-template-columns: repeat(3, 1fr); }
 #guideStyle button { width: 100%; text-align: center; justify-content: center; }
