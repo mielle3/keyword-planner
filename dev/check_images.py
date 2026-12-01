@@ -73,7 +73,7 @@ TRAVB = "# 성수동 맛집 추천\n\n## 1. 첫 번째 가게\n\n[📸 이미지
 LEADT = writer._frame_piece("G 공통 앞").replace("[분류]", "맛집 · 서울 성수") + " Title '성수동 칼국수 맛집' in large SemiBold charcoal, and the key phrase '3곳' set largest in Bold charcoal on a mustard badge. Inside the scene frame: a photorealistic steaming bowl of knife-cut noodle soup on a wooden table in soft daylight. " + writer._frame_piece("공통 뒤(모든 꼴)")
 tp = writer._frame_piece("T2 공통 앞") + " The photograph: a steaming bowl of Korean knife-cut noodle soup seen from above in soft daylight. Caption: '성수동 칼국수'. " + writer._frame_piece("공통 뒤(모든 꼴)")
 ok(issues(TRAVB + sec([LEADT, tp, tp]) + TAGS, "essay") == [], "맛집: 흰 테두리(아래만 두껍게)·네 면 그림자·사진만 → 통과 " + str(issues(TRAVB + sec([LEADT, tp, tp]) + TAGS, "essay")[:2]))
-tp2 = tp.replace("The photograph has a very thin, soft shadow on all four sides, and a hairline light-gray line of the same thickness on all four sides runs about 1.8% inside the canvas edge, framing the mat.", "A shadow on the left and right.")
+tp2 = tp.replace("The photograph has only a very thin, soft shadow on all four sides.", "A shadow on the left and right.")
 ok(any("네 변" in x for x in issues(TRAVB + sec([LEADT, tp2, tp2]) + TAGS, "essay")), "맛집: 네 면 그림자·선을 안 적으면 실패")
 tp3 = tp.replace("Inside the photo area there is only the photograph — no text, no labels, no badges, no bands, no graphics.", "Inside the border, the photo with a title card.")
 tp5 = tp.replace("one single flat layer: the whole canvas itself is a plain white mat, and exactly one photograph sits on it", "designed as a photograph on a white mat")
@@ -82,7 +82,15 @@ ok(any("사진만" in x for x in issues(TRAVB + sec([LEADT, tp3, tp3]) + TAGS, "
 # 옛 판(v220) 여행 문장은 켤 때 승인 본보기 비율 문장으로(내용 그대로)
 t4 = TRAVB + sec([writer.OLD_T2_V220 + " The photograph: a steaming bowl of Korean knife-cut noodle soup. " + writer._frame_piece("공통 뒤(모든 꼴)")] * 3) + TAGS
 s4 = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛집"}, t4) or ""
-ok("about 8% of the width on all four sides" in s4 and "noodle soup" in s4 and issues(t4[:writer.img_section_span(t4)[0]] + s4 + TAGS, "essay") == [], "옛 v220 여행 문장 → 승인 본보기 비율로, 내용 그대로")
+ok("fills about 92% of the canvas width" in s4 and "noodle soup" in s4 and issues(t4[:writer.img_section_span(t4)[0]] + s4 + TAGS, "essay") == [], "옛 v220 여행 문장 → 지금 흰 매트 문장(사진 폭 약 92%·안쪽 선 없음)으로, 내용 그대로")
+# 흰 매트 안쪽 선·사진 크기(호규상 12/1 "테두리가 왜 2개야?", "왜 저렇게 넓어??", 허브 715e2e7)
+ok(any("안쪽 선" in x for x in issues(TRAVB + sec([LEADT, tp + " A hairline light-gray line runs about 1.8% inside the canvas edge.", tp]) + TAGS, "essay")), "흰 매트: 1.8% 안쪽 선·hairline → 실패")
+ok(any("사진 크기" in x for x in issues(TRAVB + sec([LEADT, tp.replace("the photograph fills about 92% of the canvas width, ", ""), tp]) + TAGS, "essay")), "흰 매트: 사진 크기 문구 없음 → 실패")
+ok("no border line of any kind" in writer._frame_piece("T2 공통 앞") and "1.8%" not in writer._frame_piece("T2 공통 앞") and "hairline" not in writer._frame_piece("T2 공통 앞"), "T2 공통 앞: 바깥 선·테두리 선 없음, 안쪽 선 구절 0곳")
+t9 = TRAVB + sec([LEADT] + [writer.OLD_T2_V219 + " The photograph: a steaming bowl of Korean knife-cut noodle soup. " + writer._frame_piece("공통 뒤(모든 꼴)")] * 2) + TAGS
+ok(any("안쪽 선" in x for x in issues(t9, "essay")), "가평 본보기 판(1.8% 선) 초안 → 바꿀 대상")
+s9 = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛집"}, t9) or ""
+ok("fills about 92% of the canvas width" in s9 and "1.8%" not in s9 and "noodle soup" in s9 and issues(t9[:writer.img_section_span(t9)[0]] + s9 + TAGS, "essay") == [], "가평 본보기 판 → AI 없이 새 흰 매트 문장, 내용 그대로")
 # 띄어쓰기를 무시하고 여행·맛집 판정(호규상 예 '가평 가볼만한 곳')
 ok(all(writer.is_travel_fmt(k) for k in ("가평 가볼 만한 곳", "가평 가 볼 만한 곳", "가평 가볼만한 곳", "서울 갈 만한 곳", "부산 볼거리", "성수 핫플", "홍대 데이트 코스", "성수 카페")) and not writer.is_travel_fmt("12월 세금 마감"), "여행·맛집 판정: 띄어쓰기 무시")
 # 새로 쓰는 지시문이 한국어 위주면 실패(저장된 옛 초안 검사에는 걸지 않음)
@@ -269,7 +277,7 @@ ok(len(re.findall(r"(?m)^\|( :--- \|)+$", _tt)) == 3 and "| 4 | 5 | 6 |" in _tt 
 # 품질 문장: 3D 렌더·스튜디오 조명(v215~v226) → 보고서 슬라이드(호규상 11/30 "괴물 같은 이미지", 허브 IMAGE_CONCEPT 7절)
 _NEWQ = "Style: production-quality, a polished professional report slide"
 ok(_NEWQ in writer.image_frame() and "studio lighting" not in writer.image_frame() and "3D rendered" not in writer.image_frame(), "그림 틀: 새 품질 문장, 3D 렌더·스튜디오 조명 0곳")
-_oldp = writer._frame_piece("A 공통 앞").replace(writer.OLD_STYLE_MAP[0][1], writer.OLD_QUALITY_V215) + " Below the band, a clean bar chart of three values on white cards with source text '자료: 한국전력(2026. 11. 30.)'. " + writer._frame_piece("공통 뒤(모든 꼴)")
+_oldp = writer._frame_piece("A 공통 앞").replace([n_ for o_, n_ in writer.OLD_STYLE_MAP if o_ == re.escape(writer.OLD_QUALITY_R03)][0], writer.OLD_QUALITY_V215) + " Below the band, a clean bar chart of three values on white cards with source text '자료: 한국전력(2026. 11. 30.)'. " + writer._frame_piece("공통 뒤(모든 꼴)")
 _od = BODY + sec([_oldp] * 3) + TAGS
 ok(any("옛 품질 문장" in x for x in issues(_od)), "옛 품질 문장(3D 렌더) 초안 → 바꿀 대상")
 _os = writer.reframe_prompts_offline({"style": "info", "keyword": "에너지캐시백"}, _od) or ""
