@@ -37,11 +37,11 @@ def sec(blocks, fmt="fence"):
     out = []
     for i, b in enumerate(blocks, 1):
         if i == 1:  # 대표(#1)는 모든 포맷에서 맨 위 띠 없음(호규상 12/1) — 견본의 띠 구절을 대표용 꼬리표로
-            b = re.sub(r"At the top, a full-width mustard band about 11% of the image height with the charcoal label '([^']*)' centered; below it a large", r"Cover image: no full-width band at the top in any color; a small tag '\1' above a large", b)
-            b = re.sub(r"At the top, a full-width mustard band about 11% of the image height with the charcoal label '([^']*)' centered in it\.", r"Cover image: no full-width band at the top in any color; only a small tag '\1' near the title.", b)
+            b = re.sub(r"At the top, a full-width mustard band about 11% of the image height with the charcoal label '([^']*)' centered; below it a large", r"Cover image: no full-width band at the top in any color. Render the full title text exactly, on one or two lines, never cut off or truncated. A large", b)
+            b = re.sub(r"At the top, a full-width mustard band about 11% of the image height with the charcoal label '([^']*)' centered in it\.", r"Cover image: no full-width band at the top in any color. Render the full title text exactly, on one or two lines, never cut off or truncated.", b)
             if "Cover image:" in b:  # 띠 구절을 바꾼 대표 앞 문장에서만 배색 구절도(공통 앞(모든 그림)은 그대로 두어야 틀 문장으로 알아봄)
                 b = b.replace("for the full-width top band plus at most one or two small key highlights", "only for one or two small key highlights")
-            b = re.sub(r"맨 위에 그림 높이 약 11%의 겨자 띠, 그 가운데에 차콜 글씨 '([^']*)'\.", r"제목 위 작은 꼬리표 '\1'.", b)
+            b = re.sub(r"맨 위에 그림 높이 약 11%의 겨자 띠, 그 가운데에 차콜 글씨 '([^']*)'\.", "", b)
         out.append(f"[📸 이미지 #{i}: {'대표' if i == 1 else '섹션'}]")
         out += (["~~~", b, "~~~", ""] if fmt == "fence" else ["Prompt: " + b, ""] if fmt == "prompt" else [b, ""])
     return H + "\n".join(out)
