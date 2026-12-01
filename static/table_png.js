@@ -46,9 +46,10 @@
     const out = [];
     const push = (text, w, s, c, br) => { if (text) out.push({ text, w, s, c, br: !!br }); };
     if (isHead) { push(glue(raw), 600, 1, C.white); return out; }
-    if (first) { push(glue(raw), 700, 1, C.ink); return out; }
+    if (first) { push(raw.replace(/ /g, NB), 700, 1, C.ink); return out; }  // 첫 열은 한 줄(make_mobile td.f nowrap — '여권 평균 입국 가능 / 곳'으로 끊기던 것)
     if (UNKNOWN.test(raw) && raw) { push(glue(raw), 400, 0.7, C.na); return out; }
     let rest = glue(raw);
+    if (raw.replace(/\([^()]*\)/g, "").trim().length <= 10) rest = rest.replace(/ (?![^()]*\))/g, NB);  // 짧은 칸(10자 이하)은 통째로 한 줄 — 넘칠 때만 낱말 단위로 줄바꿈(make_mobile cell() 'len(raw) <= 10' 규칙, '싱가포르 192곳' 두 줄 · 허브 12/1)
     const notes = [];
     rest = rest.replace(/\s*\(([^()]*)\)/g, (m, inner) => { if (/예정/.test(inner) && !/확인|추정/.test(inner)) return m; notes.push("(" + inner + ")"); return ""; });
     const isKey = key && raw.replace(/\s/g, "") === key.replace(/\s/g, "");
@@ -79,7 +80,13 @@
       const out = []; let pend = false;
       cellP.forEach(p => {
         const words = p.text.split(/ +/);
-        words.forEach((wd, k) => { if (wd) { out.push({ ...p, text: wd.replace(/\u00A0/g, " "), sp: !!out.length && !p.br && (k > 0 || pend || /^ /.test(p.text)), br: p.br && k === words.findIndex(w => w) }); pend = false; } });
+        const first = words.findIndex(w => w);
+        words.forEach((wd, k) => {  // 덧말 조각(br)은 첫 낱말만 새 줄, 그 안 띄어쓰기는 그대로('(역대 최대)'가 '(역대최대)'로 붙던 것 · v252 부작용)
+          if (!wd) return;
+          const br = p.br && k === first;
+          out.push({ ...p, text: wd.replace(/\u00A0/g, " "), sp: !!out.length && !br && (k > first || pend || /^ /.test(p.text)), br });
+          pend = false;
+        });
         pend = / $/.test(p.text);
       });
       return out;
@@ -109,7 +116,7 @@
       tk.forEach(ch => {  // 덩어리 사이(띄어쓰기)에서만 줄을 바꿈
         const w = measure(ch, fs), sp = lines[lines.length - 1].length && ch.sp ? space(fs) : 0;
         const parts = ch.parts.map((k, i) => ({ ...k, w0: measure1(k, fs), sp0: 0 }));
-        if (ch.br || (lines[lines.length - 1].length && cur + sp + w > width)) { lines.push(parts); cur = w; }
+        if (ch.br || (lines[lines.length - 1].length && cur + sp + w > width + 0.5)) { lines.push(parts); cur = w; }  // 0.5px 여유: 칸 폭을 딱 맞춰 잡은 줄이 소수점 차이로 넘어가지 않게
         else { parts[0].sp0 = sp; lines[lines.length - 1].push(...parts); cur += sp + w; }
       });
       return lines.filter(l => l.length);

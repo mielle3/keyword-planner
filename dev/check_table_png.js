@@ -42,7 +42,7 @@ const T = JSON.parse(fs.readFileSync(path.join(ROOT, "dev", "sample_table_movie.
   });
   fs.writeFileSync(path.join(OUT, "표_띄어쓰기.png"), Buffer.from(r2.a.split(",")[1], "base64"));
   fs.writeFileSync(path.join(OUT, "표_자료줄.png"), Buffer.from(r2.b.split(",")[1], "base64"));
-  ok(/(^|\|)싱가포르(\||$)/.test(r2.joined) && /(^|\|)192곳(\||$)/.test(r2.joined) && !/핀란드130|싱가포르192/.test(r2.joined), `글자+공백+숫자단위 안 붙음: ${r2.joined.split("|").filter(s => /곳/.test(s)).join(" / ")}`);
+  ok(/(^|\|)싱가포르 192곳(\||$)/.test(r2.joined) && /핀란드(\||\s)130곳/.test(r2.joined) && !/핀란드130|싱가포르192/.test(r2.joined), `글자+공백+숫자단위 안 붙음: ${r2.joined.split("|").filter(s => /곳/.test(s)).join(" / ")}`);
   ok(r2.srcA === r2.srcB && r2.srcA === 22, `두 표(${r2.sizes.map(s => s[0] + "×" + s[1]).join(", ")}) 자료 줄 글자 크기 같음 ${r2.srcA}/${r2.srcB}px`);
   ok(r.split === 0 && r.glued, `낱말 중간 줄바꿈 0곳, 날짜·금액·예정 묶음 안 끊김 (${r.split})`);
   ok(r.dropped.join() === "관람 등급" && !r.head.includes("관람 등급"), `전부 '미정(확인 필요)'인 열 뺌: ${r.dropped.join(", ")}`);
@@ -59,6 +59,41 @@ const T = JSON.parse(fs.readFileSync(path.join(ROOT, "dev", "sample_table_movie.
       fs.writeFileSync(path.join(OUT, "표_전.png"), Buffer.from(png.split(",")[1], "base64"));
     }
   } catch (e) { console.log("  (옛 그림은 남기지 못함: " + e.message.split("\n")[0] + ")"); }
+  // 회귀 대조(허브 12/1 "한 결함 고치며 다른 데가 깨지지 않게"): naver-blog 여권·EF 원고의 표 전부 + 영화 견본 + 띄어쓰기 견본을 그려
+  // 칸마다 ① 글자·띄어쓰기 그대로(덧말 안 띄어쓰기 포함) ② 10자 이하 짧은 칸은 한 줄 ③ 줄은 낱말 사이에서만 나뉨
+  const nbPosts = path.resolve(ROOT, "..", "naver-blog", "posts");
+  const specs = [["영화 견본", T], ["띄어쓰기 견본", { caption: "여권 순위", rows: [["순위", "나라", "무비자 국가"], ["1위", "싱가포르", "싱가포르 192곳"], ["2위", "한국", "170곳(역대 최대)"], ["3위", "미국·덴마크·핀란드", "미국·덴마크·핀란드 130곳"]] }]];
+  for (const d of ["2026-12-01_지수_한국여권순위", "2026-12-01_지수_EF영어능력지수"]) {
+    const f = path.join(nbPosts, d, "원고.md"); if (!fs.existsSync(f)) { ok(false, `naver-blog ${d} 원고 없음`); continue; }
+    const raw = fs.readFileSync(f, "utf8"), L = raw.split("\n");
+    const key = (raw.match(/주인공 값:\s*([^\n]+)/) || [])[1] || "", keyrow = (raw.match(/주인공 행:\s*([^\n]+)/) || [])[1] || "";
+    let sec = "", k = 0;
+    for (let i = 0; i < L.length; i++) {
+      const t = L[i].trim(); if (t.startsWith("## ")) sec = t.slice(3).replace(/^\d+\.\s*/, "");
+      if (!t.startsWith("|")) continue;
+      const rows = []; while (i < L.length && L[i].trim().startsWith("|")) { const c = L[i].trim(); if (!/^\|[-:| ]+\|$/.test(c)) rows.push(c.replace(/^\||\|$/g, "").split("|").map(x => x.trim())); i++; }
+      specs.push([`${d.split("_").pop()} 표${++k}`, { caption: sec, rows, key: key.trim(), keyrow: keyrow.trim() }]);
+    }
+  }
+  const reg = await pg.evaluate(async specs => {
+    await KPTable.loadFonts();
+    const norm = s => String(s).replace(/\u00A0/g, " ").replace(/\*\*/g, "").replace(/\s*\(/g, " (").replace(/\s+/g, " ").trim();
+    return specs.map(([name, t]) => {
+      const cv = KPTable.draw(t), p = KPTable.prepare(t), bad = [];
+      const cellsTxt = [p.head, ...p.body];
+      cv.kpLines.forEach((row, ri) => row.forEach((lines, ci) => {
+        const want = norm(cellsTxt[ri][ci] || ""), got = norm(lines.map(l => l.join(" ")).join(" "));
+        if (want !== got) bad.push(`글자 다름 '${want}' → '${got}'`);
+        const mainLines = lines.filter(l => !/^\(/.test(l[0] || ""));
+        const short = String(cellsTxt[ri][ci] || "").replace(/\([^()]*\)/g, "").trim().length <= 10;
+        if (ri > 0 && ci > 0 && short && mainLines.length > 1) bad.push(`짧은 칸 두 줄 '${want}'`);
+        if (ri > 0 && ci === 0 && lines.length > 1) bad.push(`첫 열 두 줄 '${want}'`);  // 첫 열은 한 줄(make_mobile td.f nowrap)
+      }));
+      return { png: cv.toDataURL("image/png"), name, size: cv.kpSize.slice(0, 2).join("×"), cells: cv.kpLines.flat().length, bad, sample: cv.kpLines.flat().filter(ls => ls.flat().some(w => /역대|192곳|130곳/.test(w))).map(ls => ls.map(l => l.join(" ")).join(" / ")) };
+    });
+  }, specs);
+  reg.forEach(r => fs.writeFileSync(path.join(OUT, `대조_${r.name.replace(/\s+/g, "_")}.png`), Buffer.from(r.png.split(",")[1], "base64")));
+  reg.forEach(r => ok(!r.bad.length, `${r.name} (${r.size}, 칸 ${r.cells}): 글자·띄어쓰기 그대로·짧은 칸 한 줄${r.bad.length ? " — " + r.bad.slice(0, 3).join(" · ") : ""}${r.sample.length ? " · " + r.sample.join(" | ") : ""}`));
   // naver-blog check_tables(남색 머리 행·겨자·아래 빈칸) — 원천 하나를 불러 씀
   const nb = path.resolve(ROOT, "..", "naver-blog", "scripts");
   if (fs.existsSync(path.join(nb, "make_mobile.py"))) {
