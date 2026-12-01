@@ -76,7 +76,7 @@ ok(any("배색 코드" in x for x in issues(sec([GOOD.replace("#E2A72A", "#C98A1
 ok(any("옛 배색" in x for x in issues(sec([GOOD + " 보조 #CFC6AA 가는 선."] * 3))), "옛 배색 값(#CFC6AA 등) → 실패")
 # 맛집·여행만 바깥 얇은 흰 테두리 + 네 변 같은 굵기 실선(호규상 11/30), 그 밖의 글은 테두리 금지
 TRAVB = "# 성수동 맛집 추천\n\n## 1. 첫 번째 가게\n\n[📸 이미지 #1 삽입 위치: 대표]\n\n"
-LEADT = writer._frame_piece("G 공통 앞").replace("[분류]", "맛집 · 서울 성수") + " Title '성수동 칼국수 맛집' in large SemiBold charcoal, and the key phrase '3곳' set largest in Bold charcoal on a mustard badge. Inside the scene frame: a photorealistic steaming bowl of knife-cut noodle soup on a wooden table in soft daylight. " + writer._frame_piece("공통 뒤(모든 꼴)")
+LEADT = writer._frame_piece("T2 대표 앞") + " The chip reads '3곳'. The title reads '성수동 칼국수 맛집'. The photograph: a photorealistic steaming bowl of knife-cut noodle soup on a wooden table in soft daylight. In the bottom white margin, the short caption '성수동 칼국수 맛집'. " + writer._frame_piece("공통 뒤(모든 꼴)")  # 여행·맛집 대표 = 흰 매트 표지(호규상 12/1)
 tp = writer._frame_piece("T2 공통 앞") + " The photograph: a steaming bowl of Korean knife-cut noodle soup seen from above in soft daylight. Caption: '성수동 칼국수'. " + writer._frame_piece("공통 뒤(모든 꼴)")
 ok(issues(TRAVB + sec([LEADT, tp, tp]) + TAGS, "essay") == [], "맛집: 흰 테두리(아래만 두껍게)·네 면 그림자·사진만 → 통과 " + str(issues(TRAVB + sec([LEADT, tp, tp]) + TAGS, "essay")[:2]))
 tp2 = tp.replace("The photograph has only a very thin, soft shadow on all four sides.", "A shadow on the left and right.")
@@ -391,12 +391,34 @@ _path("5 부분 수정(새 지시문)", _revise)
 import inspect as _insp  # 앱의 네 저장 자리(가져오기·zip·편집 저장·작성/부분 수정 작업)가 모두 같은 함수를 부르는지
 ok(open(os.path.join(ROOT, "app.py"), encoding="utf-8").read().count("_writer.conform_img_format(WRITER") == 4, "앱 저장 자리 네 곳 모두 conform_img_format 호출")
 
+# 포맷 고정표 대조(허브 rules/FORMATS.md 8d125eb · 호규상 12/1 "자꾸 뭐가 꼬여서 이상하게 바뀌어가"): 포맷마다 대표·본문 머리 문장의 필수 낱말·금지 요소
+_FP = writer._frame_piece
+FORMAT_TABLE = [
+    ("정보·읽을거리·할인", _FP("A 대표 앞"), ["no full-width band", "never cut off or truncated", "#FFFFFF"], ["small tag", "full-width mustard band about"],
+                          _FP("A 공통 앞"), ["full-width mustard band", "#FFFFFF"], ["small tag"]),
+    ("여행·맛집", _FP("T2 대표 앞"), ["one single flat layer", "fills about 97%", "about 1.5%", "about 6%", "navy pill", "mustard", "Regular", "not handwriting", "never cut off or truncated"], ["small tag", "full-width mustard band about", "hairline", "1.8%", "92%"],
+                 _FP("T2 공통 앞"), ["one single flat layer", "only the photograph", "fills about 97%", "about 1.5%", "about 6%", "no line inside the mat"], ["hairline", "1.8%", "92%", "small tag"]),
+    ("문화·컨셉", _FP("G 대표 앞"), ["no full-width band", "never cut off or truncated"], ["small tag", "full-width mustard band about"],
+                 _FP("G 공통 앞"), ["full-width mustard band", "scene frame"], ["small tag"]),
+    ("그림만", writer.IMG_FORMAT_NOTE["pure"], ["No text, no letters, no numbers, no logos, no watermark"], ["Noto Sans KR(", "띠를 넣"], writer.IMG_FORMAT_NOTE["pure"], ["No text, no letters"], []),
+    ("일러스트 코스", writer.LEAD_STYLE_NOTE["course"], ["16:9", "1일차", "맨 위 전폭 띠(겨자·차콜)는 넣지 않습니다"], ["small tag"], _FP("T2 공통 앞"), ["only the photograph"], []),
+]
+FORMAT_ROWS = []
+for _nm, _ld, _lneed, _lban, _bd, _bneed, _bban in FORMAT_TABLE:
+    _l_ok = all(x in _ld for x in _lneed) and not any(x in _ld for x in _lban)
+    _b_ok = all(x in _bd for x in _bneed) and not any(x in _bd for x in _bban)
+    FORMAT_ROWS.append((_nm, _l_ok, _b_ok))
+    ok(_l_ok and _b_ok, f"포맷 고정표 대조 '{_nm}': 대표 필수 {[x for x in _lneed if x not in _ld]} 금지 {[x for x in _lban if x in _ld]} / 본문 필수 {[x for x in _bneed if x not in _bd]} 금지 {[x for x in _bban if x in _bd]}")
+
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
     for x in FAIL:
         print(" ✕", x)
     sys.exit(1)
 print("✓ 그림·글 검사 시험 모두 통과")
+if "--formats" in sys.argv:
+    for nm, l, b in FORMAT_ROWS:
+        print(f"| {nm} | {'같음' if l else '다름'} | {'같음' if b else '다름'} |")
 if "--paths" in sys.argv:
     for k, v in PATH_HEADS.items():
         print(f"| {k} | writer.conform_img_format | {v}… |")
