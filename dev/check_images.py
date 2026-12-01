@@ -177,6 +177,14 @@ _rich = _bd + "[📸 이미지 #2: 그림]\n~~~\nA card titled '지원금 조회
 _new = {"style": "info", "created_at": "2026-12-01T18:00:00+09:00"}
 ok(any("본문 내용 없음" in x for x in (writer.draft_img_issues(_new, _thin) or [])) and not any("본문 내용 없음" in x for x in (writer.draft_img_issues(_new, _rich) or [])), "본문 그림: 본문 소제목·숫자와 겹치는 글자가 없으면 실패, 있으면 통과")
 ok(not any("본문 내용 없음" in x for x in (writer.draft_img_issues({**_new, "created_at": "2026-12-01T16:00:00+09:00"}, _thin) or [])), "이미 만든 초안은 이 검사로 저절로 다시 쓰지 않음")
+# '자동' 포맷도 AI에 늘 알림: 소상공인(본문에 '동네 카페')은 정보 안내, 고성은 여행 안내 · 정보 글의 흰 매트 대표는 실패(12/1 「소상공인 AI 도우미」 대표가 흰 매트 표지로 나옴)
+_note_s = writer.img_format_note("", "소상공인 AI 도우미 소상공인 AI 도우미 12월 2일 무료 개시, 지원금 조회부터 상권분석까지", "info")
+_note_t = writer.img_format_note("", "강원 고성 가볼만한 곳", "essay")
+ok("정보" in _note_s.split("\n")[0] and "자동 판정" in _note_s and "여행·맛집" in _note_t.split("\n")[0], "자동 포맷도 안내: " + _note_s.split("\n")[0][:40] + " / " + _note_t.split("\n")[0][:40])
+_req = writer.draft_request({"keyword": "소상공인 AI 도우미", "style": "info", "brief": {"titles": ["소상공인 AI 도우미 12월 2일 무료 개시"]}, "metrics": {}, "src": {}}, {}, __import__("datetime").date(2026, 12, 1))
+ok("그림 포맷 = 정보(키워드·제목으로 자동 판정" in _req, "초안 요청문에 자동 판정 포맷(정보)이 들어감")
+_t2lead = _sb + "\n## 1. 지원금 조회\n\n문단.\n\n---\n\n■ Gemini 이미지 프롬프트\n\n[📸 이미지 #1: 대표]\n~~~\n" + writer._frame_piece("T2 대표 앞") + " The chip reads '무료'. The title reads '소상공인 AI 도우미'. The photograph: a neighborhood cafe counter.\n~~~\n"
+ok(any("흰 매트 꼴이 정보" in x for x in (writer.draft_img_issues(_new, _t2lead) or [])), "정보 글에 여행·맛집 흰 매트 대표가 섞이면 실패(새 초안)")
 _dx = writer.docx_to_text(writer.build_docx(writer.txt_to_markdown(_dump, keyword="고성"), "고성"))
 ok("## " in _dx or "통일전망대" in _dx, "Word(.docx) 원고 읽기")
 _gt = writer.txt_to_markdown(open(os.path.join(ROOT, "dev", "sample_gemini_travel_end.md"), encoding="utf-8").read(), keyword="강원 고성 가볼만한 곳")

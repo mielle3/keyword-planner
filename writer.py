@@ -617,9 +617,23 @@ def draft_request(item, cfg, today):
     """요청문 + AI 초안 창에서 고른 그림 포맷(자동 작성·붙여넣기 모두 · 호규상 11/30 "이미지 포맷 → 여행/맛집/정보")."""
     refresh_remote_rules()  # 그림 틀·작가 지침은 저장소 최신으로(글마다 업데이트하지 않게)
     out = _draft_request(item, cfg, today)
-    note = IMG_FORMAT_NOTE.get(item.get("img_format") or "")
+    note = img_format_note(item.get("img_format"), f"{item.get('keyword', '')} {' '.join((item.get('brief') or {}).get('titles') or [])}", item.get("style") or pick_style(item))
     lead = LEAD_STYLE_NOTE.get(item.get("lead_style") or "")
     return out + ("\n\n" + note if note else "") + ("\n\n" + lead if lead else "")
+
+
+def auto_img_format(basis, style):
+    """'자동' 그림 포맷: 키워드·제목으로 여행·맛집, 아니면 글 종류로(읽을거리·문화 = 문화·컨셉, 그 밖 = 정보) — 화면 guessImg와 같음."""
+    return "travel" if is_travel_fmt(basis) else ("concept" if style in ("essay", "culture") else "info")
+
+
+def img_format_note(fmt, basis, style):
+    """AI에게 보낼 그림 포맷 안내: 고른 포맷, 없으면 자동 판정한 포맷을 늘 적어 보냄.
+    (2026-12-01 「소상공인 AI 도우미」: '자동'이면 안내를 빼서 AI가 본문의 '동네 카페'를 보고 정보 글 대표를 여행·맛집 흰 매트 표지로 스스로 골랐음)"""
+    if fmt in IMG_FORMAT_NOTE:
+        return IMG_FORMAT_NOTE[fmt]
+    f = auto_img_format(basis, style)
+    return IMG_FORMAT_NOTE.get(f, "").replace("(사용자가 고름)", "(키워드·제목으로 자동 판정 — 이 글은 이 포맷만 씀)")
 
 
 def _draft_request(item, cfg, today):
@@ -2429,7 +2443,7 @@ def redo_image_prompts(store, cfg, did, progress=None):
     system = (image_rules().rstrip() + "\n\n---\n\n# 이번 일\n"
               "- 블로그 글 본문은 그대로 두고, 이 글의 '■ Gemini 이미지 프롬프트' 칸만 위 '그림 틀(고정)'·'그림 내용(고정)'대로 새로 씁니다. 이미지는 만들지 않습니다.\n"
               "- 답은 '■ Gemini 이미지 프롬프트'로 시작하는 그 칸 하나만, 인사·설명 없이 씁니다.")
-    fmt_note = IMG_FORMAT_NOTE.get(rec.get("img_format") or "", "") + ("\n\n" + LEAD_STYLE_NOTE[rec["lead_style"]] if rec.get("lead_style") in LEAD_STYLE_NOTE else "")
+    fmt_note = img_format_note(rec.get("img_format"), travel_basis(text), rec.get("style") or "info") + ("\n\n" + LEAD_STYLE_NOTE[rec["lead_style"]] if rec.get("lead_style") in LEAD_STYLE_NOTE else "")
     user = (fmt_note + "\n\n" if fmt_note else "") + (f"글 종류: {kind} 꼴(그림 틀 참고). 그림 수: {n}장. 본문의 그림 자리(`[📸 이미지 #N …]`)와 번호·역할을 같게 맞춥니다.\n"
             f"그림마다 `[📸 이미지 #N: 역할 · {kind} (비율 — 1:1·3:2·2:1·4:5 중 그 그림에 맞게)]` 머리, `- 그림 글자:` 한 줄, `~~~` 블록 안 영어 한 단락(그림 속 한글만 따옴표 안 한글).\n"
             "그림 속 숫자·날짜는 아래 본문에 있는 값만 씁니다.\n"
@@ -2889,6 +2903,10 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=Non
             bad.append("#1 대표: 그 글에 맞는 실사 사진·장면 문장 없음(글자 위주 대표)")
     if re.search(r"만년필|계산기|돈 더미|지폐 더미|빈 책상|fountain pen|calculator|pile of (money|cash|coins)|empty desk", lead_draw, re.I):
         bad.append("#1 대표: 아무 글에나 붙는 소품 정물")
+    if body_link and fmt != "pure" and not travel:  # (새 초안부터 — 예전 초안은 저절로 바꾸지 않음) 여행·맛집이 아닌 글에 흰 매트(T2) 그림이 섞이면 변종(호규상 12/1 "이것도 저것도 아닌 변종") — 정보·읽을거리는 위 띠 + 흰 바탕 내용, 대표는 띠 없는 표지
+        for _i, _b in enumerate(blocks, 1):
+            if re.search(r"plain white (?:#FFFFFF )?mat|white mat itself|navy pill", _b, re.I):
+                bad.append(f"#{_i} 여행·맛집 흰 매트 꼴이 정보·읽을거리 글에 섞임")
     if fmt == "pure":  # 그림만(허브 IMAGE_CONCEPT 9절): 글자·띠·출처·테두리 없이 AI 그림 한 장
         tones = set()
         for i, b in enumerate(blocks, 1):

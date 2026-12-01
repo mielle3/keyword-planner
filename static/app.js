@@ -2203,7 +2203,7 @@ $("#impGo").onclick = async () => {
     const kw = impKeyword();
     const rec = P.prompts_only
       ? await api("/api/draft/import", impBody({ prompts_only: true, opts: { prompts: o.prompts }, where: "원고 가져오기" }))
-      : await api("/api/draft/import", impBody({ item: { id: "imp-" + Date.now(), keyword: kw, topic: o.cat || "가져온 원고", brief: {}, metrics: {}, src: {}, style: o.style, img_format: o.img_format, lead_style: o.lead_style },
+      : await api("/api/draft/import", impBody({ item: { id: "imp-" + Date.now(), keyword: kw, topic: o.cat || "가져온 원고", brief: {}, metrics: {}, src: {}, style: o.style, img_format: o.img_format !== P.auto.img_format ? o.img_format : "", lead_style: o.lead_style },  /* 판정값 그대로면 저장하지 않음(자동) — 뒤에 판정 규칙이 고쳐지면 같이 따라감 */
                                                  opts: { body: o.body, prompts: o.prompts, spots: o.spots }, where: "원고 가져오기" }));
     $("#importDialog").close();
     DRAFTS = await api("/api/drafts"); DRAFT = await api("/api/drafts/" + rec.id); renderDrafts();
