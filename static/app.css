@@ -1439,8 +1439,8 @@ dialog .mine-body > * { min-width: 0; }  /* 격자 칸이 긴 글자 때문에 �
 .dv-revise textarea { width: 100%; box-sizing: border-box; margin: 8px 0; font: 14px/1.5 var(--sans); padding: 8px; border: var(--bw) solid var(--rule); }
 
 /* v63: 글 종류 버튼 같은 폭 · 맨 위 검색창 넓게 */
-#wStyle, #dStyle, #wImg, #wLead, #wCat { display: grid !important; grid-template-columns: repeat(4, 1fr); flex: 1; min-width: 0; }
-#dvImg, #dvLead { display: grid !important; grid-template-columns: repeat(5, 1fr); flex: 1; min-width: 0; }  /* 초안 화면 두 줄 같은 다섯 칸(그림 포맷: 자동·정보·여행·맛집·문화·컨셉·그림만)  */
+#wStyle, #dStyle, #wImg, #wLead, #wCat { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: 1; min-width: 0; }  /* 다섯 칸, 글자 길이로 칸 폭이 밀리지 않게(minmax 0) */
+#dvImg, #dvLead { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: 1; min-width: 0; }  /* 초안 화면 두 줄 같은 다섯 칸(그림 포맷: 자동·정보·여행·맛집·문화·컨셉·그림만)  */
 #wStyle button, #dStyle button, #wImg button, #dvImg button, #wLead button, #dvLead button, #wCat button { width: 100%; text-align: center; justify-content: center; white-space: nowrap; }
 #guideStyle { display: grid !important; grid-template-columns: repeat(3, 1fr); }
 #guideStyle button { width: 100%; text-align: center; justify-content: center; }
@@ -1801,8 +1801,8 @@ html { overflow-y: scroll; scrollbar-gutter: stable; }
 .ix-note { margin: 0 0 10px; font-size: 12.5px; }
 #impTxtOpts { margin: 0 0 8px; }
 /* 대표 그림 '일러스트 코스' 추천 표시: 버튼 모서리 작은 표(글자·칸 너비를 바꾸지 않음 · 허브 IMAGE_CONCEPT 8절) */
-#wLead button.rec, #dvLead button.rec { position: relative; overflow: visible; }
-#wLead button.rec::after, #dvLead button.rec::after { content: "추천"; position: absolute; top: -9px; right: 4px; padding: 1px 5px; border-radius: 6px; background: #E2A72A; color: #2B2B2B; font: 700 10px/1.2 var(--sans); pointer-events: none; }
+#wLead button.rec, #dvLead button.rec { flex-wrap: wrap; gap: 2px 4px; white-space: normal; }  /* 추천 표시는 칸 안 글자 옆(좁으면 아래 줄) — 칸 밖에 걸치면 줄 테두리에 잘림(호규상 12/1 캡처) */
+#wLead button.rec::after, #dvLead button.rec::after { content: "추천"; flex: none; padding: 1px 5px; border-radius: 6px; background: #E2A72A; color: #2B2B2B; font: 700 10px/1.2 var(--sans); pointer-events: none; }
 /* 흰 테두리 다시 맞추기(여행·맛집 그림, 호규상 12/1 · 허브 05f3ee4): 설명 줄 글꼴은 Noto Sans KR Regular */
 @font-face { font-family: "Noto Sans KR"; font-style: normal; font-weight: 400; font-display: block; src: url("/static/fonts/noto-sans-kr-korean-400-normal.woff2") format("woff2"); unicode-range: U+1100-11FF, U+3000-303F, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF, U+FF00-FFEF; }
 @font-face { font-family: "Noto Sans KR"; font-style: normal; font-weight: 400; font-display: block; src: url("/static/fonts/noto-sans-kr-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }

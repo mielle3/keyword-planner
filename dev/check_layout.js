@@ -17,10 +17,13 @@ const ROOT = path.resolve(__dirname, ".."), OUT = process.argv[2] || "", PORT = 
   fs.writeFileSync(path.join(data, "config.json"), JSON.stringify({ port: PORT }));
   const srv = spawn("python3", ["app.py", "--no-browser"], { cwd: ROOT, env: { ...process.env, KEYWORD_PLANNER_DATA: data, PYTHONDONTWRITEBYTECODE: "1" }, stdio: "ignore" });
   for (let k = 0; k < 60; k++) { await new Promise(r => setTimeout(r, 500)); try { if ((await fetch(`http://127.0.0.1:${PORT}/api/version`)).ok) break; } catch (e) {} }
-  const md = fs.readFileSync(path.join(ROOT, "dev", "sample_gemini_travel_end.md"), "utf8");
+  const md = fs.readFileSync(path.join(ROOT, "dev", "sample_gemini_travel_end.md"), "utf8").replace("[본문 시작]\n", "[본문 시작]\n\n1박 2일 코스로 돌았습니다.\n");  // 일차가 있는 여행 글 → '일러스트 코스' 추천 표시가 보이게
   const rec = await (await fetch(`http://127.0.0.1:${PORT}/api/draft/import`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: md, item: { keyword: "강원 고성 가볼만한 곳" } }) })).json();
   const br = await chromium.launch();
   const measure = (sel) => [...document.querySelectorAll(sel)].filter(s => s.offsetParent).map(s => {
+    // 잘림: 칸 안 내용(추천 표시 포함)이 칸 밖으로 넘치지 않고, 추천 표시는 칸 밖에 걸쳐 놓지 않음(호규상 12/1 '추천' 잘림)
+    const clip = [...s.children].filter(c => getComputedStyle(c).display !== "none" && (c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1 || (c.classList.contains("rec") && getComputedStyle(c, "::after").position === "absolute"))).map(c => c.textContent.trim());
+    const recs = s.querySelectorAll(".rec").length;
     const els = [...s.children].filter(c => getComputedStyle(c).display !== "none"), kids = els.map(c => c.getBoundingClientRect());
     // 칸 구분선: 같은 줄에서 앞 칸 바로 뒤 칸(빈칸 포함)은 왼쪽 구분선이 보여야 함 — 없으면 앞 칸이 넓어 보임(12/1 '문화' 칸)
     const noLine = els.filter((c, i) => i && Math.round(kids[i].top) === Math.round(kids[i - 1].top) && parseFloat(getComputedStyle(c).borderLeftWidth) === 0 && parseFloat(getComputedStyle(els[i - 1]).borderRightWidth) === 0
@@ -28,12 +31,13 @@ const ROOT = path.resolve(__dirname, ".."), OUT = process.argv[2] || "", PORT = 
     const r = s.getBoundingClientRect();
     const rows = {}; kids.forEach(k => { const y = Math.round(k.top); (rows[y] = rows[y] || []).push(Math.round(k.width * 10) / 10); });
     const hs = kids.map(k => k.height), hSpread = Math.round((Math.max(...hs) - Math.min(...hs)) * 10) / 10;  // 줄바꿈해도 칸 높이 같음
-    return { id: s.id, noLine, hSpread, right: Math.round(r.right * 10) / 10, rows: Object.values(rows) };
+    return { id: s.id, clip, recs, noLine, hSpread, right: Math.round(r.right * 10) / 10, rows: Object.values(rows) };
   });
   for (const [w, h] of [[1440, 900], [1280, 640], [390, 844]]) {
     const pg = await br.newPage({ viewport: { width: w, height: h } });
     await pg.goto(`http://127.0.0.1:${PORT}/`);
     await pg.click("#writeNew"); await pg.waitForSelector("#wCat", { state: "visible" }); await pg.waitForTimeout(300);
+    await pg.fill("#wKeyword", "강원 고성 1박 2일 여행"); await pg.click('[data-wi="travel"]'); await pg.waitForTimeout(300);  // 추천 표시가 뜨는 경우
     const groups = [["새 글 창", await pg.evaluate(measure, "#writeDialog .seg")]];
     if (OUT) await pg.screenshot({ path: path.join(OUT, `새글창_${w}.png`), fullPage: false });
     await pg.keyboard.press("Escape"); await pg.waitForTimeout(200);
@@ -45,6 +49,7 @@ const ROOT = path.resolve(__dirname, ".."), OUT = process.argv[2] || "", PORT = 
     for (const [name, segs] of groups) {
       for (const s of segs) {
         const spread = Math.max(...s.rows.map(r => Math.max(...r) - Math.min(...r)));
+        say(!s.clip.length, `${w} ${name} #${s.id}: 칸 밖 잘림·걸침 ${s.clip.length}곳${s.clip.length ? " " + s.clip.join(",") : ""}${s.recs ? " (추천 표시 " + s.recs + "개)" : ""}`);
         say(s.hSpread <= 1, `${w} ${name} #${s.id}: 칸 높이 차이 ${s.hSpread}px`);
         say(!s.noLine, `${w} ${name} #${s.id}: 칸 구분선 빠진 곳 ${s.noLine}곳`);
         say(spread <= 1, `${w} ${name} #${s.id}: 칸 폭 ${s.rows.map(r => r.join("/")).join(" | ")}px (차이 ${spread.toFixed(1)}px) · 줄 끝 x=${s.right}`);
