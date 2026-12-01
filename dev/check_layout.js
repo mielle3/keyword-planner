@@ -27,7 +27,8 @@ const ROOT = path.resolve(__dirname, ".."), OUT = process.argv[2] || "", PORT = 
       && getComputedStyle(c).boxShadow === "none" && ![c, els[i - 1]].some(x => x.getAttribute("aria-checked") === "true")).length;  // 고른 칸은 검은 바탕 끝이 경계
     const r = s.getBoundingClientRect();
     const rows = {}; kids.forEach(k => { const y = Math.round(k.top); (rows[y] = rows[y] || []).push(Math.round(k.width * 10) / 10); });
-    return { id: s.id, noLine, right: Math.round(r.right * 10) / 10, rows: Object.values(rows) };
+    const hs = kids.map(k => k.height), hSpread = Math.round((Math.max(...hs) - Math.min(...hs)) * 10) / 10;  // 줄바꿈해도 칸 높이 같음
+    return { id: s.id, noLine, hSpread, right: Math.round(r.right * 10) / 10, rows: Object.values(rows) };
   });
   for (const [w, h] of [[1440, 900], [1280, 640], [390, 844]]) {
     const pg = await br.newPage({ viewport: { width: w, height: h } });
@@ -44,6 +45,7 @@ const ROOT = path.resolve(__dirname, ".."), OUT = process.argv[2] || "", PORT = 
     for (const [name, segs] of groups) {
       for (const s of segs) {
         const spread = Math.max(...s.rows.map(r => Math.max(...r) - Math.min(...r)));
+        say(s.hSpread <= 1, `${w} ${name} #${s.id}: 칸 높이 차이 ${s.hSpread}px`);
         say(!s.noLine, `${w} ${name} #${s.id}: 칸 구분선 빠진 곳 ${s.noLine}곳`);
         say(spread <= 1, `${w} ${name} #${s.id}: 칸 폭 ${s.rows.map(r => r.join("/")).join(" | ")}px (차이 ${spread.toFixed(1)}px) · 줄 끝 x=${s.right}`);
       }

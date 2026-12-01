@@ -1506,12 +1506,13 @@ document.addEventListener("click", async e => {
   try { const r = await api("/api/visit/open", { vid: b.dataset.vopen }); if (!r.opened) { copy(r.path); toast("이 PC에서는 폴더를 바로 열 수 없어 경로를 복사했어요: " + r.path); } }
   catch (err) { toast(err.message); }
 });
+const LEAD_LATER = `<span class="seg-later" aria-disabled="true" title="대표 그림 꼴은 나중에 추가할 수 있는 자리">추후 추가</span>`;  // 대표 그림 줄 빈칸 = 나중에 꼴을 넣을 자리임을 적어 둠(호규상 12/1 "(추후) 라고 하던지 추후 추가라고 하던지 명시할 것")
 function imgFmtSeg() {  // 그림 포맷 고르기(초안 화면): 자동이면 판정 결과를 함께 보여 줌
   const cur = DRAFT?.img_format || "", auto = guessImg(DRAFT?.keyword || "", DRAFT?.style || "");
   const lead = DRAFT?.lead_style || "";
   const travel = (cur || auto) === "travel", rec = travel && COURSE_RE.test(DRAFT?.text || "");  // 일러스트 코스: 여행·맛집만, 일차가 있으면 추천 표시(기본은 표지 · 허브 IMAGE_CONCEPT 8절)
   const opts = [["", "표지(기본)"], ["map", "가로 지도"]].concat(travel || lead === "course" ? [["course", "일러스트 코스"]] : []);
-  const leadSeg = `<div class="ip-fmt"><span>대표 그림</span><div class="seg" id="dvLead" role="radiogroup" aria-label="대표 그림">${opts.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === lead}" data-dvlead="${k}"${k === "course" && rec ? ' class="rec" title="일차가 있는 여행 글이라 추천"' : ""}>${l}</button>`).join("")}${"<span aria-hidden=\"true\"></span>".repeat(5 - opts.length)}</div></div>`;
+  const leadSeg = `<div class="ip-fmt"><span>대표 그림</span><div class="seg" id="dvLead" role="radiogroup" aria-label="대표 그림">${opts.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === lead}" data-dvlead="${k}"${k === "course" && rec ? ' class="rec" title="일차가 있는 여행 글이라 추천"' : ""}>${l}</button>`).join("")}${LEAD_LATER.repeat(5 - opts.length)}</div></div>`;
   return leadSeg + `<div class="ip-fmt"><span>그림 포맷</span><div class="seg" id="dvImg" role="radiogroup" aria-label="그림 포맷">${[["", `자동(${IMG_NAME[auto]})`], ["info", "정보"], ["travel", "여행·맛집"], ["concept", "문화·컨셉"], ["pure", "그림만"]].map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === cur}" data-dvimg="${k}">${l}</button>`).join("")}</div></div>`;
 }
 function promptCardsHTML(md, state, wait) {
