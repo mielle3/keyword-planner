@@ -75,7 +75,15 @@
     const cells = [t.head.map(c => pieces(c, false, true)), ...t.body.map(r => r.map((c, ci) => pieces(c, ci === 0, false, t.key)))];
     const keyRows = t.body.map(r => !!t.keyrow && (r[0] === t.keyrow || r[1] === t.keyrow));
     // 조각 → 낱말 토큰(띄어쓰기에서만 끊음, NBSP는 묶음)
-    const tokens = cellP => { const out = []; cellP.forEach(p => { p.text.split(/ +/).forEach((wd, k) => { if (wd) out.push({ ...p, text: wd.replace(/ /g, " "), sp: k > 0 || (out.length && !p.br && /^ /.test(p.text)), br: p.br && k === 0 }); }); }); return out; };
+    const tokens = cellP => {  // 조각 사이 띄어쓰기도 지킴: 앞 조각이 공백으로 끝났거나 이 조각이 공백으로 시작하면 띄움('핀란드 130곳'이 '핀란드130곳'으로 붙던 것 · 허브 12/1)
+      const out = []; let pend = false;
+      cellP.forEach(p => {
+        const words = p.text.split(/ +/);
+        words.forEach((wd, k) => { if (wd) { out.push({ ...p, text: wd.replace(/\u00A0/g, " "), sp: !!out.length && !p.br && (k > 0 || pend || /^ /.test(p.text)), br: p.br && k === words.findIndex(w => w) }); pend = false; } });
+        pend = / $/.test(p.text);
+      });
+      return out;
+    };
     const chunks = tk => { const out = []; tk.forEach(k => { if (!out.length || k.sp || k.br) out.push({ parts: [k], sp: !!k.sp && out.length > 0, br: !!k.br }); else out[out.length - 1].parts.push(k); }); return out; };
     const TK = cells.map(r => r.map(c => chunks(tokens(c))));
     const measure1 = (tk, fs) => { font(tk.w, fs * tk.s); return x.measureText(tk.text).width; };
@@ -116,9 +124,12 @@
       const rowH = wrapped.map((r, ri) => Math.max(...r.map(ls => ls.reduce((a, l) => a + lineH(l), 0))) + L.padY * 2 * (ri === 0 ? (pv + 0.05) / pv : 1));
       return { ...L, colW, wrapped, rowH, lineH, tableH: rowH.reduce((a, b) => a + b, 0) };
     }
+    const SRC_PX = 22, srcFont = () => font(400, SRC_PX);  // 자료 줄은 표 크기와 상관없이 같은 크기(기준 품질 그림 · 허브 12/1), 길면 줄바꿈
+    const srcLines = cw => { if (!t.source) return []; srcFont(); const out = []; let line = ""; for (const w of t.source.split(/\s+/)) { const c = line ? line + " " + w : w; if (x.measureText(c).width <= cw || !line) line = c; else { out.push(line); line = w; } } if (line) out.push(line); return out; };
+    const srcHeight = cw => { const n = srcLines(cw).length; return n ? n * SRC_PX * 1.4 + 14 : 0; };
     function fit(Wc, Hc, lo, hi) {
       const band = Hc * 0.11, padX = 72, CW = Wc - padX * 2;
-      const avail = fs => Hc - band - 2 * 56 - 24 - (t.unit ? fs * 0.62 + 10 : 0) - (t.source ? fs * 0.5 * 1.4 + 14 : 0);
+      const avail = fs => Hc - band - 2 * 56 - 24 - (t.unit ? fs * 0.62 + 10 : 0) - srcHeight(CW);
       let best = null;
       for (let fs = lo; fs <= hi; fs++) { const b = build(fs, 0.55, CW); if (!b || b.tableH > avail(fs)) break; best = { fs, b }; }
       if (!best) return null;
@@ -137,7 +148,7 @@
     let bf = H * 0.048; font(700, bf); while (x.measureText(t.caption).width > W - 120 && bf > 14) { bf--; font(700, bf); }
     x.fillText(t.caption, W / 2, band / 2);
     x.textAlign = "left";
-    const unitH = t.unit ? fs * 0.62 + 10 : 0, srcH = t.source ? fs * 0.5 * 1.4 + 14 : 0;
+    const unitH = t.unit ? fs * 0.62 + 10 : 0, srcH = srcHeight(CW);
     let y = band + (H - band - (unitH + b.tableH + srcH)) / 2;
     if (t.unit) { font(400, fs * 0.62); x.fillStyle = C.na; x.textAlign = "right"; x.fillText(t.unit, padX + CW, y + fs * 0.31); x.textAlign = "left"; y += unitH; }
     // 카드
@@ -177,7 +188,7 @@
     x.restore();
     x.strokeStyle = C.cardLine; x.lineWidth = 2; x.beginPath(); x.roundRect(padX, cy, CW, ch, R); x.stroke();
     y = cy + ch;
-    if (t.source) { font(400, fs * 0.5); x.fillStyle = C.na; x.textBaseline = "top"; x.fillText(t.source, padX, y + 14); }
+    if (t.source) { const ls = srcLines(CW); srcFont(); x.fillStyle = C.na; x.textBaseline = "top"; ls.forEach((ln, i) => x.fillText(ln, padX, y + 14 + i * SRC_PX * 1.4)); cv.kpSrcPx = SRC_PX; }
     cv.dataset.dropped = JSON.stringify(t.dropped);
     const joinLine = l => { const out = []; l.forEach(k => { if (!out.length || k.sp0 > 0) out.push(k.text); else out[out.length - 1] += k.text; }); return out; };
     cv.kpLines = b.wrapped.map(r => r.map(ls => ls.map(joinLine)));  // 시험: 줄마다 덩어리 목록

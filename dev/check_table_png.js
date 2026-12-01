@@ -32,6 +32,18 @@ const T = JSON.parse(fs.readFileSync(path.join(ROOT, "dev", "sample_table_movie.
              dates: p.body.map(r => r[1]) };
   }, T);
   fs.writeFileSync(path.join(OUT, "표_후.png"), Buffer.from(r.png.split(",")[1], "base64"));
+  // 글자+공백+숫자단위('핀란드 130곳')가 붙지 않음 · 자료 줄은 표 크기와 상관없이 같은 글자 크기(허브 12/1 naver-blog 여권·EF 표)
+  const r2 = await pg.evaluate(async () => {
+    await KPTable.loadFonts();
+    const A = { caption: "여권 순위", source: "자료: 헨리 여권 지수(시험용 견본)", rows: [["순위", "나라", "무비자 국가"], ["1위", "싱가포르", "싱가포르 192곳"], ["2위", "한국·일본", "190곳"], ["3위", "미국·덴마크·핀란드", "미국·덴마크·핀란드 130곳"]] };
+    const B = { caption: "영어 능력 지수", source: "자료: EF EPI 2026(시험용 견본) · 점수는 600점 만점, 순위는 116개국 기준", rows: [["순위", "나라", "점수"], ...Array.from({ length: 9 }, (_, i) => [`${i + 1}위`, `나라 ${i + 1}`, `${650 - i * 7}점`])] };
+    const ca = KPTable.draw(A), cb = KPTable.draw(B);
+    return { joined: ca.kpLines.flat(3).join("|"), srcA: ca.kpSrcPx, srcB: cb.kpSrcPx, a: ca.toDataURL("image/png"), b: cb.toDataURL("image/png"), sizes: [ca.kpSize, cb.kpSize] };
+  });
+  fs.writeFileSync(path.join(OUT, "표_띄어쓰기.png"), Buffer.from(r2.a.split(",")[1], "base64"));
+  fs.writeFileSync(path.join(OUT, "표_자료줄.png"), Buffer.from(r2.b.split(",")[1], "base64"));
+  ok(/(^|\|)싱가포르(\||$)/.test(r2.joined) && /(^|\|)192곳(\||$)/.test(r2.joined) && !/핀란드130|싱가포르192/.test(r2.joined), `글자+공백+숫자단위 안 붙음: ${r2.joined.split("|").filter(s => /곳/.test(s)).join(" / ")}`);
+  ok(r2.srcA === r2.srcB && r2.srcA === 22, `두 표(${r2.sizes.map(s => s[0] + "×" + s[1]).join(", ")}) 자료 줄 글자 크기 같음 ${r2.srcA}/${r2.srcB}px`);
   ok(r.split === 0 && r.glued, `낱말 중간 줄바꿈 0곳, 날짜·금액·예정 묶음 안 끊김 (${r.split})`);
   ok(r.dropped.join() === "관람 등급" && !r.head.includes("관람 등급"), `전부 '미정(확인 필요)'인 열 뺌: ${r.dropped.join(", ")}`);
   ok(r.dates.every(d => /^\d{4}\. \d{1,2}\. \d{1,2}\.$|^\d{1,2}월 \S+\(예정\)$/.test(d)), `날짜 꼴 하나: ${r.dates.join(" | ")}`);
