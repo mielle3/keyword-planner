@@ -61,5 +61,21 @@ app.CONFIG_PATH.write_text(json.dumps({"auto_draft_per_day": 2}), encoding="utf-
 ok(app.load_config()["auto_draft_per_day"] == 2, "시작일(12/2) 전에는 옮기지 않음")
 ok(app.DEFAULT_CONFIG["auto_draft_per_day"] == 3 and app.DEFAULT_CONFIG.get("morning_drafts") is True, "기본값 3편 · 아침 글 2편 그대로")
 
+# 방송 프로그램 안내류 빼기(호규상 12/1 「신인감독 김연경2 방송 시간과 출연진 13명, 직관·다시보기 확인 기준」 → "그런 건 관심없어")
+tvs = ["신인감독 김연경2 방송 시간", "나는 솔로 출연진", "흑백요리사2 다시보기", "최강야구 직관", "드라마 시청률 순위", "런닝맨 재방송 편성표"]
+ok(all(app.broadcast_info(k) for k in tvs), "방송 안내 글감 판정 " + str([k for k in tvs if not app.broadcast_info(k)]))
+nots = ["2027 예산 편성", "강릉 여행", "수능 등급컷", "영화 개봉 예정", "직장인 연말정산"]
+ok(not any(app.broadcast_info(k) for k in nots), "방송 안내가 아닌 글감은 그대로 " + str([k for k in nots if app.broadcast_info(k)]))
+its3 = [item(i, k, "방송" if i % 2 else "스타·연예인") for i, k in enumerate(tvs, 1)] + [item(11, "적금 금리", "재테크"), item(12, "강릉 여행", "여행"), item(13, "수능 등급컷", "교육")]
+res3 = {"topics": [{"name": t, "items": [c for c in its3 if c["topic"] == t]} for t in ("방송", "스타·연예인", "재테크", "여행", "교육")], "top": [c["id"] for c in its3]}
+p = app.pick_auto_drafts(res3, 3, [], [], {})
+ok([c["keyword"] for c in p] == ["적금 금리", "강릉 여행", "수능 등급컷"], "방송 안내 글감이 상위 여섯을 차지해도 세 편은 다른 종류 " + str([c["keyword"] for c in p]))
+app.CONFIG_PATH.write_text(json.dumps({"dislikes": ["로또"]}), encoding="utf-8")
+c3 = app.load_config()
+ok("신인감독 김연경" in c3["dislikes"] and "로또" in c3["dislikes"], "그 글감은 '관심 없음'으로 한 번 학습(기존 목록 유지)")
+saved = json.loads(app.CONFIG_PATH.read_text(encoding="utf-8")); saved["dislikes"] = ["로또"]; app.CONFIG_PATH.write_text(json.dumps(saved), encoding="utf-8")
+ok("신인감독 김연경" not in app.load_config()["dislikes"], "사용자가 '관심 없음'에서 지우면 다시 넣지 않음")
+src = open(os.path.join(ROOT, "app.py"), encoding="utf-8").read()
+ok(src.count("broadcast_info(") >= 6, "글감 모으는 자리·미리 써 두기·아침 글(이슈·계획·추천) 모두 거름")
 print("✗ 미리 써 두기 시험 %d곳 실패" % len(FAIL) if FAIL else "✓ 미리 써 두기 시험 모두 통과")
 sys.exit(1 if FAIL else 0)

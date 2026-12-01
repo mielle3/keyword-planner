@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-247"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-248"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -456,6 +456,16 @@ OFFTOPIC = {
 }
 
 
+# 방송·예능·드라마 프로그램 안내류(방송 시간·편성·출연진·다시보기·직관·시청률 등)는 글감에서 뺌 — 분야를 골랐어도(호규상 12/1 「신인감독 김연경2 방송 시간과 출연진 13명, 직관·다시보기 확인 기준」을 보고 "그런 건 관심없어", 허브 orders 1f7898e)
+BROADCAST_INFO_WORDS = ("방송 시간", "방송시간", "방영 시간", "방영시간", "편성표", "방송 편성", "출연진", "출연자", "다시보기", "재방송", "결방", "직관", "시청률")
+
+
+def broadcast_info(kw):
+    """방송 프로그램 안내 글감인가(낱말 기준, 띄어쓰기 무시)."""
+    k = norm(kw or "")
+    return any(norm(w) in k for w in BROADCAST_INFO_WORDS)
+
+
 def offtopic(kw, topics=None):
     """블로그 주제와 무관한 이슈인지 (사용자가 그 분야를 고르지 않았을 때만 True)."""
     t = " " + (kw or "").lower() + " "
@@ -555,6 +565,15 @@ def load_config():
         if cfg.get("ai_provider") in ("claude_code", None, ""):
             cfg["ai_provider"] = "antigravity"
         cfg["ai_default_v"] = 2
+        try:
+            DATA.mkdir(parents=True, exist_ok=True)
+            CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+    if not cfg.get("dislike_tv_v"):  # 「신인감독 김연경2 …」을 '관심 없음'으로(호규상 12/1 "그런 건 관심없어") — 한 번만, 뒤에 지우면 그대로
+        if "신인감독 김연경" not in cfg.get("dislikes", []):
+            cfg["dislikes"] = (cfg.get("dislikes") or [])[-99:] + ["신인감독 김연경"]
+        cfg["dislike_tv_v"] = 1
         try:
             DATA.mkdir(parents=True, exist_ok=True)
             CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -2056,6 +2075,10 @@ def run_job():
     progress("행사 날짜 확인", 91)
     items, past = filter_past_events(items, today, limit=80)
     sources["행사 날짜 확인"] = {"ok": True, "note": f"지난 행사 {len(past)}개 제외"}
+    tv = [it for it in items if broadcast_info(it["keyword"])]
+    if tv:  # 방송 프로그램 안내류는 글감에서 뺌(호규상 12/1 "그런 건 관심없어")
+        items = [it for it in items if not broadcast_info(it["keyword"])]
+        log("방송 안내 글감 제외: " + ", ".join(it["keyword"] for it in tv[:8]))
     if past:
         log("지난 행사 제외: " + ", ".join(it["keyword"] for it in past[:8]))
     progress("점수 계산·기획안 작성", 93)
@@ -4416,7 +4439,7 @@ def pick_auto_drafts(result, per_day, idx, queued, morning):
     used_topics = {r.get("topic") for r in mine_today} | {q.get("topic") for q in queued} | {by_kw[k].get("topic") for k in m_kw if k in by_kw}
     used_topics -= {None, ""}
     cands = [c for cid in result.get("top", []) for c in [items.get(cid)]
-             if c and c.get("learned") not in ("dislike", "written") and norm(c["keyword"]) not in written and norm(c["keyword"]) not in m_kw]
+             if c and c.get("learned") not in ("dislike", "written") and norm(c["keyword"]) not in written and norm(c["keyword"]) not in m_kw and not broadcast_info(c["keyword"])]
     picks, topics = [], set(used_topics)
     for c in cands:  # 1차: 서로 다른 분야(아침 글·이미 써 둔 분야 피함)
         if len(picks) < room and c.get("topic") not in topics:
@@ -4478,7 +4501,7 @@ def run_morning(force=False):
                 for t in d.get("topics", []):
                     for c in t.get("items", []):
                         if c.get("kind") in ("trend", "news") and (c.get("score") or 0) >= 70 and norm(c["keyword"]) not in written \
-                                and c.get("learned") not in ("dislike", "written") and (not issue or c["score"] > issue["score"]):
+                                and c.get("learned") not in ("dislike", "written") and not broadcast_info(c["keyword"]) and (not issue or c["score"] > issue["score"]):
                             issue = c
         except Exception:
             issue = None
@@ -4511,6 +4534,8 @@ def run_morning(force=False):
             style = {"1": "info", "2": "essay", "3": "deal", "4": "culture"}.get(f.group(1) if f else "", "")
         except Exception as e:
             out["errors"].append(f"오늘의 글 계획 실패: {e}")
+        if today_kw and broadcast_info(today_kw):  # 글 계획이 방송 안내 글감을 골랐으면 버리고 오늘의 추천에서(호규상 12/1)
+            today_kw, plan = None, ""
         if not today_kw:
             try:
                 files = sorted(HISTORY.glob("*.json"), reverse=True) if HISTORY.exists() else []
@@ -4519,7 +4544,7 @@ def run_morning(force=False):
                 written = {norm(x.get("keyword", "")) for x in WRITER.index()}
                 for cid in d.get("top", []):
                     c = items.get(cid)
-                    if c and norm(c["keyword"]) not in written and c.get("learned") not in ("dislike", "written"):
+                    if c and norm(c["keyword"]) not in written and c.get("learned") not in ("dislike", "written") and not broadcast_info(c["keyword"]):
                         today_kw, plan = c["keyword"], ""
                         break
             except Exception:
