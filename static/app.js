@@ -2112,6 +2112,7 @@ $("#impGo").onclick = async () => {
                                                   prompts: P.prompts || "", title, tags: P.tags || "", where: "원고 가져오기" });
     $("#importDialog").close();
     DRAFTS = await api("/api/drafts"); DRAFT = rec; renderDrafts();
+    if (rec.img_job) { WAIT_JOBS.add(rec.img_job); watchDrafts(); }  // 들어온 글의 그림 지시문은 AI가 글 제목을 읽고 새로 씀(진행 표시)
     toast(rec.reframed ? `‘${kw}’ 원고를 넣고 그림 지시문을 ${rec.reframed} 포맷으로 바꿨어요(되돌리기 가능)` : `‘${kw}’ 원고를 초안함에 넣었어요 · '본문 복사'로 네이버에 붙여 넣으세요`);
   } catch (err) { toast(err.message); }
 };

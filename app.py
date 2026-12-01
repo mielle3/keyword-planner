@@ -3634,6 +3634,10 @@ class Handler(BaseHTTPRequestHandler):
                 done = _writer.conform_img_format(WRITER, rec["id"])
                 if done:
                     rec = dict(WRITER.get(rec["id"]) or rec, reframed=done)
+                if _writer.img_section_span((WRITER.get(rec["id"]) or {}).get("text", "")) and ai_ready(load_config()):
+                    # 들어온 글의 그림 지시문(대표 문구·칩)은 AI가 글 제목 전체를 읽고 새로 씀(호규상 12/1 "제목이 저게 뭐야" — 남이 쓴 잘린 제목·순번이 대표에 들어감)
+                    job = enqueue_draft({"imgframe": True, "target_id": rec["id"], "keyword": rec.get("keyword") or rec["id"]})
+                    rec = dict(rec, img_job=abs(job))
                 return self._send(200, rec)
             except _writer.WriterError as e:
                 return self._send(400, {"error": str(e)})

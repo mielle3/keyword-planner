@@ -2103,6 +2103,7 @@ def redo_image_prompts(store, cfg, did, progress=None):
         raise WriterError("붙여넣기 방식에서는 자동으로 다시 쓸 수 없어요")
     style = rec.get("style") or "info"
     body = text[:span[0]].rstrip()
+    title1 = (re.search(r"추천 제목[^\n]*\n+\s*1\.\s*([^\n]+)", text) or [None, ""])[1].strip()  # 대표 문구는 글 제목 전체를 읽고 함축(호규상 12/1)
     kind = "그림만" if rec.get("img_format") == "pure" else "T2" if is_travel_fmt(text, rec.get("img_format")) else ("A" if rec.get("img_format") == "info" else "G") if rec.get("img_format") in IMG_FORMATS else ("G" if style in ("essay", "culture") else "A")
     spots = sorted({int(x) for x in re.findall(r"\[📸\s*이미지\s*#(\d+)", body)})
     n = min(max(len(spots), 3), 6)
@@ -2112,7 +2113,9 @@ def redo_image_prompts(store, cfg, did, progress=None):
     fmt_note = IMG_FORMAT_NOTE.get(rec.get("img_format") or "", "") + ("\n\n" + LEAD_STYLE_NOTE[rec["lead_style"]] if rec.get("lead_style") in LEAD_STYLE_NOTE else "")
     user = (fmt_note + "\n\n" if fmt_note else "") + (f"글 종류: {kind} 꼴(그림 틀 참고). 그림 수: {n}장. 본문의 그림 자리(`[📸 이미지 #N …]`)와 번호·역할을 같게 맞춥니다.\n"
             f"그림마다 `[📸 이미지 #N: 역할 · {kind} (비율 — 1:1·3:2·2:1·4:5 중 그 그림에 맞게)]` 머리, `- 그림 글자:` 한 줄, `~~~` 블록 안 영어 한 단락(그림 속 한글만 따옴표 안 한글).\n"
-            "그림 속 숫자·날짜는 아래 본문에 있는 값만 씁니다.\n\n[본문]\n\n" + body[:24000])
+            "그림 속 숫자·날짜는 아래 본문에 있는 값만 씁니다.\n"
+            + (f"글 제목: {title1}\n#1 대표의 큰 문구는 이 글 제목 전체를 읽고 함축한 짧은 문구입니다(제목을 낱말 중간·조사 앞에서 잘라 쓰지 않음). 칩이 있으면 제목·본문에서 확인한 핵심 숫자(예: '6곳')만 넣고 순번(01·#1)은 넣지 않습니다. 장면은 아래 '지금 지시문'에서 가져옵니다.\n" if title1 else "")
+            + "\n[본문]\n\n" + body[:24000] + ("\n\n[지금 지시문(장면 참고)]\n\n" + text[span[0]:span[1]][:8000] if span else ""))
     call = _caller(provider, cfg, store, system, False, note="파일을 만들거나 고치지 말고, '■ Gemini 이미지 프롬프트'로 시작하는 그 칸 하나만 답변으로 출력하세요.")
 
     def ask(u):
@@ -2323,14 +2326,15 @@ def reframe_prompts_offline(rec, text):
             labs = [x for x in labs if not re.search(r"오늘|내일|지금|긴급|임박", x)]  # 때에 묶인 말은 그림에 넣지 않음(내용 ⑥)
             short = [x for x in labs if len(x) <= 16]  # 긴 캡션 문장은 주인공으로 쓰지 않음(썸네일에서 안 읽히고 지난 날짜가 섞임)
             first_fact = next((facts[k][0] for k in sorted(facts) if facts[k]), "")
-            hero = next((x for x in short if re.search(r"\d", x)), short[0] if short else (first_fact or topic))
+            phrase = re.split(r"[,，:：]", title1 or "")[0].strip() or topic  # 글 제목 쉼표 앞 첫 마디 통째로(낱말 중간·조사 앞에서 자르지 않음)
+            hero = phrase
             labs = short
             small = [x for x in labs if x != hero][:2]
             _num = re.compile(r"\d+\s*~\s*\d+\s*월(?:\s*·\s*\d+\s*곳)?|\d+\s*박\s*\d+\s*일|\d+\s*(?:곳|가지|선|개|월)")  # 칩 = 핵심 숫자만(예: '12~2월 · 6곳', '6곳')
-            chip = next((mm.group(0) for x in short + [title1 or ""] for mm in [_num.search(x)] if mm), "")
+            chip = (_num.search(title1 or "") or [""])[0]  # 칩 = 글 제목 속 숫자+단위만(순번 01·#1 금지), 없으면 칩 없음
             mid = (f"A large centered SemiBold charcoal title '{topic}'. " if kind not in ("T2", "T2L") and hero != topic else "")  # 핵심 표현이 제목과 같으면 한 번만  # AI 없이 옮겨 담는 문장도 영어(호규상 11/30 "프롬프트 영어로", 12/1 고성 초안에 한영 섞인 문장)
             if kind == "T2L":  # 흰 매트 표지: 사진 위쪽 남색 칩(핵심 숫자) + 큰 제목, 아래 설명 한 줄(호규상 12/1)
-                mid += ((f"The chip reads '{chip}'. " if chip else "") + f"The title reads '{topic}'. The photograph: " + (scene or f"a realistic view of {topic}")
+                mid += ((f"The chip reads '{chip}'. " if chip else "") + f"The title reads '{phrase}'. The photograph: " + (scene or f"a realistic view of {topic}")
                         + f", photorealistic. In the bottom white margin, the short caption '{topic}'. ")
             else:
                 mid += (f"Below it, on one rounded mustard shape with the same left and right edges, the hero '{hero}' in Bold charcoal, the largest element, over half of the image area. " if kind == "A" else
@@ -2472,6 +2476,11 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=Non
     hero = re.split(r"작은 (흰 )?카드|따라옴|따라오", hero)[0] if hero else ""
     if re.search(r"기준일|시작일|개통|'시작'", hero):
         bad.append("#1 대표: 주인공이 기준일·시작일(할 일 있는 마감으로)")
+    _lq = [q.strip() for q in re.findall(r"['‘]([^'‘’]{2,40})['’]", lead)]
+    if fmt != "pure" and any(re.search(r"[가-힣](?:의|을|를|은|는|에)$", q) for q in _lq if len(q) > 2):  # 잘린 제목('…동해의')
+        bad.append("#1 대표: 문구가 조사로 끝남(잘린 제목 — 글 제목 전체를 함축한 문구로)")
+    if fmt != "pure" and (re.search(r"chip[^.']{0,20}'\s*\d{1,2}\s*'", lead, re.I) or any(re.fullmatch(r"#?\d{1,2}", q) for q in _lq)):  # 순번 칩('01')
+        bad.append("#1 대표: 칩이 순번(01·#1) — 확인한 핵심 숫자(예: '6곳')로")
     if fmt != "pure" and not event and not re.search(r"['‘][^'‘’]*[가-힣][^'‘’]*['’]", lead):  # 대표 = 제목을 함축한 시인성 높은 문구(호규상 12/1)
         bad.append("#1 대표: 제목을 함축한 문구(따옴표 글자) 없음")
     if fmt != "pure" and not event and re.search(r"full-width[^.,;]{0,30}band|\btop band\b|band[^.;]{0,40}at the top|맨 위[^.]{0,20}띠|전폭 띠", lead_draw, re.I):  # 대표는 모든 포맷에서 위 띠 없음(호규상 12/1)

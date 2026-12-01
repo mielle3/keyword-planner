@@ -108,6 +108,14 @@ t10 = TRAVB + sec([LEADT] + [writer.OLD_T2_V233 + " The photograph: a steaming b
 ok(any("92%" in x or "얇은 테두리" in x for x in issues(t10, "essay")), "v233 판(사진 92%) 초안 → 바꿀 대상")
 s10 = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛집"}, t10) or ""
 ok("fills about 97% of the canvas width" in s10 and "1.5%" in s10 and "92%" not in s10 and "noodle soup" in s10, "v233 판 → 얇은 테두리 문장(97%·1.5%), 내용 그대로")
+# 대표 문구·칩(호규상 12/1 "제목이 저게 뭐야": 남이 쓴 잘린 제목 '…동해의'·순번 '01'이 대표에 들어감)
+_cut = LEADT.replace("The chip reads '3곳'. The title reads '성수동 칼국수 맛집'.", "The chip reads '01'. The title reads '북적임은 두고 떠나는 동해의'.")
+_ci = issues(TRAVB + sec([_cut, tp, tp]) + TAGS, "essay")
+ok(any("조사로 끝남" in x for x in _ci) and any("순번" in x for x in _ci), "대표 문구가 조사로 끝남·칩이 순번 → 실패 " + str(_ci[:2]))
+_gt = writer.txt_to_markdown(open(os.path.join(ROOT, "dev", "sample_gemini_travel_end.md"), encoding="utf-8").read(), keyword="강원 고성 가볼만한 곳")
+_gs = writer.reframe_prompts_offline({"style": "essay", "keyword": "강원 고성 가볼만한 곳"}, _gt) or ""
+_g1 = writer.prompt_blocks(_gs)[0]
+ok("The title reads '강원 고성 가볼만한 곳 6곳'" in _g1 and "The chip reads '6곳'" in _g1, "AI 없이 옮겨 담기: 대표 문구 = 글 제목 쉼표 앞 첫 마디 통째로, 칩 = 제목 속 숫자+단위 " + _g1[_g1.find("The chip"):_g1.find("The chip") + 90])
 # 띄어쓰기를 무시하고 여행·맛집 판정(호규상 예 '가평 가볼만한 곳')
 ok(all(writer.is_travel_fmt(k) for k in ("가평 가볼 만한 곳", "가평 가 볼 만한 곳", "가평 가볼만한 곳", "서울 갈 만한 곳", "부산 볼거리", "성수 핫플", "홍대 데이트 코스", "성수 카페")) and not writer.is_travel_fmt("12월 세금 마감"), "여행·맛집 판정: 띄어쓰기 무시")
 # 새로 쓰는 지시문이 한국어 위주면 실패(저장된 옛 초안 검사에는 걸지 않음)
