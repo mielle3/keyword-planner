@@ -1266,7 +1266,7 @@ async function pollDrafts() {
     if (ev.quiet) { if (ev.ok && DRAFT && DRAFT.id === ev.id) { DRAFT = await api("/api/drafts/" + ev.id); renderDrafts(); } continue; }  // 그림 지시문 새 틀로(알림 없이)
     if (ev.cancelled) { if (mine || ev.auto) toast(`‘${ev.keyword}’ 초안을 취소했어요`); continue; }
     if (ev.ok) {
-      toast(ev.imgframe ? `‘${ev.keyword}’ 그림 지시문을 새 그림 틀로 바꿨어요` : `‘${ev.keyword}’ 초안 완성 · Gems 양식 ${ev.check}${ev.auto ? " · 자동으로 미리 썼어요" : ""}`);
+      toast(ev.reformat ? `‘${ev.keyword}’ ${ev.reformat} 포맷으로 다시 짰어요(되돌리기 가능)` : ev.imgframe ? `‘${ev.keyword}’ 그림 지시문을 새 그림 틀로 바꿨어요` : `‘${ev.keyword}’ 초안 완성 · Gems 양식 ${ev.check}${ev.auto ? " · 자동으로 미리 썼어요" : ""}`);
       await loadDrafts(mine ? ev.id : undefined);
       if (mine) showTab("drafts");
     } else if (mine) {
@@ -2114,8 +2114,10 @@ $("#impGo").onclick = async () => {
                                                   prompts: P.prompts || "", title, tags: P.tags || "", where: "원고 가져오기" });
     $("#importDialog").close();
     DRAFTS = await api("/api/drafts"); DRAFT = rec; renderDrafts();
+    if (rec.reformat_job) { WAIT_JOBS.add(rec.reformat_job); watchDrafts(); }  // 본문을 그 글 포맷 꼴로 AI가 다시 짬(호규상 12/1)
     if (rec.img_job) { WAIT_JOBS.add(rec.img_job); watchDrafts(); }  // 들어온 글의 그림 지시문은 AI가 글 제목을 읽고 새로 씀(진행 표시)
-    toast(rec.reframed ? `‘${kw}’ 원고를 넣고 그림 지시문을 ${rec.reframed} 포맷으로 바꿨어요(되돌리기 가능)` : `‘${kw}’ 원고를 초안함에 넣었어요 · '본문 복사'로 네이버에 붙여 넣으세요`);
+    const first = rec.reframed ? `‘${kw}’ 원고를 넣고 그림 지시문을 ${rec.reframed} 포맷으로 바꿨어요(되돌리기 가능)` : `‘${kw}’ 원고를 초안함에 넣었어요`;
+    toast(first + (rec.reformat_job ? ` · 본문을 ${rec.reformat} 포맷으로 다시 짜는 중이에요(사실·장소·숫자 그대로)` : rec.reformat_skipped ? " · 본문은 포맷으로 다시 짜지 않았어요(AI 필요) · 그림 자리만 소제목 아래로 나눴어요" : ""));
   } catch (err) { toast(err.message); }
 };
 $("#writeNew").addEventListener("click", () => { FIX_TARGET = null; });

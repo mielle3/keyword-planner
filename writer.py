@@ -1507,7 +1507,7 @@ def txt_to_markdown(text, prompts="", title="", tags="", keyword=""):
         if p and not IMG_SEC_HEAD.search(t):
             i = t.rfind("■ 네이버 블로그")
             t = (t[:i].rstrip() + "\n\n---\n\n" + p + "\n\n---\n\n" + t[i:]) if i >= 0 else (t + "\n\n---\n\n" + p)
-        return ensure_img_section(t)[0]  # 그림 칸이 없으면 본문 중간에 끼어 있는 지시문을 그림 자리·칸으로(Gemini 글 꼴)
+        return spread_img_spots(ensure_img_section(t)[0])  # 그림 칸이 없으면 본문 중간에 끼어 있는 지시문을 그림 자리·칸으로(Gemini 글 꼴), 끝에 몰렸으면 소제목 아래로 나눔
     tg = (tags or "").strip()
     m = re.search(r"(?:^|\n)((?:#[^\s#]+[ \t]*){5,})\s*$", t)
     if m:
@@ -1546,7 +1546,7 @@ def txt_to_markdown(text, prompts="", title="", tags="", keyword=""):
         parts.append(p)
     if tg:
         parts.append("■ 네이버 블로그 태그 (10~15개)\n" + tg)
-    return ensure_img_section("\n\n---\n\n".join(parts) + "\n")[0]
+    return spread_img_spots(ensure_img_section("\n\n---\n\n".join(parts) + "\n")[0])
 
 
 def check_draft(text, style="info", img=False, fmt=None, lead_style=None):
@@ -1557,6 +1557,8 @@ def check_draft(text, style="info", img=False, fmt=None, lead_style=None):
     ip = image_prompt_issues(text, style, fmt, lang=True, lead_style=lead_style) if img else None  # 그림 지시문 검사는 새로 쓴 초안을 고쳐 쓰게 하는 데에만(화면에는 안 보임 · 허브 2026-11-30)
     if ip is not None:
         r["items"].append({"name": "그림 지시문: 대표 핵심 크게·배색 코드·테두리 없음·서명 없음(허브 그림 규칙)", "ok": not ip, "note": " · ".join(ip[:4])})
+    sp = img_spot_issues(text)
+    r["items"].append({"name": "그림 자리가 본문 사이에 나뉨(끝에 몰리거나 붙어 있지 않음)", "ok": not sp, "note": " · ".join(sp)})
     c = coined_left(text)
     r["items"].append({"name": "'돈 일정' 같은 지어낸 묶음말 없음(제목·본문)", "ok": not c, "note": "·".join(c)})
     r["total"] = len(r["items"]); r["passed"] = sum(1 for x in r["items"] if x["ok"]); r["ok"] = r["passed"] == r["total"]
@@ -1996,6 +1998,94 @@ def _is_inline_prompt(par):
     return None
 
 
+_SPOT_LINE = re.compile(r"^\s*\[📸\s*이미지\s*#(\d+)\s*삽입 위치\s*[:：]\s*([^\]]*)\]\s*$")
+_END_HEAD = re.compile(r"^##\s*(?:\d+[.)]\s*)?(마무리|정리|맺음말)")
+
+
+def _body_bounds(text):
+    """본문(그림 자리가 놓이는 곳)의 (시작, 끝): '[본문 시작]' 뒤부터 참고 자료·그림 지시문 칸·태그 앞까지."""
+    t = text or ""
+    i = t.find("[본문 시작]")
+    s = i + len("[본문 시작]") if i >= 0 else 0
+    ends = [s + m.start() for m in (re.search(r"\n(?:-{3,}\s*\n+\s*)?■\s*(?:참고한|Gemini 이미지 프롬프트|이미지 생성 가이드|네이버 블로그)", t[s:]),) if m]
+    return s, (min(ends) if ends else len(t))
+
+
+def img_spot_issues(text):
+    """그림 자리가 본문 사이에 나뉘어 있나(호규상 12/1 "이미지도 다 하단에 몰아넣고 뭐지?"): 둘이 본문 문단 없이 붙어 있거나, 마지막 소제목 뒤에 2개 넘게 있으면 문제."""
+    s, e = _body_bounds(text)
+    lines = (text or "")[s:e].split("\n")
+    bad, prev_spot, between, after_last, seen_head = [], False, False, 0, False
+    for ln in lines:
+        st = ln.strip()
+        if not st or st == "---":
+            continue
+        if _SPOT_LINE.match(st):
+            if prev_spot and not between:
+                bad.append("그림 자리 둘이 본문 문단 없이 붙어 있음")
+            prev_spot, between = True, False
+            after_last += 1 if seen_head else 0
+            continue
+        if re.match(r"^##\s", st):
+            seen_head, after_last = True, 0
+        elif prev_spot:
+            between = True
+    if after_last > 2:
+        bad.append(f"마지막 소제목 뒤에 그림 자리 {after_last}개")
+    return sorted(set(bad))
+
+
+def spread_img_spots(text):
+    """끝에 몰린 그림 자리를 본문에 나눠 놓음(호규상 12/1 "이미지도 다 하단에 몰아넣고 뭐지?", 허브 원인 ① — Gemini 글은 지시문을 본문 끝에 몰아 둠).
+    #1은 도입 문단 뒤, #2부터는 지시문·자리 이름과 이름이 맞는 소제목 아래(첫 문단 뒤)에 하나씩, 못 맞추면 소제목 순서대로. 번호·지시문은 그대로."""
+    if not img_spot_issues(text):
+        return text
+    t = text
+    s, e = _body_bounds(t)
+    lines = t[s:e].split("\n")
+    spots = [(int(m.group(1)), m.group(2).strip()) for m in (_SPOT_LINE.match(x) for x in lines) if m]
+    lines = [x for x in lines if not _SPOT_LINE.match(x)]
+    heads = [i for i, x in enumerate(lines) if re.match(r"^##\s", x.strip()) and not _END_HEAD.match(x.strip())]
+    blocks = prompt_blocks(t)
+    hlabels = dict(re.findall(r"\[📸\s*이미지\s*#(\d+)\s*[:：]\s*([^\]\n]+)\]", t[img_section_span(t)[0]:] if img_section_span(t) else ""))
+
+    def para_end(i):  # i줄 뒤 첫 문단의 마지막 줄(문단이 없거나 바로 소제목이면 i)
+        j = i + 1
+        while j < len(lines) and not lines[j].strip():
+            j += 1
+        if j >= len(lines) or re.match(r"^##\s", lines[j].strip()):
+            return i
+        while j + 1 < len(lines) and lines[j + 1].strip() and not re.match(r"^##\s", lines[j + 1].strip()):
+            j += 1
+        return j
+
+    def head_name(i):
+        return re.sub(r"^##\s*(?:\d+[.)]\s*)?", "", lines[i].strip()).strip()
+
+    plan, h_ptr = {}, -1
+    for n, lab in spots:
+        if n == 1 or not heads:
+            first = heads[0] if heads else len(lines)
+            intro = next((i for i in range(first) if lines[i].strip() and lines[i].strip() != "---"), None)
+            at = para_end(intro - 1) if intro is not None else max(0, first - 1)
+            plan.setdefault(at, []).append(f"[📸 이미지 #{n} 삽입 위치: {lab or '대표 이미지'}]")
+            continue
+        hay = " ".join([lab, hlabels.get(str(n), ""), blocks[n - 1] if n - 1 < len(blocks) else ""])
+        rest = [h for h in heads if heads.index(h) > h_ptr]
+        hit = next((h for h in rest if any(len(tok) >= 2 and tok in hay for tok in re.findall(r"[가-힣A-Za-z0-9]{2,}", head_name(h)))), None)
+        h = hit if hit is not None else (rest[0] if rest else heads[-1])
+        h_ptr = max(h_ptr, heads.index(h))
+        name = lab if lab and lab not in ("마무리", "정리", "맺음말") and not re.fullmatch(r"그림\s*\d+", lab) else head_name(h)[:30]
+        plan.setdefault(para_end(h), []).append(f"[📸 이미지 #{n} 삽입 위치: {name}]")
+    out = []
+    for i, x in enumerate(lines):
+        out.append(x)
+        for sp in plan.get(i, []):
+            out += ["", sp, ""]
+    body = re.sub(r"\n{3,}", "\n\n", "\n".join(out)).rstrip() + "\n"
+    return t[:s] + body + t[e:]
+
+
 def ensure_img_section(text, add_spots=False):
     """그림 지시문 칸('■ Gemini 이미지 프롬프트')이 없는 글을 초안 꼴로(호규상 11/30 Gemini 글을 '원고 가져오기'로 넣고 '이미지 프롬프트 전체 새로 쓰기'를 누르니 오류).
     ① 본문 중간에 끼어 있는 그림 지시문(영어 단락·'이미지:'·'[이미지 …]'·'Prompt:')을 그림 자리 '[📸 이미지 #N 삽입 위치: …]'로 바꾸고 내용은 새 칸의 #N으로 옮김
@@ -2361,6 +2451,21 @@ def reframe_prompts_offline(rec, text):
         tail = f" Below, small text '자료: {src}'." if src and kind == "A" and n > 1 else ""  # 대표에는 출처 줄 없음(호규상 12/1)
         out += [f"[📸 이미지 #{n}: {head} · {kind} ({rt})]", "- 그림 글자: " + (" / ".join(labs) if labs else head), "~~~", (f + " " + mid + tail + " " + back).strip(), "~~~", ""]
     return "\n".join(out).rstrip()
+
+
+def reformat_name(rec):
+    """들어온 원고를 다시 짤 글 포맷 이름(여행·맛집이면 그 포맷, 아니면 글 종류)."""
+    fmt = rec.get("img_format") or ("travel" if is_travel_fmt(rec.get("text", ""), None) else "")
+    return "여행·맛집" if fmt == "travel" else {"essay": "읽을거리", "culture": "문화", "deal": "할인·구매"}.get(rec.get("style") or "", "정보")
+
+
+def reformat_instruction(name):
+    """밖에서 쓴 원고(Gemini 등)의 본문을 그 글 포맷의 KP 지침 꼴로 다시 짜는 요청(호규상 12/1 "이 글은 왜 기존의 여행/맛집 포맷으로 글을 쓰지 않았어?",
+    "gemini 등 외부의 이미지 프롬프트라도 우리 기본 형태에 맞춰 수정을 무조건 해야 할 것" · 허브 원인 ②: 가져오기가 그림 틀만 바꾸고 본문은 그대로 둠)."""
+    return (f"이 초안은 다른 곳(Gemini 등)에서 쓴 원고를 가져온 것입니다. 본문을 이 글 포맷({name})의 작가 지침 꼴(출력 양식의 소제목 짜임·정보 칸·표·마무리 그대로)로 다시 짜 주세요. "
+            "원고의 사실·장소·이름·숫자·날짜·문장의 뜻은 그대로 두고, 지어내거나 빼지 않습니다(원고에 없는 정보 칸 값은 '확인 필요'). "
+            "그림 자리 '[📸 이미지 #N 삽입 위치: …]'는 번호·개수를 그대로 두고 #1은 도입 뒤, #2부터는 내용이 맞는 소제목 아래에 하나씩 둡니다. "
+            "'■ Gemini 이미지 프롬프트' 칸·참고한 공식 자료·태그는 글자 하나 바꾸지 않습니다.")
 
 
 def conform_img_format(store, did):

@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-243"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-244"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3634,6 +3634,14 @@ class Handler(BaseHTTPRequestHandler):
                 done = _writer.conform_img_format(WRITER, rec["id"])
                 if done:
                     rec = dict(WRITER.get(rec["id"]) or rec, reframed=done)
+                if ai_ready(load_config()):  # 본문도 그 글 포맷 꼴로 AI가 다시 짬(사실·장소·숫자 그대로, 되돌리기 가능 · 호규상 12/1 "왜 기존의 여행/맛집 포맷으로 글을 쓰지 않았어?")
+                    cur = WRITER.get(rec["id"]) or rec
+                    nm = _writer.reformat_name(cur)
+                    rj = enqueue_draft({"target_id": rec["id"], "keyword": cur.get("keyword") or rec["id"], "style": cur.get("style") or "info",
+                                        "img_format": cur.get("img_format") or "", "revise_instruction": _writer.reformat_instruction(nm), "reformat": nm})
+                    rec = dict(rec, reformat_job=abs(rj), reformat=nm)
+                else:
+                    rec = dict(rec, reformat_skipped=True)  # AI가 없으면 그림 자리만 나눔 → 화면에 '본문은 포맷으로 다시 짜지 않았어요(AI 필요)'
                 if _writer.img_section_span((WRITER.get(rec["id"]) or {}).get("text", "")) and ai_ready(load_config()):
                     # 들어온 글의 그림 지시문(대표 문구·칩)은 AI가 글 제목 전체를 읽고 새로 씀(호규상 12/1 "제목이 저게 뭐야" — 남이 쓴 잘린 제목·순번이 대표에 들어감)
                     job = enqueue_draft({"imgframe": True, "target_id": rec["id"], "keyword": rec.get("keyword") or rec["id"]})
@@ -4247,6 +4255,8 @@ def draft_worker():
                     if rec and rec.get("id"):  # 붙여 넣은 글·부분 수정에 밖의 지시문이 남았으면 그 글 포맷 틀로(들어오는 길 공통)
                         _writer.conform_img_format(WRITER, rec["id"])
                     ev.update(ok=True, id=rec["id"], title=rec.get("title", ""), check=f"{rec['check']['passed']}/{rec['check']['total']}")
+                    if job["item"].get("reformat"):
+                        ev["reformat"] = job["item"]["reformat"]  # 화면: '○○ 포맷으로 다시 짰어요(되돌리기 가능)'
                     print(f"[{datetime.now(KST):%H:%M}] 초안 완성{' (자동)' if job['auto'] else ''}: {job['keyword']} · 양식 {ev['check']}")
             except _writer.DraftCancelled if job.get("yield") else ():  # 사람이 누른 일 때문에 비켜선 뒤 작업: 시도 횟수 되돌리고 맨 뒤로
                 tid = job["item"].get("target_id")

@@ -129,6 +129,15 @@ ok(not [x for x in (writer.draft_img_issues({"style": "info", "created_at": "202
 _is = writer.reframe_prompts_offline({"style": "info", "keyword": "에너지캐시백 신청 방법"}, _it) or ""
 _i1 = writer.prompt_blocks(_is)[0]
 ok(_is and not [x for x in issues(_is, "info") if x.startswith("#1")] and "자료:" not in _i1 and "100원" not in _i1 and "A real photograph of" in _i1, "AI 없이 옮겨 담기: 정보 대표 = 제목 문구 + 실사 사진, 금액·출처 없음")
+# 그림 자리: Gemini가 지시문을 본문 끝에 몰아 쓴 글 → 소제목 아래로 나눔(호규상 12/1 "이미지도 다 하단에 몰아넣고 뭐지?", 허브)
+_dump = open(os.path.join(ROOT, "dev", "sample_gemini_travel_dump.md"), encoding="utf-8").read()
+ok(writer.img_spot_issues(writer.ensure_img_section(_dump)[0]), "끝에 몰린 그림 자리 → 검사가 잡음 " + str(writer.img_spot_issues(writer.ensure_img_section(_dump)[0])))
+_dt = writer.txt_to_markdown(_dump, keyword="강원 고성 가볼만한 곳")
+_db = _dt[:_dt.find("■ 참고")]
+_order = re.findall(r"^## (?:\d+\. )?(.+)$|^\[📸 이미지 #(\d+) 삽입 위치: ([^\]]+)\]", _db, re.M)
+_seq = [("H:" + a_) if a_ else f"#{b_}" for a_, b_, c_ in _order]
+ok(not writer.img_spot_issues(_dt) and _seq == ["#1", "H:통일전망대", "#2", "H:화진포", "#3", "H:송지호", "#4", "H:마무리"] and len(writer.prompt_blocks(_dt)) == 4,
+   "가져오기: #1 도입 뒤, #2~ 이름 맞는 소제목 아래 " + " ".join(_seq))
 _gt = writer.txt_to_markdown(open(os.path.join(ROOT, "dev", "sample_gemini_travel_end.md"), encoding="utf-8").read(), keyword="강원 고성 가볼만한 곳")
 _gs = writer.reframe_prompts_offline({"style": "essay", "keyword": "강원 고성 가볼만한 곳"}, _gt) or ""
 _g1 = writer.prompt_blocks(_gs)[0]
