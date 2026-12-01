@@ -124,6 +124,8 @@ ok(all("equals the empty space below" in b for b in writer.prompt_blocks(_mid)) 
 _it = writer.txt_to_markdown(open(os.path.join(ROOT, "dev", "sample_gemini_info_cover.md"), encoding="utf-8").read(), keyword="에너지캐시백 신청 방법")
 _ii = issues(_it, "info")
 ok(any("글자 덩어리" in x for x in _ii) and any("금액·단계" in x for x in _ii) and any("실사 사진" in x for x in _ii), "글자 위주 정보 대표(금액 카드·단계 칩·출처) → 실패 " + str([x for x in _ii if x.startswith("#1")][:3]))
+ok(not [x for x in (writer.draft_img_issues({"style": "info", "created_at": "2026-12-01T11:50:00+09:00"}, _it) or []) if "덩어리" in x or "실사" in x or "금액·단계" in x]
+   and [x for x in (writer.draft_img_issues({"style": "info", "created_at": "2026-12-01T13:00:00+09:00"}, _it) or []) if "덩어리" in x], "대표 본문 내용 검사는 다음 글부터(이미 만든 초안은 저절로 다시 쓰지 않음, 호규상 12/1)")
 _is = writer.reframe_prompts_offline({"style": "info", "keyword": "에너지캐시백 신청 방법"}, _it) or ""
 _i1 = writer.prompt_blocks(_is)[0]
 ok(_is and not [x for x in issues(_is, "info") if x.startswith("#1")] and "자료:" not in _i1 and "100원" not in _i1 and "A real photograph of" in _i1, "AI 없이 옮겨 담기: 정보 대표 = 제목 문구 + 실사 사진, 금액·출처 없음")

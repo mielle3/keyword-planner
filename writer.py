@@ -2451,14 +2451,18 @@ def _drawn(prompt):
     return " ".join(p for p in parts if not re.search(r"않|없음|없이|금지|빼|\bno\b|\bnot\b|without", p, re.I))
 
 
+LEAD_CONTENT_SINCE = "2026-12-01T12:30"  # 대표 = 제목 문구+핵심 컨셉+실사(본문 구체 내용 없음) 검사는 이 시각 뒤에 만든 초안부터(호규상 12/1 "다음 글부터는 수정될 수 있도록" — 마운자로 글 등 이미 만든 초안은 저절로 다시 쓰지 않음)
+
+
 def draft_img_issues(rec, text):
     """저장된 초안의 그림 지시문을 '지금' 규칙으로 검사(저장 때 검사 결과가 아니라 열 때마다). 방문 후기·특별 이벤트는 그림 규칙 예외."""
     if rec.get("visit") or rec.get("style") == "visit" or rec.get("event"):
         return None
-    return image_prompt_issues(text, rec.get("style") or "info", rec.get("img_format"), lead_style=rec.get("lead_style"))
+    return image_prompt_issues(text, rec.get("style") or "info", rec.get("img_format"), lead_style=rec.get("lead_style"),
+                               lead_content=str(rec.get("created_at") or "9") >= LEAD_CONTENT_SINCE)
 
 
-def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=None):
+def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=None, lead_content=True):
     """그림 지시문 점검(허브 그림 규칙): 배색 코드·서명 없음·테두리·배치·숫자 많은 물건·날짜 표기."""
     blocks = prompt_blocks(text)
     if style in ("visit",):
@@ -2487,7 +2491,7 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=Non
     _lc = lead
     for _pc in (_frame_piece("공통 앞(모든 그림)"), _frame_piece("A 공통 앞"), _frame_piece("G 공통 앞"), _frame_piece("A 대표 앞"), _frame_piece("G 대표 앞"), _frame_piece("T2 대표 앞"), _frame_piece("T2 공통 앞"), _frame_piece("공통 뒤(모든 꼴)")):
         _lc = _lc.replace(_pc, " ") if _pc else _lc  # 틀 문장을 뺀 '이 그림 내용'
-    if fmt != "pure" and not event and (lead_style or "") not in ("map", "course"):  # 대표 = 제목 문구 + 핵심 컨셉 한마디 + 실사 큰 몫, 본문 구체 내용 없음(호규상 12/1, 허브 38f811e · 지도·코스 대표는 꼴이 장소 이름을 씀)
+    if lead_content and fmt != "pure" and not event and (lead_style or "") not in ("map", "course"):  # 대표 = 제목 문구 + 핵심 컨셉 한마디 + 실사 큰 몫, 본문 구체 내용 없음(호규상 12/1, 허브 38f811e · 지도·코스 대표는 꼴이 장소 이름을 씀)
         _kq = re.findall(r"['‘]([^'‘’]*[가-힣][^'‘’]*)['’]", _lc)
         if len(_kq) > 3:
             bad.append(f"#1 대표: 글자 덩어리 {len(_kq)}개(제목 문구 + 핵심 컨셉 한마디까지, 본문 내용은 본문 그림으로)")
