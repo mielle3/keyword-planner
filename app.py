@@ -4308,6 +4308,12 @@ def draft_worker():
                     ev.update(ok=True, id=rec["id"], title=rec.get("title", ""), check=f"{rec['check']['passed']}/{rec['check']['total']}")
                     if job["item"].get("reformat"):
                         ev["reformat"] = job["item"]["reformat"]  # 화면: '○○ 포맷으로 다시 짰어요(되돌리기 가능)'
+                        cur = WRITER.get(rec["id"]) or {}
+                        if (cur.get("import_opts") or {}).get("spots", "auto") == "auto":  # 다시 짠 뒤 그림 자리를 한 번 더 소제목마다(새로 생긴 소제목 포함 · 허브 설계 ③-4)
+                            t2 = _writer.fill_heading_spots(_writer.spread_img_spots(cur.get("text", ""), force=True))
+                            if t2 != cur.get("text", ""):
+                                WRITER.overwrite(rec["id"], t2)
+                                _writer.conform_img_format(WRITER, rec["id"])
                         src = (WRITER.get(rec["id"]) or {}).get("src_facts") or []
                         miss, new = _writer.compare_facts(src, (WRITER.get(rec["id"]) or {}).get("text", ""))  # 사실 보존 대조(허브 설계 ④)
                         WRITER.set_meta(rec["id"], fact_check={"missing": miss[:40], "new": new[:40], "at": datetime.now(KST).isoformat(timespec="seconds")})

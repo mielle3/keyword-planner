@@ -2097,6 +2097,7 @@ def _is_inline_prompt(par):
 
 _SPOT_LINE = re.compile(r"^\s*\[📸\s*이미지\s*#(\d+)\s*삽입 위치\s*[:：]\s*([^\]]*)\]\s*$")
 _END_HEAD = re.compile(r"^##\s*(?:\d+[.)]\s*)?(마무리|정리|맺음말)")
+_NO_SPOT_HEAD = re.compile(r"^##\s*(?:\d+[.)]\s*)?(마무리|정리|맺음말|목차|한눈에 (?:보기|요약)|핵심만 먼저 보기|자주 묻는 질문|FAQ)")  # 그림 자리를 두지 않는 소제목(맺음·목차·요약·질문 칸)
 
 
 def _body_bounds(text):
@@ -2142,7 +2143,7 @@ def spread_img_spots(text, force=False):
     lines = t[s:e].split("\n")
     spots = [(int(m.group(1)), m.group(2).strip()) for m in (_SPOT_LINE.match(x) for x in lines) if m]
     lines = [x for x in lines if not _SPOT_LINE.match(x)]
-    heads = [i for i, x in enumerate(lines) if re.match(r"^##\s", x.strip()) and not _END_HEAD.match(x.strip())]
+    heads = [i for i, x in enumerate(lines) if re.match(r"^##\s", x.strip()) and not _NO_SPOT_HEAD.match(x.strip())]
     blocks = prompt_blocks(t)
     hlabels = dict(re.findall(r"\[📸\s*이미지\s*#(\d+)\s*[:：]\s*([^\]\n]+)\]", t[img_section_span(t)[0]:] if img_section_span(t) else ""))
 
@@ -2192,7 +2193,7 @@ def fill_heading_spots(text, cap=6):
         return t
     s, e = _body_bounds(t)
     lines = t[s:e].split("\n")
-    heads = [i for i, x in enumerate(lines) if re.match(r"^##\s", x.strip()) and not _END_HEAD.match(x.strip())]
+    heads = [i for i, x in enumerate(lines) if re.match(r"^##\s", x.strip()) and not _NO_SPOT_HEAD.match(x.strip())]
     spot_at = [i for i, x in enumerate(lines) if _SPOT_LINE.match(x)]
     total = len(spot_at)
     adds = {}

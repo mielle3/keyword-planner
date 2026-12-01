@@ -164,6 +164,9 @@ ok(writer.is_prompts_only(_po) and not writer.is_prompts_only(_dump), "지시문
 _st0 = writer.Store(tempfile.mkdtemp()); _r0 = writer.save_draft(_st0, {}, {"keyword": "고성", "style": "essay"}, [], writer.txt_to_markdown(_dump, keyword="고성"), "manual", "x", None)
 _o0 = writer.replace_img_section(_st0, _r0["id"], _po); writer.conform_img_format(_st0, _r0["id"]); _t0 = _st0.get(_r0["id"])["text"]
 ok(len(writer.prompt_blocks(_t0)) == 4 and not writer.img_spot_issues(_t0) and "Hwajinpo" in _t0 and not writer.draft_img_issues(_st0.get(_r0["id"]), _t0), "지시문만 → 열린 초안 그림 지시문 칸 교체·틀 맞춤(모자란 번호 채움)")
+_tt = "[본문 시작]\n\n도입.\n\n[📸 이미지 #1 삽입 위치: 대표 이미지]\n\n## 핵심만 먼저 보기\n\n요약.\n\n## 1. 가\n\n문단.\n\n## 2. 나\n\n문단.\n\n## 자주 묻는 질문\n\nQ.\n\n---\n\n■ Gemini 이미지 프롬프트 (1장)\n\n[📸 이미지 #1: 대표 (1:1)]\n~~~\nA photo.\n~~~\n"
+_tf = writer.fill_heading_spots(_tt)
+ok(re.findall(r"삽입 위치: ([^\]]+)", _tf) == ["대표 이미지", "가", "나"] and len(writer.prompt_blocks(_tf)) == 3, "AI가 다시 짠 뒤 새 소제목에도 그림 자리(요약·질문 칸 제외) " + str(re.findall(r"삽입 위치: ([^\]]+)", _tf)))
 _dx = writer.docx_to_text(writer.build_docx(writer.txt_to_markdown(_dump, keyword="고성"), "고성"))
 ok("## " in _dx or "통일전망대" in _dx, "Word(.docx) 원고 읽기")
 _gt = writer.txt_to_markdown(open(os.path.join(ROOT, "dev", "sample_gemini_travel_end.md"), encoding="utf-8").read(), keyword="강원 고성 가볼만한 곳")
@@ -451,7 +454,7 @@ def _revise(st):
     return writer.save_draft(st, {}, {"keyword": "강원 고성 가볼만한 곳", "style": "essay", "target_id": did}, [], _GE, "manual", "부분 수정", None)["id"]
 _path("5 부분 수정(새 지시문)", _revise)
 import inspect as _insp  # 앱의 네 저장 자리(가져오기·zip·편집 저장·작성/부분 수정 작업)가 모두 같은 함수를 부르는지
-ok(open(os.path.join(ROOT, "app.py"), encoding="utf-8").read().count("_writer.conform_img_format(WRITER") == 5, "앱 저장 자리 다섯 곳(가져오기·지시문만 넣기·zip·편집 저장·작성/부분 수정) 모두 conform_img_format 호출")
+ok(open(os.path.join(ROOT, "app.py"), encoding="utf-8").read().count("_writer.conform_img_format(WRITER") == 6, "앱 저장 자리 여섯 곳(가져오기·지시문만 넣기·zip·편집 저장·작성/부분 수정·다시 짠 뒤 그림 자리) 모두 conform_img_format 호출")
 
 # 포맷 고정표 대조(허브 rules/FORMATS.md 8d125eb · 호규상 12/1 "자꾸 뭐가 꼬여서 이상하게 바뀌어가"): 포맷마다 대표·본문 머리 문장의 필수 낱말·금지 요소
 _FP = writer._frame_piece
