@@ -42,6 +42,9 @@ def sec(blocks, fmt="fence"):
             if "Cover image:" in b:  # 띠 구절을 바꾼 대표 앞 문장에서만 배색 구절도(공통 앞(모든 그림)은 그대로 두어야 틀 문장으로 알아봄)
                 b = b.replace("for the full-width top band plus at most one or two small key highlights", "only for one or two small key highlights")
             b = re.sub(r"맨 위에 그림 높이 약 11%의 겨자 띠, 그 가운데에 차콜 글씨 '([^']*)'\.", "", b)
+            # 대표는 본문 구체 내용(금액·카드·출처 줄) 없이 제목 문구 + 실사 사진 큰 몫(호규상 12/1, 허브 38f811e) — 본보기의 본문 그림 구절을 대표용으로
+            b = re.sub(r"그 아래 같은 좌우 끝선의 보조색 둥근 카드 하나 안 가운데에 .*?그림에서 가장 크게 둡니다\. ", "그 아래 지면의 큰 몫을 차지하는 밝은 실사 사진: 거실 벽의 전기 계량기와 따뜻한 조명. ", b)
+            b = re.sub(r"그 아래 한 줄 '[^']*'\. |아래 왼쪽 작은 차콜 Light 글씨 '자료:[^']*'\. ", "", b)
         out.append(f"[📸 이미지 #{i}: {'대표' if i == 1 else '섹션'}]")
         out += (["~~~", b, "~~~", ""] if fmt == "fence" else ["Prompt: " + b, ""] if fmt == "prompt" else [b, ""])
     return H + "\n".join(out)
@@ -117,6 +120,13 @@ _old_mid = writer.OLD_T2_V237 + " The photograph: a steaming bowl of Korean knif
 ok(any("정가운데" in x for x in issues(TRAVB + sec([LEADT, _old_mid, _old_mid]) + TAGS, "essay")), "설명 줄 위아래 빈칸 같음 문장 없는 흰 매트 → 실패")
 _mid = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛집"}, TRAVB + sec([LEADT, _old_mid, _old_mid]) + TAGS) or ""
 ok(all("equals the empty space below" in b for b in writer.prompt_blocks(_mid)) and "noodle soup" in _mid, "v237 판 흰 매트·대표 → 설명 줄 정가운데 문장으로, 내용 그대로")
+# 대표 = 제목 문구 + 핵심 컨셉 + 실사 큰 몫, 본문 금액·단계·카드·칩·출처 없음(호규상 12/1 마운자로 글 대표 "너무 텍스트 위주의 부적절한 대표 이미지", 허브 38f811e)
+_it = writer.txt_to_markdown(open(os.path.join(ROOT, "dev", "sample_gemini_info_cover.md"), encoding="utf-8").read(), keyword="에너지캐시백 신청 방법")
+_ii = issues(_it, "info")
+ok(any("글자 덩어리" in x for x in _ii) and any("금액·단계" in x for x in _ii) and any("실사 사진" in x for x in _ii), "글자 위주 정보 대표(금액 카드·단계 칩·출처) → 실패 " + str([x for x in _ii if x.startswith("#1")][:3]))
+_is = writer.reframe_prompts_offline({"style": "info", "keyword": "에너지캐시백 신청 방법"}, _it) or ""
+_i1 = writer.prompt_blocks(_is)[0]
+ok(_is and not [x for x in issues(_is, "info") if x.startswith("#1")] and "자료:" not in _i1 and "100원" not in _i1 and "A real photograph of" in _i1, "AI 없이 옮겨 담기: 정보 대표 = 제목 문구 + 실사 사진, 금액·출처 없음")
 _gt = writer.txt_to_markdown(open(os.path.join(ROOT, "dev", "sample_gemini_travel_end.md"), encoding="utf-8").read(), keyword="강원 고성 가볼만한 곳")
 _gs = writer.reframe_prompts_offline({"style": "essay", "keyword": "강원 고성 가볼만한 곳"}, _gt) or ""
 _g1 = writer.prompt_blocks(_gs)[0]
