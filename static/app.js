@@ -2288,7 +2288,7 @@ const ESSAY_RE = /영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠
 const INFO_RE = /신청|지원금|환급|세금|보험|대출|계산|기준|조건|방법|절차|서류|일정|마감|등급컷|과태료|요금|금리|연말정산|청약|발표|접수/;
 function guessStyle(kw, topic) { if (DEAL_RE.test(kw || "")) return "deal"; if (INFO_RE.test(kw || "")) return "info"; if (CULTURE_RE.test(kw || "") || ["영화", "드라마", "방송", "공연·전시", "음악", "책", "문학·책", "만화·애니"].includes(topic || "")) return "culture"; return ESSAY_RE.test(`${kw || ""} ${topic || ""}`) ? "essay" : "info"; }
 const STYLE_NAME = { info: "서술형", essay: "정보형", deal: "할인·구매형", visit: "방문 후기", culture: "문화" };
-const CULTURE_RE = /영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니메이션|웹툰|책|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우/;
+const CULTURE_RE = /영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니메이션|웹툰|(?<![정대산방시])책(?![임정])|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우/;
 const DEAL_RE = /할인|블프|블랙프라이데이|사이버먼데이|직구|핫딜|특가|쿠폰|프로모션|캐시백|최저가|세일|타임딜|사전예약|사전 예약|얼리버드|예매 오픈|티켓 오픈|티켓팅|예매|요금제|통신사 혜택|카드 혜택|광군제|아마존|알리|테무|쿠팡 로켓|정가/;
 function wStyleHintImg() { try { wImgHint(); } catch {} }
 function wStyleHint() { wStyleHintImg(); const kw = $("#wKeyword").value.trim(); $("#wStyleHint").textContent = kw && ($("#wStyle [aria-checked=true]")?.dataset.ws || "") === "" ? `자동 → ${STYLE_NAME[guessStyle(kw)]}` : ""; }
