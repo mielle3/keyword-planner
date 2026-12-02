@@ -2115,7 +2115,7 @@ function impRender() {
   $("#impGo").disabled = false;
   const travel = o.img_format === "travel";
   $("#impRows").innerHTML = [
-    impRow("iStyle", "글 종류", [["info", "정보"], ["essay", "읽을거리"], ["deal", "할인·구매"], ["culture", "문화"]], o.style, "is"),
+    impRow("iStyle", "글 종류", [["info", "서술"], ["essay", "정보"], ["deal", "할인·구매"], ["culture", "문화"]], o.style, "is"),
     impRow("iCat", "카테고리", [["", "자동"], ["지수", "지수"], ["교육", "교육"], ["문화", "문화"]], o.cat, "ic"),
     impRow("iImg", "이미지 포맷", [["info", "정보"], ["travel", "여행·맛집"], ["concept", "문화·컨셉"], ["pure", "그림만"]], o.img_format, "ii"),
     impRow("iLead", "대표 그림", [["", "표지"], ["map", "가로 지도"]].concat(travel ? [["course", "일러스트 코스", { rec: P.auto.course }]] : []), o.lead_style, "il"),
@@ -2192,7 +2192,7 @@ $("#impFile").onchange = async e => {
       <button type="button" role="radio" data-way="write" aria-checked="${!pk.has_manuscript}">AI가 자료로 글쓰기</button>
       <button type="button" role="radio" data-way="as_is" aria-checked="${pk.has_manuscript}" ${pk.has_manuscript ? "" : "disabled"}>완성 원고 그대로 넣기</button>
     </div>
-    <div class="imp-opts"><label><span>글 종류</span><select id="impStyle"><option value="">자동</option><option value="info">정보형</option><option value="essay">읽을거리형</option><option value="culture">문화</option><option value="deal">할인·구매형</option></select></label>
+    <div class="imp-opts"><label><span>글 종류</span><select id="impStyle"><option value="">자동</option><option value="info">서술형</option><option value="essay">정보형</option><option value="culture">문화</option><option value="deal">할인·구매형</option></select></label>
       <label><span>주제(키워드)</span><input id="impKw" value="${esc(pk.topic_guess || "")}" placeholder="비우면 자료에서 정함"></label></div>`;
   $("#impText").value = ""; $("#impText").rows = 3; $("#impText").placeholder = "AI에게 덧붙일 말 (선택)";
   const setWay = w => { $$("#impPack [data-way]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.way === w))); IMP_ZIP.way = w; $("#impText").hidden = w === "as_is"; impStep(1); };
@@ -2283,11 +2283,11 @@ $("#wGo").onclick = async () => {
 };
 
 
-/* ---------- 글 종류: 정보형 / 읽을거리형 (자동 판단은 서버와 같은 규칙) ---------- */
+/* ---------- 글 종류: 서술형(info) / 정보형(essay) — 화면 이름만 바꿈, 안쪽 이름 그대로(호규상 12/2 "이름도 바꿔 … 서술형, 정보형", 고른 답 "읽을거리형 → 정보형, 정보형 → 서술형") ---------- */
 const ESSAY_RE = /영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니|웹툰|책|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|공연 후기|전시 후기|관람 후기|후기|리뷰|여행기|여행 코스|가볼만한|데이트|맛집|카페|브런치|일상|감성|추천작|작품|시리즈|명작/;
 const INFO_RE = /신청|지원금|환급|세금|보험|대출|계산|기준|조건|방법|절차|서류|일정|마감|등급컷|과태료|요금|금리|연말정산|청약|발표|접수/;
 function guessStyle(kw, topic) { if (DEAL_RE.test(kw || "")) return "deal"; if (INFO_RE.test(kw || "")) return "info"; if (CULTURE_RE.test(kw || "") || ["영화", "드라마", "방송", "공연·전시", "음악", "책", "문학·책", "만화·애니"].includes(topic || "")) return "culture"; return ESSAY_RE.test(`${kw || ""} ${topic || ""}`) ? "essay" : "info"; }
-const STYLE_NAME = { info: "정보형", essay: "읽을거리형", deal: "할인·구매형", visit: "방문 후기", culture: "문화" };
+const STYLE_NAME = { info: "서술형", essay: "정보형", deal: "할인·구매형", visit: "방문 후기", culture: "문화" };
 const CULTURE_RE = /영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니메이션|웹툰|책|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우/;
 const DEAL_RE = /할인|블프|블랙프라이데이|사이버먼데이|직구|핫딜|특가|쿠폰|프로모션|캐시백|최저가|세일|타임딜|사전예약|사전 예약|얼리버드|예매 오픈|티켓 오픈|티켓팅|예매|요금제|통신사 혜택|카드 혜택|광군제|아마존|알리|테무|쿠팡 로켓|정가/;
 function wStyleHintImg() { try { wImgHint(); } catch {} }
@@ -2680,7 +2680,7 @@ function parseIndexRequest(raw) {
   // 원고 머리의 발행 메모에 적힌 카테고리(「교육」 카테고리·「혜택」·「알뜰 딜」 코너 — naver blog 원고 꼴)
   const named = ((raw.match(/(?:발행[^\n]*?|카테고리\s*[:：]?\s*)「([^」\n]{1,8})」/) || [])[1] || "").trim();
   const dealMark = /쇼핑\s?커넥트|대가성|알뜰 딜/.test(raw.slice(0, 3000));
-  const style = /문화/.test(kind) ? "culture" : /읽을거리/.test(kind) ? "essay" : /할인|구매/.test(kind) ? "deal" : /정보/.test(kind) ? "info"
+  const style = /문화/.test(kind) ? "culture" : /읽을거리/.test(kind) ? "essay" : /할인|구매/.test(kind) ? "deal" : /서술|정보/.test(kind) ? "info"
     : dealMark ? "deal" : /혜택|교육|지수|금리|대출|세금/.test(named) ? "info" : /문화/.test(named) ? "culture" : guessStyle(kw);
   const ids = [...new Set([...IX_FILE_IDS, ...(raw.match(/\b[A-Z]{2,5}-\d{3}\b/g) || [])])];
   const known = ids.filter(id => (IX.items || []).some(x => x.id === id));
@@ -2689,7 +2689,7 @@ function parseIndexRequest(raw) {
   const lead = /가로\s*(일러스트\s*)?지도|일러스트\s*지도|illustrated (travel )?map/i.test(raw) ? "map" : "";
   return { req, kw, title, kind, style, ids, known, isIndex, cat, img: guessImg(kw, style), lead, data: /\[확인된 데이터/.test(req) };
 }
-const STYLE_KO = { info: "정보형", essay: "읽을거리형", culture: "문화", deal: "할인·구매형" };
+const STYLE_KO = { info: "서술형", essay: "정보형", culture: "문화", deal: "할인·구매형" };
 const LEAD_KO = { "": "표지(기본)", map: "가로 지도" };
 const segVal = (id, key) => $(`#${id} [aria-checked=true]`)?.dataset[key] || "";
 // 카테고리 줄 다섯째 칸: 원고가 적은 카테고리가 지수·교육·문화 밖이면(예: 혜택·알뜰 딜) 그 이름으로 버튼을 만듦(격자는 5칸 그대로)

@@ -310,8 +310,8 @@
       <details class="guide-box" id="guideBox">
         <summary>작가 지침 (md) · 초안을 쓸 때 AI가 따르는 규칙</summary>
         <div class="seg" id="guideStyle" role="radiogroup" aria-label="지침 종류" style="margin:8px 0">
-          <button type="button" role="radio" aria-checked="true" data-gs="info">정보형 (제도·금액·일정·방법)</button>
-          <button type="button" role="radio" aria-checked="false" data-gs="essay">읽을거리형 (영화·책·리뷰·여행기)</button>
+          <button type="button" role="radio" aria-checked="true" data-gs="info">서술형</button>
+          <button type="button" role="radio" aria-checked="false" data-gs="essay">정보형</button>
           <button type="button" role="radio" aria-checked="false" data-gs="deal">할인·구매형 (직구·블프·프로모션·예매)</button>
         </div>
         <p class="muted">글감에 맞춰 셋 중 하나가 자동으로 쓰여요. 고치면 다음 초안부터 반영돼요. 저장 위치: <code id="guidePath">…</code></p>
@@ -538,7 +538,7 @@
       <div class="ix-req" id="ixReqBox">
         <label class="inline-label" for="ixReq" style="margin-top:0">붙여 넣기 <small class="muted">다른 섹션이 만든 요청문·원고가 있으면 그대로 (없으면 비워 두기)</small></label>
         <div class="ix-bar"><label class="btn sm"><input type="file" id="ixReqFile" accept=".md,.txt,text/markdown,text/plain" multiple hidden>파일 불러오기 (.md·.txt · 여러 개)</label><span class="muted" id="ixReqMeta">INDEX MASTER 요청문·naver blog·culture-blog 원고 등 — 붙여 넣으면 키워드와 아래 옵션을 프로그램이 골라 둡니다</span></div>
-        <textarea id="ixReq" rows="6" placeholder="[글 종류] 읽을거리형 · …&#10;[메인 키워드] …&#10;또는 다른 섹션이 쓴 원고 전체"></textarea>
+        <textarea id="ixReq" rows="6" placeholder="[글 종류] … · …&#10;[메인 키워드] …&#10;또는 다른 섹션이 쓴 원고 전체"></textarea>
         <div class="ix-pick" id="ixReqSum" hidden></div>
       </div>
     </div>
@@ -546,8 +546,8 @@
       <div class="w-style"><span>글 종류</span>
         <div class="seg" id="wStyle" role="radiogroup" aria-label="글 종류">
           <button type="button" role="radio" aria-checked="true" data-ws="">자동</button>
-          <button type="button" role="radio" aria-checked="false" data-ws="info">정보형</button>
-          <button type="button" role="radio" aria-checked="false" data-ws="essay">읽을거리형</button>
+          <button type="button" role="radio" aria-checked="false" data-ws="info">서술형</button>
+          <button type="button" role="radio" aria-checked="false" data-ws="essay">정보형</button>
           <button type="button" role="radio" aria-checked="false" data-ws="deal">할인·구매형</button>
           <button type="button" role="radio" aria-checked="false" data-ws="culture">문화</button>
         </div><small class="muted" id="wStyleHint"></small></div>
