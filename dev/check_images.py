@@ -33,7 +33,7 @@ BODY = ("# 12월 세금 납부 마감\n\n## 1. 12월 세금 납부 일정\n\n본
 TAGS = "\n■ 네이버 블로그 태그\n#세금 #종부세\n"
 
 
-def sec(blocks, fmt="fence"):
+def sec(blocks, fmt="fence", wm=True):
     out = []
     for i, b in enumerate(blocks, 1):
         if i == 1:  # 대표(#1)는 모든 포맷에서 맨 위 띠 없음(호규상 12/1) — 견본의 띠 구절을 대표용 꼬리표로
@@ -45,7 +45,14 @@ def sec(blocks, fmt="fence"):
             # 대표는 본문 구체 내용(금액·카드·출처 줄) 없이 제목 문구 + 실사 사진 큰 몫(호규상 12/1, 허브 38f811e) — 본보기의 본문 그림 구절을 대표용으로
             b = re.sub(r"그 아래 같은 좌우 끝선의 보조색 둥근 카드 하나 안 가운데에 .*?그림에서 가장 크게 둡니다\. ", "그 아래 지면의 큰 몫을 차지하는 밝은 실사 사진: 거실 벽의 전기 계량기와 따뜻한 조명. ", b)
             b = re.sub(r"그 아래 한 줄 '[^']*'\. |아래 왼쪽 작은 차콜 Light 글씨 '자료:[^']*'\. ", "", b)
+        wm_ = wm and "white mat" not in b and "No text, no letters" not in b and "traditional-market" not in b and "16:9" not in b[:40]  # 워터마크 자리(허브 b8dc40b): 견본도 지금 틀처럼
+        if wm_ and i == 1 and not writer._STRIP_RX.search(b):
+            b = b.replace(writer.RATIO_FRONT["1:1"], writer.RATIO_FRONT["4:5"], 1) + " " + writer.lead_strip("1:1")
+        if wm_ and i > 1 and not writer.CORNER_RX.search(b):
+            b = b + writer._frame_piece("A 공통 앞")[writer._frame_piece("A 공통 앞").index(" Leave the bottom-right corner"):]
         out.append(f"[📸 이미지 #{i}: {'대표' if i == 1 else '섹션'}]")
+        if wm_ and i > 1:
+            out.append("- 그림 설명: 견본 그림")
         out += (["~~~", b, "~~~", ""] if fmt == "fence" else ["Prompt: " + b, ""] if fmt == "prompt" else [b, ""])
     return H + "\n".join(out)
 
@@ -195,7 +202,7 @@ ok("The title reads '강원 고성 가볼만한 곳 6곳'" in _g1 and "The chip 
 ok(all(writer.is_travel_fmt(k) for k in ("가평 가볼 만한 곳", "가평 가 볼 만한 곳", "가평 가볼만한 곳", "서울 갈 만한 곳", "부산 볼거리", "성수 핫플", "홍대 데이트 코스", "성수 카페")) and not writer.is_travel_fmt("12월 세금 마감"), "여행·맛집 판정: 띄어쓰기 무시")
 # 새로 쓰는 지시문이 한국어 위주면 실패(저장된 옛 초안 검사에는 걸지 않음)
 KO = "정사각형 그림, 배색 #FFFFFF #E2A72A. 가운데에 사실적인 계량기 그림을 크게 두고 그 아래 한 줄 설명을 둡니다. 서명은 넣지 않음."
-ok(any("한국어 위주" in x for x in writer.image_prompt_issues(sec([KO] * 3), "info", None, lang=True) or []), "새 지시문 한국어 위주 → 실패")
+ok(any("한국어 위주" in x for x in writer.image_prompt_issues(sec([KO] * 3, wm=False), "info", None, lang=True) or []), "새 지시문 한국어 위주 → 실패")
 ok(not any("한국어 위주" in x for x in writer.image_prompt_issues(sec([KO] * 3), "info") or []), "저장된 옛 초안 검사엔 언어 검사 안 함")
 # 대표 그림 스타일 '가로 일러스트 지도'(호규상 11/30 "넣어"): #1은 16:9·일러스트·제목 글자만 보고, 후속은 그대로
 MAP = "Wide horizontal illustration, 16:9 (1920×1080). A cheerful hand-drawn illustrated travel map of Gapyeong with labels '아침고요수목원', '자라섬'. At the top center, the large title '가평 가볼만한 곳' with the key phrase '5곳' in a round badge."
@@ -515,7 +522,7 @@ ok(_snapped(_ss.get(_ra["id"])["text"], writer._frame_piece("T2 대표 앞"), wr
 # 소상공인: 정보 글에 여행 흰 매트 대표가 들어와도 저장 때 정보 틀(A 대표 앞·A 공통 앞)로
 _rs = writer.save_draft(_ss, {}, {"keyword": "소상공인 AI 도우미", "style": "info"}, [], _tv.replace("강원 고성", "소상공인"), "manual", "x", None)
 _bs = writer.prompt_blocks(_ss.get(_rs["id"])["text"])
-ok(_bs[0].startswith(writer._frame_piece("A 대표 앞")) and all(b.startswith(writer._frame_piece("A 공통 앞").split("[분류]")[0]) and "label '일상 정보 · 소상공인 AI 도우미' centered" in b for b in _bs[1:]) and not any(re.search(r"white mat|navy pill", b) for b in _bs), "소상공인(정보·자동): 여행 흰 매트 지시문 → 저장 때 정보 대표·정보 본문 틀")
+ok(_bs[0].startswith(writer._frame_piece("A 대표 앞").replace(writer.RATIO_FRONT["1:1"], writer.RATIO_FRONT["4:5"])) and all(b.startswith(writer._frame_piece("A 공통 앞").split("[분류]")[0]) and "label '일상 정보 · 소상공인 AI 도우미' centered" in b for b in _bs[1:]) and not any(re.search(r"white mat|navy pill", b) for b in _bs), "소상공인(정보·자동): 여행 흰 매트 지시문 → 저장 때 정보 대표·정보 본문 틀")
 # v256(취소된 사진만 꼴)으로 바뀐 초안 → 흰 매트로 되돌림(RULES_VER)
 import importlib.util as _iu
 _sp = _iu.spec_from_file_location("w256", "/tmp/claude-0/-home-user/3f464d88-7cd4-5942-873d-a0d672998ef2/scratchpad/v256keep/writer256.py")
@@ -546,6 +553,33 @@ _sp2.overwrite(_rp["id"], _iv); ok(_no_ph(_sp2.get(_rp["id"])["text"]), "자리�
 _o = writer.reframe_prompts_offline({"style": "info", "keyword": "소상공인 AI 도우미"}, _iv)
 ok(_o and not writer._PLACEHOLDER_RX.search(_o), "자리표시 ④ 옮겨 담기(AI 없이)")
 ok(not writer._PLACEHOLDER_RX.search(writer.snap_frames(_iv, {"style": "info"})) and all("full-width mustard band" not in b for b in writer.prompt_blocks(writer.snap_frames(_iv.replace("일상 정보 · 소상공인 AI 도우미", "x"), {"style": "info"}))[2:]), "자리표시 ⑤ 채울 주제가 없으면 띠 문장을 뺌")
+
+# Gemini 워터마크(허브 b8dc40b · 호규상 12/2): 정보·읽을거리 본문 = 오른쪽 아래 20% 빈 구석 + 머리 '- 그림 설명:', 대표 = 한 칸 길게(아래 띠는 플래너가 잘라 냄), 여행·맛집 = 그대로
+ok(writer.CORNER_RX.search(writer._frame_piece("A 공통 앞")) and writer.CORNER_RX.search(writer._frame_piece("G 공통 앞")) and not writer.CORNER_RX.search(writer._frame_piece("T2 공통 앞")) and not writer.CORNER_RX.search(writer._frame_piece("A 대표 앞")), "워터마크: A·G 공통 앞에만 오른쪽 아래 빈 구석 문장(T2·대표 없음)")
+ok(writer.lead_strip("1:1").startswith("Extra strip at the bottom (final cover 1:1): the canvas is 4:5, and its bottom 20%") and writer.LEAD_EXT["3:2"] == ("1:1", 33), "워터마크: 대표 받을 비율 1:1→4:5(아래 20%)·3:2→1:1(33%)·2:1→3:2(25%)·4:5→2:3(17%)")
+_wv = ("# 소상공인 AI 도우미\n\n## 1. 지원금 조회\n\n본문 12. 2.부터.\n\n## 2. 상권분석\n\n본문.\n\n■ Gemini 이미지 프롬프트\n\n[📸 이미지 #1: 대표 · A (1:1)]\n- 그림 글자: 소상공인 AI 도우미\n~~~\n" + writer._frame_piece("A 대표 앞").replace(writer.CORNER_RX.pattern, "") + " Title '소상공인 AI 도우미' over a real photograph of a shop counter.\n~~~\n\n"
+       "[📸 이미지 #2: 지원금 조회 · A (3:2)]\n- 그림 글자: 지원금 조회 / 상권분석\n~~~\n" + writer.OLD_QUALITY_R03 + " Three cards '지원금 조회', '상권분석', '매출 관리' with icons.\n~~~\n\n"
+       "[📸 이미지 #3: 상권분석 · A (1:1)]\n- 그림 글자: 상권분석\n~~~\nSquare 1:1 image (1080×1080). A bar chart '상권분석' of nearby shops.\n~~~\n\n■ 네이버 블로그 태그\n#a\n")
+def _wm_ok(t, fmt="info"):
+    bl = writer.prompt_blocks(t); sp = writer.img_section_span(t); se = t[sp[0]:sp[1]]
+    return (len(bl) == 3 and bl[0].startswith("Tall 4:5 image") and writer._STRIP_RX.search(bl[0]) and all(writer.CORNER_RX.search(b) for b in bl[1:])
+            and len(re.findall(r"(?m)^- 그림 설명: \S", se)) == 2 and "'지원금 조회'" in bl[1] and "'상권분석'" in bl[2] and not writer.image_prompt_issues(t, "info", fmt))
+_sw = writer.Store(tempfile.mkdtemp())
+_rw = writer.save_draft(_sw, {}, {"keyword": "소상공인 AI 도우미", "style": "info"}, [], _wv, "manual", "x", None)
+ok(_wm_ok(_sw.get(_rw["id"])["text"]), "워터마크 ① 새 초안 저장(AI 첫 초안·가져오기): 대표 4:5+아래 띠, 본문 빈 구석+그림 설명, 그림 글자 그대로, 검사 0")
+_sw.update(_rw["id"], text=_wv); ok(_wm_ok(_sw.get(_rw["id"])["text"]), "워터마크 ② 편집 저장")
+_sw.overwrite(_rw["id"], _wv); ok(_wm_ok(_sw.get(_rw["id"])["text"]), "워터마크 ③ 다시 쓰기·전체 새로 쓰기")
+_t3 = _sw.get(_rw["id"])["text"]; ok(writer.snap_frames(_t3, {"keyword": "소상공인 AI 도우미", "style": "info"}) == _t3, "워터마크: 두 번 맞춰도 같음(비율이 두 번 늘지 않음)")
+_ow = writer.reframe_prompts_offline({"style": "info", "keyword": "소상공인 AI 도우미"}, _wv)
+ok(_ow and writer._STRIP_RX.search(_ow) and len(re.findall(r"(?m)^- 그림 설명: \S", _ow)) == 2, "워터마크 ④ 옮겨 담기(AI 없이)")
+# 이미 저장된 옛 초안(구석·띠 없음) → 열 때 틀만 맞춤(옮겨 담기 아님 · 그림 글자·장면 그대로)
+_sw.drafts_dir.mkdir(parents=True, exist_ok=True); (_sw.drafts_dir / "wmold.md").write_text(_wv, encoding="utf-8")
+_sw._write_index([{"id": "wmold", "keyword": "소상공인 AI 도우미", "style": "info", "created_at": "2026-12-01T19:00:00+09:00"}] + _sw.index())
+ok(writer.draft_img_issues(_sw.get("wmold"), _wv) and writer.conform_img_format(_sw, "wmold") and _wm_ok(_sw.get("wmold")["text"]) and "shop counter" in _sw.get("wmold")["text"] and not _sw.get("wmold").get("img_redo_offline"), "워터마크 ⑤ 저장돼 있던 초안: 열면 틀만 맞춤(장면·그림 글자 그대로, 옮겨 담기 아님)")
+# 여행·맛집은 그대로(구석·띠·그림 설명 없음)
+_tw = writer.snap_frames(_tv, {"keyword": "강원 고성 가볼만한 곳", "style": "essay", "img_format": "travel"})
+ok(not writer._STRIP_RX.search(_tw) and not writer.CORNER_RX.search(_tw) and "- 그림 설명:" not in _tw and writer.prompt_blocks(_tw)[0].startswith(writer._frame_piece("T2 대표 앞")), "워터마크: 여행·맛집은 그대로")
+ok(any("빈 구석" in x for x in writer.image_prompt_issues(sec([GOOD, writer.OLD_QUALITY_R03 + " Cards '종부세'.", GOOD], wm=False), "info") or []), "검사: 본문 그림에 빈 구석 문장 없음 → 실패")
 
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))

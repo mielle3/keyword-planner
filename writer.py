@@ -38,8 +38,8 @@ IMAGE_FRAME = """# 그림 틀 (고정 · 모든 그림에 고정하는 규격만
   - 공통 앞(모든 그림): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Style: production-quality, a polished professional report slide in the style of a high-end consulting or financial report — clean real photographs, well-designed charts, diagrams and shapes, and 2D or 3D graphics only where the content needs them, kept clean and simple without excessive detail (only real photographs are fully detailed); refined editorial layout with strict grid alignment; not flat or generic, and not experimental: no glass or chrome pedestals or podiums, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks. Color palette (fixed): pure white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} for the full-width top band plus at most one or two small key highlights (a badge, a key bar segment, the key words of a conclusion), never another large mustard area, with charcoal text on mustard fills, very light gray {{보조색}} for any panel, thin lines in light gray {{선색}} so they stay visible on white, pale blue {{구분색}} (lines, icons and small shapes {{구분선색}}) to set different items apart from the mustard ones, card header strips in deep blue {{머리띠색}} or teal {{머리띠색2}} carrying a white line icon and a white bold label, and small pros/cautions boxes in very light yellow {{상자색}}. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes.`
   - 공통 뒤(모든 꼴): `No signature, logo or watermark text, no real people, no numbers other than those written above.`
 - **참고 꼴(강제하지 않음, 호규상 2026-11-30 "모든 대표 이미지에 동일한 카드 구조를 강제하지 않음"):** 내용에 맞으면 골라 씁니다. 공통 앞 문장 뒤에 이어 붙입니다.
-  - A 공통 앞(일상 정보 견본: 분류 띠 → 큰 제목·한 줄 부제·긴 파란 선 → 같은 크기 카드 한 줄(진한 파랑·청록 머리띠·작은 도표·연파랑 칩·연한 노랑 장점·주의점 상자) 또는 줄 목록 → 그림 기호 3칸 띠, 호규상이 고른 기준 품질 그림(허브 a3a12e2 "최소 이정도 퀄리티")·앞 판 에너지캐시백 본보기, 승인 본보기 에너지캐시백 — 편집 품질의 최소 기준): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Style: production-quality, a polished professional report slide in the style of a high-end consulting or financial report — clean real photographs, well-designed charts, diagrams and shapes, and 2D or 3D graphics only where the content needs them, kept clean and simple without excessive detail (only real photographs are fully detailed); refined editorial layout with strict grid alignment; not flat or generic, and not experimental: no glass or chrome pedestals or podiums, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks. Color palette (fixed): pure white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} for the full-width top band plus at most one or two small key highlights (a badge, a key bar segment, the key words of a conclusion), never another large mustard area, with charcoal text on mustard fills, very light gray {{보조색}} for any panel, thin lines in light gray {{선색}} so they stay visible on white, pale blue {{구분색}} (lines, icons and small shapes {{구분선색}}) to set different items apart from the mustard ones, card header strips in deep blue {{머리띠색}} or teal {{머리띠색2}} carrying a white line icon and a white bold label, and small pros/cautions boxes in very light yellow {{상자색}}. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. At the top, a full-width mustard band about 11% of the image height with the charcoal label '[분류] · [주제]' centered in it.`
-  - G 공통 앞(문화 견본: 띠·제목 아래 가로 장면 틀): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Style: production-quality, a polished professional report slide in the style of a high-end consulting or financial report — clean real photographs, well-designed charts, diagrams and shapes, and 2D or 3D graphics only where the content needs them, kept clean and simple without excessive detail (only real photographs are fully detailed); refined editorial layout with strict grid alignment; not flat or generic, and not experimental: no glass or chrome pedestals or podiums, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks. Color palette (fixed): pure white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} for the full-width top band plus at most one or two small key highlights (a badge, a key bar segment, the key words of a conclusion), never another large mustard area, with charcoal text on mustard fills, very light gray {{보조색}} for any panel, thin lines in light gray {{선색}} so they stay visible on white, pale blue {{구분색}} (lines, icons and small shapes {{구분선색}}) to set different items apart from the mustard ones, card header strips in deep blue {{머리띠색}} or teal {{머리띠색2}} carrying a white line icon and a white bold label, and small pros/cautions boxes in very light yellow {{상자색}}. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. At the top, a full-width mustard band about 11% of the image height with the charcoal label '[분류]' centered; below it a large SemiBold charcoal title and a small mustard badge with charcoal text; below that a wide landscape scene frame (87% wide, about 55% tall, slightly rounded corners, no text inside).`
+  - A 공통 앞(일상 정보 견본: 분류 띠 → 큰 제목·한 줄 부제·긴 파란 선 → 같은 크기 카드 한 줄(진한 파랑·청록 머리띠·작은 도표·연파랑 칩·연한 노랑 장점·주의점 상자) 또는 줄 목록 → 그림 기호 3칸 띠, 호규상이 고른 기준 품질 그림(허브 a3a12e2 "최소 이정도 퀄리티")·앞 판 에너지캐시백 본보기, 승인 본보기 에너지캐시백 — 편집 품질의 최소 기준): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Style: production-quality, a polished professional report slide in the style of a high-end consulting or financial report — clean real photographs, well-designed charts, diagrams and shapes, and 2D or 3D graphics only where the content needs them, kept clean and simple without excessive detail (only real photographs are fully detailed); refined editorial layout with strict grid alignment; not flat or generic, and not experimental: no glass or chrome pedestals or podiums, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks. Color palette (fixed): pure white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} for the full-width top band plus at most one or two small key highlights (a badge, a key bar segment, the key words of a conclusion), never another large mustard area, with charcoal text on mustard fills, very light gray {{보조색}} for any panel, thin lines in light gray {{선색}} so they stay visible on white, pale blue {{구분색}} (lines, icons and small shapes {{구분선색}}) to set different items apart from the mustard ones, card header strips in deep blue {{머리띠색}} or teal {{머리띠색2}} carrying a white line icon and a white bold label, and small pros/cautions boxes in very light yellow {{상자색}}. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. At the top, a full-width mustard band about 11% of the image height with the charcoal label '[분류] · [주제]' centered in it. Leave the bottom-right corner (about 20% of the width and 20% of the height) as plain empty background with no text, shapes, lines or icons; keep the conclusion band, source line and cards outside that corner.`
+  - G 공통 앞(문화 견본: 띠·제목 아래 가로 장면 틀): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Style: production-quality, a polished professional report slide in the style of a high-end consulting or financial report — clean real photographs, well-designed charts, diagrams and shapes, and 2D or 3D graphics only where the content needs them, kept clean and simple without excessive detail (only real photographs are fully detailed); refined editorial layout with strict grid alignment; not flat or generic, and not experimental: no glass or chrome pedestals or podiums, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks. Color palette (fixed): pure white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} for the full-width top band plus at most one or two small key highlights (a badge, a key bar segment, the key words of a conclusion), never another large mustard area, with charcoal text on mustard fills, very light gray {{보조색}} for any panel, thin lines in light gray {{선색}} so they stay visible on white, pale blue {{구분색}} (lines, icons and small shapes {{구분선색}}) to set different items apart from the mustard ones, card header strips in deep blue {{머리띠색}} or teal {{머리띠색2}} carrying a white line icon and a white bold label, and small pros/cautions boxes in very light yellow {{상자색}}. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. At the top, a full-width mustard band about 11% of the image height with the charcoal label '[분류]' centered; below it a large SemiBold charcoal title and a small mustard badge with charcoal text; below that a wide landscape scene frame (87% wide, about 55% tall, slightly rounded corners, no text inside). Leave the bottom-right corner (about 20% of the width and 20% of the height) as plain empty background with no text, shapes, lines or icons; keep the conclusion band, source line and cards outside that corner.`
   - A 대표 앞(대표 #1 — 정보·읽을거리·할인, 맨 위 전폭 띠 없음 · 호규상 2026-12-01): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Style: production-quality, a polished professional report slide in the style of a high-end consulting or financial report — clean real photographs, well-designed charts, diagrams and shapes, and 2D or 3D graphics only where the content needs them, kept clean and simple without excessive detail (only real photographs are fully detailed); refined editorial layout with strict grid alignment; not flat or generic, and not experimental: no glass or chrome pedestals or podiums, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks. Color palette (fixed): pure white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} only for one or two small key highlights (a badge, a key bar segment, the key words of the title), never a large mustard area, with charcoal text on mustard fills, very light gray {{보조색}} for any panel, thin lines in light gray {{선색}} so they stay visible on white, pale blue {{구분색}} (lines, icons and small shapes {{구분선색}}) to set different items apart from the mustard ones, card header strips in deep blue {{머리띠색}} or teal {{머리띠색2}} carrying a white line icon and a white bold label, and small pros/cautions boxes in very light yellow {{상자색}}. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. Cover image: The cover carries one short, highly legible phrase that condenses the whole post title as the largest text in the image, and the cover is an attractive AI image that makes readers want to click from the image alone on both mobile thumbnails and PC. The cover does not carry any specific content from the body: no amounts, steps, conditions, cards, tables, chip lists or source line; its only text is the title phrase that sums up the whole post (the largest text) and at most one short key-concept phrase. A real photograph that fits the post (or a fitting illustration) fills a large share of the canvas, and the title phrase and the key-concept phrase are blended with it so text and image together draw readers in. No full-width band at the top in any color. Render the full title text exactly, on one or two lines, never cut off or truncated. The key phrase is the largest text, the title comes next in size, and mustard is used only once, as an underline or backing under that key phrase.`
   - G 대표 앞(대표 #1 — 문화·여행·맛집, 맨 위 전폭 띠 없음 · 호규상 2026-12-01): `Square 1:1 image (1080×1080), no border, no white band, no printed-photo frame. Style: production-quality, a polished professional report slide in the style of a high-end consulting or financial report — clean real photographs, well-designed charts, diagrams and shapes, and 2D or 3D graphics only where the content needs them, kept clean and simple without excessive detail (only real photographs are fully detailed); refined editorial layout with strict grid alignment; not flat or generic, and not experimental: no glass or chrome pedestals or podiums, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks. Color palette (fixed): pure white background {{바탕색}}, charcoal text {{글자색}}, bright mustard accent {{강조색}} only for one or two small key highlights (a badge, a key bar segment, the key words of the title), never a large mustard area, with charcoal text on mustard fills, very light gray {{보조색}} for any panel, thin lines in light gray {{선색}} so they stay visible on white, pale blue {{구분색}} (lines, icons and small shapes {{구분선색}}) to set different items apart from the mustard ones, card header strips in deep blue {{머리띠색}} or teal {{머리띠색2}} carrying a white line icon and a white bold label, and small pros/cautions boxes in very light yellow {{상자색}}. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. Cover image: The cover carries one short, highly legible phrase that condenses the whole post title as the largest text in the image, and the cover is an attractive AI image that makes readers want to click from the image alone on both mobile thumbnails and PC. The cover does not carry any specific content from the body: no amounts, steps, conditions, cards, tables, chip lists or source line; its only text is the title phrase that sums up the whole post (the largest text) and at most one short key-concept phrase. No full-width band at the top in any color. Render the full title text exactly, on one or two lines, never cut off or truncated. The key phrase is the largest text, the title comes next in size, and mustard is used only once, as an underline or backing under that key phrase. Below them a wide landscape scene frame (87% wide, about 55% tall, slightly rounded corners, no text inside).`
   - T2 공통 앞(여행·맛집 포맷: 흰 테두리 안은 사진만, 위·왼쪽·오른쪽 같은 두께, 아래만 두껍게 짧은 설명 한 줄, 네 면 아주 얇은 그림자): `Square 1:1 image (1080×1080), one single flat layer: the whole canvas itself is a plain white mat, and exactly one photograph sits on it; the photograph fills about 97% of the canvas width, with an equal very thin white margin (about 1.5% of the width) on the top, left and right and a deeper white margin at the bottom (about 8% of the height); the caption sits in the exact middle of the white strip below the photo: the empty white space above the caption (from the bottom edge of the photo to the top of the letters) equals the empty space below it (from the bottom of the letters to the bottom edge of the white mat). The photograph has only a very thin, soft shadow on all four sides. No outer line, no frame line, no border line of any kind, no line inside the mat. There is nothing else: no card or paper under the photo, no second frame, no stacked sheets, no background or table around the mat. Inside the photo area there is only the photograph — no text, no labels, no badges, no bands, no graphics. The photograph is a bright, high-quality photorealistic image with realistic materials, natural light and depth, toned to stay bright and clean on the white page. Korean typography in Noto Sans KR (titles SemiBold, key numbers Bold, body Regular; never heavier). Render every Korean text exactly as written inside the quotes. In the bottom white margin, one short caption line (place or dish name and area, about 20 Korean characters or fewer) in small Regular charcoal Noto Sans KR, centered.`
@@ -155,7 +155,7 @@ VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에
 # 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
 # (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
 # rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
-RULES_VER = "2026-12-02-01"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+RULES_VER = "2026-12-02-02"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
 REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE")
 REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md")
 NB_BASE_BAND = ("about 7–9% of height", "about 11% of height")  # naver blog BASE를 옮길 때 바꾸는 곳(띠 높이: 허브 IMAGE_FRAME 3-1) — dev/make_rules.py가 원천과 대조
@@ -2085,7 +2085,7 @@ FOREIGN_COLOR = (r"(남색|네이비|감색|군청|주황|오렌지|빨간|붉�
 TRAVEL_RE = re.compile(r"여행|숙소|숙박|가볼만한|가볼만|가볼곳|갈만한|볼거리|핫플|명소|관광|나들이|코스|맛집|카페|식당|음식점|먹거리|빵집|베이커리|노포")  # 띄어쓰기를 지우고 봄('가볼 만한 곳'·'갈 만한')  # 맛집도 여행과 같은 꼴(호규상 11/30 "맛집/여행용")
 IMG_SEC_HEAD = re.compile(r"■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드)")
 IMG_REDO_MAX = 2  # 옛 그림 지시문 자동 새로 쓰기: 한 초안에 두 번까지만(되돌린 초안을 다시 바꾸지 않게)
-IMG_RULES_VER = "2026-12-02a"  # a: 띠 자리표시 [분류]·[주제] 남은 지시문 다시 맞춤(허브 12/2)  # v: v: 여행·맛집 매트 바깥 그림자 문장 뺌(흰 바탕 위 매트 카드 3겹 원인, 허브 e6f0f56 · v256 사진만 꼴은 취소 3a5946b)  # t: t: 흰 매트 아래만 8%(위좌우 1.5%·사진 97% 그대로, 호규상 12/1, 허브 d95ac9c)  # s: s: 대표 = 제목 문구+핵심 컨셉+실사 큰 몫, 본문 구체 내용 없음(호규상 12/1)  # r: r: 여행·맛집 설명 줄 = 아래 흰 띠 정가운데(위아래 빈칸 같음, 호규상 12/1)  # q: q: 흰 매트 바깥 네 변 얇은 그림자·대표 핵심 표현 가장 크게·끌어들이는 문구(호규상 12/1)  # p: 여행·맛집 대표 = 흰 매트 표지(남색 칩·큰 제목), 대표 꼬리표 없음(호규상 12/1)  # o: 여행 흰 매트 얇은 테두리(97%·1.5%·6%)·대표 위 띠 없음(호규상 12/1)  # n: 여행·맛집 흰 매트 안쪽 선 없앰·사진 폭 약 92%(호규상 12/1 "테두리가 왜 2개야?", 허브 715e2e7)  # m: 품질 문장 3D 렌더 → 프로덕션 수준 보고서 슬라이드(2D·3D는 필요할 때만, 규칙판 04)(호규상 11/30 "괴물 같은 이미지", 허브 IMAGE_CONCEPT 7절)  # l: 바탕 순백 #FFFFFF·칸 #F3F4F6·선 #C8C8C8(호규상 13:45 "배색 화이트로", 허브 f96d81c)  # k: 여행·맛집 대표는 표지(제목·핵심 표현·실사), 후속만 흰 매트  # j: 승인 본보기 비율(여백 네 변 8%·바깥 선 1.8% 안쪽)  # i: 여행·맛집 한 겹(카드·바깥 그림자 금지)  # h: 여행·맛집 흰 테두리(아래만 두껍게·사진만)·포맷 선택  # g: 맛집·여행 구성 고정(호규상 11/30)  # f: 밝은 판 배색·Noto Sans KR(허브 e2ca4f6)  # e: 레이아웃 검사 뺌·시각 요소 필수(허브 4c70f57·8d6a8b0)  # c: 강조 #E2A72A·구성 자유(허브 546799b·4c70f57)  # 그림 규칙 판(허브 927d7e9 가운데 정렬 격자). 바뀌면 이미 바꾼 초안도 새 규칙으로 다시(횟수 새로)
+IMG_RULES_VER = "2026-12-02b"  # b: Gemini 워터마크 — 정보·읽을거리 본문 오른쪽 아래 빈 구석+그림 설명, 대표 한 칸 길게(허브 b8dc40b)  # a: a: 띠 자리표시 [분류]·[주제] 남은 지시문 다시 맞춤(허브 12/2)  # v: v: 여행·맛집 매트 바깥 그림자 문장 뺌(흰 바탕 위 매트 카드 3겹 원인, 허브 e6f0f56 · v256 사진만 꼴은 취소 3a5946b)  # t: t: 흰 매트 아래만 8%(위좌우 1.5%·사진 97% 그대로, 호규상 12/1, 허브 d95ac9c)  # s: s: 대표 = 제목 문구+핵심 컨셉+실사 큰 몫, 본문 구체 내용 없음(호규상 12/1)  # r: r: 여행·맛집 설명 줄 = 아래 흰 띠 정가운데(위아래 빈칸 같음, 호규상 12/1)  # q: q: 흰 매트 바깥 네 변 얇은 그림자·대표 핵심 표현 가장 크게·끌어들이는 문구(호규상 12/1)  # p: 여행·맛집 대표 = 흰 매트 표지(남색 칩·큰 제목), 대표 꼬리표 없음(호규상 12/1)  # o: 여행 흰 매트 얇은 테두리(97%·1.5%·6%)·대표 위 띠 없음(호규상 12/1)  # n: 여행·맛집 흰 매트 안쪽 선 없앰·사진 폭 약 92%(호규상 12/1 "테두리가 왜 2개야?", 허브 715e2e7)  # m: 품질 문장 3D 렌더 → 프로덕션 수준 보고서 슬라이드(2D·3D는 필요할 때만, 규칙판 04)(호규상 11/30 "괴물 같은 이미지", 허브 IMAGE_CONCEPT 7절)  # l: 바탕 순백 #FFFFFF·칸 #F3F4F6·선 #C8C8C8(호규상 13:45 "배색 화이트로", 허브 f96d81c)  # k: 여행·맛집 대표는 표지(제목·핵심 표현·실사), 후속만 흰 매트  # j: 승인 본보기 비율(여백 네 변 8%·바깥 선 1.8% 안쪽)  # i: 여행·맛집 한 겹(카드·바깥 그림자 금지)  # h: 여행·맛집 흰 테두리(아래만 두껍게·사진만)·포맷 선택  # g: 맛집·여행 구성 고정(호규상 11/30)  # f: 밝은 판 배색·Noto Sans KR(허브 e2ca4f6)  # e: 레이아웃 검사 뺌·시각 요소 필수(허브 4c70f57·8d6a8b0)  # c: 강조 #E2A72A·구성 자유(허브 546799b·4c70f57)  # 그림 규칙 판(허브 927d7e9 가운데 정렬 격자). 바뀌면 이미 바꾼 초안도 새 규칙으로 다시(횟수 새로)
 
 
 def _img_try(rec):
@@ -2556,8 +2556,8 @@ def _prompt_parts(text):
 
 
 RATIO_FRONT = {"1:1": "Square 1:1 image (1080×1080)", "3:2": "Wide 3:2 image (1620×1080)", "2:1": "Wide 2:1 image (2160×1080)",
-               "4:5": "Tall 4:5 image (1080×1350)", "16:9": "Wide 16:9 image (1920×1080)"}
-_RATIO_SIZE = {"1080×1080": "1:1", "1620×1080": "3:2", "2160×1080": "2:1", "1080×1350": "4:5", "1920×1080": "16:9"}
+               "4:5": "Tall 4:5 image (1080×1350)", "16:9": "Wide 16:9 image (1920×1080)", "2:3": "Tall 2:3 image (1080×1620)"}
+_RATIO_SIZE = {"1080×1080": "1:1", "1620×1080": "3:2", "2160×1080": "2:1", "1080×1350": "4:5", "1920×1080": "16:9", "1080×1620": "2:3"}
 
 
 def prompt_ratio(head, prompt):
@@ -2700,7 +2700,7 @@ def reframe_prompts_offline(rec, text):
                 mid = "Inside the photo area, " + (scene or f"a realistic view of {head}") + f", photorealistic, with no text inside the photo. In the bottom white margin, the short caption '{title}'."
         tail = f" Below, small text '자료: {src}'." if src and kind == "A" and n > 1 else ""  # 대표에는 출처 줄 없음(호규상 12/1)
         out += [f"[📸 이미지 #{n}: {head} · {kind} ({rt})]", "- 그림 글자: " + (" / ".join(labs) if labs else head), "~~~", (f + " " + mid + tail + " " + back).strip(), "~~~", ""]
-    return "\n".join(out).rstrip()
+    return snap_frames("\n".join(out).rstrip(), {**rec, "img_format": "travel" if travel else rec.get("img_format")}).rstrip()  # 저장 때와 같은 틀 맞춤(대표 아래 띠·그림 설명 줄)
 
 
 def replace_img_section(store, did, prompts_text):
@@ -2752,6 +2752,12 @@ def conform_img_format(store, did):
     rec = store.get(did)
     if not rec or not img_section_span(rec.get("text", "")) or not draft_img_issues(rec, rec.get("text", "")):
         return None
+    snapped = snap_frames(rec["text"], rec)  # 먼저 틀 문장만 맞춰 봄(장면·그림 글자 그대로, AI 없이) — 그것으로 끝나면 옮겨 담기를 하지 않음
+    if snapped != rec["text"] and not draft_img_issues(rec, snapped):
+        store.overwrite(did, snapped)
+        store.set_meta(did, img_redo_rules=IMG_RULES_VER)
+        fmt = rec.get("img_format") or ("travel" if is_travel_fmt(rec.get("text", ""), None) else "")
+        return IMG_FORMATS.get(fmt, "지금 그림 틀")
     if not reframe_offline_and_save(store, did):
         return None
     fmt = rec.get("img_format") or ("travel" if is_travel_fmt(rec.get("text", ""), None) else "")
@@ -2771,12 +2777,24 @@ def reframe_offline_and_save(store, did):
     store.set_meta(did, img_redo_try=_img_try(rec) + 1, img_redo_rules=IMG_RULES_VER)
     body = re.sub(r"(?m)^(\s*■\s*(?:이미지 방식|아트 디렉션)[^:\n]*:).*$", r"\1 그림 틀(고정) 기준 · 배색 4번 밝은 판 · 구성은 그림마다 내용에 맞게",
                   rec["text"][:span[0]])  # 옛 기획 줄(폴라로이드·시네마틱 실사 등)이 화면에 남지 않게
-    new = body + sec + "\n\n" + rec["text"][span[1]:].lstrip("\n")
+    new = snap_frames(body + sec + "\n\n" + rec["text"][span[1]:].lstrip("\n"), rec)  # 저장 때와 같은 틀 맞춤을 검사 전에
     if image_prompt_issues(new, rec.get("style") or "info", rec.get("img_format"), lead_style=rec.get("lead_style")):
         return False
     out = store.overwrite(did, new)
     store.set_meta(did, img_redo_at=now_iso(), img_redo_ver=out.get("versions"), img_redo_offline=True)
     return True
+
+
+# Gemini 워터마크(오른쪽 아래, 가장자리에서 약 90~120px · 허브 b8dc40b 호규상 12/2 "네 안대로 할 것"): 대표는 한 칸 길게 받아 아래를 플래너가 잘라 냄
+LEAD_EXT = {"1:1": ("4:5", 20), "3:2": ("1:1", 33), "2:1": ("3:2", 25), "4:5": ("2:3", 17)}  # 최종 비율 → (받을 비율, 아래 잘라 낼 %)
+_STRIP_RX = re.compile(r"\s*Extra strip at the bottom \(final cover (\d+:\d+)\)[^.]*\.(?:[^.]*all text[^.]*\.)?", re.I)
+CORNER_RX = re.compile(r"bottom-right corner \(about 20% of the width and 20% of the height\) as plain empty background", re.I)
+
+
+def lead_strip(final):
+    ext, pct = LEAD_EXT[final]
+    return (f"Extra strip at the bottom (final cover {final}): the canvas is {ext}, and its bottom {pct}% only continues the photograph or background, "
+            f"with no text, chip, badge, key object or important detail. Everything described above, including all text, stays inside the upper {final} area.")
 
 
 _SNAP_RATIO = re.compile(r"^\s*(?:Square 1:1|Wide 3:2|Wide 2:1|Wide 16:9|Tall 4:5|Tall 2:3)\s+image\s*\([^)]*\)")
@@ -2845,7 +2863,14 @@ def snap_frames(text, rec):
             return m.group(0)
         rm = _SNAP_RATIO.match(body)
         ratio = rm.group(0).strip() if rm else RATIO_FRONT["1:1"]
-        front_r = _fill_band(front.replace(RATIO_FRONT["1:1"], ratio, 1), body, kind, rec)
+        strip = ""
+        if n[0] == 1 and kind in ("A", "G") and "traditional-market" not in body:  # 대표: 한 칸 길게 받고 아래는 플래너가 잘라 냄(워터마크 · 허브 b8dc40b)
+            sm = _STRIP_RX.search(body)
+            final = sm.group(1) if sm else next((k for k, v in RATIO_FRONT.items() if v == ratio), "1:1")
+            if final in LEAD_EXT:
+                ratio, strip = RATIO_FRONT[LEAD_EXT[final][0]], lead_strip(final)
+            body = _STRIP_RX.sub("", body)
+        front_r = _fill_band(front.replace(RATIO_FRONT["1:1"], ratio, 1), body, kind, rec) + (" " + strip if strip else "")
         rest = body.replace(front_r, " ", 1) if front_r in body else _SNAP_RATIO.sub("", body, count=1)
         rest = re.sub(r"^[\s.,;:]+", "", rest)
         keep = []
@@ -2869,7 +2894,28 @@ def snap_frames(text, rec):
         return m.group(1) + new + m.group(3)
 
     sec2 = re.sub(r"(?ms)(^\s*(?:~~~|```)[^\n]*\n)(.*?)(\n\s*(?:~~~|```))", fix, sec)
+    if kind in ("A", "G"):  # 본문 그림(#2~) 머리에 '- 그림 설명:'(플래너가 워터마크 구석을 덮고 그 자리에 쓰는 짧은 설명 · 호규상 12/2 "간략 설명을 넣어서 허전하지 않게 할 것 단 짧게")
+        def addcap(m):
+            head, num, rest = m.group(1), int(m.group(2)), m.group(3)
+            if num < 2 or re.search(r"(?m)^\s*-\s*그림 설명\s*[:：]", rest):
+                return m.group(0)
+            labs = [x.strip(" '\"‘’") for x in (re.search(r"(?m)^\s*-\s*그림 글자\s*[:：]\s*(.+)$", rest) or [None, ""])[1].split("/")]
+            labs = [x for x in labs if re.search(r"[가-힣]", x) and "·" not in x and not _PLACEHOLDER_RX.search(x)]
+            name = re.sub(r"^\[📸\s*이미지\s*#\d+\s*[:：]?\s*", "", head.strip()).rstrip("]")
+            name = re.sub(r"\s*·\s*[A-Z0-9가-힣 ]{1,8}\s*\([^)]*\)\s*$", "", name).strip()
+            cap = short_caption(labs[0] if labs else name)
+            return head + rest + (f"- 그림 설명: {cap}\n" if cap else "")
+        sec2 = re.sub(r"(?m)^(\[📸\s*이미지\s*#(\d+)[^\]\n]*\]\n)((?:(?![ \t]*(?:~~~|```))[^\n]*\n)*)", addcap, sec2)
     return t[:span[0]] + sec2 + t[span[1]:]
+
+
+def short_caption(x, n=16):
+    """그림 설명 한 줄(15자 안팎): 낱말 경계에서 자름."""
+    x = re.sub(r"\s+", " ", re.sub(r"[\[\]#*`]", "", x or "")).strip(" ·-:")
+    if len(x) <= n:
+        return x
+    cut = x[:n + 1]
+    return (cut[:cut.rfind(" ")] if " " in cut[4:] else x[:n]).strip(" ·,")
 
 
 IMG_FORMATS = {"info": "정보", "travel": "여행·맛집", "concept": "문화·컨셉", "pure": "그림만"}
@@ -2880,9 +2926,9 @@ IMG_FORMAT_NOTE = {
              "실사 사진풍(photorealistic photograph) 또는 깔끔한 일러스트(clean editorial illustration) 가운데 내용에 맞는 하나를 고르고, 한 글의 모든 그림을 같은 톤으로 맞춥니다. 밝고 깨끗한 톤.\n"
              "- 모든 지시문 끝에 `No text, no letters, no numbers, no logos, no watermark. No glass or chrome pedestals, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks, no real people's faces, no real brands.`를 넣습니다. 그림 속 한글 따옴표 글자·띠·카드·표·출처 줄·테두리는 넣지 않습니다.\n"
              "- 대표(#1)는 네이버 썸네일이 가운데 정사각을 잘라 쓰므로 핵심 대상을 가운데 정사각 안에 둡니다. 아무 글에나 붙는 소품(만년필·계산기·돈 더미)은 쓰지 않습니다. 그림 머리는 `[📸 이미지 #N: 역할 (비율)]`, '- 그림 글자:' 줄은 '없음'."),
-    "info": "# 이번 글 그림 포맷 = 정보(사용자가 고름)\n- 모든 그림을 정보 포맷으로: 대표(#1)는 'A 대표 앞'(띠 없음), #2부터는 'A 공통 앞' 문장으로 시작하고, 카드·도표·그래프·입체 3D 사물 같은 시각 요소로 정보를 싣습니다. 흰 테두리는 두르지 않습니다.",
+    "info": "# 이번 글 그림 포맷 = 정보(사용자가 고름)\n- 모든 그림을 정보 포맷으로: 대표(#1)는 'A 대표 앞'(띠 없음), #2부터는 'A 공통 앞' 문장으로 시작하고, 카드·도표·그래프·입체 3D 사물 같은 시각 요소로 정보를 싣습니다. 흰 테두리는 두르지 않습니다.\n- Gemini 워터마크 자리(호규상 12/2): #2부터 그림 머리 '- 그림 글자:' 아래에 '- 그림 설명: (그 그림을 15자 안팎으로)' 줄을 씁니다 — 오른쪽 아래 빈 구석을 플래너가 덮고 그 자리에 씁니다. 대표(#1)는 틀 문장대로 한 칸 긴 비율로 받고 아래 띠는 플래너가 잘라 냅니다.",
     "travel": "# 이번 글 그림 포맷 = 여행·맛집(사용자가 고름)\n- #1 대표 그림은 글의 정체성을 보여 주는 표지입니다: 'T2 대표 앞' 문장으로 시작하는 흰 매트 표지 — 본문 흰 매트와 같은 매트 위 실사 사진 한 장, 사진 위쪽에 남색 알약 칩(핵심 숫자)과 큰 제목(핵심 낱말만 겨자, 나머지 흰 글자), 아래 작은 일반 글꼴 설명 한 줄, 위 띠·꼬리표 없음.\n- #2부터 후속 그림은 'T2 공통 앞' 문장 그대로: 캔버스 전체가 흰 매트, 그 위 사진 한 장(글자·띠·카드 없음), 아래 여백에 짧은 설명 한 줄, 사진 네 변 아주 얇은 그림자.",
-    "concept": "# 이번 글 그림 포맷 = 문화·컨셉(사용자가 고름)\n- 대표(#1)는 'G 대표 앞'(띠 없음), #2부터는 'G 공통 앞' 문장으로 시작합니다(띠·제목 아래 가로 장면 틀 속 실사·삽화 장면). 흰 테두리는 두르지 않습니다.",
+    "concept": "# 이번 글 그림 포맷 = 문화·컨셉(사용자가 고름)\n- 대표(#1)는 'G 대표 앞'(띠 없음), #2부터는 'G 공통 앞' 문장으로 시작합니다(띠·제목 아래 가로 장면 틀 속 실사·삽화 장면). 흰 테두리는 두르지 않습니다.\n- Gemini 워터마크 자리(호규상 12/2): #2부터 그림 머리 '- 그림 글자:' 아래에 '- 그림 설명: (그 그림을 15자 안팎으로)' 줄을 씁니다 — 오른쪽 아래 빈 구석을 플래너가 덮고 그 자리에 씁니다. 대표(#1)는 틀 문장대로 한 칸 긴 비율로 받고 아래 띠는 플래너가 잘라 냅니다.",
 }
 
 
@@ -3048,14 +3094,20 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=Non
         miss += [c for c in (PALETTE["accent"],) if c not in b]
         if miss and not tb:  # 여행·맛집은 흰 테두리 안이 사진뿐이라 배색 값을 쓰지 않음(호규상 11/30)
             bad.append(f"#{i} 배색 코드 빠짐")
+        if not travel and fmt != "pure" and not event and i > 1 and not CORNER_RX.search(b):  # Gemini 워터마크 자리(오른쪽 아래)를 비워 둠 → 플래너가 덮고 짧은 설명(허브 b8dc40b)
+            bad.append(f"#{i} 오른쪽 아래 빈 구석(워터마크 자리) 지정 없음")
+        if not travel and fmt != "pure" and not event and i == 1 and (lead_style or "") not in ("map", "course") and not _STRIP_RX.search(b) and "16:9" not in b[:40]:
+            bad.append("#1 대표: 아래 띠(플래너가 잘라 낼 워터마크 자리) 지정 없음")
         if _PLACEHOLDER_RX.search(b):  # 틀 문장 자리표시가 채워지지 않음 → 그림에 '[분류] · [주제]'가 찍힘(2026-12-01 소상공인)
             bad.append(f"#{i} 띠·글자 자리표시가 그대로({_PLACEHOLDER_RX.search(b).group(0)}) — 그 그림의 주제 낱말로")
         draw = _drawn(b)
         if re.search(FOREIGN_COLOR, draw, re.I):  # 배색 4번은 호규상 고유 표지(허브 14④): HEX가 있어도 다른 바탕·강조색을 같이 적으면 안 됨
             bad.append(f"#{i} 배색 4번 밖의 바탕·강조색")
-        content = b
+        content = _STRIP_RX.sub(" ", b)
         for piece in (_frame_piece("공통 앞(모든 그림)"), _frame_piece("A 공통 앞"), _frame_piece("G 공통 앞"), _frame_piece("T2 공통 앞"), _frame_piece("공통 뒤(모든 꼴)")):
-            content = content.replace(piece, " ") if piece else content
+            for _v in ([piece] + [piece.replace(RATIO_FRONT["1:1"], _r, 1) for _r in RATIO_FRONT.values()] if piece else []):  # 비율을 바꿔 쓴 틀 문장도
+                content = content.replace(_v, " ")
+        content = re.sub(r"\s*Leave the bottom-right corner[^;]*;[^.]*\.", " ", content)  # 워터마크 구석 문장의 'icons'는 그림 내용이 아님
         if not tb and not re.search(VISUAL_RX, _drawn(content), re.I):  # 여행·맛집은 고정 문장이 '테두리 안 사진'을 정함  # 그림 내용 0절: 정보는 시각 요소가 싣는다(호규상 "큰 글자 몇 줄로 갈음하면 촌스럽고")
             bad.append(f"#{i} 시각 요소 없음(글자뿐 · 사진·삽화·도표·도안 하나 이상)")
         if re.search(r"(겨자|머스터드|mustard)[^.。,]{0,14}(띠|면|배경|바탕|막대|도장|꼬리표|band)[^.。]{0,24}흰 ?(글씨|글자)|흰 ?(글씨|글자)[^.。]{0,8}(겨자|머스터드)|(mustard|겨자)[^.。]{0,40}white (text|letters|label)|white (text|letters|label)[^.。]{0,20}\b(on|over)\b[^.。]{0,10}mustard", draw, re.I):  # 흰 글자는 겨자 위에서만 금지(진한 파랑·청록 카드 머리띠의 흰 글자는 허용 · 허브 a3a12e2)
@@ -3105,6 +3157,12 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=Non
             bad.append(f"#{i} 숫자 많은 물건(달력·시계·영수증)")
         if re.search(r"\b20\d\d\.\d{1,2}\.\d{1,2}\b", b):
             bad.append(f"#{i} 날짜 표기(2026. 11. 30. 꼴로)")
+    if not travel and fmt != "pure" and not event and len(blocks) > 1 and img_section_span(text or ""):  # 본문 그림 머리 '- 그림 설명:'(워터마크 구석에 플래너가 씀)
+        _sp = img_section_span(text); _sec = (text or "")[_sp[0]:_sp[1]]
+        _heads = re.findall(r"(?ms)^\[📸\s*이미지\s*#(\d+)[^\]\n]*\]\n((?:(?![ \t]*(?:~~~|```))[^\n]*\n)*)", _sec)
+        _miss = [n_ for n_, r_ in _heads if int(n_) > 1 and not re.search(r"(?m)^\s*-\s*그림 설명\s*[:：]\s*\S", r_)]
+        if _heads and _miss:
+            bad.append("그림 설명 줄('- 그림 설명:') 없음: #" + ", #".join(_miss))
     return bad
 
 
