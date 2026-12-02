@@ -2780,7 +2780,10 @@ window.rematImage = rematImage;  // 시험(dev/check_remat.py)에서 부름
    - 여행·맛집: 그대로(흰 테두리 맞추기). */
 const WM = { near: 70, far: 140 };
 const WM_LEAD = { "1:1": ["4:5", 1080, 1080], "3:2": ["1:1", 1620, 1080], "2:1": ["3:2", 2160, 1080], "4:5": ["2:3", 1080, 1350] };
-function wmFinal(prompt) { const m = String(prompt || "").match(/Extra strip at the bottom \(final cover (\d+:\d+)\)/i); return m && WM_LEAD[m[1]] ? m[1] : ""; }
+function wmFinal(prompt) {  // 대표: '아래 몇 분의 1은 사진만'(writer.lead_strip) → 원래 비율(허브 12/2: 제작 과정 말 없이 장면으로만)
+  const p = String(prompt || ""), m = p.match(/the lowest (fifth|third|quarter|sixth) shows only more of the same photograph/i), o = p.match(/Extra strip at the bottom \(final cover (\d+:\d+)\)/i);
+  const f = m ? { fifth: "1:1", third: "3:2", quarter: "2:1", sixth: "4:5" }[m[1].toLowerCase()] : o ? o[1] : ""; return WM_LEAD[f] ? f : "";
+}
 function wmCorner(prompt) { return /bottom-right corner \(about 20% of the width and 20% of the height\) as plain empty background/i.test(prompt || ""); }
 function wmTool(x, i) {
   const fin = wmFinal(x.prompt);

@@ -50,6 +50,8 @@ def sec(blocks, fmt="fence", wm=True):
             b = b.replace(writer.RATIO_FRONT["1:1"], writer.RATIO_FRONT["4:5"], 1) + " " + writer.lead_strip("1:1")
         if wm_ and i > 1 and not writer.CORNER_RX.search(b):
             b = b + writer._frame_piece("A 공통 앞")[writer._frame_piece("A 공통 앞").index(" Leave the bottom-right corner"):]
+        if wm and writer.NOSPEC not in b:  # 색 코드·글꼴 이름 금지 문장(허브 12/2): 견본도 지금 틀처럼
+            b = b.rstrip() + " " + writer.NOSPEC
         out.append(f"[📸 이미지 #{i}: {'대표' if i == 1 else '섹션'}]")
         if wm_ and i > 1:
             out.append("- 그림 설명: 견본 그림")
@@ -556,7 +558,7 @@ ok(not writer._PLACEHOLDER_RX.search(writer.snap_frames(_iv, {"style": "info"}))
 
 # Gemini 워터마크(허브 b8dc40b · 호규상 12/2): 정보·읽을거리 본문 = 오른쪽 아래 20% 빈 구석 + 머리 '- 그림 설명:', 대표 = 한 칸 길게(아래 띠는 플래너가 잘라 냄), 여행·맛집 = 그대로
 ok(writer.CORNER_RX.search(writer._frame_piece("A 공통 앞")) and writer.CORNER_RX.search(writer._frame_piece("G 공통 앞")) and not writer.CORNER_RX.search(writer._frame_piece("T2 공통 앞")) and not writer.CORNER_RX.search(writer._frame_piece("A 대표 앞")), "워터마크: A·G 공통 앞에만 오른쪽 아래 빈 구석 문장(T2·대표 없음)")
-ok(writer.lead_strip("1:1").startswith("Extra strip at the bottom (final cover 1:1): the canvas is 4:5, and its bottom 20%") and writer.LEAD_EXT["3:2"] == ("1:1", 33), "워터마크: 대표 받을 비율 1:1→4:5(아래 20%)·3:2→1:1(33%)·2:1→3:2(25%)·4:5→2:3(17%)")
+ok(writer.lead_strip("1:1").startswith("All text sits in the upper part of the image; the lowest fifth") and not writer.LEAD_SPEC_RX.search(" ".join(writer.lead_strip(k) for k in writer.LEAD_EXT)) and writer.LEAD_EXT["3:2"] == ("1:1", 33), "워터마크: 대표 받을 비율 1:1→4:5(아래 20%)·3:2→1:1(33%)·2:1→3:2(25%)·4:5→2:3(17%)")
 _wv = ("# 소상공인 AI 도우미\n\n## 1. 지원금 조회\n\n본문 12. 2.부터.\n\n## 2. 상권분석\n\n본문.\n\n■ Gemini 이미지 프롬프트\n\n[📸 이미지 #1: 대표 · A (1:1)]\n- 그림 글자: 소상공인 AI 도우미\n~~~\n" + writer._frame_piece("A 대표 앞").replace(writer.CORNER_RX.pattern, "") + " Title '소상공인 AI 도우미' over a real photograph of a shop counter.\n~~~\n\n"
        "[📸 이미지 #2: 지원금 조회 · A (3:2)]\n- 그림 글자: 지원금 조회 / 상권분석\n~~~\n" + writer.OLD_QUALITY_R03 + " Three cards '지원금 조회', '상권분석', '매출 관리' with icons.\n~~~\n\n"
        "[📸 이미지 #3: 상권분석 · A (1:1)]\n- 그림 글자: 상권분석\n~~~\nSquare 1:1 image (1080×1080). A bar chart '상권분석' of nearby shops.\n~~~\n\n■ 네이버 블로그 태그\n#a\n")
@@ -580,6 +582,17 @@ ok(writer.draft_img_issues(_sw.get("wmold"), _wv) and writer.conform_img_format(
 _tw = writer.snap_frames(_tv, {"keyword": "강원 고성 가볼만한 곳", "style": "essay", "img_format": "travel"})
 ok(not writer._STRIP_RX.search(_tw) and not writer.CORNER_RX.search(_tw) and "- 그림 설명:" not in _tw and writer.prompt_blocks(_tw)[0].startswith(writer._frame_piece("T2 대표 앞")), "워터마크: 여행·맛집은 그대로")
 ok(any("빈 구석" in x for x in writer.image_prompt_issues(sec([GOOD, writer.OLD_QUALITY_R03 + " Cards '종부세'.", GOOD], wm=False), "info") or []), "검사: 본문 그림에 빈 구석 문장 없음 → 실패")
+
+# v260(허브 12/2 정년연장 대표: 색 코드·글꼴 이름이 그림에 찍히고 두 칸 시안처럼 그려짐): 대표 여분은 장면 묘사로만, 모든 포맷 끝에 금지 문장
+_v259lead = ("[📸 이미지 #1: 대표 · A (1:1)]\n~~~\n" + writer._frame_piece("A 대표 앞").replace(writer.RATIO_FRONT["1:1"], writer.RATIO_FRONT["4:5"]) +
+             " Extra strip at the bottom (final cover 1:1): the canvas is 4:5, and its bottom 20% only continues the photograph or background, with no text, chip, badge, key object or important detail. Everything described above, including all text, stays inside the upper 1:1 area. Title '정년연장'.\n~~~\n")
+_t59 = "# 정년연장\n\n## 1. 시행 시기\n\n본문.\n\n■ Gemini 이미지 프롬프트\n\n" + _v259lead + "\n■ 네이버 블로그 태그\n#a\n"
+ok(any("제작 과정 말" in x for x in writer.image_prompt_issues(_t59, "info", "info")), "v260 검사: v259 대표 문장(final cover·canvas is·1:1 area) → 실패")
+_s59 = writer.prompt_blocks(writer.snap_frames(_t59, {"keyword": "정년연장", "style": "info"}))[0]
+ok(_s59.startswith("Tall 4:5 image") and "lowest fifth" in _s59 and not writer.LEAD_SPEC_RX.search(_s59) and _s59.count("Tall 4:5") == 1 and writer.NOSPEC in _s59 and "'정년연장'" in _s59, "v260: 저장돼 있던 v259 대표 → 장면 문장으로(4:5 한 번, 금지 문장, 제목 그대로)")
+_tp = writer.snap_frames("# a\n\n■ Gemini 이미지 프롬프트\n\n[📸 이미지 #1: 대표]\n~~~\nSquare 1:1 image (1080×1080). A photorealistic photograph of a desk.\n~~~\n\n■ 네이버 블로그 태그\n#a\n", {"img_format": "pure"})
+ok(writer.NOSPEC in _tp and "Style:" not in _tp, "v260: 그림만 포맷도 금지 문장만 붙음(틀은 그대로 없음)")
+ok(all(writer.NOSPEC in b for b in writer.prompt_blocks(_tw)) and all(b.count(writer.NOSPEC) == 1 for b in writer.prompt_blocks(_tw)), "v260: 여행·맛집도 금지 문장 한 번")
 
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))
