@@ -155,7 +155,7 @@ VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에
 # 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
 # (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
 # rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
-RULES_VER = "2026-12-02-14"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+RULES_VER = "2026-12-02-15"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
 REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE")
 REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md")
 NB_BASE_BAND = ("about 7–9% of height", "about 11% of height")  # naver blog BASE를 옮길 때 바꾸는 곳(띠 높이: 허브 IMAGE_FRAME 3-1) — dev/make_rules.py가 원천과 대조
@@ -2088,7 +2088,7 @@ FOREIGN_COLOR = (r"(남색|네이비|감색|군청|주황|오렌지|빨간|붉�
 TRAVEL_RE = re.compile(r"여행|숙소|숙박|가볼만한|가볼만|가볼곳|갈만한|볼거리|핫플|명소|관광|나들이|코스|맛집|카페|식당|음식점|먹거리|빵집|베이커리|노포")  # 띄어쓰기를 지우고 봄('가볼 만한 곳'·'갈 만한')  # 맛집도 여행과 같은 꼴(호규상 11/30 "맛집/여행용")
 IMG_SEC_HEAD = re.compile(r"■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드)")
 IMG_REDO_MAX = 2  # 옛 그림 지시문 자동 새로 쓰기: 한 초안에 두 번까지만(되돌린 초안을 다시 바꾸지 않게)
-IMG_RULES_VER = "2026-12-02l"  # l: 가로 표지 = 슬라이드 아닌 썸네일 꼴(배경 꽉·안쪽 카드 없음·큰 그림·외곽선 큰 제목, 호규상 12/2 "애매하고 허접한 디자인")  # k: k: 정보·서술형·문화 대표 = 16:9 가로 표지(관심 문구+주제 그림+핵심 정보, 주제 톤), Gemini용 4:3+흰 띠(허브 IMAGE_CONCEPT 10절)  # j: j: 대표 표지 = 본보기(핵심 숫자 알약 하나·주제 물건 정물: 달력·저금통·동전·통장·계산기, 호규상 12/2)  # i: i: 흰 띠 맨 끝만 있는 옛 저장분도 열 때 맞춤·행사 예외 없음  # h: h: 흰 띠 규칙을 맨 첫 문장(비율 문장)에 %로(호규상 12/2 "프레임 규칙을 맨 먼저", "영문으로도 의미를 제대로")  # g: g: 흰 띠 지시를 비율 바로 뒤에도·no white band 충돌 풀기·AI가 쓴 워터마크 띠 문장 걷어 냄  # f: f: 대표 표지 = 구체적 대상 가까이·크게, 제목은 사진 위(호규상 12/2 "너무 퀄리티가 낮아")  # e: e: 읽을거리 자동 포맷 = 정보(문화·컨셉 아님, 호규상 12/2)  # d: d: 워터마크 = 비율 한 칸 길게 + 끝 흰 띠 문장(내용 그대로), 정보·문화 장면 지우지 않음(허브 3a940c9)  # c: c: 대표 여분은 장면 묘사로만(제작 과정 말 금지)·모든 포맷 끝에 색 코드·글꼴 이름 금지 문장(허브 12/2 정년연장)  # b: b: Gemini 워터마크 — 정보·읽을거리 본문 오른쪽 아래 빈 구석+그림 설명, 대표 한 칸 길게(허브 b8dc40b)  # a: a: 띠 자리표시 [분류]·[주제] 남은 지시문 다시 맞춤(허브 12/2)  # v: v: 여행·맛집 매트 바깥 그림자 문장 뺌(흰 바탕 위 매트 카드 3겹 원인, 허브 e6f0f56 · v256 사진만 꼴은 취소 3a5946b)  # t: t: 흰 매트 아래만 8%(위좌우 1.5%·사진 97% 그대로, 호규상 12/1, 허브 d95ac9c)  # s: s: 대표 = 제목 문구+핵심 컨셉+실사 큰 몫, 본문 구체 내용 없음(호규상 12/1)  # r: r: 여행·맛집 설명 줄 = 아래 흰 띠 정가운데(위아래 빈칸 같음, 호규상 12/1)  # q: q: 흰 매트 바깥 네 변 얇은 그림자·대표 핵심 표현 가장 크게·끌어들이는 문구(호규상 12/1)  # p: 여행·맛집 대표 = 흰 매트 표지(남색 칩·큰 제목), 대표 꼬리표 없음(호규상 12/1)  # o: 여행 흰 매트 얇은 테두리(97%·1.5%·6%)·대표 위 띠 없음(호규상 12/1)  # n: 여행·맛집 흰 매트 안쪽 선 없앰·사진 폭 약 92%(호규상 12/1 "테두리가 왜 2개야?", 허브 715e2e7)  # m: 품질 문장 3D 렌더 → 프로덕션 수준 보고서 슬라이드(2D·3D는 필요할 때만, 규칙판 04)(호규상 11/30 "괴물 같은 이미지", 허브 IMAGE_CONCEPT 7절)  # l: 바탕 순백 #FFFFFF·칸 #F3F4F6·선 #C8C8C8(호규상 13:45 "배색 화이트로", 허브 f96d81c)  # k: 여행·맛집 대표는 표지(제목·핵심 표현·실사), 후속만 흰 매트  # j: 승인 본보기 비율(여백 네 변 8%·바깥 선 1.8% 안쪽)  # i: 여행·맛집 한 겹(카드·바깥 그림자 금지)  # h: 여행·맛집 흰 테두리(아래만 두껍게·사진만)·포맷 선택  # g: 맛집·여행 구성 고정(호규상 11/30)  # f: 밝은 판 배색·Noto Sans KR(허브 e2ca4f6)  # e: 레이아웃 검사 뺌·시각 요소 필수(허브 4c70f57·8d6a8b0)  # c: 강조 #E2A72A·구성 자유(허브 546799b·4c70f57)  # 그림 규칙 판(허브 927d7e9 가운데 정렬 격자). 바뀌면 이미 바꾼 초안도 새 규칙으로 다시(횟수 새로)
+IMG_RULES_VER = "2026-12-02m"  # m: 흰 띠 규칙에 '맨 아래 요소(아래 띠·결론 띠·자료 줄)는 흰 띠 위에' 한 마디(호규상 12/2 "하단 여백이 충분치 못한데")  # l: l: 가로 표지 = 슬라이드 아닌 썸네일 꼴(배경 꽉·안쪽 카드 없음·큰 그림·외곽선 큰 제목, 호규상 12/2 "애매하고 허접한 디자인")  # k: k: 정보·서술형·문화 대표 = 16:9 가로 표지(관심 문구+주제 그림+핵심 정보, 주제 톤), Gemini용 4:3+흰 띠(허브 IMAGE_CONCEPT 10절)  # j: j: 대표 표지 = 본보기(핵심 숫자 알약 하나·주제 물건 정물: 달력·저금통·동전·통장·계산기, 호규상 12/2)  # i: i: 흰 띠 맨 끝만 있는 옛 저장분도 열 때 맞춤·행사 예외 없음  # h: h: 흰 띠 규칙을 맨 첫 문장(비율 문장)에 %로(호규상 12/2 "프레임 규칙을 맨 먼저", "영문으로도 의미를 제대로")  # g: g: 흰 띠 지시를 비율 바로 뒤에도·no white band 충돌 풀기·AI가 쓴 워터마크 띠 문장 걷어 냄  # f: f: 대표 표지 = 구체적 대상 가까이·크게, 제목은 사진 위(호규상 12/2 "너무 퀄리티가 낮아")  # e: e: 읽을거리 자동 포맷 = 정보(문화·컨셉 아님, 호규상 12/2)  # d: d: 워터마크 = 비율 한 칸 길게 + 끝 흰 띠 문장(내용 그대로), 정보·문화 장면 지우지 않음(허브 3a940c9)  # c: c: 대표 여분은 장면 묘사로만(제작 과정 말 금지)·모든 포맷 끝에 색 코드·글꼴 이름 금지 문장(허브 12/2 정년연장)  # b: b: Gemini 워터마크 — 정보·읽을거리 본문 오른쪽 아래 빈 구석+그림 설명, 대표 한 칸 길게(허브 b8dc40b)  # a: a: 띠 자리표시 [분류]·[주제] 남은 지시문 다시 맞춤(허브 12/2)  # v: v: 여행·맛집 매트 바깥 그림자 문장 뺌(흰 바탕 위 매트 카드 3겹 원인, 허브 e6f0f56 · v256 사진만 꼴은 취소 3a5946b)  # t: t: 흰 매트 아래만 8%(위좌우 1.5%·사진 97% 그대로, 호규상 12/1, 허브 d95ac9c)  # s: s: 대표 = 제목 문구+핵심 컨셉+실사 큰 몫, 본문 구체 내용 없음(호규상 12/1)  # r: r: 여행·맛집 설명 줄 = 아래 흰 띠 정가운데(위아래 빈칸 같음, 호규상 12/1)  # q: q: 흰 매트 바깥 네 변 얇은 그림자·대표 핵심 표현 가장 크게·끌어들이는 문구(호규상 12/1)  # p: 여행·맛집 대표 = 흰 매트 표지(남색 칩·큰 제목), 대표 꼬리표 없음(호규상 12/1)  # o: 여행 흰 매트 얇은 테두리(97%·1.5%·6%)·대표 위 띠 없음(호규상 12/1)  # n: 여행·맛집 흰 매트 안쪽 선 없앰·사진 폭 약 92%(호규상 12/1 "테두리가 왜 2개야?", 허브 715e2e7)  # m: 품질 문장 3D 렌더 → 프로덕션 수준 보고서 슬라이드(2D·3D는 필요할 때만, 규칙판 04)(호규상 11/30 "괴물 같은 이미지", 허브 IMAGE_CONCEPT 7절)  # l: 바탕 순백 #FFFFFF·칸 #F3F4F6·선 #C8C8C8(호규상 13:45 "배색 화이트로", 허브 f96d81c)  # k: 여행·맛집 대표는 표지(제목·핵심 표현·실사), 후속만 흰 매트  # j: 승인 본보기 비율(여백 네 변 8%·바깥 선 1.8% 안쪽)  # i: 여행·맛집 한 겹(카드·바깥 그림자 금지)  # h: 여행·맛집 흰 테두리(아래만 두껍게·사진만)·포맷 선택  # g: 맛집·여행 구성 고정(호규상 11/30)  # f: 밝은 판 배색·Noto Sans KR(허브 e2ca4f6)  # e: 레이아웃 검사 뺌·시각 요소 필수(허브 4c70f57·8d6a8b0)  # c: 강조 #E2A72A·구성 자유(허브 546799b·4c70f57)  # 그림 규칙 판(허브 927d7e9 가운데 정렬 격자). 바뀌면 이미 바꾼 초안도 새 규칙으로 다시(횟수 새로)
 
 
 def _img_try(rec):
@@ -2918,7 +2918,7 @@ _WHITE_FRONT_RX = re.compile(r"\s*Its lower (?:fifth|third|quarter|sixth) is com
 _EXT_WORD = {"4:5": "fifth", "1:1": "third", "3:2": "quarter", "2:3": "sixth", "4:3": "quarter"}  # 받을 비율 → 맨 아래 비울 몫(원래 1:1·3:2·2:1·4:5)
 
 
-_WHITE_HEAD_RX = re.compile(r"^(\s*(?:Square|Wide|Tall) \d+:\d+ image \([^)]*\))(?:: its lower (?:fifth|third|quarter|sixth) is completely empty plain white #FFFFFF across the full width with nothing drawn there, and all content sits above it|\. Layout rule: the bottom \d+% of the image height is pure white #FFFFFF across the full width with nothing drawn in it \(no background, shadow, line or object\), and everything else fits in the top \d+%)(; no border, no white frame around the edges, no printed-photo frame\.|\.)")
+_WHITE_HEAD_RX = re.compile(r"^(\s*(?:Square|Wide|Tall) \d+:\d+ image \([^)]*\))(?:: its lower (?:fifth|third|quarter|sixth) is completely empty plain white #FFFFFF across the full width with nothing drawn there, and all content sits above it|\. Layout rule: the bottom \d+% of the image height is pure white #FFFFFF across the full width with nothing drawn in it \(no background, shadow, line or object\), and everything else fits in the top \d+%(?:; anything described below as at the bottom \(a bottom strip, a conclusion bar or the source line\) sits at the bottom of that top part, directly above the white space)?)(; no border, no white frame around the edges, no printed-photo frame\.|\.)")
 _EXT_PCT = {"4:5": 20, "1:1": 33, "3:2": 25, "2:3": 17, "4:3": 25}  # 받을 비율 → 맨 아래 비울 %(원래 1:1·3:2·2:1·4:5 · LEAD_EXT와 같음)
 
 
@@ -2930,7 +2930,7 @@ def _unwhite(text):
     return _WHITE_FRONT_RX.sub("", t).replace(" " + WHITE, "").replace(WHITE, "").rstrip()
 
 
-def _with_white(text, ratio):
+def _with_white(text, ratio, bottom_note=True):
     """흰 띠 규칙을 지시문 맨 첫 문장(비율 문장)에 넣고 맨 끝에도 한 번(호규상 12/2 "하단 여백 프롬프트를 그럼 맨 위에 배치해서 아예 프레임 규칙을 맨 먼저 쓰던가").
     맨 끝 한 줄만으로는 Gemini가 고정 문장의 'no white band'·AI가 쓴 '아래 여백 없음'을 따라 흰 띠를 그리지 않았음(12/2 연금저축 본문 그림)."""
     t = _unwhite(text)
@@ -2943,7 +2943,7 @@ def _with_white(text, ratio):
         elif rest.lstrip().startswith("."):
             rest = rest.lstrip()[1:]
         pc = _EXT_PCT[ext]  # 영어로 뜻이 분명하게: 몇 분의 1 대신 %, '아무것도(바탕·그림자·선·물건) 없음'(호규상 12/2 "영문으로도 의미를 제대로 전달하지 못하면")
-        t = m.group(0) + f". Layout rule: the bottom {pc}% of the image height is pure white #FFFFFF across the full width with nothing drawn in it (no background, shadow, line or object), and everything else fits in the top {100 - pc}%" + tail.replace("; ", "; ", 1) + rest
+        t = m.group(0) + f". Layout rule: the bottom {pc}% of the image height is pure white #FFFFFF across the full width with nothing drawn in it (no background, shadow, line or object), and everything else fits in the top {100 - pc}%" + ("; anything described below as at the bottom (a bottom strip, a conclusion bar or the source line) sits at the bottom of that top part, directly above the white space" if bottom_note else "") + tail + rest  # 지시문의 '맨 아래'(아래 띠·결론 띠·자료 줄)가 그림 맨 아래로 내려와 흰 띠를 먹던 것(호규상 12/2 "하단 여백이 충분치 못한데")
     return t + " " + WHITE
 
 
@@ -3032,7 +3032,7 @@ def snap_frames(text, rec):
         def _pure(m):
             r_, b_ = _wm_ratio(m.group(2))
             b_ = (r_ + _SNAP_RATIO.sub("", b_, count=1)) if _SNAP_RATIO.match(b_) else b_
-            return m.group(1) + _with_white(b_, r_) + m.group(3)
+            return m.group(1) + _with_white(b_, r_, bottom_note=False) + m.group(3)  # 그림만: 글자·띠·자료 줄이 없으니 그 말도 넣지 않음
         sec = re.sub(r"(?ms)(^\s*(?:~~~|```)[^\n]*\n)(.*?)(\n\s*(?:~~~|```))", _pure, t[span[0]:span[1]])
         return t[:span[0]] + sec + t[span[1]:]
     fmt = rec.get("img_format") if rec.get("img_format") in IMG_FORMATS else auto_img_format(f"{rec.get('keyword', '')} {travel_basis(t)}", rec.get("style") or "info")

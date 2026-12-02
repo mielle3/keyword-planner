@@ -1530,7 +1530,7 @@ const GPT_RATIO = { "Tall 4:5 image (1080×1350)": "Square 1:1 image (1080×1080
 const WM_WHITE_FULL = "The bottom part of the image below all content is left completely empty plain white #FFFFFF across the full width — nothing drawn there.";
 function gptPrompt(p) {  // Gemini용 지시문 → 하단 여백 작업 이전 꼴(원래 비율·흰 띠 문장 없음). 그 밖의 글자는 그대로(writer._unwhite와 같은 규칙)
   let t = String(p || ""); if (!t.includes(WM_WHITE_FULL)) return t;
-  t = t.replace(/^(\s*(?:Square|Wide|Tall) \d+:\d+ image \([^)]*\))(?:: its lower (?:fifth|third|quarter|sixth) is completely empty plain white #FFFFFF across the full width with nothing drawn there, and all content sits above it|\. Layout rule: the bottom \d+% of the image height is pure white #FFFFFF across the full width with nothing drawn in it \(no background, shadow, line or object\), and everything else fits in the top \d+%)(; no border, no white frame around the edges, no printed-photo frame\.|\.)/,
+  t = t.replace(/^(\s*(?:Square|Wide|Tall) \d+:\d+ image \([^)]*\))(?:: its lower (?:fifth|third|quarter|sixth) is completely empty plain white #FFFFFF across the full width with nothing drawn there, and all content sits above it|\. Layout rule: the bottom \d+% of the image height is pure white #FFFFFF across the full width with nothing drawn in it \(no background, shadow, line or object\), and everything else fits in the top \d+%(?:; anything described below as at the bottom \(a bottom strip, a conclusion bar or the source line\) sits at the bottom of that top part, directly above the white space)?)(; no border, no white frame around the edges, no printed-photo frame\.|\.)/,
                 (m, a, b) => a + (b.startsWith(";") ? ", no border, no white band, no printed-photo frame." : "."));
   t = t.replace("no border, no white frame around the edges, no printed-photo frame.", "no border, no white band, no printed-photo frame.")
        .replace(/\s*Its lower (?:fifth|third|quarter|sixth) is completely empty plain white #FFFFFF across the full width with nothing drawn there; all content sits above it\./, "")
@@ -2858,7 +2858,7 @@ function wmCropLead(img, fin, lead) {
   const white = y => { for (let x = 0; x < W; x += 2) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; const i = (y * W + x) * 4; if (Math.min(d[i], d[i + 1], d[i + 2]) < 245) return false; } return true; };
   let top = H; while (top > 0 && white(top - 1)) top--;  // 흰 띠가 시작하는 줄
   const band = H - top;
-  if (band < WM.far) top = H;  // 흰 띠가 없으면(ChatGPT 등) 아래를 자르지 않음
+  if (band < 24) top = H;  // 흰 띠가 사실상 없으면(ChatGPT 등) 아래를 자르지 않음 — 얇게라도 있으면 그만큼은 잘라 냄(예전엔 140px 미만이면 하나도 안 잘라 워터마크가 그대로 남았음, 호규상 12/2 "그래서 잘리지가 않아")
   const med = pts => { const c = [0, 1, 2].map(k => pts.map(i => d[i + k]).sort((a, b) => a - b)[pts.length >> 1]); return `rgb(${c.join(",")})`; };
   const colPts = x => { const a = []; for (let y = 0; y < top; y += 3) a.push((y * W + x) * 4); return a; };
   const rowPts = y => { const a = []; for (let x = 0; x < W; x += 3) a.push((y * W + x) * 4); return a; };
@@ -2881,7 +2881,7 @@ function wmCropLead(img, fin, lead) {
   if (padY) { g.fillStyle = med(rowPts(0)); g.fillRect(0, 0, ow, Math.ceil(padY * k) + 1); g.fillStyle = med(rowPts(Math.max(0, top - 1))); g.fillRect(0, oh - Math.ceil(padY * k) - 1, ow, Math.ceil(padY * k) + 1); }
   g.imageSmoothingQuality = "high"; g.drawImage(img, sx, 0, sw, top, padX * k, padY * k, sw * k, top * k);
   const cut = H - top;
-  return { canvas: c, mode: "lead", W: ow, H: oh, src: { W, H, keepH: top, cut, band, padX, padY }, wmOk: band < WM.far || box.y0 >= top, busy: band >= WM.far ? 0 : 1,
+  return { canvas: c, mode: "lead", W: ow, H: oh, src: { W, H, keepH: top, cut, band, padX, padY }, wmOk: band < 24 || box.y0 >= top, busy: band < 24 ? 1 : band < WM.far ? 2 : 0,
            meas: `넣은 그림 ${W}×${H} · 맨 아래 흰 띠 ${band}px만 잘라 냄(위 ${top}px 내용은 모두 남김)${mode ? " · " + mode : ""} → ${ow}×${oh}` };
 }
 window.wmCropLead = wmCropLead; window.wmBox = wmBox;  // 시험(dev/check_wm.js)에서 부름
@@ -2915,7 +2915,7 @@ async function drawWmFix(i) {
   try {
     const r = wmCropLead(st.img, st.fin, +i === 0); st.r = r;
     const url = r.canvas.toDataURL("image/png");
-    const warn = !r.wmOk ? `<p class="ip-warn">워터마크 자리(오른쪽 아래 가장자리에서 ${WM.near}~${WM.far}px)가 다 가려지지 않았을 수 있어요 — 그림을 확인해 주세요</p>` : r.busy ? `<p class="ip-warn">Gemini가 맨 아래 흰 띠를 그리지 않아 자르지 못했어요 — 오른쪽 아래에 워터마크가 남아 있어요. Gemini에서 같은 프롬프트로 한 번 더 받아 주세요.</p>` : "";
+    const warn = !r.wmOk ? `<p class="ip-warn">워터마크 자리(오른쪽 아래 가장자리에서 ${WM.near}~${WM.far}px)가 다 가려지지 않았을 수 있어요 — 그림을 확인해 주세요</p>` : r.busy === 1 ? `<p class="ip-warn">Gemini가 맨 아래 흰 띠를 그리지 않아 자르지 못했어요 — 오른쪽 아래에 워터마크가 남아 있어요. Gemini에서 같은 프롬프트로 한 번 더 받아 주세요.</p>` : r.busy === 2 ? `<p class="ip-warn">맨 아래 흰 띠가 얇아(${r.src.band}px) 그만큼만 잘랐어요 — 워터마크 일부가 남았을 수 있어요. 오른쪽 아래를 확인하고, 남았으면 Gemini에서 한 번 더 받아 주세요.</p>` : "";
     box.hidden = false;
     box.innerHTML = `<img alt="워터마크를 가린 그림 #${+i + 1}" src="${url}">
       <p class="ip-meas">${esc(r.meas)} · 워터마크 자리 ${r.wmOk ? "가려짐" : "확인 필요"}</p>${warn}

@@ -36,6 +36,8 @@ const PORT = 8898;
     // 내용이 아래로 내려온 그림(허브 12/2 당뇨약 대표): 흰 띠만 잘리고 맨 아래 내용 줄(자료 줄 자리 진한 막대)이 남아야 함
     { name: "내려온대표_4x3_1440x1080_내용900px", W: 1440, H: 1080, fin: "16:9", off: 100, lead: true, wide: true, keep: 900, down: true },
     { name: "내려온본문_1x1_1024x1024_내용880px", W: 1024, H: 1024, fin: "3:2", off: 100, keep: 880, down: true },
+    // 흰 띠가 얇게만 생긴 그림(호규상 12/2 "하단 여백이 충분치 못한데 … 잘리지가 않아"): 예전엔 140px 미만이면 하나도 안 잘랐음 → 얇아도 그만큼은 잘라 냄
+    { name: "얇은흰띠_4x5_896x1152_내용1060px", W: 896, H: 1152, fin: "1:1", off: 100, keep: 1060, down: true, lead: true, thin: true },
   ];
   const SIZE = { "1:1": [1080, 1080], "3:2": [1620, 1080], "2:1": [2160, 1080], "4:5": [1080, 1350], "16:9": [1920, 1080] };
   let fail = 0; const rep = [];
@@ -67,7 +69,7 @@ const PORT = 8898;
     }, c);
     const kp = c.keep || Math.round(c.W * SIZE[c.fin][1] / SIZE[c.fin][0]);
     if (c.down) {  // 내려온 그림: 크기·위쪽 비교 대신 '맨 아래 내용 줄 남음'과 반짝이·흰 띠만 봄
-      const m = r.m, ok2 = [["반짝이 색 점 0개", m.spark === 0, `${m.spark}개`], ["맨 아래 내용 줄 남음(잘린 줄 0)", m.dark > 0, `진한 점 ${m.dark}개`], ["흰 띠만 잘라 냄", m.cut === c.H - c.keep, `${m.cut}px`], ["대표 비율", !c.lead || (c.wide ? (m.W === 1920 && m.H === 1080) : (m.W === 1080 && m.H === 1080)), `${m.W}×${m.H}${m.padX ? ` · 좌우 여백 ${m.padX}px` : ""}`]];
+      const m = r.m, ok2 = [c.thin ? ["얇은 띠 알림(워터마크 일부 남을 수 있음)", m.busy === 2, `알림 ${m.busy === 2 ? "뜸" : "안 뜸"}`] : ["반짝이 색 점 0개", m.spark === 0, `${m.spark}개`], ["맨 아래 내용 줄 남음(잘린 줄 0)", m.dark > 0, `진한 점 ${m.dark}개`], ["흰 띠만 잘라 냄", m.cut === c.H - c.keep, `${m.cut}px`], ["대표 비율", !c.lead || (c.wide ? (m.W === 1920 && m.H === 1080) : (m.W === 1080 && m.H === 1080)), `${m.W}×${m.H}${m.padX ? ` · 좌우 여백 ${m.padX}px` : ""}`]];
       const bad2 = ok2.filter(x => !x[1]); fail += bad2.length;
       const line2 = `${bad2.length ? "✗" : "✓"} ${c.name}: ${m.meas} · ` + ok2.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
       rep.push(line2); console.log(line2);
