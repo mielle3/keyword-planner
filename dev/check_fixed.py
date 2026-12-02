@@ -69,6 +69,15 @@ for fmt_kind, style, kw in (("A", "info", "연금저축 IRP 세액공제"), ("G"
     ok(writer._frame_piece(fmt_kind + " 대표 앞").startswith("Wide 16:9 image") and b.startswith("Wide 4:3 image (1440×1080). Layout rule: the bottom 25%") and b.rstrip().endswith(writer.WHITE) and b.count(writer.WHITE) == 1,
        f"{fmt_kind} 대표 = 16:9 틀 → Gemini용 4:3 + 흰 띠 25%")
     ok(writer._unwhite(b).startswith("Wide 4:3 image (1440×1080), no border, no white band"), f"{fmt_kind} 대표 GPT용 되돌리기")
+# 떠나셈 안내(허브 12/2): 국내 여행 견본(고성) 본문에 1개(새 초안·두 번 저장해도 1개), 해외·비여행 견본에 0개
+_g = open(os.path.join(ROOT, "dev", "fixed", "gosung_ai.md"), encoding="utf-8").read()
+st = writer.Store(tempfile.mkdtemp()); r = writer.save_draft(st, {}, {"keyword": "강원 고성 겨울 여행", "style": "essay"}, [], _g, "claude_code", "opus", None)
+st.overwrite(r["id"], st.get(r["id"])["text"])
+ok(st.get(r["id"])["text"].count(writer.DDU_HEAD) == 1 and "https://ddunasem.com/#outing=food" in st.get(r["id"])["text"], "국내 여행(고성) 본문에 떠나셈 안내 1개")
+for f, kw in (("u17_ai.md", "u17 월드컵"), ("pension_ai_1202.md", "연금저축 IRP 세액공제")):
+    st = writer.Store(tempfile.mkdtemp()); r = writer.save_draft(st, {}, {"keyword": kw, "style": "info"}, [], open(os.path.join(ROOT, "dev", "fixed", f), encoding="utf-8").read(), "claude_code", "opus", None)
+    ok(writer.DDU_HEAD not in st.get(r["id"])["text"], f"비여행({f})에 떠나셈 안내 0개")
+ok(writer.add_ddu(_g.replace("강원 고성", "일본 오사카"), {"keyword": "일본 오사카 겨울 여행"}).count(writer.DDU_HEAD) == 0, "해외 여행에 떠나셈 안내 0개")
 # 마운자로(가져오기 길)
 g = open(os.path.join(ROOT, "dev", "sample_gemini_info_cover.md"), encoding="utf-8").read()
 pv = writer.import_preview(g, keyword="에너지캐시백 신청 방법", item={"style": "info"})

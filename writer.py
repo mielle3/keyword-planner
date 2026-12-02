@@ -474,7 +474,7 @@ class Store:
 
     def add(self, rec, text):
         self.drafts_dir.mkdir(parents=True, exist_ok=True)
-        text = snap_frames(text, rec)  # 그림 틀 문장은 저장 한 곳에서 늘 같게(허브 2026-12-01)
+        text = add_ddu(snap_frames(text, rec), rec)  # 그림 틀 문장·떠나셈 안내는 저장 한 곳에서(허브 2026-12-01·12-02)
         (self.drafts_dir / f"{rec['id']}.md").write_text(text, encoding="utf-8")
         idx = [r for r in self.index() if r["id"] != rec["id"]]
         idx.insert(0, rec)
@@ -494,7 +494,7 @@ class Store:
         if not rec:
             return None
         if text is not None:
-            text = snap_frames(text, rec)  # 그림 틀 문장은 저장 한 곳에서 늘 같게(허브 2026-12-01)
+            text = add_ddu(snap_frames(text, rec), rec)  # 그림 틀 문장·떠나셈 안내는 저장 한 곳에서(허브 2026-12-01·12-02)
             (self.drafts_dir / f"{did}.md").write_text(text, encoding="utf-8")
             rec["title"] = parse_title(text) or rec.get("title")
             rec["chars"] = body_chars(text)
@@ -526,7 +526,8 @@ class Store:
         if cur.exists():
             (self.drafts_dir / f"{did}.v{n}.md").write_text(cur.read_text(encoding="utf-8"), encoding="utf-8")
             rec["versions"] = n
-        text = snap_frames(text, {**rec, **{k: v for k, v in meta.items() if v is not None}})  # 그림 틀 문장은 저장 한 곳에서 늘 같게(허브 2026-12-01)
+        _r = {**rec, **{k: v for k, v in meta.items() if v is not None}}
+        text = add_ddu(snap_frames(text, _r), _r)  # 그림 틀 문장·떠나셈 안내는 저장 한 곳에서(허브 2026-12-01·12-02)
         cur.write_text(text, encoding="utf-8")
         rec.update({k: v for k, v in meta.items() if v is not None})
         rec["title"] = parse_title(text) or rec.get("title")
@@ -2969,6 +2970,42 @@ def _wm_ratio(body):
 
 
 _OLD_BACK = "No signature, logo or watermark text, no real people, no numbers other than those written above."
+
+
+# 떠나셈 안내(국내 여행·맛집 글 본문 끝, 참고 자료 아래 · 허브 12/2 호규상 "여행/맛집 콘텐츠 하단에 떠나셈 간접소개 왜 안 넣나"):
+# 예전엔 화면의 '블로그에 붙일 본문 복사'(smartHtml)에서만 붙어 미리보기·글자 복사·docx에 없었음 → 초안 글에 저장. 판정·문구·링크는 화면(app.js isTravelPost·smartHtml)과 같음.
+DDU_RE = re.compile(r"국내\s?여행|여행지|여행 코스|여행코스|가볼만한|가볼 곳|명소|관광지|맛집|추천\s?코스|데이트\s?코스|나들이|드라이브|당일치기|1박\s?2일|숙소|펜션|글램핑|캠핑장|축제|핫플|야경|단풍|벚꽃|해수욕장|둘레길|트레킹|산책길|여행")
+DDU_ABROAD_RE = re.compile(r"해외|세계\s?여행|일본|도쿄|오사카|후쿠오카|교토|대만|타이베이|중국|홍콩|마카오|베트남|다낭|나트랑|태국|방콕|푸켓|필리핀|세부|괌|사이판|하와이|미국|뉴욕|유럽|파리|런던|로마|스페인|호주|싱가포르|발리|몽골")
+DDU_HEAD = "■ 떠나셈 안내"
+DDU_BLOCK = (DDU_HEAD + "\n떠나셈(ddunasem.com)은 전국 관광지·축제·전시·공연·맛집을 공공 자료로 모아 보여 주고, 장소마다 역사와 유래를 공식 자료 출처와 함께 싣는 여행 홈페이지입니다. 고른 장소로 여행 코스를 짜고 일정표를 인쇄할 수도 있습니다.\n"
+             "- 떠나셈 홈: https://ddunasem.com\n- 명소 이야기: https://ddunasem.com/pick/\n- 여행 코스 추천: https://ddunasem.com/course/\n- 맛집 찾기: https://ddunasem.com/#outing=food")
+
+
+def is_ddu_post(text, rec=None):
+    """국내 여행·맛집 글인가(글이 무엇에 관한 것인지 — 메인 키워드·제목·추천 제목·초안 키워드·분야로만, 해외 제외)."""
+    t = text or ""
+    kw = (re.search(r"메인 키워드\s*[:：]\s*([^\n]+)", t) or [None, ""])[1]
+    title = (re.search(r"(?m)^#\s+(.+)$", t) or [None, ""])[1]
+    titles = (re.search(r"추천 제목[^\n]*\n((?:\s*\d\.[^\n]*\n?){1,3})", t) or [None, ""])[1]
+    cur = f"{(rec or {}).get('keyword', '')} {(rec or {}).get('topic', '')}"
+    if not DDU_RE.search(f"{kw} {title} {titles} {cur}"):
+        return False
+    return not DDU_ABROAD_RE.search(f"{kw} {title} {cur}")
+
+
+def add_ddu(text, rec=None):
+    """국내 여행·맛집 초안에 떠나셈 안내 칸을 한 번만 넣음: 참고 자료 칸 바로 아래(없으면 그림 지시문·태그 앞)."""
+    t = text or ""
+    if DDU_HEAD in t or (rec or {}).get("visit") or not is_ddu_post(t, rec):
+        return t
+    m = re.search(r"■\s*참고한 공식 자료[^\n]*\n", t)
+    if m:
+        e = re.search(r"\n\s*(?:-{3,}\s*\n|■)", t[m.end():])
+        at = m.end() + (e.start() if e else len(t) - m.end())
+    else:
+        e = re.search(r"\n\s*(?:-{3,}\s*\n\s*)?■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드|네이버 블로그)", t)
+        at = e.start() if e else len(t)
+    return t[:at].rstrip() + "\n\n" + DDU_BLOCK + "\n\n" + t[at:].lstrip("\n")
 
 
 def snap_frames(text, rec):

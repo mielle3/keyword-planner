@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-274"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-275"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3404,6 +3404,9 @@ class Handler(BaseHTTPRequestHandler):
             rec = WRITER.get(m.group(1))
             if not rec:
                 return self._send(404, {"error": "초안을 찾지 못했어요"})
+            if not m.group(2) and _writer.DDU_HEAD not in (rec.get("text") or "") and _writer.is_ddu_post(rec.get("text", ""), rec):  # 저장돼 있던 국내 여행·맛집 초안에도 떠나셈 안내를 한 번(허브 12/2)
+                WRITER.update(rec["id"], text=_writer.add_ddu(rec["text"], rec))
+                rec = WRITER.get(rec["id"]) or rec
             if rec.get("img_state") == "pending" and not m.group(2):
                 try:
                     if _writer.reframe_offline_and_save(WRITER, rec["id"]):  # 열자마자 새 틀로(AI 없이, 내용 그대로)

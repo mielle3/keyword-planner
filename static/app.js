@@ -1450,7 +1450,7 @@ function bodyPart(md) {
     for (let i = 0; i < ls.length && seen < 4; i++) { const x = ls[i].trim(); if (!x) continue; seen++;
       if (/^확인 (일자|시각)\s*[:：]/.test(x) || (x.length <= 30 && /^[^.!?:：#\[\]|>]+ · [^.!?:：#\[\]|>]+$/.test(x))) ls[i] = null; }
     t = ls.filter(x => x !== null).join("\n").replace(/\n{3,}/g, "\n\n"); }
-  const e = t.search(/\n(?:-{3,}\s*\n+\s*)?■\s*(?:네이버 블로그|참고한|Gemini 이미지|사진 확인|스틸컷 목록)/);
+  const e = t.search(/\n(?:-{3,}\s*\n+\s*)?■\s*(?:네이버 블로그|참고한|떠나셈 안내|Gemini 이미지|사진 확인|스틸컷 목록)/);
   let b = (e >= 0 ? t.slice(0, e) : t).trim();
   // 예전 초안에도 AI 이미지 안내 한 줄을 붙여 복사
   if (!/AI로 (만든|생성)/.test(b) && /\[📸|Gemini 이미지 프롬프트/.test(md || "")) b = b.replace(/\n-{3,}\s*$/, "").trim() + "\n\n※ 본문 이미지 중 일부는 AI로 만든 이미지로, 실제 모습과 다를 수 있습니다.";
@@ -1559,6 +1559,7 @@ function promptCardsHTML(md, state, wait) {
     <div class="ip-grid">${ps.map((x, i) => `<article class="ip-card"><div class="ip-no">#${i + 1}</div><h4>${esc(x.head)}</h4>${x.what ? `<p class="ip-what">${esc(x.what)}</p>` : ""}${x.ko ? `<p class="ip-ko">${esc(x.ko)}</p>` : ""}
       <pre class="ip-pre">${esc(x.prompt)}</pre>${matOn ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-remat="${i}" data-cap="${esc(captionOf(x.prompt))}" title="Gemini가 만든 그림을 넣으면 사진만 잘라 흰 테두리(사진 폭 97%·위좌우 1.5%·아래 8%)와 설명 줄(아래 흰 띠 정가운데)을 정확히 다시 붙여요">그림 넣고 테두리 맞추기</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : wmTool(x, i) ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>${wmTool(x, i)}</div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : `<button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>`}</article>`).join("")}</div></section>`;
 }
+function dduPart(md) { const m = (md || "").match(/■\s*떠나셈 안내[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 떠나셈 안내\n" + m[1].trim()) : ""; }  // 초안에 저장된 떠나셈 안내(국내 여행·맛집 · 허브 12/2)
 function refsPart(md) { const m = (md || "").match(/■\s*참고한 공식 자료[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 참고한 공식 자료\n" + m[1].trim()) : ""; }
 function tagsPart(md) { const m = (md || "").match(/■\s*네이버 블로그[^\n]*\n+([^\n]+)/); return m ? m[1].trim() : ""; }
 function renderDrafts() {
@@ -1625,7 +1626,7 @@ function renderDrafts() {
   $("#dvCopyBody").onclick = () => copySmart(d.text);
   if ($("#dvCopyBody2")) $("#dvCopyBody2").onclick = () => { $(".dv-more").open = false; copySmart(d.text); };
   $("#dvCopyAll").onclick = () => copy(d.text);
-  $("#dvCopyPlain").onclick = () => copy(bodyPart(d.text).replace(/\*\*(.+?)\*\*/g, "$1").replace(/^>\s?/gm, "") + (refsPart(d.text) ? "\n\n" + refsPart(d.text) : "") + "\n\n" + tagsPart(d.text));
+  $("#dvCopyPlain").onclick = () => copy(bodyPart(d.text).replace(/\*\*(.+?)\*\*/g, "$1").replace(/^>\s?/gm, "") + (refsPart(d.text) ? "\n\n" + refsPart(d.text) : "") + (dduPart(d.text) ? "\n\n" + dduPart(d.text) : "") + "\n\n" + tagsPart(d.text));
   $("#dvDelete").onclick = async () => { if (!confirm("이 초안을 삭제할까요?")) return; DRAFTS = await api("/api/drafts/" + d.id, { action: "delete" }); DRAFT = null; await loadDrafts(); toast("삭제했어요"); };
   $("#dvRevise").onclick = () => { $("#dvReviseBox").hidden = false; $("#dvReviseText").focus(); };
   $("#dvReviseCancel").onclick = () => { $("#dvReviseBox").hidden = true; };
@@ -2472,7 +2473,7 @@ function smartHtml(md) {
   var RULE = () => P("─".repeat(28), 13, "color:#c9d3df;letter-spacing:-1px");
   if (refs) out.push(P("<br>"), RULE(), ...refs.split("\n").map((l, k) => P(inl(l), FS.small, k === 0 ? "font-weight:bold" : "")), RULE());
   // 여행·국내 나들이 글이면: 참고 자료 아래 구분선 + 내 홈페이지(떠나셈) 소개 한두 줄 + 링크 (설정 → 내 홈페이지 연계 값 사용)
-  if (isTravelPost(md)) {
+  if (dduPart(md) || isTravelPost(md)) {  // 초안에 저장된 떠나셈 안내가 있으면 그 글로(두 번 붙지 않게), 없으면 예전처럼 붙임
     const st = (STATE && STATE.site) || {};
     const name = "떠나셈", url = "https://ddunasem.com", host = "ddunasem.com";
     if (!/─{10,}/.test(out[out.length - 1] || "")) out.push(RULE());   // 참고 자료 아래 구분선이 이미 있으면 한 번만
@@ -2493,7 +2494,7 @@ function smartHtml(md) {
 }
 async function copySmart(md) {
   const html = smartHtml(md);
-  const plain = bodyPart(md).replace(/\*\*(.+?)\*\*/g, "$1").replace(/^>\s?/gm, "") + (refsPart(md) ? "\n\n" + refsPart(md) : "") + "\n\n" + tagsPart(md);
+  const plain = bodyPart(md).replace(/\*\*(.+?)\*\*/g, "$1").replace(/^>\s?/gm, "") + (refsPart(md) ? "\n\n" + refsPart(md) : "") + (dduPart(md) ? "\n\n" + dduPart(md) : "") + "\n\n" + tagsPart(md);
   // 복사 경로를 기록: A = 클립보드 API(만든 HTML 그대로), B = 대체 경로(브라우저가 서식을 다시 적음 → 결과가 다를 수 있음)
   let path = "A", ok = true;
   try {
