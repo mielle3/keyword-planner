@@ -2850,24 +2850,39 @@ function wmTool(x, i) {
 }
 function wmBox(W, H) { return { x0: W - WM.far, y0: H - WM.far, x1: W - WM.near, y1: H - WM.near }; }
 function wmCropLead(img, fin, lead) {
-  // Gemini는 받을 비율의 위쪽에 내용을 딱 맞추지 않음(호규상 12/2 본문 그림: 1024×1024 중 내용이 848px까지) → 정해진 비율로 자르지 않고
-  // 맨 아래에서부터 이어진 흰 띠가 실제로 시작하는 줄을 찾아 그 위를 모두 남김. 대표(#1)는 썸네일용 정사각: 흰 띠 위에서 가운데 정사각.
+  // 아래 흰 띠만 잘라 냄 — 흰 띠 위 내용은 한 줄도 자르지 않음(허브 12/2 당뇨약 대표: 16:9 높이로 위에서 잘라 아래로 내려 그린 표 카드 셋째 줄이 잘림).
+  // 대표처럼 비율이 정해진 그림은 남은 부분이 세로로 길면 좌우에 가장자리 바탕색 여백, 가로로 길면 좌우를 덜되 글자·그림이 있는 열이면 위아래 바탕색 여백으로 맞춤.
   const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
   const src = document.createElement("canvas"); src.width = W; src.height = H; const sg = src.getContext("2d", { willReadFrequently: true }); sg.drawImage(img, 0, 0);
   const d = sg.getImageData(0, 0, W, H).data, box = wmBox(W, H);
   const white = y => { for (let x = 0; x < W; x += 2) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; const i = (y * W + x) * 4; if (Math.min(d[i], d[i + 1], d[i + 2]) < 245) return false; } return true; };
   let top = H; while (top > 0 && white(top - 1)) top--;  // 흰 띠가 시작하는 줄
   const band = H - top;
-  if (band < WM.far) top = H;  // 흰 띠가 없으면(ChatGPT 등 워터마크 없는 그림) 아래를 자르지 않고 그대로 — 내용이 잘리지 않게(호규상 12/2 "gemini에 붙이던 gpt에 붙이던")
-  let sx = 0, sw = W, sh = top;
-  const [, fw0, fh0] = WM_LEAD[fin] || [0, 1080, 1080], fixed = lead || fin === "16:9";  // 대표는 원래 비율 그대로(1:1 또는 16:9 · 가로 표지는 가운데 정사각으로 자르지 않음)
-  if (fixed) { const want = W * fh0 / fw0; if (top >= want) sh = Math.round(want); else { sh = top; sw = Math.round(top * fw0 / fh0); sx = Math.round((W - sw) / 2); } }
-  const ow = fixed ? fw0 : 1080, oh = Math.round(ow * sh / sw);
+  if (band < WM.far) top = H;  // 흰 띠가 없으면(ChatGPT 등) 아래를 자르지 않음
+  const med = pts => { const c = [0, 1, 2].map(k => pts.map(i => d[i + k]).sort((a, b) => a - b)[pts.length >> 1]); return `rgb(${c.join(",")})`; };
+  const colPts = x => { const a = []; for (let y = 0; y < top; y += 3) a.push((y * W + x) * 4); return a; };
+  const rowPts = y => { const a = []; for (let x = 0; x < W; x += 3) a.push((y * W + x) * 4); return a; };
+  const [, fw0, fh0] = WM_LEAD[fin] || [0, 1080, 1080], fixed = lead || fin === "16:9";
+  let sx = 0, sw = W, padX = 0, padY = 0, mode = "";
+  if (fixed) {
+    const A = fw0 / fh0, r = W / top;
+    if (r < A - 0.005) { padX = Math.round((top * A - W) / 2); mode = `좌우에 바탕색 여백 ${padX}px씩`; }  // 세로로 김: 위아래를 자르지 않고 좌우를 채움
+    else if (r > A + 0.005) {  // 가로로 김: 좌우를 덜되, 덜 열에 글자·그림이 있으면 대신 위아래를 채움
+      const cutW = Math.round((W - top * A) / 2), edgeL = med(colPts(0)), edgeR = med(colPts(W - 1));
+      const busy = (x0, x1, edge) => { const e = edge.match(/\d+/g).map(Number); let n = 0, all = 0; for (let x = x0; x < x1; x += 2) for (let y = 0; y < top; y += 3) { const i = (y * W + x) * 4; all++; if (Math.max(Math.abs(d[i] - e[0]), Math.abs(d[i + 1] - e[1]), Math.abs(d[i + 2] - e[2])) > 40) n++; } return all && n / all > 0.01; };
+      if (busy(0, cutW, edgeL) || busy(W - cutW, W, edgeR)) { padY = Math.round((W / A - top) / 2); mode = `위아래에 바탕색 여백 ${padY}px씩(좌우에 내용이 있어 덜지 않음)`; }
+      else { sx = cutW; sw = W - 2 * cutW; mode = `좌우 ${cutW}px씩 덜어 냄(빈 바탕)`; }
+    }
+  }
+  const cw = sw + 2 * padX, chh = top + 2 * padY;  // 원본 픽셀 기준 바탕 크기
+  const ow = fixed ? fw0 : 1080, oh = fixed ? fh0 : Math.round(ow * top / W), k = ow / cw;
   const c = document.createElement("canvas"); c.width = ow; c.height = oh; const g = c.getContext("2d");
-  g.imageSmoothingQuality = "high"; g.drawImage(img, sx, 0, sw, sh, 0, 0, ow, oh);
-  const cut = H - sh;
-  return { canvas: c, mode: "lead", W: ow, H: oh, src: { W, H, keepH: sh, cut, band }, wmOk: band < WM.far || box.y0 >= sh, busy: band >= WM.far ? 0 : 1,
-           meas: `넣은 그림 ${W}×${H} · 맨 아래 흰 띠 ${band}px → 위 ${sh}px${sx ? `(좌우 ${sx}px씩 덜어 ${fin} 비율)` : ""}만 남김 → ${ow}×${oh}` };
+  if (padX) { g.fillStyle = med(colPts(0)); g.fillRect(0, 0, Math.ceil(padX * k) + 1, oh); g.fillStyle = med(colPts(W - 1)); g.fillRect(ow - Math.ceil(padX * k) - 1, 0, Math.ceil(padX * k) + 1, oh); }
+  if (padY) { g.fillStyle = med(rowPts(0)); g.fillRect(0, 0, ow, Math.ceil(padY * k) + 1); g.fillStyle = med(rowPts(Math.max(0, top - 1))); g.fillRect(0, oh - Math.ceil(padY * k) - 1, ow, Math.ceil(padY * k) + 1); }
+  g.imageSmoothingQuality = "high"; g.drawImage(img, sx, 0, sw, top, padX * k, padY * k, sw * k, top * k);
+  const cut = H - top;
+  return { canvas: c, mode: "lead", W: ow, H: oh, src: { W, H, keepH: top, cut, band, padX, padY }, wmOk: band < WM.far || box.y0 >= top, busy: band >= WM.far ? 0 : 1,
+           meas: `넣은 그림 ${W}×${H} · 맨 아래 흰 띠 ${band}px만 잘라 냄(위 ${top}px 내용은 모두 남김)${mode ? " · " + mode : ""} → ${ow}×${oh}` };
 }
 window.wmCropLead = wmCropLead; window.wmBox = wmBox;  // 시험(dev/check_wm.js)에서 부름
 const WMFIX = {};

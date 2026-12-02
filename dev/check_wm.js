@@ -28,11 +28,14 @@ const PORT = 8898;
     { name: "정보본문_2x3_832x1248_원래4x5", W: 832, H: 1248, fin: "4:5", off: 110 },
     // 호규상 12/2 실제 그림 꼴: 1:1로 받은 3:2 그림인데 내용이 83%(848px)까지 → 정한 비율(683px)로 자르면 아래 칩·자료 줄이 잘림
     { name: "실제꼴_1024x1024_내용83%", W: 1024, H: 1024, fin: "3:2", off: 105, keep: 848 },
-    { name: "대표_실제꼴_928x1152_흰띠257", W: 928, H: 1152, fin: "1:1", off: 100, keep: 895, lead: true },
+    { name: "대표_실제꼴_928x1152_흰띠257", W: 928, H: 1152, fin: "1:1", off: 100, keep: 895, lead: true, down: true },
     { name: "ChatGPT꼴_흰띠없음_1536x1024", W: 1536, H: 1024, fin: "3:2", off: 0, keep: 1024, nospark: true },
     // 정보·서술형·문화 가로 표지(IMAGE_CONCEPT 10절): 4:3로 받아(Gemini 1184×880 · 1440×1080 꼴) 흰 띠를 잘라 16:9(1920×1080)
     { name: "가로표지_4x3_1184x880_원래16x9", W: 1184, H: 880, fin: "16:9", off: 100, lead: true, wide: true },
     { name: "가로표지_4x3_1440x1080_원래16x9", W: 1440, H: 1080, fin: "16:9", off: 110, lead: true, wide: true },
+    // 내용이 아래로 내려온 그림(허브 12/2 당뇨약 대표): 흰 띠만 잘리고 맨 아래 내용 줄(자료 줄 자리 진한 막대)이 남아야 함
+    { name: "내려온대표_4x3_1440x1080_내용900px", W: 1440, H: 1080, fin: "16:9", off: 100, lead: true, wide: true, keep: 900, down: true },
+    { name: "내려온본문_1x1_1024x1024_내용880px", W: 1024, H: 1024, fin: "3:2", off: 100, keep: 880, down: true },
   ];
   const SIZE = { "1:1": [1080, 1080], "3:2": [1620, 1080], "2:1": [2160, 1080], "4:5": [1080, 1350], "16:9": [1920, 1080] };
   let fail = 0; const rep = [];
@@ -40,6 +43,7 @@ const PORT = 8898;
     const r = await pg.evaluate(async (c) => {
       const S = { "1:1": [1080, 1080], "3:2": [1620, 1080], "2:1": [2160, 1080], "4:5": [1080, 1350], "16:9": [1920, 1080] }[c.fin];
       const keep = c.keep || Math.round(c.W * (c.wide ? 9 / 16 : S[1] / S[0]));
+      const oldKeep = keep;
       const cv = document.createElement("canvas"); cv.width = c.W; cv.height = c.H; const g = cv.getContext("2d");
       g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, c.W, c.H);
       g.fillStyle = "#F3F4F6"; g.fillRect(0, 0, c.W, keep);  // 원래 비율 자리 = 옅은 회색 바탕(실제 그림처럼 흰 띠 바로 위까지 그림)
@@ -58,9 +62,18 @@ const PORT = 8898;
       const sq = c.lead && !c.wide && keep < c.W, sc = out.src.keepH / H, ox = (c.W - (sq ? keep : c.W)) / 2;
       const at = (x, y) => px((x - ox) / ((sq ? keep : c.W) / W), y / sc);
       const keepOk = near(at(c.W / 2, keep * 0.05), [0xE2, 0xA7, 0x2A]) && near(at(c.W / 2, keep * 0.29), [0x1F, 0x4E, 0x79]) && near(at(c.W / 2, keep * 0.6), [0xD6, 0xE7, 0xF5]) && (!c.keep || near(at(c.W * 0.3, keep - 7), [0x2B, 0x2B, 0x2B]));
-      return { inUrl: img.src, outUrl: out.canvas.toDataURL("image/png"), m: { W, H, spark, wmOk: out.wmOk, busy: out.busy, cut: out.src.cut, meas: out.meas, keepOk } };
+      let dark = 0; for (let y = Math.floor(H * 0.9); y < H; y++) for (let x = 0; x < W; x += 2) { const i = (y * W + x) * 4; if (d[i] < 70 && d[i + 1] < 70 && d[i + 2] < 70) dark++; }  // 맨 아래 내용 줄(진한 막대)이 결과 아래 10% 안에 남았나
+      return { inUrl: img.src, outUrl: out.canvas.toDataURL("image/png"), m: { W, H, spark, wmOk: out.wmOk, busy: out.busy, cut: out.src.cut, meas: out.meas, keepOk, dark, padX: out.src.padX } };
     }, c);
     const kp = c.keep || Math.round(c.W * SIZE[c.fin][1] / SIZE[c.fin][0]);
+    if (c.down) {  // 내려온 그림: 크기·위쪽 비교 대신 '맨 아래 내용 줄 남음'과 반짝이·흰 띠만 봄
+      const m = r.m, ok2 = [["반짝이 색 점 0개", m.spark === 0, `${m.spark}개`], ["맨 아래 내용 줄 남음(잘린 줄 0)", m.dark > 0, `진한 점 ${m.dark}개`], ["흰 띠만 잘라 냄", m.cut === c.H - c.keep, `${m.cut}px`], ["대표 비율", !c.lead || (c.wide ? (m.W === 1920 && m.H === 1080) : (m.W === 1080 && m.H === 1080)), `${m.W}×${m.H}${m.padX ? ` · 좌우 여백 ${m.padX}px` : ""}`]];
+      const bad2 = ok2.filter(x => !x[1]); fail += bad2.length;
+      const line2 = `${bad2.length ? "✗" : "✓"} ${c.name}: ${m.meas} · ` + ok2.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
+      rep.push(line2); console.log(line2);
+      fs.writeFileSync(path.join(OUT, `${c.name}_전.png`), Buffer.from(r.inUrl.split(",")[1], "base64")); fs.writeFileSync(path.join(OUT, `${c.name}_후.png`), Buffer.from(r.outUrl.split(",")[1], "base64"));
+      continue;
+    }
     const m = r.m, [fw, fh] = c.wide ? [1920, 1080] : c.lead || (c.fin === "1:1" && kp >= c.W) ? [1080, 1080] : [1080, Math.round(1080 * kp / c.W)];
     const checks = [["반짝이 색 점 0개", m.spark === 0, `${m.spark}개`], ["도구 워터마크 검사", m.wmOk, m.wmOk ? "가려짐" : "확인 필요"],
       ["크기(흰 띠 위 전부·대표는 정사각)", Math.abs(m.W - fw) <= 1 && Math.abs(m.H - fh) <= 1, `${m.W}×${m.H}`], ["위쪽 내용(띠·카드 맨 아래까지) 그대로", m.keepOk, m.keepOk ? "그대로" : "달라짐"],

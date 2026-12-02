@@ -113,6 +113,11 @@ if "--no-table" not in sys.argv:
     t = subprocess.run(["node", "dev/check_table_png.js"], capture_output=True, text=True, env=env, timeout=300)
     ok(t.returncode == 0, "표 그림 시험(낱말 끊김 등): " + (t.stdout.strip().splitlines() or ["?"])[-1])
 
+# ⑦ 그림 넣기 = 아래 흰 띠만 잘라 냄, 내용은 한 줄도 안 자름(허브 12/2 당뇨약 대표) — 내려온 대표·본문 견본 포함(dev/check_wm.js)
+if "--no-table" not in sys.argv:
+    w = subprocess.run(["node", "dev/check_wm.js", tempfile.mkdtemp()], capture_output=True, text=True, env=env, timeout=300)
+    ok(w.returncode == 0, "그림 넣기(흰 띠만 자르기·내용 줄 빠짐 0): " + (w.stdout.strip().splitlines() or ["?"])[-1])
+
 if FAIL:
     print(f"✗ 고정 규칙 시험 {len(FAIL)}곳 실패 — 판을 올리지 않음")
     for x in FAIL[:30]:
