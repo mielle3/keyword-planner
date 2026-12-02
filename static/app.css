@@ -1440,8 +1440,8 @@ dialog .mine-body > * { min-width: 0; }  /* 격자 칸이 긴 글자 때문에 �
 
 /* v63: 글 종류 버튼 같은 폭 · 맨 위 검색창 넓게 */
 #wStyle, #dStyle, #wImg, #wLead, #wCat, #iStyle, #iCat, #iImg, #iLead, #iBody, #iPrompt, #iSpots { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: 1; min-width: 0; }  /* 다섯 칸, 글자 길이로 칸 폭이 밀리지 않게(minmax 0) */
-#dvImg, #dvLead { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: 1; min-width: 0; }  /* 초안 화면 두 줄 같은 다섯 칸(그림 포맷: 자동·정보·여행·맛집·문화·컨셉·그림만)  */
-#wStyle button, #dStyle button, #wImg button, #dvImg button, #wLead button, #dvLead button, #wCat button, #impRows .seg button { width: 100%; text-align: center; justify-content: center; white-space: nowrap; }
+#dvImg, #dvLead, #dvAi { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: 1; min-width: 0; }  /* 초안 화면 두 줄 같은 다섯 칸(그림 포맷: 자동·정보·여행·맛집·문화·컨셉·그림만)  */
+#wStyle button, #dStyle button, #wImg button, #dvImg button, #wLead button, #dvLead button, #dvAi button, #wCat button, #impRows .seg button { width: 100%; text-align: center; justify-content: center; white-space: nowrap; }
 #guideStyle { display: grid !important; grid-template-columns: repeat(3, 1fr); }
 #guideStyle button { width: 100%; text-align: center; justify-content: center; }
 .w-style > span { flex: none; min-width: 76px; }
@@ -1475,7 +1475,7 @@ dialog .mine-body > * { min-width: 0; }  /* 격자 칸이 긴 글자 때문에 �
 @media (max-width: 760px) {
   .seg { display: grid !important; grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .seg > * { box-shadow: calc(-1 * var(--bw)) 0 0 0 var(--ink), 0 calc(-1 * var(--bw)) 0 0 var(--rule); }  /* 휴대폰 2칸: 세로 구분선 + 줄 사이 선 */
-  #wStyle, #dStyle, #guideStyle, #wImg, #dvImg, #wLead, #dvLead, #wCat, #iStyle, #iCat, #iImg, #iLead, #iBody, #iPrompt, #iSpots { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  #wStyle, #dStyle, #guideStyle, #wImg, #dvImg, #wLead, #dvLead, #dvAi, #wCat, #iStyle, #iCat, #iImg, #iLead, #iBody, #iPrompt, #iSpots { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .w-style { align-items: stretch; }
 }
 /* v63 검수 2차 */

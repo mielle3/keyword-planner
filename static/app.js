@@ -1518,18 +1518,39 @@ function imgFmtSeg() {  // 그림 포맷 고르기(초안 화면): 자동이면 
   const travel = (cur || auto) === "travel", rec = travel && COURSE_RE.test(DRAFT?.text || "");  // 일러스트 코스: 여행·맛집만, 일차가 있으면 추천 표시(기본은 표지 · 허브 IMAGE_CONCEPT 8절)
   const opts = [["", "표지(기본)"], ["map", "가로 지도"]].concat(travel || lead === "course" ? [["course", "일러스트 코스"]] : []);
   const leadSeg = `<div class="ip-fmt"><span>대표 그림</span><div class="seg" id="dvLead" role="radiogroup" aria-label="대표 그림">${opts.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === lead}" data-dvlead="${k}"${k === "course" && rec ? ' class="rec" title="일차가 있는 여행 글이라 추천"' : ""}>${l}</button>`).join("")}${LEAD_LATER.repeat(5 - opts.length)}</div></div>`;
-  return leadSeg + `<div class="ip-fmt"><span>그림 포맷</span><div class="seg" id="dvImg" role="radiogroup" aria-label="그림 포맷">${[["", `자동(${IMG_NAME[auto]})`], ["info", "정보"], ["travel", "여행·맛집"], ["concept", "문화·컨셉"], ["pure", "그림만"]].map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === cur}" data-dvimg="${k}">${l}</button>`).join("")}</div></div>`;
+  return leadSeg + `<div class="ip-fmt"><span>그림 포맷</span><div class="seg" id="dvImg" role="radiogroup" aria-label="그림 포맷">${[["", `자동(${IMG_NAME[auto]})`], ["info", "정보"], ["travel", "여행·맛집"], ["concept", "문화·컨셉"], ["pure", "그림만"]].map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === cur}" data-dvimg="${k}">${l}</button>`).join("")}</div></div>`
+    + `<div class="ip-fmt"><span>그림 AI</span><div class="seg" id="dvAi" role="radiogroup" aria-label="그림 AI">${[["gemini", "Gemini용(아래 흰 띠)"], ["gpt", "GPT용(원래 꼴)"]].map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === imgAi()}" data-dvai="${k}">${l}</button>`).join("")}${LEAD_LATER.repeat(3)}</div></div>`;
 }
+/* 그림 AI 고르기(호규상 12/2 "이미지 프롬프트가 GPT용/GEMINI용 두개의 버전으로 각각 생성되어서 내가 고를 수 있게"):
+   Gemini용 = 지금 지시문(비율 한 칸 길게 + 아래 흰 띠 문장, '그림 넣기'로 잘라 냄) / GPT용 = 하단 여백 작업(12/2) 이전 그대로(원래 비율, 흰 띠 문장 없음) */
+const AI_KEY = "kp_img_ai";
+function imgAi() { try { return localStorage.getItem(AI_KEY) === "gpt" ? "gpt" : "gemini"; } catch (e) { return "gemini"; } }
+const GPT_RATIO = { "Tall 4:5 image (1080×1350)": "Square 1:1 image (1080×1080)", "Square 1:1 image (1080×1080)": "Wide 3:2 image (1620×1080)",
+                    "Wide 3:2 image (1620×1080)": "Wide 2:1 image (2160×1080)", "Tall 2:3 image (1080×1620)": "Tall 4:5 image (1080×1350)" };
+const WM_WHITE_FULL = "The bottom part of the image below all content is left completely empty plain white #FFFFFF across the full width — nothing drawn there.";
+function gptPrompt(p) {  // Gemini용 지시문 → 하단 여백 작업 이전 꼴(원래 비율·흰 띠 문장 없음). 그 밖의 글자는 그대로
+  const t = String(p || ""); if (!t.includes(WM_WHITE_FULL)) return t;
+  const body = t.replace(" " + WM_WHITE_FULL, "").replace(WM_WHITE_FULL, "");
+  const m = body.match(/^\s*(?:Square|Wide|Tall) \d+:\d+ image \([^)]*\)/);
+  return m && GPT_RATIO[m[0].trim()] ? body.replace(m[0].trim(), GPT_RATIO[m[0].trim()]) : body;
+}
+window.gptPrompt = gptPrompt;  // 시험에서 부름
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-dvai]"); if (!b || !DRAFT) return;
+  try { localStorage.setItem(AI_KEY, b.dataset.dvai); } catch (err) {}
+  renderDrafts(); toast(b.dataset.dvai === "gpt" ? "GPT용 지시문으로 바꿨어요(원래 비율, 아래 흰 띠 없음)" : "Gemini용 지시문으로 바꿨어요(아래 흰 띠 — 받은 그림을 카드에 붙여 넣으면 잘라 줘요)");
+});
 function promptCardsHTML(md, state, wait) {
   // 옛 그림 규칙으로 쓴 지시문은 보이지 않게: 프로그램이 새 그림 틀로 알아서 다시 쓰는 중(허브 2026-11-30 · 호규상 "프레임 디자인만 교체하면 될 일")
   if (state === "pending") setTimeout(watchDrafts, 0);  // 끝날 때까지 상태 확인
   if (state === "pending") return `<section class="img-prompts">${imgFmtSeg()}<p class="ip-wait">그림 지시문을 새 그림 틀로 바꾸는 중이에요${wait ? ` · ${wait.ahead ? `앞에 ${wait.ahead}편` : "지금 쓰는 중"}${wait.minutes ? ` · 약 ${wait.minutes}분` : ""}` : ""}. 끝나면 여기에 바로 새 지시문이 보여요.</p></section>`;
   if (state === "failed") return `<section class="img-prompts">${imgFmtSeg()}<p class="ip-wait">그림 지시문을 새 그림 틀로 바꾸지 못했어요. ‘전체 수정 → 이미지 프롬프트 전체 새로 쓰기’로 다시 쓸 수 있어요.</p></section>`;
-  const ps = imagePrompts(md);
-  if (!ps.length) return "";
+  const ps0 = imagePrompts(md);
+  if (!ps0.length) return "";
+  const gpt = imgAi() === "gpt", ps = gpt ? ps0.map(x => ({ ...x, prompt: gptPrompt(x.prompt) })) : ps0;
   const fmtSeg = imgFmtSeg();
   const matOn = (DRAFT?.img_format || guessImg(DRAFT?.keyword || "", DRAFT?.style || "")) === "travel";  // 흰 테두리 다시 맞추기: 여행·맛집 포맷만(허브 05f3ee4)
-  return `<section class="img-prompts"><div class="ip-head"><b>Gemini 이미지 프롬프트</b><span>① 프롬프트 복사 → Gemini·ChatGPT에 붙여 넣기 ② 받은 그림을 그 카드에 붙여 넣기(Ctrl+V)·끌어다 놓기 → 플래너가 아래 흰 띠·워터마크를 잘라 줌 ③ PNG 받기</span><a class="btn sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini 열기 ↗</a></div>${fmtSeg}
+  return `<section class="img-prompts"><div class="ip-head"><b>${gpt ? "GPT" : "Gemini"} 이미지 프롬프트</b><span>${gpt ? "프롬프트 복사 → ChatGPT에 붙여 넣으면 그림이 원래 비율로 만들어져요" : "① 프롬프트 복사 → Gemini에 붙여 넣기 ② 받은 그림을 그 카드에 붙여 넣기(Ctrl+V)·끌어다 놓기 → 플래너가 아래 흰 띠·워터마크를 잘라 줌 ③ PNG 받기"}</span>${gpt ? `<a class="btn sm" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기 ↗</a>` : `<a class="btn sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini 열기 ↗</a>`}</div>${fmtSeg}
 
     <div class="ip-grid">${ps.map((x, i) => `<article class="ip-card"><div class="ip-no">#${i + 1}</div><h4>${esc(x.head)}</h4>${x.what ? `<p class="ip-what">${esc(x.what)}</p>` : ""}${x.ko ? `<p class="ip-ko">${esc(x.ko)}</p>` : ""}
       <pre class="ip-pre">${esc(x.prompt)}</pre>${matOn ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-remat="${i}" data-cap="${esc(captionOf(x.prompt))}" title="Gemini가 만든 그림을 넣으면 사진만 잘라 흰 테두리(사진 폭 97%·위좌우 1.5%·아래 8%)와 설명 줄(아래 흰 띠 정가운데)을 정확히 다시 붙여요">그림 넣고 테두리 맞추기</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : wmTool(x, i) ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>${wmTool(x, i)}</div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : `<button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>`}</article>`).join("")}</div></section>`;
