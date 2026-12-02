@@ -45,16 +45,11 @@ def sec(blocks, fmt="fence", wm=True):
             # 대표는 본문 구체 내용(금액·카드·출처 줄) 없이 제목 문구 + 실사 사진 큰 몫(호규상 12/1, 허브 38f811e) — 본보기의 본문 그림 구절을 대표용으로
             b = re.sub(r"그 아래 같은 좌우 끝선의 보조색 둥근 카드 하나 안 가운데에 .*?그림에서 가장 크게 둡니다\. ", "그 아래 지면의 큰 몫을 차지하는 밝은 실사 사진: 거실 벽의 전기 계량기와 따뜻한 조명. ", b)
             b = re.sub(r"그 아래 한 줄 '[^']*'\. |아래 왼쪽 작은 차콜 Light 글씨 '자료:[^']*'\. ", "", b)
-        wm_ = wm and "white mat" not in b and "No text, no letters" not in b and "traditional-market" not in b and "16:9" not in b[:40]  # 워터마크 자리(허브 b8dc40b): 견본도 지금 틀처럼
-        if wm_ and i == 1 and not writer._STRIP_RX.search(b):
-            b = b.replace(writer.RATIO_FRONT["1:1"], writer.RATIO_FRONT["4:5"], 1) + " " + writer.lead_strip("1:1")
-        if wm_ and i > 1 and not writer.CORNER_RX.search(b):
-            b = b + writer._frame_piece("A 공통 앞")[writer._frame_piece("A 공통 앞").index(" Leave the bottom-right corner"):]
-        if wm and writer.NOSPEC not in b:  # 색 코드·글꼴 이름 금지 문장(허브 12/2): 견본도 지금 틀처럼
-            b = b.rstrip() + " " + writer.NOSPEC
+        wm_ = wm and "white mat" not in b and "traditional-market" not in b and "16:9" not in b[:40]  # 워터마크 흰 띠(허브 3a940c9): 견본도 지금 틀처럼 — 비율 한 칸 길게 + 끝에 흰 띠 문장
+        if wm_ and writer.WHITE not in b:
+            r_, b = writer._wm_ratio(b)
+            b = (r_ + writer._SNAP_RATIO.sub("", b, count=1) if writer._SNAP_RATIO.match(b) else b).rstrip() + " " + writer.WHITE
         out.append(f"[📸 이미지 #{i}: {'대표' if i == 1 else '섹션'}]")
-        if wm_ and i > 1:
-            out.append("- 그림 설명: 견본 그림")
         out += (["~~~", b, "~~~", ""] if fmt == "fence" else ["Prompt: " + b, ""] if fmt == "prompt" else [b, ""])
     return H + "\n".join(out)
 
@@ -265,10 +260,12 @@ s.add({"id": "x", "keyword": "2026년 12월 돈 일정", "title": "2026년 12월
        "check": {"items": [{"name": "그림 지시문: 배색", "ok": False}, {"name": "기획", "ok": True}], "total": 2, "passed": 1, "ok": False}}, old)
 ok(s.get("x")["img_state"] == "pending" and s.img_redo_ids() == ["x"], "옛 초안 → 바꾸는 중")
 ok(not any(i["name"].startswith("그림 지시문") for i in s.index()[0]["check"]["items"]) and s.index()[0]["check"]["total"] == 1, "저장된 검사의 그림 줄 감춤")
-ok(writer.reframe_offline_and_save(s, "x") and s.get("x")["img_state"] == "" and s.img_redo_ids() == [], "옮겨 담아 저장 → 정상")
+ok(not writer.reframe_offline_and_save(s, "x") and s.get("x")["text"] == old and s.img_redo_ids() == ["x"], "정보 옛 초안: AI 없이 다시 짓지 않음(장면 그대로) → AI 다시 쓰기 대기(허브 12/2)")
+s.add({"id": "x", "keyword": "2026년 12월 돈 일정", "title": "2026년 12월 돈 일정", "status": "초안", "style": "info", "img_format": "travel"}, old)
+ok(writer.reframe_offline_and_save(s, "x") and s.get("x")["img_state"] == "" and s.img_redo_ids() == [], "여행 옛 초안: 옮겨 담아 저장 → 정상")
 s.undo("x")
 ok(s.get("x")["img_state"] == "" and s.img_redo_ids() == [], "되돌린 초안은 다시 바꾸지 않고 그대로 보임")
-ok(s.get("x")["text"] == old, "되돌리면 원래 글 그대로")
+ok(s.get("x")["text"] == writer.snap_frames(old, s.get("x")), "되돌리면 원래 글 그대로(저장 때 틀 맞춤만)")
 
 # 5. '돈 일정': 검사가 본문까지 보고, 저장된 글감·제목을 바로잡음
 ok(writer.coined_left("## 소제목\n이번 주 돈 일정을 정리합니다.") == ["돈 일정"], "'돈 일정' 본문도 잡기")
@@ -524,7 +521,7 @@ ok(_snapped(_ss.get(_ra["id"])["text"], writer._frame_piece("T2 대표 앞"), wr
 # 소상공인: 정보 글에 여행 흰 매트 대표가 들어와도 저장 때 정보 틀(A 대표 앞·A 공통 앞)로
 _rs = writer.save_draft(_ss, {}, {"keyword": "소상공인 AI 도우미", "style": "info"}, [], _tv.replace("강원 고성", "소상공인"), "manual", "x", None)
 _bs = writer.prompt_blocks(_ss.get(_rs["id"])["text"])
-ok(_bs[0].startswith(writer._frame_piece("A 대표 앞").replace(writer.RATIO_FRONT["1:1"], writer.RATIO_FRONT["4:5"])) and all(b.startswith(writer._frame_piece("A 공통 앞").split("[분류]")[0]) and "label '일상 정보 · 소상공인 AI 도우미' centered" in b for b in _bs[1:]) and not any(re.search(r"white mat|navy pill", b) for b in _bs), "소상공인(정보·자동): 여행 흰 매트 지시문 → 저장 때 정보 대표·정보 본문 틀")
+ok(_bs[0].startswith(writer._frame_piece("A 대표 앞").replace(writer.RATIO_FRONT["1:1"], writer.RATIO_FRONT["4:5"])) and all(b.startswith(writer._frame_piece("A 공통 앞").split("[분류]")[0].replace(writer.RATIO_FRONT["1:1"], writer.RATIO_FRONT["4:5"])) and "label '일상 정보 · 소상공인 AI 도우미' centered" in b for b in _bs[1:]) and not any(re.search(r"white mat|navy pill", b) for b in _bs), "소상공인(정보·자동): 여행 흰 매트 지시문 → 저장 때 정보 대표·정보 본문 틀")
 # v256(취소된 사진만 꼴)으로 바뀐 초안 → 흰 매트로 되돌림(RULES_VER)
 import importlib.util as _iu
 _sp = _iu.spec_from_file_location("w256", "/tmp/claude-0/-home-user/3f464d88-7cd4-5942-873d-a0d672998ef2/scratchpad/v256keep/writer256.py")
@@ -556,43 +553,50 @@ _o = writer.reframe_prompts_offline({"style": "info", "keyword": "소상공인 A
 ok(_o and not writer._PLACEHOLDER_RX.search(_o), "자리표시 ④ 옮겨 담기(AI 없이)")
 ok(not writer._PLACEHOLDER_RX.search(writer.snap_frames(_iv, {"style": "info"})) and all("full-width mustard band" not in b for b in writer.prompt_blocks(writer.snap_frames(_iv.replace("일상 정보 · 소상공인 AI 도우미", "x"), {"style": "info"}))[2:]), "자리표시 ⑤ 채울 주제가 없으면 띠 문장을 뺌")
 
-# Gemini 워터마크(허브 b8dc40b · 호규상 12/2): 정보·읽을거리 본문 = 오른쪽 아래 20% 빈 구석 + 머리 '- 그림 설명:', 대표 = 한 칸 길게(아래 띠는 플래너가 잘라 냄), 여행·맛집 = 그대로
-ok(writer.CORNER_RX.search(writer._frame_piece("A 공통 앞")) and writer.CORNER_RX.search(writer._frame_piece("G 공통 앞")) and not writer.CORNER_RX.search(writer._frame_piece("T2 공통 앞")) and not writer.CORNER_RX.search(writer._frame_piece("A 대표 앞")), "워터마크: A·G 공통 앞에만 오른쪽 아래 빈 구석 문장(T2·대표 없음)")
-ok(writer.lead_strip("1:1").startswith("All text sits in the upper part of the image; the lowest fifth") and not writer.LEAD_SPEC_RX.search(" ".join(writer.lead_strip(k) for k in writer.LEAD_EXT)) and writer.LEAD_EXT["3:2"] == ("1:1", 33), "워터마크: 대표 받을 비율 1:1→4:5(아래 20%)·3:2→1:1(33%)·2:1→3:2(25%)·4:5→2:3(17%)")
-_wv = ("# 소상공인 AI 도우미\n\n## 1. 지원금 조회\n\n본문 12. 2.부터.\n\n## 2. 상권분석\n\n본문.\n\n■ Gemini 이미지 프롬프트\n\n[📸 이미지 #1: 대표 · A (1:1)]\n- 그림 글자: 소상공인 AI 도우미\n~~~\n" + writer._frame_piece("A 대표 앞").replace(writer.CORNER_RX.pattern, "") + " Title '소상공인 AI 도우미' over a real photograph of a shop counter.\n~~~\n\n"
-       "[📸 이미지 #2: 지원금 조회 · A (3:2)]\n- 그림 글자: 지원금 조회 / 상권분석\n~~~\n" + writer.OLD_QUALITY_R03 + " Three cards '지원금 조회', '상권분석', '매출 관리' with icons.\n~~~\n\n"
-       "[📸 이미지 #3: 상권분석 · A (1:1)]\n- 그림 글자: 상권분석\n~~~\nSquare 1:1 image (1080×1080). A bar chart '상권분석' of nearby shops.\n~~~\n\n■ 네이버 블로그 태그\n#a\n")
-def _wm_ok(t, fmt="info"):
-    bl = writer.prompt_blocks(t); sp = writer.img_section_span(t); se = t[sp[0]:sp[1]]
-    return (len(bl) == 3 and bl[0].startswith("Tall 4:5 image") and writer._STRIP_RX.search(bl[0]) and all(writer.CORNER_RX.search(b) for b in bl[1:])
-            and len(re.findall(r"(?m)^- 그림 설명: \S", se)) == 2 and "'지원금 조회'" in bl[1] and "'상권분석'" in bl[2] and not writer.image_prompt_issues(t, "info", fmt))
+# Gemini 워터마크(허브 3a940c9 · 호규상 12/2 "아래 하단의 프레임 크기를 통째로 하얗게 해서 … 네가 잘라내면", "기존 내용은 그대로 두고"): 정보·읽을거리·문화 = 비율 한 칸 길게 + 끝에 흰 띠 문장 하나, 내용 그대로
+_Q5 = ["Below the band, three equal rounded white cards in one row, each with a deep blue #1F4E79 header strip carrying a white line icon and a white bold label '신청 대상', '지원 금액', '신청 기간'.",
+       "A teal #1F7A8C header strip on the right card with a small bar chart of '월 100kWh 절감' and a very light yellow #FFF4D6 pros/cautions box below it.",
+       "A small bar chart with thin light gray #C8C8C8 lines separates the rows, and pale blue #D6E7F5 chips mark '온라인' and '방문'.",
+       "A clean real photograph of an electricity meter sits inside the first card, with the key number '최대 120원' in Bold charcoal on a mustard backing.",
+       "A real photograph of a smartphone application screen, and at the bottom left a small charcoal Light source line '자료: 기후에너지환경부(2026. 6. 28.)'."]
+_qa = writer._frame_piece("A 공통 앞").replace("[분류] · [주제]", "일상 정보 · 에너지캐시백")
+_lead0 = writer._frame_piece("A 대표 앞") + " The title phrase '에너지캐시백' is the largest text over a real photograph of a living room meter."
+_qt = ("# 에너지캐시백\n\n## 1. 신청 대상\n\n본문 120원.\n\n■ Gemini 이미지 프롬프트\n\n[📸 이미지 #1: 대표 · A (1:1)]\n~~~\n" + _lead0 + " " + writer._frame_piece('공통 뒤(모든 꼴)') + "\n~~~\n\n"
+       + "".join(f"[📸 이미지 #{k}: 신청 대상 · A (3:2)]\n- 그림 글자: 신청 대상\n~~~\n{_qa.replace(writer.RATIO_FRONT['1:1'], writer.RATIO_FRONT['3:2'])} {x} {writer._frame_piece('공통 뒤(모든 꼴)')}\n~~~\n\n" for k, x in enumerate(_Q5, 2)) + "■ 네이버 블로그 태그\n#a\n")
+_ob = writer.prompt_blocks(_qt)
+def _only_wm(old, new, ext):  # v255 지시문과 다른 곳이 '첫머리 비율'과 '끝 흰 띠 문장'뿐인가
+    return new.startswith(writer.RATIO_FRONT[ext]) and new.endswith(" " + writer.WHITE) and new[len(writer.RATIO_FRONT[ext]):-len(" " + writer.WHITE)] == writer._SNAP_RATIO.sub("", old, count=1)
+def _wm_all(t):
+    bl = writer.prompt_blocks(t)
+    return len(bl) == 6 and _only_wm(_ob[0], bl[0], "4:5") and all(_only_wm(_ob[k], bl[k], "1:1") for k in range(1, 6)) and not writer.image_prompt_issues(t, "info", "info")
 _sw = writer.Store(tempfile.mkdtemp())
-_rw = writer.save_draft(_sw, {}, {"keyword": "소상공인 AI 도우미", "style": "info"}, [], _wv, "manual", "x", None)
-ok(_wm_ok(_sw.get(_rw["id"])["text"]), "워터마크 ① 새 초안 저장(AI 첫 초안·가져오기): 대표 4:5+아래 띠, 본문 빈 구석+그림 설명, 그림 글자 그대로, 검사 0")
-_sw.update(_rw["id"], text=_wv); ok(_wm_ok(_sw.get(_rw["id"])["text"]), "워터마크 ② 편집 저장")
-_sw.overwrite(_rw["id"], _wv); ok(_wm_ok(_sw.get(_rw["id"])["text"]), "워터마크 ③ 다시 쓰기·전체 새로 쓰기")
-_t3 = _sw.get(_rw["id"])["text"]; ok(writer.snap_frames(_t3, {"keyword": "소상공인 AI 도우미", "style": "info"}) == _t3, "워터마크: 두 번 맞춰도 같음(비율이 두 번 늘지 않음)")
-_ow = writer.reframe_prompts_offline({"style": "info", "keyword": "소상공인 AI 도우미"}, _wv)
-ok(_ow and writer._STRIP_RX.search(_ow) and len(re.findall(r"(?m)^- 그림 설명: \S", _ow)) == 2, "워터마크 ④ 옮겨 담기(AI 없이)")
-# 이미 저장된 옛 초안(구석·띠 없음) → 열 때 틀만 맞춤(옮겨 담기 아님 · 그림 글자·장면 그대로)
-_sw.drafts_dir.mkdir(parents=True, exist_ok=True); (_sw.drafts_dir / "wmold.md").write_text(_wv, encoding="utf-8")
-_sw._write_index([{"id": "wmold", "keyword": "소상공인 AI 도우미", "style": "info", "created_at": "2026-12-01T19:00:00+09:00"}] + _sw.index())
-ok(writer.draft_img_issues(_sw.get("wmold"), _wv) and writer.conform_img_format(_sw, "wmold") and _wm_ok(_sw.get("wmold")["text"]) and "shop counter" in _sw.get("wmold")["text"] and not _sw.get("wmold").get("img_redo_offline"), "워터마크 ⑤ 저장돼 있던 초안: 열면 틀만 맞춤(장면·그림 글자 그대로, 옮겨 담기 아님)")
-# 여행·맛집은 그대로(구석·띠·그림 설명 없음)
-_tw = writer.snap_frames(_tv, {"keyword": "강원 고성 가볼만한 곳", "style": "essay", "img_format": "travel"})
-ok(not writer._STRIP_RX.search(_tw) and not writer.CORNER_RX.search(_tw) and "- 그림 설명:" not in _tw and writer.prompt_blocks(_tw)[0].startswith(writer._frame_piece("T2 대표 앞")), "워터마크: 여행·맛집은 그대로")
-ok(any("빈 구석" in x for x in writer.image_prompt_issues(sec([GOOD, writer.OLD_QUALITY_R03 + " Cards '종부세'.", GOOD], wm=False), "info") or []), "검사: 본문 그림에 빈 구석 문장 없음 → 실패")
-
-# v260(허브 12/2 정년연장 대표: 색 코드·글꼴 이름이 그림에 찍히고 두 칸 시안처럼 그려짐): 대표 여분은 장면 묘사로만, 모든 포맷 끝에 금지 문장
-_v259lead = ("[📸 이미지 #1: 대표 · A (1:1)]\n~~~\n" + writer._frame_piece("A 대표 앞").replace(writer.RATIO_FRONT["1:1"], writer.RATIO_FRONT["4:5"]) +
-             " Extra strip at the bottom (final cover 1:1): the canvas is 4:5, and its bottom 20% only continues the photograph or background, with no text, chip, badge, key object or important detail. Everything described above, including all text, stays inside the upper 1:1 area. Title '정년연장'.\n~~~\n")
-_t59 = "# 정년연장\n\n## 1. 시행 시기\n\n본문.\n\n■ Gemini 이미지 프롬프트\n\n" + _v259lead + "\n■ 네이버 블로그 태그\n#a\n"
-ok(any("제작 과정 말" in x for x in writer.image_prompt_issues(_t59, "info", "info")), "v260 검사: v259 대표 문장(final cover·canvas is·1:1 area) → 실패")
-_s59 = writer.prompt_blocks(writer.snap_frames(_t59, {"keyword": "정년연장", "style": "info"}))[0]
-ok(_s59.startswith("Tall 4:5 image") and "lowest fifth" in _s59 and not writer.LEAD_SPEC_RX.search(_s59) and _s59.count("Tall 4:5") == 1 and writer.NOSPEC in _s59 and "'정년연장'" in _s59, "v260: 저장돼 있던 v259 대표 → 장면 문장으로(4:5 한 번, 금지 문장, 제목 그대로)")
+_rw = writer.save_draft(_sw, {}, {"keyword": "에너지캐시백", "style": "info"}, [], _qt, "claude_code", "opus", None)
+ok(_wm_all(_sw.get(_rw["id"])["text"]), "워터마크 ① 새 초안 저장: v255 지시문과 다른 곳은 비율 한 칸(1:1→4:5·3:2→1:1)과 끝 흰 띠 문장뿐, 장면 5개 글자 그대로, 검사 0")
+_sw.update(_rw["id"], text=_qt); ok(_wm_all(_sw.get(_rw["id"])["text"]), "워터마크 ② 편집 저장")
+_sw.overwrite(_rw["id"], _qt); ok(_wm_all(_sw.get(_rw["id"])["text"]), "워터마크 ③ 다시 쓰기·전체 새로 쓰기")
+_t3 = _sw.get(_rw["id"])["text"]; ok(writer.snap_frames(_t3, {"keyword": "에너지캐시백", "style": "info"}) == _t3, "워터마크: 두 번 맞춰도 같음(비율이 두 번 늘지 않음)")
+# 지난 판(v259 구석·그림 설명·대표 여분, v260 장면형 여분·색 코드 금지) 초안 → 그 문장을 걷어 내고 같은 꼴로
+_v59 = (_qt.replace(_lead0, writer._frame_piece("A 대표 앞").replace(writer.RATIO_FRONT["1:1"], writer.RATIO_FRONT["4:5"]) + " Extra strip at the bottom (final cover 1:1): the canvas is 4:5, and its bottom 20% only continues the photograph or background, with no text, chip, badge, key object or important detail. Everything described above, including all text, stays inside the upper 1:1 area." + _lead0[len(writer._frame_piece("A 대표 앞")):])
+        .replace(_Q5[0], _Q5[0] + " Leave the bottom-right corner (about 20% of the width and 20% of the height) as plain empty background with no text, shapes, lines or icons; keep the conclusion band, source line and cards outside that corner.")
+        .replace("- 그림 글자: 신청 대상\n", "- 그림 글자: 신청 대상\n- 그림 설명: 신청 대상\n"))
+ok(any("취소된 워터마크 문장" in x for x in writer.image_prompt_issues(_v59, "info", "info")), "검사: 지난 판 워터마크 문장(구석·대표 여분) → 실패")
+_s59 = writer.snap_frames(_v59, {"keyword": "에너지캐시백", "style": "info"})
+ok(_wm_all(_s59) and "- 그림 설명:" not in _s59, "지난 판(v259) 초안 → 구석·여분·그림 설명 걷어 내고 비율 + 흰 띠만")
+_v60 = _qt.replace(_lead0, writer._frame_piece("A 대표 앞").replace(writer.RATIO_FRONT["1:1"], writer.RATIO_FRONT["4:5"]) + " All text sits in the upper part of the image; the lowest fifth shows only more of the same photograph or background (for example the ground, the base of the buildings or a table surface), with no text, objects of interest or second panel." + _lead0[len(writer._frame_piece("A 대표 앞")):]).replace(writer._frame_piece('공통 뒤(모든 꼴)'), writer._frame_piece('공통 뒤(모든 꼴)') + " Never draw color codes, hex values, font names, typography specs, swatches, style guides or design notes as visible text; they are instructions, not content.")
+ok(_wm_all(writer.snap_frames(_v60, {"keyword": "에너지캐시백", "style": "info"})), "지난 판(v260) 초안 → 장면형 여분·색 코드 금지 문장 걷어 내고 비율 + 흰 띠만")
+# 옮겨 담기로 지워진 초안 → 되돌리기 기록에서 되살림
+_sr = writer.Store(tempfile.mkdtemp())
+_rr = writer.save_draft(_sr, {}, {"keyword": "에너지캐시백", "style": "info"}, [], _qt, "claude_code", "opus", None)
+_bt = writer.reframe_prompts_offline({"style": "info", "keyword": "에너지캐시백"}, _qt); _sp2 = writer.img_section_span(_qt)
+_damaged = _qt[:_sp2[0]] + _bt + "\n\n" + _qt[_sp2[1]:].lstrip("\n")
+(_sr.drafts_dir / f"{_rr['id']}.md").write_text(_damaged, encoding="utf-8"); _sr.set_meta(_rr["id"], img_redo_offline=True, versions=1)
+(_sr.drafts_dir / f"{_rr['id']}.v1.md").write_text(_qt, encoding="utf-8")
+ok(writer.needs_img_redo(_sr.get(_rr["id"]), _damaged) and writer.restore_scenes(_sr, _rr["id"]) and _wm_all(_sr.get(_rr["id"])["text"]), "옮겨 담기로 지워진 정보 초안 → 되돌리기 기록에서 장면 되살림(+ 비율·흰 띠)")
+# 그림만·여행
 _tp = writer.snap_frames("# a\n\n■ Gemini 이미지 프롬프트\n\n[📸 이미지 #1: 대표]\n~~~\nSquare 1:1 image (1080×1080). A photorealistic photograph of a desk.\n~~~\n\n■ 네이버 블로그 태그\n#a\n", {"img_format": "pure"})
-ok(writer.NOSPEC in _tp and "Style:" not in _tp, "v260: 그림만 포맷도 금지 문장만 붙음(틀은 그대로 없음)")
-ok(all(writer.NOSPEC in b for b in writer.prompt_blocks(_tw)) and all(b.count(writer.NOSPEC) == 1 for b in writer.prompt_blocks(_tw)), "v260: 여행·맛집도 금지 문장 한 번")
+ok(writer.prompt_blocks(_tp)[0] == writer.RATIO_FRONT["4:5"] + ". A photorealistic photograph of a desk. " + writer.WHITE, "그림만: 비율 한 칸 + 흰 띠 문장만(내용 그대로)")
+_tw = writer.snap_frames(_tv, {"keyword": "강원 고성 가볼만한 곳", "style": "essay", "img_format": "travel"})
+ok(writer.WHITE not in _tw and writer.prompt_blocks(_tw)[0].startswith(writer._frame_piece("T2 대표 앞")), "여행·맛집은 그대로(흰 띠 없음)")
 
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))

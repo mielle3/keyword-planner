@@ -1476,8 +1476,7 @@ function imagePrompts(md) {
     const para = p.split("\n").slice(1).filter(x => x.trim() && !/^\s*(?:-\s|▶|\[📸|\*\*\s*\d)/.test(x)).join("\n");
     const what = (p.match(/-\s*담을 내용:\s*(.+)/) || p.match(/-\s*(?:대표할 내용|핵심 메시지):\s*(.+)/) || [, ""])[1].trim();
     const ko = (p.match(/-\s*(?:이미지 속 한글|카드 문구):\s*(.+)/) || [, ""])[1].trim();
-    const desc = (p.match(/-\s*그림 설명\s*[:：]\s*(.+)/) || [, ""])[1].trim();  // 워터마크 구석에 쓸 짧은 설명(허브 b8dc40b)
-    return { head, what, ko, desc, prompt: (fence ? fence[1] : line ? line[1] : para).trim() };
+    return { head, what, ko, prompt: (fence ? fence[1] : line ? line[1] : para).trim() };
   }).filter(x => x.prompt);
 }
 function visitBarHTML(d) {
@@ -2773,84 +2772,56 @@ async function rematImage(img, caption) {
 }
 window.rematImage = rematImage;  // 시험(dev/check_remat.py)에서 부름
 
-/* ===== Gemini 워터마크 가리기(허브 b8dc40b · 호규상 12/2 "각각의 포맷에 대해 워터마크를 안보이게 하는 방안", "빈 바탕으로 두는 건 좋은데 그림 이미지에 대한 간략 설명을 넣어서 허전하지 않게 할 것 단 짧게", "네 안대로 할 것")
-   워터마크(반짝이)는 오른쪽 아래, 가장자리에서 약 90~120px 안쪽(허브 실측 1264×848·1456×720) → 검사 상자는 그 둘레 70~140px.
-   - 대표(#1): 지시문이 한 칸 길게 받게 함(1:1 → 4:5 등) → 아래 띠를 잘라 원래 비율·크기로.
-   - 정보·읽을거리 본문(#2~): 지시문이 오른쪽 아래 약 20% 구석을 비워 둠 → 구석을 둘레 바탕색으로 덮고 그 자리에 '그림 설명' 한 줄.
-   - 여행·맛집: 그대로(흰 테두리 맞추기). */
+/* ===== Gemini 워터마크 가리기(허브 3a940c9 · 호규상 12/2 "워터마크가 생기는 아래 하단의 프레임 크기를 통째로 하얗게 해서 그걸 가져와서 네가 잘라내면 될 일인데", "기존 내용은 그대로 두고")
+   정보·읽을거리·문화 지시문은 비율을 아래로 한 칸 길게(1:1→4:5·3:2→1:1·2:1→3:2·4:5→2:3) 받고 맨 아래 띠를 순백으로 둠 → '그림 넣기'가 그 흰 띠를 통째로 잘라 원래 비율·크기로.
+   워터마크(반짝이)는 오른쪽 아래, 가장자리에서 약 90~120px 안쪽(허브 실측) → 검사 상자는 그 둘레 70~140px. 여행·맛집은 그대로(흰 테두리 맞추기). */
 const WM = { near: 70, far: 140 };
 const WM_LEAD = { "1:1": ["4:5", 1080, 1080], "3:2": ["1:1", 1620, 1080], "2:1": ["3:2", 2160, 1080], "4:5": ["2:3", 1080, 1350] };
-function wmFinal(prompt) {  // 대표: '아래 몇 분의 1은 사진만'(writer.lead_strip) → 원래 비율(허브 12/2: 제작 과정 말 없이 장면으로만)
-  const p = String(prompt || ""), m = p.match(/the lowest (fifth|third|quarter|sixth) shows only more of the same photograph/i), o = p.match(/Extra strip at the bottom \(final cover (\d+:\d+)\)/i);
-  const f = m ? { fifth: "1:1", third: "3:2", quarter: "2:1", sixth: "4:5" }[m[1].toLowerCase()] : o ? o[1] : ""; return WM_LEAD[f] ? f : "";
+const WM_WHITE = "The bottom part of the image below all content is left completely empty plain white #FFFFFF across the full width";
+function wmFinal(prompt) {  // 흰 띠 문장이 있는 지시문: 첫머리(받을 비율) → 원래 비율
+  const p = String(prompt || ""); if (!p.includes(WM_WHITE)) return "";
+  const m = p.match(/^\s*(?:Square|Wide|Tall)\s+(\d+:\d+)\s+image/i); const got = m ? m[1] : "";
+  return Object.keys(WM_LEAD).find(k => WM_LEAD[k][0] === got) || "";
 }
-function wmCorner(prompt) { return /bottom-right corner \(about 20% of the width and 20% of the height\) as plain empty background/i.test(prompt || ""); }
 function wmTool(x, i) {
   const fin = wmFinal(x.prompt);
-  if (fin) return `<button class="btn sm" type="button" data-wmfix="${i}" data-final="${fin}" title="Gemini가 ${WM_LEAD[fin][0]}로 만든 그림을 넣으면 아래 띠(워터마크 자리)를 잘라 ${fin}(${WM_LEAD[fin][1]}×${WM_LEAD[fin][2]})로 맞춰요">그림 넣기</button>`;
-  if (wmCorner(x.prompt)) return `<button class="btn sm" type="button" data-wmfix="${i}" data-cap="${esc(x.desc || "")}" title="Gemini 그림을 넣으면 오른쪽 아래 빈 구석(워터마크 자리)을 바탕색으로 덮고 그 자리에 그림 설명 한 줄을 써요">그림 넣기</button>`;
-  return "";
+  return fin ? `<button class="btn sm" type="button" data-wmfix="${i}" data-final="${fin}" title="Gemini가 ${WM_LEAD[fin][0]}로 만든 그림을 넣으면 맨 아래 흰 띠(워터마크 자리)를 통째로 잘라 ${fin}(${WM_LEAD[fin][1]}×${WM_LEAD[fin][2]})로 맞춰요">그림 넣기</button>` : "";
 }
 function wmBox(W, H) { return { x0: W - WM.far, y0: H - WM.far, x1: W - WM.near, y1: H - WM.near }; }
 function wmCropLead(img, fin) {
   const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, [, fw, fh] = WM_LEAD[fin];
   const keepH = Math.round(W * fh / fw);
-  if (keepH > H - 4) throw new Error(`그림이 ${WM_LEAD[fin][0]}보다 짧아요(${W}×${H}) — 아래를 잘라 낼 띠가 없어요`);
+  if (keepH > H - 4) throw new Error(`그림이 ${WM_LEAD[fin][0]}보다 짧아요(${W}×${H}) — 잘라 낼 흰 띠가 없어요`);
+  const src = document.createElement("canvas"); src.width = W; src.height = H; const sg = src.getContext("2d", { willReadFrequently: true }); sg.drawImage(img, 0, 0);
+  const d = sg.getImageData(0, keepH, W, H - keepH).data; let ink = 0, all = 0;  // 잘라 낼 띠에 그림이 있었는지(워터마크 상자 밖만 셈)
+  const box = wmBox(W, H);
+  for (let y = keepH; y < H; y += 2) for (let x = 0; x < W; x += 2) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; const i = ((y - keepH) * W + x) * 4; all++; if (Math.min(d[i], d[i + 1], d[i + 2]) < 225) ink++; }
   const c = document.createElement("canvas"); c.width = fw; c.height = fh; const g = c.getContext("2d");
   g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, W, keepH, 0, 0, fw, fh);
-  const cut = H - keepH, box = wmBox(W, H);
-  return { canvas: c, mode: "lead", W: fw, H: fh, src: { W, H, keepH, cut }, wmOk: box.y0 >= keepH, meas: `넣은 그림 ${W}×${H} → 위 ${keepH}px만 남기고 아래 ${cut}px(${(cut / H * 100).toFixed(1)}%) 잘라 냄 → ${fw}×${fh}` };
+  const cut = H - keepH;
+  return { canvas: c, mode: "lead", W: fw, H: fh, src: { W, H, keepH, cut }, wmOk: box.y0 >= keepH, busy: all ? ink / all : 0,
+           meas: `넣은 그림 ${W}×${H} → 위 ${keepH}px만 남기고 아래 흰 띠 ${cut}px(${(cut / H * 100).toFixed(1)}%) 잘라 냄 → ${fw}×${fh}` };
 }
-async function wmCoverCorner(img, cap) {
-  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
-  const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d", { willReadFrequently: true });
-  g.drawImage(img, 0, 0);
-  const cw = Math.min(Math.round(W * 0.3), Math.max(Math.round(W * 0.2), WM.far + 8)), ch = Math.min(Math.round(H * 0.3), Math.max(Math.round(H * 0.2), WM.far + 8));
-  const x0 = W - cw, y0 = H - ch, d = g.getImageData(0, 0, W, H).data;
-  const ring = []; for (let x = x0; x < W - 2; x += 2) ring.push(((y0 - 4) * W + x) * 4); for (let y = y0; y < H - 2; y += 2) ring.push((y * W + x0 - 4) * 4);
-  const med = k => { const v = ring.map(i => d[i + k]).sort((a, b) => a - b); return v[v.length >> 1]; };
-  const bg = [med(0), med(1), med(2)], box = wmBox(W, H);
-  let busy = 0, all = 0;  // 덮을 구석에 그림 내용이 있었는지(워터마크 상자 밖만 셈)
-  for (let y = y0; y < H; y += 2) for (let x = x0; x < W; x += 2) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; const i = (y * W + x) * 4; all++; if (Math.max(Math.abs(d[i] - bg[0]), Math.abs(d[i + 1] - bg[1]), Math.abs(d[i + 2] - bg[2])) > 40) busy++; }
-  g.fillStyle = `rgb(${bg[0]},${bg[1]},${bg[2]})`; g.fillRect(x0, y0, cw, ch);
-  const e = g.getImageData(box.x0, box.y0, box.x1 - box.x0 + 1, box.y1 - box.y0 + 1).data;  // 글자 쓰기 전 워터마크 상자 = 바탕색뿐인지
-  let left = 0; for (let i = 0; i < e.length; i += 4) if (Math.max(Math.abs(e[i] - bg[0]), Math.abs(e[i + 1] - bg[1]), Math.abs(e[i + 2] - bg[2])) > 6) left++;
-  const t = String(cap || "").trim();
-  if (t) {
-    const lum = 0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2];
-    let size = Math.max(12, Math.round(Math.min(ch * 0.14, W * 0.016)));  // 작게(호규상 "단 짧게") — 자료 줄과 비슷한 크기
-    await document.fonts.load(`400 ${size}px "Noto Sans KR"`, t);
-    g.font = `400 ${size}px "Noto Sans KR"`;
-    while (g.measureText(t).width > cw * 0.88 && size > 10) { size--; g.font = `400 ${size}px "Noto Sans KR"`; }
-    const m = g.measureText(t);
-    g.fillStyle = lum > 140 ? "#2B2B2B" : "#FFFFFF"; g.textAlign = "center"; g.textBaseline = "alphabetic";
-    g.fillText(t, x0 + cw / 2, y0 + ch / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
-  }
-  return { canvas: c, mode: "corner", W, H, rect: { x0, y0, cw, ch }, bg, busy: all ? busy / all : 0, wmOk: left === 0 && box.x0 >= x0 && box.y0 >= y0,
-           meas: `${W}×${H} · 덮은 구석 ${cw}×${ch}px(가로 ${(cw / W * 100).toFixed(1)}%·세로 ${(ch / H * 100).toFixed(1)}%) · 바탕 rgb(${bg.join(",")})` };
-}
-window.wmCropLead = wmCropLead; window.wmCoverCorner = wmCoverCorner; window.wmBox = wmBox;  // 시험(dev/check_wm.js)에서 부름
+window.wmCropLead = wmCropLead; window.wmBox = wmBox;  // 시험(dev/check_wm.js)에서 부름
 const WMFIX = {};
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-wmfix]"); if (!b) return;
   const i = b.dataset.wmfix, inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.hidden = true; document.body.appendChild(inp);
-  inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if (!f) return; const img = new Image(); img.onload = () => { WMFIX[i] = { img, cap: WMFIX[i]?.cap ?? b.dataset.cap ?? "", fin: b.dataset.final || "" }; drawWmFix(i); }; img.onerror = () => toast("그림을 열지 못했어요"); img.src = URL.createObjectURL(f); };
+  inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if (!f) return; const img = new Image(); img.onload = () => { WMFIX[i] = { img, fin: b.dataset.final || "" }; drawWmFix(i); }; img.onerror = () => toast("그림을 열지 못했어요"); img.src = URL.createObjectURL(f); };
   inp.click();
 });
 async function drawWmFix(i) {
   const box = document.getElementById("ipRemat" + i), st = WMFIX[i]; if (!box || !st) return;
   try {
-    const r = st.fin ? wmCropLead(st.img, st.fin) : await wmCoverCorner(st.img, st.cap); st.r = r;
+    const r = wmCropLead(st.img, st.fin); st.r = r;
     const url = r.canvas.toDataURL("image/png");
-    const warn = !r.wmOk ? `<p class="ip-warn">워터마크 자리(오른쪽 아래 가장자리에서 ${WM.near}~${WM.far}px)가 다 가려지지 않았을 수 있어요 — 그림을 확인해 주세요</p>` : r.busy > 0.03 ? `<p class="ip-warn">덮은 구석에 그림 내용이 조금 있었어요(${(r.busy * 100).toFixed(0)}%) — 가려진 것이 없는지 확인해 주세요</p>` : "";
+    const warn = !r.wmOk ? `<p class="ip-warn">워터마크 자리(오른쪽 아래 가장자리에서 ${WM.near}~${WM.far}px)가 다 가려지지 않았을 수 있어요 — 그림을 확인해 주세요</p>` : r.busy > 0.03 ? `<p class="ip-warn">잘라 낸 아래 띠에 그림이 조금 있었어요(${(r.busy * 100).toFixed(0)}%) — 잘린 것이 없는지 확인해 주세요</p>` : "";
     box.hidden = false;
-    box.innerHTML = `<img alt="워터마크를 가린 그림 #${+i + 1}" src="${url}">${r.mode === "corner" ? `<label>설명 <input type="text" value="${esc(st.cap || "")}" data-wmcap="${i}" maxlength="24"></label>` : ""}
+    box.innerHTML = `<img alt="워터마크를 가린 그림 #${+i + 1}" src="${url}">
       <p class="ip-meas">${esc(r.meas)} · 워터마크 자리 ${r.wmOk ? "가려짐" : "확인 필요"}</p>${warn}
       <div class="ip-btns"><a class="btn dark sm" download="그림${+i + 1}.png" href="${url}">PNG 받기</a><button class="btn sm" type="button" data-wmcopy="${i}">그림 복사</button></div>`;
   } catch (err) { toast(err.message); }
 }
-let WMFIX_T = 0;
-document.addEventListener("input", e => { const t = e.target.closest("[data-wmcap]"); if (!t) return; const i = t.dataset.wmcap; WMFIX[i].cap = t.value; clearTimeout(WMFIX_T); WMFIX_T = setTimeout(async () => { await drawWmFix(i); const n = document.querySelector(`[data-wmcap="${i}"]`); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 350); });
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-wmcopy]"); if (!b) return; const r = WMFIX[b.dataset.wmcopy]?.r; if (!r) return;
   try { const blob = await new Promise(ok => r.canvas.toBlob(ok, "image/png")); await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("그림을 복사했어요 — 네이버 편집기에 붙여 넣으세요"); }
