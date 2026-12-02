@@ -521,7 +521,7 @@ ok(_snapped(_ss.get(_ra["id"])["text"], writer._frame_piece("T2 대표 앞"), wr
 # 소상공인: 정보 글에 여행 흰 매트 대표가 들어와도 저장 때 정보 틀(A 대표 앞·A 공통 앞)로
 _rs = writer.save_draft(_ss, {}, {"keyword": "소상공인 AI 도우미", "style": "info"}, [], _tv.replace("강원 고성", "소상공인"), "manual", "x", None)
 _bs = writer.prompt_blocks(_ss.get(_rs["id"])["text"])
-ok(_bs[0].startswith(writer._frame_piece("A 대표 앞").replace(writer.RATIO_FRONT["1:1"], writer.RATIO_FRONT["4:5"])) and all(b.startswith(writer._frame_piece("A 공통 앞").split("[분류]")[0].replace(writer.RATIO_FRONT["1:1"], writer.RATIO_FRONT["4:5"])) and "label '일상 정보 · 소상공인 AI 도우미' centered" in b for b in _bs[1:]) and not any(re.search(r"white mat|navy pill", b) for b in _bs), "소상공인(정보·자동): 여행 흰 매트 지시문 → 저장 때 정보 대표·정보 본문 틀")
+ok(_bs[0].startswith(writer.RATIO_FRONT["4:5"]) and all(writer.WHITE in b for b in _bs) and any("섞임" in x for x in writer.draft_img_issues(_ss.get(_rs["id"]), _ss.get(_rs["id"])["text"])), "소상공인(정보·자동): 여행 흰 매트 지시문은 끼우지 않고 그대로(비율·흰 띠만) → 검사가 '섞임'으로 잡아 AI 다시 쓰기")
 # v256(취소된 사진만 꼴)으로 바뀐 초안 → 흰 매트로 되돌림(RULES_VER)
 import importlib.util as _iu
 _sp = _iu.spec_from_file_location("w256", "/tmp/claude-0/-home-user/3f464d88-7cd4-5942-873d-a0d672998ef2/scratchpad/v256keep/writer256.py")

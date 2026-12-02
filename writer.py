@@ -2949,6 +2949,13 @@ def snap_frames(text, rec):
         front_c = _fill_band(front.replace(RATIO_FRONT["1:1"], ratio, 1), body, kind, rec)
         front_o = _fill_band(front.replace(RATIO_FRONT["1:1"], own, 1), body, kind, rec)
         front_r = front_c
+        front_raw = front.replace(RATIO_FRONT["1:1"], own, 1)  # 자리표시가 그대로인 틀 문장
+        if front_raw in body and front_o not in body:
+            body = body.replace(front_raw, front_o, 1)
+        if kind in ("A", "G") and front_o not in body and front_c not in body:  # 틀 문장을 쓰지 않은 지시문은 끼우지 않고 원본 그대로 — 비율 + 흰 띠만(허브 12/2 호규상 "기존 내용은 그대로 두고")
+            b0 = body.strip()
+            b0 = (ratio + _SNAP_RATIO.sub("", b0, count=1)) if _SNAP_RATIO.match(b0) else b0
+            return m.group(1) + b0.rstrip() + " " + WHITE + m.group(3)
         rest = body.replace(front_o, " ", 1) if front_o in body else body.replace(front_c, " ", 1) if front_c in body else _SNAP_RATIO.sub("", body, count=1)
         rest = re.sub(r"^[\s.,;:]+", "", rest)
         keep = []
