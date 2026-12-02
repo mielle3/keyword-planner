@@ -48,7 +48,7 @@ def sec(blocks, fmt="fence", wm=True):
         wm_ = wm and "white mat" not in b and "traditional-market" not in b and "16:9" not in b[:40]  # 워터마크 흰 띠(허브 3a940c9): 견본도 지금 틀처럼 — 비율 한 칸 길게 + 끝에 흰 띠 문장
         if wm_ and writer.WHITE not in b:
             r_, b = writer._wm_ratio(b)
-            b = (r_ + writer._SNAP_RATIO.sub("", b, count=1) if writer._SNAP_RATIO.match(b) else b).rstrip() + " " + writer.WHITE
+            b = writer._with_white(r_ + writer._SNAP_RATIO.sub("", b, count=1) if writer._SNAP_RATIO.match(b) else b, r_)
         out.append(f"[📸 이미지 #{i}: {'대표' if i == 1 else '섹션'}]")
         out += (["~~~", b, "~~~", ""] if fmt == "fence" else ["Prompt: " + b, ""] if fmt == "prompt" else [b, ""])
     return H + "\n".join(out)

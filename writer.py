@@ -3145,7 +3145,7 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=Non
         bad.append("#1 대표: 제목을 함축한 문구(따옴표 글자) 없음")
     if fmt != "pure" and not event and re.search(r"full-width[^.,;]{0,30}band|\btop band\b|band[^.;]{0,40}at the top|맨 위[^.]{0,20}띠|전폭 띠", lead_draw, re.I):  # 대표는 모든 포맷에서 위 띠 없음(호규상 12/1)
         bad.append("#1 대표: 맨 위 전폭 띠(대표는 띠 없이 제목·핵심 표현·장면으로)")
-    _lc = lead
+    _lc = _unwhite(lead)
     for _pc in (_frame_piece("공통 앞(모든 그림)"), _frame_piece("A 공통 앞"), _frame_piece("G 공통 앞"), _frame_piece("A 대표 앞"), _frame_piece("G 대표 앞"), _frame_piece("T2 대표 앞"), _frame_piece("T2 공통 앞"), _frame_piece("공통 뒤(모든 꼴)")):
         for _v in ([_pc] + [_pc.replace(RATIO_FRONT["1:1"], _r, 1) for _r in RATIO_FRONT.values()] if _pc else []):  # 비율을 바꿔 쓴 틀 문장도(대표 4:5)
             _lc = _lc.replace(_v, " ")
@@ -3231,7 +3231,7 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=Non
         draw = _drawn(b)
         if re.search(FOREIGN_COLOR, draw, re.I):  # 배색 4번은 호규상 고유 표지(허브 14④): HEX가 있어도 다른 바탕·강조색을 같이 적으면 안 됨
             bad.append(f"#{i} 배색 4번 밖의 바탕·강조색")
-        content = _STRIP_RX.sub(" ", b)
+        content = _STRIP_RX.sub(" ", _unwhite(b))  # 흰 띠 규칙(맨 앞·끝)을 먼저 걷어 내야 틀 문장을 알아봄
         for piece in (_frame_piece("공통 앞(모든 그림)"), _frame_piece("A 공통 앞"), _frame_piece("G 공통 앞"), _frame_piece("T2 공통 앞"), _frame_piece("공통 뒤(모든 꼴)")):
             for _v in ([piece] + [piece.replace(RATIO_FRONT["1:1"], _r, 1) for _r in RATIO_FRONT.values()] if piece else []):  # 비율을 바꿔 쓴 틀 문장도
                 content = content.replace(_v, " ")
