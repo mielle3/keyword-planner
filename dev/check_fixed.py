@@ -21,7 +21,7 @@ CASES = [("gosung_ai.md", "강원 고성 겨울 여행", "essay", "travel"), ("s
          ("u17_ai.md", "u17 월드컵", "info", "A"), ("pension_ai_1202.md", "연금저축 IRP 세액공제", "essay", "A"),
          ("culture_ai.md", "국립현대미술관 겨울 전시", "essay", "G"), ("retire_ai_1202.md", "정년연장 65세 시행시기", "info", "A")]
 HEAD = re.compile(r"\s*(?:Square|Wide|Tall) \d+:\d+ image \([^)]*\)\. Layout rule: the bottom (\d+)% of the image height is pure white #FFFFFF across the full width with nothing drawn in it")
-EXT = {"4:5": "1:1", "1:1": "3:2", "3:2": "2:1", "2:3": "4:5"}
+EXT = {"4:5": "1:1", "1:1": "3:2", "3:2": "2:1", "2:3": "4:5", "4:3": "16:9"}
 
 def ratio(b):
     m = writer._SNAP_RATIO.match(b or "")
@@ -60,6 +60,15 @@ for f, kw, style, kind in CASES:
         writer.reframe_offline_and_save(st, "old")
     if kind != "travel":
         check(f + " 저장돼 있던 초안(열 때)", raw, st.get("old")["text"], kind)
+# 정보·서술형·문화 대표 = 16:9 가로 표지(IMAGE_CONCEPT 10절 · 12/2): Gemini용은 4:3 + 맨 앞 흰 띠 25% + 끝 흰 띠, 자를 때 16:9(dev/check_wm.js 가로표지 두 경우)
+for fmt_kind, style, kw in (("A", "info", "연금저축 IRP 세액공제"), ("G", "culture", "국립현대미술관 겨울 전시")):
+    lead = writer._frame_piece(fmt_kind + " 대표 앞") + " Tone: bright blue and orange. The phrase '연말정산 전 확인' with a numbered list of three ways."
+    t = ("# t\n\n## 1. 한도\n\n본문.\n\n■ Gemini 이미지 프롬프트\n\n[📸 이미지 #1: 대표 · " + fmt_kind + " (16:9)]\n~~~\n" + lead + "\n~~~\n\n■ 네이버 블로그 태그\n#a\n")
+    st = writer.Store(tempfile.mkdtemp()); r = writer.save_draft(st, {}, {"keyword": kw, "style": style}, [], t, "claude_code", "opus", None)
+    b = writer.prompt_blocks(st.get(r["id"])["text"])[0]
+    ok(writer._frame_piece(fmt_kind + " 대표 앞").startswith("Wide 16:9 image") and b.startswith("Wide 4:3 image (1440×1080). Layout rule: the bottom 25%") and b.rstrip().endswith(writer.WHITE) and b.count(writer.WHITE) == 1,
+       f"{fmt_kind} 대표 = 16:9 틀 → Gemini용 4:3 + 흰 띠 25%")
+    ok(writer._unwhite(b).startswith("Wide 4:3 image (1440×1080), no border, no white band"), f"{fmt_kind} 대표 GPT용 되돌리기")
 # 마운자로(가져오기 길)
 g = open(os.path.join(ROOT, "dev", "sample_gemini_info_cover.md"), encoding="utf-8").read()
 pv = writer.import_preview(g, keyword="에너지캐시백 신청 방법", item={"style": "info"})

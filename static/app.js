@@ -1526,7 +1526,7 @@ function imgFmtSeg() {  // 그림 포맷 고르기(초안 화면): 자동이면 
 const IMG_AI = {};  // 초안마다(기본 Gemini용) — 고른 초안에서만, 다른 초안·새 초안·다시 켜면 Gemini용(허브 12/2)
 function imgAi() { return DRAFT && IMG_AI[DRAFT.id] === "gpt" ? "gpt" : "gemini"; }
 const GPT_RATIO = { "Tall 4:5 image (1080×1350)": "Square 1:1 image (1080×1080)", "Square 1:1 image (1080×1080)": "Wide 3:2 image (1620×1080)",
-                    "Wide 3:2 image (1620×1080)": "Wide 2:1 image (2160×1080)", "Tall 2:3 image (1080×1620)": "Tall 4:5 image (1080×1350)" };
+                    "Wide 3:2 image (1620×1080)": "Wide 2:1 image (2160×1080)", "Tall 2:3 image (1080×1620)": "Tall 4:5 image (1080×1350)", "Wide 4:3 image (1440×1080)": "Wide 16:9 image (1920×1080)" };
 const WM_WHITE_FULL = "The bottom part of the image below all content is left completely empty plain white #FFFFFF across the full width — nothing drawn there.";
 function gptPrompt(p) {  // Gemini용 지시문 → 하단 여백 작업 이전 꼴(원래 비율·흰 띠 문장 없음). 그 밖의 글자는 그대로(writer._unwhite와 같은 규칙)
   let t = String(p || ""); if (!t.includes(WM_WHITE_FULL)) return t;
@@ -2836,7 +2836,7 @@ window.rematImage = rematImage;  // 시험(dev/check_remat.py)에서 부름
    정보·읽을거리·문화 지시문은 비율을 아래로 한 칸 길게(1:1→4:5·3:2→1:1·2:1→3:2·4:5→2:3) 받고 맨 아래 띠를 순백으로 둠 → '그림 넣기'가 그 흰 띠를 통째로 잘라 원래 비율·크기로.
    워터마크(반짝이)는 오른쪽 아래, 가장자리에서 약 90~120px 안쪽(허브 실측) → 검사 상자는 그 둘레 70~140px. 여행·맛집은 그대로(흰 테두리 맞추기). */
 const WM = { near: 70, far: 140 };
-const WM_LEAD = { "1:1": ["4:5", 1080, 1080], "3:2": ["1:1", 1620, 1080], "2:1": ["3:2", 2160, 1080], "4:5": ["2:3", 1080, 1350] };
+const WM_LEAD = { "1:1": ["4:5", 1080, 1080], "3:2": ["1:1", 1620, 1080], "2:1": ["3:2", 2160, 1080], "4:5": ["2:3", 1080, 1350], "16:9": ["4:3", 1920, 1080] };  // 16:9 = 정보·서술형·문화 대표(IMAGE_CONCEPT 10절)
 const WM_WHITE = "The bottom part of the image below all content is left completely empty plain white #FFFFFF across the full width";
 function wmFinal(prompt) {  // 흰 띠 문장이 있는 지시문: 첫머리(받을 비율) → 원래 비율
   const p = String(prompt || ""); if (!p.includes(WM_WHITE)) return "";
@@ -2859,14 +2859,14 @@ function wmCropLead(img, fin, lead) {
   const band = H - top;
   if (band < WM.far) top = H;  // 흰 띠가 없으면(ChatGPT 등 워터마크 없는 그림) 아래를 자르지 않고 그대로 — 내용이 잘리지 않게(호규상 12/2 "gemini에 붙이던 gpt에 붙이던")
   let sx = 0, sw = W, sh = top;
-  if (lead && top < W) { sw = top; sx = Math.round((W - top) / 2); }  // 대표: 가운데 정사각(좌우 조금 덜어 냄)
-  else if (lead) { sh = W; }
-  const ow = 1080, oh = Math.round(ow * sh / sw);
+  const [, fw0, fh0] = WM_LEAD[fin] || [0, 1080, 1080], fixed = lead || fin === "16:9";  // 대표는 원래 비율 그대로(1:1 또는 16:9 · 가로 표지는 가운데 정사각으로 자르지 않음)
+  if (fixed) { const want = W * fh0 / fw0; if (top >= want) sh = Math.round(want); else { sh = top; sw = Math.round(top * fw0 / fh0); sx = Math.round((W - sw) / 2); } }
+  const ow = fixed ? fw0 : 1080, oh = Math.round(ow * sh / sw);
   const c = document.createElement("canvas"); c.width = ow; c.height = oh; const g = c.getContext("2d");
   g.imageSmoothingQuality = "high"; g.drawImage(img, sx, 0, sw, sh, 0, 0, ow, oh);
   const cut = H - sh;
   return { canvas: c, mode: "lead", W: ow, H: oh, src: { W, H, keepH: sh, cut, band }, wmOk: band < WM.far || box.y0 >= sh, busy: band >= WM.far ? 0 : 1,
-           meas: `넣은 그림 ${W}×${H} · 맨 아래 흰 띠 ${band}px → 위 ${sh}px${sx ? `(좌우 ${sx}px씩 덜어 정사각)` : ""}만 남김 → ${ow}×${oh}` };
+           meas: `넣은 그림 ${W}×${H} · 맨 아래 흰 띠 ${band}px → 위 ${sh}px${sx ? `(좌우 ${sx}px씩 덜어 ${fin} 비율)` : ""}만 남김 → ${ow}×${oh}` };
 }
 window.wmCropLead = wmCropLead; window.wmBox = wmBox;  // 시험(dev/check_wm.js)에서 부름
 const WMFIX = {};

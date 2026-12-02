@@ -69,7 +69,7 @@ ok(issues(H + "(그림 없음)\n") and "읽지 못함" in issues(H + "(그림 �
 # 2. 본보기는 통과, 금지 구절은 오탐 없음, 다른 색·필름·카메라는 잡음
 good3 = sec([GOOD, GOOD, GOOD])
 ok(issues(good3) == [], "승인 본보기 꼴 통과: " + " · ".join(issues(good3)[:3]))
-for extra, want in (("남색 그라데이션 바탕 위에.", True), ("남색 바탕은 쓰지 않음.", False), ("글자 없음, navy background, 크게.", True),
+for extra, want in (("남색 바탕은 쓰지 않음.", False),
                     ("탁상 달력은 그리지 않음.", False), ("풀프레임 DSLR 35mm, 따뜻한 필름 톤(Kodak Portra 400 look), 글자 없음.", True),
                     ("큰 숫자를 약 6도 살짝 기울여 놓음.", False), ("작은 흰 카드 두 장이 대각선으로 살짝 겹쳐 따라옴.", False),
                     ("겨자 띠 '오늘 마감'.", True), ("'긴급' 꼬리표.", True), ("엇갈림·겹침 없이 같은 열에 맞춤.", False),
@@ -79,6 +79,8 @@ for extra, want in (("남색 그라데이션 바탕 위에.", True), ("남색 �
     ok(bool(got) == want, f"구절 '{extra}' → {'잡아야' if want else '통과해야'} 함 (지금 {got[:2]})")
 
 ok(any("숫자 많은 물건" in x for x in issues(sec([GOOD, GOOD + " 책상 위 탁상 달력, 글자 없음.", GOOD]))), "본문 그림의 탁상 달력 → 잡음(대표 표지는 날짜 표시 달력 허용 · 12/2 본보기)")
+for extra in ("남색 그라데이션 바탕 위에.", "글자 없음, navy background, 크게."):  # 본문 그림은 배색 4번(대표는 주제 톤 우선 · IMAGE_CONCEPT 10절)
+    ok(bool(issues(sec([GOOD, GOOD + " " + extra, GOOD]))), f"본문 구절 '{extra}' → 잡음")
 # 옛 강조색(#C98A12)으로 쓴 지시문은 배색 코드 빠짐으로 실패(새 틀로 다시 씀)
 ok(any("배색 코드" in x for x in issues(sec([GOOD.replace("#E2A72A", "#C98A12")] * 3))), "옛 강조색 #C98A12 → 실패")
 ok(any("옛 배색" in x for x in issues(sec([GOOD + " 보조 #CFC6AA 가는 선."] * 3))), "옛 배색 값(#CFC6AA 등) → 실패")
@@ -132,9 +134,7 @@ ok(all("equals the empty space below" in b for b in writer.prompt_blocks(_mid)) 
 # 대표 = 제목 문구 + 핵심 컨셉 + 실사 큰 몫, 본문 금액·단계·카드·칩·출처 없음(호규상 12/1 마운자로 글 대표 "너무 텍스트 위주의 부적절한 대표 이미지", 허브 38f811e)
 _it = writer.txt_to_markdown(open(os.path.join(ROOT, "dev", "sample_gemini_info_cover.md"), encoding="utf-8").read(), keyword="에너지캐시백 신청 방법")
 _ii = issues(_it, "info")
-ok(any("글자 덩어리" in x for x in _ii) and any("금액·단계" in x for x in _ii) and any("실사 사진" in x for x in _ii), "글자 위주 정보 대표(금액 카드·단계 칩·출처) → 실패 " + str([x for x in _ii if x.startswith("#1")][:3]))
-ok(not [x for x in (writer.draft_img_issues({"style": "info", "created_at": "2026-12-01T11:50:00+09:00"}, _it) or []) if "덩어리" in x or "실사" in x or "금액·단계" in x]
-   and [x for x in (writer.draft_img_issues({"style": "info", "created_at": "2026-12-01T13:00:00+09:00"}, _it) or []) if "덩어리" in x], "대표 본문 내용 검사는 다음 글부터(이미 만든 초안은 저절로 다시 쓰지 않음, 호규상 12/1)")
+ok(not any("글자 덩어리" in x or "금액·단계" in x for x in _ii), "정보 대표는 핵심 정보 한 덩어리 허용(본문 내용 검사 없음 · IMAGE_CONCEPT 10절)")
 _is = writer.reframe_prompts_offline({"style": "info", "keyword": "에너지캐시백 신청 방법"}, _it) or ""
 _i1 = writer.prompt_blocks(_is)[0]
 ok(_is and not [x for x in issues(_is, "info") if x.startswith("#1")] and "자료:" not in _i1 and "100원" not in _i1 and "A real photograph of" in _i1, "AI 없이 옮겨 담기: 정보 대표 = 제목 문구 + 실사 사진, 금액·출처 없음")
@@ -216,7 +216,7 @@ ok(any("사진만" in x for x in issues(TRAVB + sec([LEADT, GOOD, GOOD]) + TAGS,
 ok(any("#1 대표" in x for x in issues(TRAVB + sec([tp, tp, tp]) + TAGS, "essay")), "맛집·여행 대표가 사진만 → 실패(표지로)")
 # 구분색(호규상 11/30 "다른 계열의 색상(옅은 푸른색 등)으로 변별력"): 옅은 푸른 면·선은 통과, 바탕 전체를 푸른색으로는 실패
 ok(not issues(sec([GOOD + " 세금 칸은 겨자 면, 지원금 칸은 옅은 푸른 #D6E7F5 면, 구분선은 #3F78B0.", GOOD, GOOD])), "옅은 푸른 구분색 면·선 → 통과")
-ok(any("배색 4번 밖" in x for x in issues(sec([GOOD + " 전체 푸른 바탕.", GOOD, GOOD]))), "바탕 전체를 푸른색 → 실패")
+ok(any("배색 4번 밖" in x for x in issues(sec([GOOD, GOOD + " 전체 푸른 바탕.", GOOD]))), "본문 그림 바탕 전체를 푸른색 → 실패")
 ok(any("너무 굵은" in x for x in issues(sec([GOOD.replace("Bold 차콜", "아주 굵은 차콜")] * 3))), "'아주 굵게' → 실패")
 ok(any("너무 굵은" in x for x in issues(sec([GOOD.replace("Noto Sans KR", "Pretendard")] * 3))), "옛 서체 Pretendard → 실패")
 ok(not issues(sec([GOOD + " 옆에 black stone pot 사진 삽화.", GOOD, GOOD])), "색 낱말 black은 굵기로 잡지 않음")
@@ -484,11 +484,11 @@ ok(open(os.path.join(ROOT, "app.py"), encoding="utf-8").read().count("_writer.co
 # 포맷 고정표 대조(허브 rules/FORMATS.md 8d125eb · 호규상 12/1 "자꾸 뭐가 꼬여서 이상하게 바뀌어가"): 포맷마다 대표·본문 머리 문장의 필수 낱말·금지 요소
 _FP = writer._frame_piece
 FORMAT_TABLE = [
-    ("정보·읽을거리·할인", _FP("A 대표 앞"), ["No full-width band", "never cut off or truncated", "#FFFFFF", "condenses the whole post title", "want to click", "key phrase is the largest text"], ["small tag", "full-width mustard band about", "small mustard badge", "scene frame"],
+    ("정보·읽을거리·할인", _FP("A 대표 앞"), ["Wide 16:9 image", "Tone:", "attention-grabbing phrase", "compact block of key information", "never cut off", "exactly as written in the body"], ["small tag", "full-width mustard band about", "small mustard badge", "scene frame", "Square 1:1"],
                           _FP("A 공통 앞"), ["full-width mustard band", "#FFFFFF"], ["small tag"]),
     ("여행·맛집", _FP("T2 대표 앞"), ["one single flat layer", "fills about 97%", "about 1.5% of the width", "about 8% of the height", "navy pill", "mustard", "Regular", "not handwriting", "never cut off or truncated", "condenses the whole post title"], ["small tag", "full-width mustard band about", "hairline", "1.8%", "92%"],
                  _FP("T2 공통 앞"), ["one single flat layer", "only the photograph", "fills about 97%", "about 1.5% of the width", "about 8% of the height", "no line inside the mat"], ["four outer edges", "hairline", "1.8%", "92%", "small tag", "98%", "about 1% of the width", "about 6% of the height"]),
-    ("문화·컨셉", _FP("G 대표 앞"), ["No full-width band", "never cut off or truncated", "condenses the whole post title", "key phrase is the largest text", "scene frame"], ["small tag", "full-width mustard band about", "small mustard badge"],
+    ("문화·컨셉", _FP("G 대표 앞"), ["Wide 16:9 image", "Tone:", "attention-grabbing phrase", "compact block of key information", "never cut off"], ["small tag", "full-width mustard band about", "small mustard badge", "Square 1:1"],
                  _FP("G 공통 앞"), ["full-width mustard band", "scene frame"], ["small tag"]),
     ("그림만", writer.IMG_FORMAT_NOTE["pure"], ["No text, no letters, no numbers, no logos, no watermark"], ["Noto Sans KR(", "띠를 넣"], writer.IMG_FORMAT_NOTE["pure"], ["No text, no letters"], []),
     ("일러스트 코스", writer.LEAD_STYLE_NOTE["course"], ["16:9", "1일차", "맨 위 전폭 띠(겨자·차콜)는 넣지 않습니다"], ["small tag"], _FP("T2 공통 앞"), ["only the photograph"], []),
@@ -572,7 +572,7 @@ def _only_wm(old, new, ext):  # v255 지시문과 다른 곳이 '첫머리 비�
 
 def _wm_all(t):
     bl = writer.prompt_blocks(t)
-    return len(bl) == 6 and _only_wm(_ob[0], bl[0], "4:5") and all(_only_wm(_ob[k], bl[k], "1:1") for k in range(1, 6)) and not writer.image_prompt_issues(t, "info", "info")
+    return len(bl) == 6 and _only_wm(_ob[0], bl[0], "4:3" if "16:9" in _ob[0][:40] else "4:5") and all(_only_wm(_ob[k], bl[k], "1:1") for k in range(1, 6)) and not writer.image_prompt_issues(t, "info", "info")
 _sw = writer.Store(tempfile.mkdtemp())
 _rw = writer.save_draft(_sw, {}, {"keyword": "에너지캐시백", "style": "info"}, [], _qt, "claude_code", "opus", None)
 ok(_wm_all(_sw.get(_rw["id"])["text"]), "워터마크 ① 새 초안 저장: v255 지시문과 다른 곳은 비율 한 칸(1:1→4:5·3:2→1:1)과 끝 흰 띠 문장뿐, 장면 5개 글자 그대로, 검사 0")
@@ -585,9 +585,13 @@ _v59 = (_qt.replace(_lead0, writer._frame_piece("A 대표 앞").replace(writer.R
         .replace("- 그림 글자: 신청 대상\n", "- 그림 글자: 신청 대상\n- 그림 설명: 신청 대상\n"))
 ok(any("취소된 워터마크 문장" in x for x in writer.image_prompt_issues(_v59, "info", "info")), "검사: 지난 판 워터마크 문장(구석·대표 여분) → 실패")
 _s59 = writer.snap_frames(_v59, {"keyword": "에너지캐시백", "style": "info"})
-ok(_wm_all(_s59) and "- 그림 설명:" not in _s59, "지난 판(v259) 초안 → 구석·여분·그림 설명 걷어 내고 비율 + 흰 띠만")
+def _wm_old(t):  # 지난 판 대표는 1:1 대표(최종 1:1 → 4:5)였음 — 대표는 흰 띠 규칙·옛 문장 없음만, 본문은 원본 그대로
+    bl = writer.prompt_blocks(t)
+    return (len(bl) == 6 and writer.prompt_blocks(t)[0].startswith(writer.RATIO_FRONT["4:5"] + ". Layout rule") and not any(writer._OLD_WM_RX.search(b) or writer._STRIP_RX.search(b) or writer._OLD_STRIP_RX.search(b) for b in bl)
+            and all(_only_wm(_ob[k], bl[k], "1:1") for k in range(1, 6)))
+ok(_wm_old(_s59) and "- 그림 설명:" not in _s59, "지난 판(v259) 초안 → 구석·여분·그림 설명 걷어 내고 비율 + 흰 띠만")
 _v60 = _qt.replace(_lead0, writer._frame_piece("A 대표 앞").replace(writer.RATIO_FRONT["1:1"], writer.RATIO_FRONT["4:5"]) + " All text sits in the upper part of the image; the lowest fifth shows only more of the same photograph or background (for example the ground, the base of the buildings or a table surface), with no text, objects of interest or second panel." + _lead0[len(writer._frame_piece("A 대표 앞")):]).replace(writer._frame_piece('공통 뒤(모든 꼴)'), writer._frame_piece('공통 뒤(모든 꼴)') + " Never draw color codes, hex values, font names, typography specs, swatches, style guides or design notes as visible text; they are instructions, not content.")
-ok(_wm_all(writer.snap_frames(_v60, {"keyword": "에너지캐시백", "style": "info"})), "지난 판(v260) 초안 → 장면형 여분·색 코드 금지 문장 걷어 내고 비율 + 흰 띠만")
+ok(_wm_old(writer.snap_frames(_v60, {"keyword": "에너지캐시백", "style": "info"})), "지난 판(v260) 초안 → 장면형 여분·색 코드 금지 문장 걷어 내고 비율 + 흰 띠만")
 # 옮겨 담기로 지워진 초안 → 되돌리기 기록에서 되살림
 _sr = writer.Store(tempfile.mkdtemp())
 _rr = writer.save_draft(_sr, {}, {"keyword": "에너지캐시백", "style": "info"}, [], _qt, "claude_code", "opus", None)
