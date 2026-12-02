@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""고정 규칙 시험(허브 12/2 · 호규상 "이미 정해진 것은 변하지 말아야지 왜 변해?", "그 이후에 업데이트는 그 이후의 업데이트고") — 판을 올릴 때마다 stop_gate가 돌린다.
+기준 견본(dev/fixed/, AI가 쓴 그대로 + dev 견본): 고성 여행·마운자로 정보(가져오기)·소상공인 정보·U17 정보·12/2 연금저축 서술형·문화 + 영화 표.
+ ① 정보·서술형·문화 Gemini용: 맨 첫 문장 = 비율 한 칸 길게 + 'Layout rule: the bottom N% … pure white', 끝 흰 띠 문장 1개
+ ② 여행: T2 문장 그대로(흰 띠 없음·매트 바깥 그림자 없음)
+ ③ 띠 자리표시 0  ④ 장면 문장 원본과 같음(흰 띠·비율·AI 워터마크 문장만 다름)  ⑤ 표 그림 낱말 끊김 0(dev/check_table_png.js)
+ ⑥ 옛 꼴로 저장돼 있던 초안(흰 띠 끝만·없음)도 열면 ①로 맞춰져 저장됨
+"""
+import os, re, sys, subprocess, tempfile
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+os.chdir(ROOT)
+import writer  # noqa: E402
+
+FAIL = []
+def ok(c, msg):
+    if not c:
+        FAIL.append(msg)
+
+CASES = [("gosung_ai.md", "강원 고성 겨울 여행", "essay", "travel"), ("soho_ai.md", "소상공인 AI 도우미", "info", "A"),
+         ("u17_ai.md", "u17 월드컵", "info", "A"), ("pension_ai_1202.md", "연금저축 IRP 세액공제", "essay", "A"),
+         ("culture_ai.md", "국립현대미술관 겨울 전시", "essay", "G")]
+HEAD = re.compile(r"\s*(?:Square|Wide|Tall) \d+:\d+ image \([^)]*\)\. Layout rule: the bottom (\d+)% of the image height is pure white #FFFFFF across the full width with nothing drawn in it")
+EXT = {"4:5": "1:1", "1:1": "3:2", "3:2": "2:1", "2:3": "4:5"}
+
+def ratio(b):
+    m = writer._SNAP_RATIO.match(b or "")
+    return next((k for k, v in writer.RATIO_FRONT.items() if m and v == m.group(0).strip()), "")
+
+def sents(b):
+    b = writer._OLD_WM_RX.sub(" ", writer._unwhite(b))
+    return [re.sub(r"\s+", " ", re.sub(r"^[\s.,;:]+", "", x)).strip() for x in writer._snap_sents(writer._SNAP_RATIO.sub("", b, count=1))]
+
+def check(name, raw, new, kind):
+    rb, nb = writer.prompt_blocks(raw), writer.prompt_blocks(new)
+    ok(len(rb) == len(nb) and nb, f"{name}: 그림 수 같음 {len(rb)}→{len(nb)}")
+    for i, (a, b) in enumerate(zip(rb, nb), 1):
+        ok(not writer._PLACEHOLDER_RX.search(b), f"{name} #{i}: 띠 자리표시 남음")
+        if kind == "travel":
+            ok(writer.WHITE not in b and not HEAD.match(b) and "shadow along its four outer edges" not in b and "one single flat layer" in b, f"{name} #{i}: 여행 T2 그대로(흰 띠·바깥 그림자 없음)")
+            continue
+        if i == 1 and "16:9" in a[:40]:
+            continue
+        ok(HEAD.match(b) and b.count(writer.WHITE) == 1 and b.rstrip().endswith(writer.WHITE), f"{name} #{i}: Gemini용 흰 띠(맨 첫 문장 + 끝 1개)")
+        ok(EXT.get(ratio(b)) == (ratio(writer._unwhite(a)) or ratio(a)) or (ratio(a) and EXT.get(ratio(b)) == ratio(a)), f"{name} #{i}: 비율 한 칸 길게({ratio(a)}→{ratio(b)})")
+        sa, sb = sents(a), sents(b)
+        miss = [x for x in sa if x not in sb and not writer._PLACEHOLDER_RX.search(x)]
+        ok(not miss, f"{name} #{i}: 장면 문장 빠짐 {len(miss)}개 {miss[:1]}")
+
+for f, kw, style, kind in CASES:
+    raw = open(os.path.join(ROOT, "dev", "fixed", f), encoding="utf-8").read()
+    st = writer.Store(tempfile.mkdtemp())
+    rec = writer.save_draft(st, {}, {"keyword": kw, "style": style}, [], raw, "claude_code", "opus", None)  # 새 초안 저장(AI 첫 초안 길)
+    check(f + " 새 초안", raw, st.get(rec["id"])["text"], kind)
+    # ⑥ 옛 꼴로 저장돼 있던 초안: 저장 없이 원문 그대로 둔 뒤 열 때 맞춤
+    st.drafts_dir.mkdir(parents=True, exist_ok=True); (st.drafts_dir / "old.md").write_text(raw, encoding="utf-8")
+    st._write_index([{"id": "old", "keyword": kw, "style": style, "created_at": "2026-12-02T07:38:00+09:00"}] + st.index())
+    if writer.needs_img_redo(st.get("old"), raw):
+        writer.reframe_offline_and_save(st, "old")
+    if kind != "travel":
+        check(f + " 저장돼 있던 초안(열 때)", raw, st.get("old")["text"], kind)
+# 마운자로(가져오기 길)
+g = open(os.path.join(ROOT, "dev", "sample_gemini_info_cover.md"), encoding="utf-8").read()
+pv = writer.import_preview(g, keyword="에너지캐시백 신청 방법", item={"style": "info"})
+st = writer.Store(tempfile.mkdtemp()); r = writer.save_draft(st, {}, {"keyword": "에너지캐시백 신청 방법", "style": "info"}, [], pv["text"], "manual", "원고 가져오기", None)
+for i, b in enumerate(writer.prompt_blocks(st.get(r["id"])["text"]), 1):
+    ok(HEAD.match(b) and b.count(writer.WHITE) == 1, f"마운자로(가져오기) #{i}: Gemini용 흰 띠")
+    ok(not writer._PLACEHOLDER_RX.search(b), f"마운자로(가져오기) #{i}: 띠 자리표시 남음")
+# ⑤ 표 그림
+if "--no-table" not in sys.argv:
+    env = dict(os.environ, NODE_PATH=subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip())
+    t = subprocess.run(["node", "dev/check_table_png.js"], capture_output=True, text=True, env=env, timeout=300)
+    ok(t.returncode == 0, "표 그림 시험(낱말 끊김 등): " + (t.stdout.strip().splitlines() or ["?"])[-1])
+
+if FAIL:
+    print(f"✗ 고정 규칙 시험 {len(FAIL)}곳 실패 — 판을 올리지 않음")
+    for x in FAIL[:30]:
+        print("  ✕", x)
+    sys.exit(1)
+print("✓ 고정 규칙 시험 모두 통과(견본 6편 새 초안·저장돼 있던 초안·가져오기·표 그림)")

@@ -1,4 +1,4 @@
 {
-  "version": "2026.11.21-269",
-  "notes": "Gemini용 그림 지시문의 아래 흰 띠 규칙을 맨 첫 문장(비율 문장)에 분명한 영어로: 'Layout rule: the bottom 20% of the image height is pure white #FFFFFF across the full width with nothing drawn in it (no background, shadow, line or object), and everything else fits in the top 80%' — 비율마다 %가 맞게(4:5 → 20%, 1:1 → 33%, 3:2 → 25%, 2:3 → 17%), 맨 끝 문장도 그대로. GPT용은 예전 꼴 그대로"
+  "version": "2026.11.21-270",
+  "notes": "Gemini용 흰 띠가 예전 초안에서 안 바뀌던 것을 고침: 흰 띠 문장이 끝에만 있던 초안(v261~v268 저장분)도 열면 맨 첫 문장에 흰 띠 규칙이 들어가고 바로 저장됨(다른 검사에 걸려 AI가 다시 쓰는 중에도). 특별 이벤트 글도 흰 띠. '그림 AI' Gemini용/GPT용은 초안마다(기본 Gemini용, 다시 켜면 Gemini용). 판마다 고정 규칙 시험"
 }

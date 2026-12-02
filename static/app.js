@@ -1523,8 +1523,8 @@ function imgFmtSeg() {  // 그림 포맷 고르기(초안 화면): 자동이면 
 }
 /* 그림 AI 고르기(호규상 12/2 "이미지 프롬프트가 GPT용/GEMINI용 두개의 버전으로 각각 생성되어서 내가 고를 수 있게"):
    Gemini용 = 지금 지시문(비율 한 칸 길게 + 아래 흰 띠 문장, '그림 넣기'로 잘라 냄) / GPT용 = 하단 여백 작업(12/2) 이전 그대로(원래 비율, 흰 띠 문장 없음) */
-const AI_KEY = "kp_img_ai";
-function imgAi() { try { return localStorage.getItem(AI_KEY) === "gpt" ? "gpt" : "gemini"; } catch (e) { return "gemini"; } }
+const IMG_AI = {};  // 초안마다(기본 Gemini용) — 고른 초안에서만, 다른 초안·새 초안·다시 켜면 Gemini용(허브 12/2)
+function imgAi() { return DRAFT && IMG_AI[DRAFT.id] === "gpt" ? "gpt" : "gemini"; }
 const GPT_RATIO = { "Tall 4:5 image (1080×1350)": "Square 1:1 image (1080×1080)", "Square 1:1 image (1080×1080)": "Wide 3:2 image (1620×1080)",
                     "Wide 3:2 image (1620×1080)": "Wide 2:1 image (2160×1080)", "Tall 2:3 image (1080×1620)": "Tall 4:5 image (1080×1350)" };
 const WM_WHITE_FULL = "The bottom part of the image below all content is left completely empty plain white #FFFFFF across the full width — nothing drawn there.";
@@ -1541,7 +1541,7 @@ function gptPrompt(p) {  // Gemini용 지시문 → 하단 여백 작업 이전 
 window.gptPrompt = gptPrompt;  // 시험에서 부름
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-dvai]"); if (!b || !DRAFT) return;
-  try { localStorage.setItem(AI_KEY, b.dataset.dvai); } catch (err) {}
+  IMG_AI[DRAFT.id] = b.dataset.dvai;
   renderDrafts(); toast(b.dataset.dvai === "gpt" ? "GPT용 지시문으로 바꿨어요(원래 비율, 아래 흰 띠 없음)" : "Gemini용 지시문으로 바꿨어요(아래 흰 띠 — 받은 그림을 카드에 붙여 넣으면 잘라 줘요)");
 });
 function promptCardsHTML(md, state, wait) {
