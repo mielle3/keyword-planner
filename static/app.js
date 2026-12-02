@@ -2164,6 +2164,40 @@ document.addEventListener("click", e => {  // 고르기 줄: 바꾸면 미리 �
   impRender(); clearTimeout(IMP_T); IMP_T = setTimeout(() => impPreview(false), 150);
 });
 $("#impText").addEventListener("paste", () => setTimeout(() => { if (impText().length >= 20) impPreview(true); }, 0));  // 붙여 넣으면 바로 고르기·확인 화면
+/* 파일 글자 읽기(호규상 12/2 "글 기획 가져오기에, docx, PDF 파일도 포함시킬 것"): .docx는 서버(제목·표 읽기), .pdf는 화면에서 pdf.js로 쪽마다 줄을 모아 읽음 */
+let PDFJS = null;
+async function pdfLib() {
+  if (PDFJS) return PDFJS;
+  await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "/static/vendor/pdfjs/pdf.min.js"; s.onload = ok; s.onerror = () => no(new Error("PDF 읽기 도구를 불러오지 못했어요")); document.head.appendChild(s); });
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = "/static/vendor/pdfjs/pdf.worker.min.js";
+  return (PDFJS = window.pdfjsLib);
+}
+async function pdfText(file) {
+  const lib = await pdfLib(), doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, pages = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const items = (await (await doc.getPage(n)).getTextContent()).items.filter(x => x.str && x.str.trim());
+    const lines = [];  // 같은 높이(y)끼리 한 줄, 위에서 아래로
+    for (const it of items) { const y = Math.round(it.transform[5]); let L = lines.find(l => Math.abs(l.y - y) <= 3); if (!L) lines.push(L = { y, parts: [] }); L.parts.push([it.transform[4], it.str, it.width || 0, Math.abs(it.transform[3]) || 10]); }
+    lines.sort((a, b) => b.y - a.y);
+    let prev = null; const out = [];
+    for (const L of lines) {
+      if (prev != null && prev - L.y > 24) out.push("");
+      let line = "", end = null;  // 글자 조각 사이가 실제로 떨어져 있을 때만 띄어 씀(한글이 '정 년 연 장'처럼 갈라지지 않게)
+      for (const [x, str, w, h] of L.parts.sort((a, b) => a[0] - b[0])) { if (end != null && x - end > h * 0.2 && !/\s$/.test(line) && !/^\s/.test(str)) line += " "; line += str; end = x + w; }
+      out.push(line.replace(/\s+/g, " ").trim()); prev = L.y;
+    }
+    pages.push(out.join("\n"));
+  }
+  const text = pages.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (text.length < 20) throw new Error("PDF에서 글자를 읽지 못했어요(스캔한 그림 PDF는 글자가 없어요)");
+  return text;
+}
+async function fileText(f) {
+  if (/\.pdf$/i.test(f.name) || f.type === "application/pdf") return pdfText(f);
+  if (/\.docx$/i.test(f.name)) { const b64 = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.readAsDataURL(f); }); return (await api("/api/doc_text", { docx: b64 })).text; }
+  return f.text();
+}
+window.fileText = fileText;  // 시험에서 부름
 $("#impFile").onchange = async e => {
   const fs = [...e.target.files]; e.target.value = ""; if (!fs.length) return;
   const f = fs[0];
@@ -2175,7 +2209,8 @@ $("#impFile").onchange = async e => {
   }
   if (fs.length > 1 || !/\.zip$/i.test(f.name)) {
     impReset(); IMP_PARTS = { text: "", prompts: "", title: "", tags: "" };
-    for (const x of fs.filter(x => !/\.zip$/i.test(x.name))) { const s = await x.text(), r = txtRole(x.name, s); IMP_PARTS[r] += (IMP_PARTS[r] ? "\n\n" : "") + s; }
+    try { for (const x of fs.filter(x => !/\.zip$/i.test(x.name))) { const s = await fileText(x), r = txtRole(x.name, s); IMP_PARTS[r] += (IMP_PARTS[r] ? "\n\n" : "") + s; } }
+    catch (err) { toast(err.message); return; }
     $("#impText").value = IMP_PARTS.text || IMP_PARTS.prompts;
     if (!IMP_PARTS.text) IMP_PARTS.prompts = "";
     $("#impMeta").textContent = `${fs.map(x => x.name).join(", ")} 불러옴`;
@@ -2729,7 +2764,7 @@ function renderIndexReq() {
 if ($("#ixReqBox")) {
   $("#ixReq").addEventListener("input", renderIndexReq);
   $("#ixReqFile").onchange = async e => { const fs = [...e.target.files]; e.target.value = ""; if (!fs.length) return;
-    const parts = []; for (const f of fs) { const s = await f.text(); parts.push(s.includes("## A.") ? parseIndexRequest(s).req : s); }  // 본문.txt + 이미지프롬프트.txt 등 여러 개는 이어 붙임
+    const parts = []; try { for (const f of fs) { const s = await fileText(f); parts.push(s.includes("## A.") ? parseIndexRequest(s).req : s); } } catch (err) { toast(err.message); return; }  // 본문.txt + 이미지프롬프트.txt 등 여러 개는 이어 붙임
     const raw = parts.join("\n\n"); IX_FILE_IDS = [...new Set(raw.match(/\b[A-Z]{2,5}-\d{3}\b/g) || [])];
     $("#ixReq").value = raw; $("#ixReqMeta").textContent = `${fs.map(f => f.name).join(", ")}에서 가져왔어요`; renderIndexReq(); };
 }

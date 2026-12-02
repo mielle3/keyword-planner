@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-272"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-273"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3332,7 +3332,7 @@ class Handler(BaseHTTPRequestHandler):
             f = STATIC / name
             types = {".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8",
                      ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2"}
-            if not re.fullmatch(r"(fonts/)?[\w.-]+", name) or not f.exists() or f.suffix not in types:
+            if not re.fullmatch(r"(fonts/|vendor/pdfjs/)?[\w.-]+", name) or not f.exists() or f.suffix not in types:  # vendor/pdfjs: PDF 글자 읽기(12/2)
                 return self._send(404, {"error": "not found"})
             return self._send(200, f.read_bytes(), types[f.suffix])
         m = re.fullmatch(r"/api/visit/([\w\-]{4,60})/(\d{2}\.(?:jpg|png))", path)
@@ -3653,6 +3653,11 @@ class Handler(BaseHTTPRequestHandler):
                     "visit": {"vid": vid, "name": kw, "photos": photos, "imported": True}}
             job = enqueue_draft(item)
             return self._send(200, {"queued": True, "job": abs(job), "keyword": item["keyword"], "status": draft_status()})
+        if path == "/api/doc_text":  # Word(.docx) → 글자(새 글 창 '붙여 넣기' 파일 불러오기 · 호규상 12/2 "docx, PDF 파일도 포함시킬 것") — PDF는 화면에서 읽음
+            try:
+                return self._send(200, {"text": _import_text({"docx": body.get("docx")})[0]})
+            except _writer.WriterError as e:
+                return self._send(400, {"error": str(e)})
         if path == "/api/draft/import_preview":  # 원고 가져오기 '고르기·확인' 화면: AI 없이 계산(만들기와 같은 함수 · 허브 설계 2026-12-01)
             try:
                 text, prompts = _import_text(body)

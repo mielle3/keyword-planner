@@ -537,7 +537,7 @@
     <div class="mine-body" id="wPasteBox" style="padding-bottom:0">
       <div class="ix-req" id="ixReqBox">
         <label class="inline-label" for="ixReq" style="margin-top:0">붙여 넣기 <small class="muted">다른 섹션이 만든 요청문·원고가 있으면 그대로 (없으면 비워 두기)</small></label>
-        <div class="ix-bar"><label class="btn sm"><input type="file" id="ixReqFile" accept=".md,.txt,text/markdown,text/plain" multiple hidden>파일 불러오기 (.md·.txt · 여러 개)</label><span class="muted" id="ixReqMeta">INDEX MASTER 요청문·naver blog·culture-blog 원고 등 — 붙여 넣으면 키워드와 아래 옵션을 프로그램이 골라 둡니다</span></div>
+        <div class="ix-bar"><label class="btn sm"><input type="file" id="ixReqFile" accept=".md,.txt,.docx,.pdf,text/markdown,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>파일 불러오기 (.md·.txt·.docx·.pdf · 여러 개)</label><span class="muted" id="ixReqMeta">INDEX MASTER 요청문·naver blog·culture-blog 원고 등 — 붙여 넣으면 키워드와 아래 옵션을 프로그램이 골라 둡니다</span></div>
         <textarea id="ixReq" rows="6" placeholder="[글 종류] … · …&#10;[메인 키워드] …&#10;또는 다른 섹션이 쓴 원고 전체"></textarea>
         <div class="ix-pick" id="ixReqSum" hidden></div>
       </div>
@@ -693,7 +693,7 @@
         <button type="button" role="tab" data-istep="3" aria-checked="false">3 만들기</button>
       </div>
       <section id="impS1">
-        <div class="ix-bar"><label class="btn sm"><input type="file" id="impFile" accept=".zip,.md,.txt,.docx,application/zip,text/markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>파일 고르기 (.md · .txt · .docx · .zip)</label><span class="muted" id="impMeta"></span></div>
+        <div class="ix-bar"><label class="btn sm"><input type="file" id="impFile" accept=".zip,.md,.txt,.docx,application/zip,text/markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.pdf,application/pdf" multiple hidden>파일 고르기 (.md · .txt · .docx · .pdf · .zip)</label><span class="muted" id="impMeta"></span></div>
         <div class="imp-pack" id="impPack" hidden></div>
         <textarea id="impText" rows="12" placeholder="원고 붙여 넣기 (Gemini · ChatGPT · 네이버 · 키워드 플래너 꼴, 그림 지시문이 섞여 있어도 됨)&#10;그림 지시문만 붙여 넣으면 열린 초안의 그림 지시문으로"></textarea>
       </section>
