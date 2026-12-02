@@ -2482,7 +2482,7 @@ def redo_image_prompts(store, cfg, did, progress=None):
     if bad or len(prompt_blocks(sec)) < 3:
         say("그림 지시문 다시 고치는 중")
         sec, bad = ask(user + "\n\n# 고칠 것\n방금 쓴 칸에서 아래가 그림 틀과 달랐습니다. 칸 전체를 다시 씁니다.\n- " + "\n- ".join(bad or ["그림 3장 이상"]) + "\n\n[방금 쓴 칸]\n" + sec)
-    if bad or len(prompt_blocks(sec)) < 3:
+    if [x for x in bad if not _CONTENT_ISSUE.search(x)] or len(prompt_blocks(sec)) < 3:  # 틀 문제가 남을 때만 실패 — 그림 내용 검사만 남은 AI 글은 그대로 저장(옮겨 담기로 덮으면 장면이 사라지고 'failed'가 됐음 · 허브 12/2 삼척)
         # AI가 두 번 다 새 틀에 맞추지 못하면 실패로 남기기 전에 AI 없이 옮겨 담음(화면이 '바꾸지 못했어요'에 머물지 않게)
         if reframe_offline_and_save(store, did):
             store.set_meta(did, img_redo_try=IMG_REDO_MAX)
