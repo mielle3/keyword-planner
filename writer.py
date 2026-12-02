@@ -437,7 +437,7 @@ class Store:
             return None
         p = self.drafts_dir / f"{did}.md"
         text = p.read_text(encoding="utf-8") if p.exists() else ""
-        bad = bool(draft_img_issues(rec, text)) and not rec.get("img_redo_undone")  # 사유는 화면에 넘기지 않음(허브 2026-11-30): 바꾸는 중인지만. 직접 되돌린 판은 그대로 보임
+        bad = bool(frame_issues(rec, text)) and not rec.get("img_redo_undone")  # 사유는 화면에 넘기지 않음(허브 2026-11-30): 바꾸는 중인지만. 직접 되돌린 판은 그대로 보임
         return {**rec, "text": text, "img_state": ("" if not bad else "pending" if _img_try(rec) < IMG_REDO_MAX else "failed")}
 
     def fix_coined_all(self):
@@ -2414,11 +2414,22 @@ def img_section_span(text):
     return m.start(), (m.start() + g.start() if g else len(t))
 
 
+# 저절로 다시 쓰게 하는 것은 '틀' 문제(흰 띠·옛 틀 문장·배색·자리표시·섞인 포맷 등)뿐 — 그림 내용 품질(본문 연결·문구·소품 등)은 AI가 쓸 때 보는 것이라,
+# 그것으로 '바꾸는 중'·'바꾸지 못함'에 묶어 두면 틀을 맞춰도 끝나지 않고 지시문 카드가 사라졌음(허브 12/2 삼척 가볼만한곳 8곳: 여행+일러스트 코스, '#4 본문 내용 없음'으로 계속 실패)
+_CONTENT_ISSUE = re.compile(r"본문 내용 없음|조사로 끝남|함축한 문구|글자 덩어리|실사 사진·장면|소품|시각 요소 없음|숫자 많은 물건|날짜 표기|칩이 순번|본문 금액|때에 묶인|"
+                            r"겨자 위 흰 글자|겨자색 글자|너무 굵은|평면 클립아트|한국어 위주|cat people|잘린 제목|일러스트 코스|그림 글자가 너무")
+
+
+def frame_issues(rec, text):
+    """draft_img_issues 가운데 틀 문제만(AI 없이 틀 맞춤·옮겨 담기로 고칠 수 있는 것)."""
+    return [x for x in (draft_img_issues(rec, text) or []) if not _CONTENT_ISSUE.search(x)]
+
+
 def needs_img_redo(rec, text):
     """옛 그림 규칙으로 쓴 지시문이라 새 그림 틀로 다시 써야 하는 초안인가(시도 횟수 안에서)."""
     damaged = (rec.get("img_redo_offline") and rec.get("model") != "원고 가져오기" and _BUILDER_MARK.search(text or "")
                and _img_kind(rec, text or "") in ("A", "G"))  # AI 없이 옮겨 담아 장면이 지워진 정보·문화 초안(v257~v260) → 되살리거나 AI 다시 쓰기(허브 12/2)
-    return bool(damaged or draft_img_issues(rec, text)) and not rec.get("img_redo_undone") and _img_try(rec) < IMG_REDO_MAX
+    return bool(damaged or frame_issues(rec, text)) and not rec.get("img_redo_undone") and _img_try(rec) < IMG_REDO_MAX
 
 
 def redo_image_prompts(store, cfg, did, progress=None):
@@ -2757,10 +2768,10 @@ def conform_img_format(store, did):
     (원고 가져오기·zip·TXT, 붙여 넣어 쓰기·부분 수정 뒤 저장, 초안 편집 저장 · 호규상 12/1 "이런 방식으로 이미지 프롬프트를 받았을 때 항상 … 여행 프롬프트 방식으로 변형").
     지금 규칙과 다른 지시문만 AI 없이 옮겨 담고(장면·그림 글자·비율 그대로, 되돌리기 가능), 바꾼 포맷 이름을 돌려줌(안 바꿨으면 None)."""
     rec = store.get(did)
-    if not rec or not img_section_span(rec.get("text", "")) or not draft_img_issues(rec, rec.get("text", "")):
+    if not rec or not img_section_span(rec.get("text", "")) or not frame_issues(rec, rec.get("text", "")):
         return None
     snapped = snap_frames(rec["text"], rec)  # 먼저 틀 문장만 맞춰 봄(장면·그림 글자 그대로, AI 없이) — 그것으로 끝나면 옮겨 담기를 하지 않음
-    if snapped != rec["text"] and not draft_img_issues(rec, snapped):
+    if snapped != rec["text"] and not frame_issues(rec, snapped):
         store.overwrite(did, snapped)
         store.set_meta(did, img_redo_rules=IMG_RULES_VER)
         fmt = rec.get("img_format") or ("travel" if is_travel_fmt(rec.get("text", ""), None) else "")
@@ -2814,7 +2825,7 @@ def fix_img_prompts(store, did):
     rec = store.get(did)
     text = rec.get("text", "")
     sn = snap_frames(text, rec)
-    if draft_img_issues(rec, sn) or (_BUILDER_MARK.search(sn) and not restored and _img_kind(rec, sn) in ("A", "G")):
+    if frame_issues(rec, sn) or (_BUILDER_MARK.search(sn) and not restored and _img_kind(rec, sn) in ("A", "G")):
         if sn != text:  # 틀 맞춤(비율·흰 띠 등)은 저장해 두고 나머지는 AI 다시 쓰기로 — 저장하지 않으면 AI가 끝낼 때까지 흰 띠 없는 옛 지시문이 보임(12/2 호규상 "gemini용인데 흰 띠가 없다")
             store.overwrite(did, sn)
         return False

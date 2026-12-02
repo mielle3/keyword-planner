@@ -69,6 +69,21 @@ for fmt_kind, style, kw in (("A", "info", "연금저축 IRP 세액공제"), ("G"
     ok(writer._frame_piece(fmt_kind + " 대표 앞").startswith("Wide 16:9 image") and b.startswith("Wide 4:3 image (1440×1080). Layout rule: the bottom 25%") and b.rstrip().endswith(writer.WHITE) and b.count(writer.WHITE) == 1,
        f"{fmt_kind} 대표 = 16:9 틀 → Gemini용 4:3 + 흰 띠 25%")
     ok(writer._unwhite(b).startswith("Wide 4:3 image (1440×1080), no border, no white band"), f"{fmt_kind} 대표 GPT용 되돌리기")
+# 여행 + 대표 일러스트 코스 + 저장돼 있던 옛 틀(허브 12/2 삼척 가볼만한곳 8곳 '바꾸지 못함'): 열면 T2 고정 문장으로 맞춰지고 실패 상태가 남지 않음, 코스 대표는 그대로
+_gb = writer.prompt_blocks(_g0 := open(os.path.join(ROOT, "dev", "fixed", "gosung_ai.md"), encoding="utf-8").read())
+_course = ("Wide 16:9 image (1920×1080), a hand-drawn illustrated travel course map in soft watercolor style, '1일차' route '삼척해양레일바이크' → '장호항', '2일차' '환선굴' → '죽서루', the title '삼척 가볼만한 곳 8곳' at the top, illustration only.")
+_old = _g0.replace(_gb[0], _course, 1)
+for b in _gb[1:]:
+    if writer._frame_piece("T2 공통 앞") in b:
+        _old = _old.replace(b, b.replace(writer._frame_piece("T2 공통 앞"), writer.OLD_T2_V255))
+st = writer.Store(tempfile.mkdtemp()); st.drafts_dir.mkdir(parents=True, exist_ok=True); (st.drafts_dir / "s.md").write_text(_old, encoding="utf-8")
+st._write_index([{"id": "s", "keyword": "삼척 가볼만한곳", "style": "essay", "img_format": "travel", "lead_style": "course", "created_at": "2026-12-02T10:56:00+09:00"}])
+for _ in range(3):  # 열 때마다(앱 GET과 같은 길)
+    if st.get("s")["img_state"] == "pending":
+        writer.reframe_offline_and_save(st, "s")
+_sb = writer.prompt_blocks(st.get("s")["text"])
+ok(st.get("s")["img_state"] == "" and _sb[0] == _course and all("shadow along its four outer edges" not in b for b in _sb) and not writer.frame_issues(st.get("s"), st.get("s")["text"]),
+   "여행+일러스트 코스+옛 틀: 열면 T2로 맞춰지고 '바꾸지 못함' 없음, 코스 대표 그대로 " + str(writer.frame_issues(st.get("s"), st.get("s")["text"])[:2]) + " " + st.get("s")["img_state"])
 # 떠나셈 안내(허브 12/2): 국내 여행 견본(고성) 본문에 1개(새 초안·두 번 저장해도 1개), 해외·비여행 견본에 0개
 _g = open(os.path.join(ROOT, "dev", "fixed", "gosung_ai.md"), encoding="utf-8").read()
 st = writer.Store(tempfile.mkdtemp()); r = writer.save_draft(st, {}, {"keyword": "강원 고성 겨울 여행", "style": "essay"}, [], _g, "claude_code", "opus", None)

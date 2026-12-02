@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-275"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-276"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3787,7 +3787,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(400, {"error": "알 수 없는 그림 포맷이에요"})
                 WRITER.set_meta(m.group(1), img_format=fmt or None, img_redo_try=0, img_redo_undone=False)
                 cur = WRITER.get(m.group(1)) or {}
-                if _writer.draft_img_issues(cur, cur.get("text", "")) and _writer.reframe_offline_and_save(WRITER, m.group(1)):  # 지금 틀과 다른 지시문만 AI 없이 옮겨 담음 · 같은 포맷을 다시 눌러도 '이 포맷으로 다시 맞추기'(호규상 12/1 고성 초안: 자동=여행·맛집인데 Gemini 지시문 그대로)
+                if _writer.frame_issues(cur, cur.get("text", "")) and _writer.reframe_offline_and_save(WRITER, m.group(1)):  # 지금 틀과 다른 지시문만 AI 없이 옮겨 담음 · 같은 포맷을 다시 눌러도 '이 포맷으로 다시 맞추기'(호규상 12/1 고성 초안: 자동=여행·맛집인데 Gemini 지시문 그대로)
                     return self._send(200, dict(WRITER.get(m.group(1)) or {}, reframed=_writer.IMG_FORMATS.get(fmt or ("travel" if _writer.is_travel_fmt(cur.get("text", ""), None) else ""), "자동 판정")))
                 if ai_ready(load_config()):
                     job = enqueue_draft({"imgframe": True, "target_id": m.group(1), "keyword": cur.get("title") or cur.get("keyword") or m.group(1)})
@@ -4352,7 +4352,7 @@ def draft_worker():
                         # 우리 AI가 지금 규칙으로 쓴 초안은 AI 없는 '옮겨 담기'로 덮지 않음 — 그림 규칙에 어긋난 곳이 남았으면 AI가 본문을 읽고 그림 지시문만 다시 씀
                         # (2026-12-01 「소상공인 AI 도우미」: 저장 직후 옮겨 담기가 AI 지시문 다섯 개를 소제목 이름뿐인 틀 문장으로 바꿔 내용이 빠졌음 — 옮겨 담기는 밖에서 들어온 글 전용)
                         cur = WRITER.get(rec["id"]) or {}
-                        if _writer.draft_img_issues(cur, cur.get("text", "")) and not job["item"].get("imgframe"):
+                        if _writer.frame_issues(cur, cur.get("text", "")) and not job["item"].get("imgframe"):
                             enqueue_draft({"imgframe": True, "target_id": rec["id"], "keyword": rec.get("title") or rec.get("keyword") or rec["id"]}, auto=job["auto"])
                     ev.update(ok=True, id=rec["id"], title=rec.get("title", ""), check=f"{rec['check']['passed']}/{rec['check']['total']}")
                     if job["item"].get("reformat"):
