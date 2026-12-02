@@ -70,7 +70,7 @@ ok(issues(H + "(그림 없음)\n") and "읽지 못함" in issues(H + "(그림 �
 good3 = sec([GOOD, GOOD, GOOD])
 ok(issues(good3) == [], "승인 본보기 꼴 통과: " + " · ".join(issues(good3)[:3]))
 for extra, want in (("남색 그라데이션 바탕 위에.", True), ("남색 바탕은 쓰지 않음.", False), ("글자 없음, navy background, 크게.", True),
-                    ("탁상 달력은 그리지 않음.", False), ("책상 위 탁상 달력, 글자 없음.", True), ("풀프레임 DSLR 35mm, 따뜻한 필름 톤(Kodak Portra 400 look), 글자 없음.", True),
+                    ("탁상 달력은 그리지 않음.", False), ("풀프레임 DSLR 35mm, 따뜻한 필름 톤(Kodak Portra 400 look), 글자 없음.", True),
                     ("큰 숫자를 약 6도 살짝 기울여 놓음.", False), ("작은 흰 카드 두 장이 대각선으로 살짝 겹쳐 따라옴.", False),
                     ("겨자 띠 '오늘 마감'.", True), ("'긴급' 꼬리표.", True), ("엇갈림·겹침 없이 같은 열에 맞춤.", False),
                     ("겨자 띠와 흰 글씨 '분류'.", True), ("큰 머스터드 숫자 '12. 15.'.", True), ("겨자색 글자로 부제.", True),
@@ -78,6 +78,7 @@ for extra, want in (("남색 그라데이션 바탕 위에.", True), ("남색 �
     got = issues(sec([GOOD + " " + extra, GOOD, GOOD]))
     ok(bool(got) == want, f"구절 '{extra}' → {'잡아야' if want else '통과해야'} 함 (지금 {got[:2]})")
 
+ok(any("숫자 많은 물건" in x for x in issues(sec([GOOD, GOOD + " 책상 위 탁상 달력, 글자 없음.", GOOD]))), "본문 그림의 탁상 달력 → 잡음(대표 표지는 날짜 표시 달력 허용 · 12/2 본보기)")
 # 옛 강조색(#C98A12)으로 쓴 지시문은 배색 코드 빠짐으로 실패(새 틀로 다시 씀)
 ok(any("배색 코드" in x for x in issues(sec([GOOD.replace("#E2A72A", "#C98A12")] * 3))), "옛 강조색 #C98A12 → 실패")
 ok(any("옛 배색" in x for x in issues(sec([GOOD + " 보조 #CFC6AA 가는 선."] * 3))), "옛 배색 값(#CFC6AA 등) → 실패")

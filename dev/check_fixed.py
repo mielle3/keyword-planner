@@ -19,7 +19,7 @@ def ok(c, msg):
 
 CASES = [("gosung_ai.md", "강원 고성 겨울 여행", "essay", "travel"), ("soho_ai.md", "소상공인 AI 도우미", "info", "A"),
          ("u17_ai.md", "u17 월드컵", "info", "A"), ("pension_ai_1202.md", "연금저축 IRP 세액공제", "essay", "A"),
-         ("culture_ai.md", "국립현대미술관 겨울 전시", "essay", "G")]
+         ("culture_ai.md", "국립현대미술관 겨울 전시", "essay", "G"), ("retire_ai_1202.md", "정년연장 65세 시행시기", "info", "A")]
 HEAD = re.compile(r"\s*(?:Square|Wide|Tall) \d+:\d+ image \([^)]*\)\. Layout rule: the bottom (\d+)% of the image height is pure white #FFFFFF across the full width with nothing drawn in it")
 EXT = {"4:5": "1:1", "1:1": "3:2", "3:2": "2:1", "2:3": "4:5"}
 
@@ -28,7 +28,7 @@ def ratio(b):
     return next((k for k, v in writer.RATIO_FRONT.items() if m and v == m.group(0).strip()), "")
 
 def sents(b):
-    b = writer._OLD_WM_RX.sub(" ", writer._unwhite(b))
+    b = writer._OLD_WM_RX.sub(" ", writer._strip_ai_wm(writer._unwhite(b)))  # AI가 쓴 워터마크 여백 구절은 원본에서도 뺀 뒤 비교
     return [re.sub(r"\s+", " ", re.sub(r"^[\s.,;:]+", "", x)).strip() for x in writer._snap_sents(writer._SNAP_RATIO.sub("", b, count=1))]
 
 def check(name, raw, new, kind):
@@ -46,6 +46,7 @@ def check(name, raw, new, kind):
         sa, sb = sents(a), sents(b)
         miss = [x for x in sa if x not in sb and not writer._PLACEHOLDER_RX.search(x)]
         ok(not miss, f"{name} #{i}: 장면 문장 빠짐 {len(miss)}개 {miss[:1]}")
+        ok(not writer._AI_WM.search(b), f"{name} #{i}: AI가 쓴 워터마크 띠 문장이 남음(흰 띠 규칙과 부딪힘)")
 
 for f, kw, style, kind in CASES:
     raw = open(os.path.join(ROOT, "dev", "fixed", f), encoding="utf-8").read()
