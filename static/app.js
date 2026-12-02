@@ -2820,7 +2820,7 @@ async function rematImage(img, caption) {
   let gap = null;
   const cap = String(caption || "").trim();
   if (cap) {
-    let size = Math.round(H * 0.06 * 0.36);  // 설명 글자 크기는 아래 칸을 8%로 늘리기 전(6%)과 같게 — 바꾼 값은 테두리 두께뿐(호규상 12/1)
+    let size = Math.round(W * 0.06 * 0.36);  // 설명 글자 크기는 그림 폭 기준(블로그는 폭을 맞춰 보여 줌 — 높이 기준이면 세로 그림 글자가 가로 그림보다 크게 보였음, 호규상 12/2 "가로 이미지와 세로 이미지의 하단 텍스트의 크기가 … 차이가 많이 남") · 정사각은 예전과 같은 크기
     await document.fonts.load(`400 ${size}px "Noto Sans KR"`, cap);
     g.font = `400 ${size}px "Noto Sans KR"`;
     while (g.measureText(cap).width > pw * 0.9 && size > 8) { size--; g.font = `400 ${size}px "Noto Sans KR"`; }

@@ -26,7 +26,7 @@ const PORT = 8899;
     // 3겹(호규상 12/1 캡처 "이건 마치 3중이잖아"): 옅은 회색 바깥 + 작은 흰 폴라로이드 카드 + 사진
     { name: "3겹_768x1000", W: 768, H: 1000, px: 125, py: 140, pw: 460, ph: 535, capAbove: 38, capBelow: 40, cap: "매장 카운터 · 모바일 웹 이용", card: true },
   ];
-  let fail = font ? 0 : 1; const rep = [];
+  let fail = font ? 0 : 1; const rep = []; const CAPH = {};
   for (const c of cases) {
     const r = await pg.evaluate(async (c) => {
       // 1) Gemini 꼴 입력 그림: 흰 매트 + 바깥 회색 선 + 사진 둘레 그림자 + 밝은 하늘이 있는 사진 + 아래로 치우친 설명
@@ -56,7 +56,7 @@ const PORT = 8899;
       for (let y = y1 + 1; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (d[i] < 160 && d[i + 1] < 160 && d[i + 2] < 160) { if (t0 < 0) t0 = y; t1 = y; break; } }
       const inM = { left: c.px, right: c.W - c.px - c.pw, top: c.py, bottom: c.H - c.py - c.ph, capAbove: c.capAbove, capBelow: c.capBelow };
       return { inUrl, outUrl: out.canvas.toDataURL("image/png"), W, H, inM,
-        m: { top: y0, left: x0, right: W - 1 - x1, bottom: H - 1 - y1, photoW: x1 - x0 + 1, capAbove: t0 - (y1 + 1), capBelow: H - 1 - t1,
+        m: { top: y0, left: x0, right: W - 1 - x1, bottom: H - 1 - y1, photoW: x1 - x0 + 1, capAbove: t0 - (y1 + 1), capBelow: H - 1 - t1, capH: t1 - t0 + 1,
           edge: Math.min(...[[0, 0], [W >> 1, 0], [0, H >> 1], [W - 1, H - 1], [W >> 1, H - 1], [W - 1, H >> 1]].map(([x, y]) => { const i = (y * W + x) * 4; return Math.min(d[i], d[i + 1], d[i + 2]); })) } };
     }, c);
     const { W, H, m } = r, side = W * 0.015, bot = H * 0.08;
@@ -67,12 +67,18 @@ const PORT = 8899;
       ["설명 정가운데", Math.abs(m.capAbove - m.capBelow) <= 2, `설명 위 ${m.capAbove}px / 아래 ${m.capBelow}px`],
       ["매트 바깥 그림자 없음", m.edge >= 254, `매트 가장자리 가장 어두운 값 ${m.edge}(255 = 순백 · 허브 e6f0f56)`],
     ];
+    CAPH[c.name] = m.capH / W;  // 블로그에서 같은 폭으로 보일 때의 글자 높이
     const bad = checks.filter(x => !x[1]); fail += bad.length;
     const line = `${bad.length ? "✗" : "✓"} ${c.name}: 넣은 그림 ${c.W}×${c.H} (위 ${r.inM.top} 좌 ${r.inM.left} 우 ${r.inM.right} 아래 ${r.inM.bottom}px, 설명 위 ${r.inM.capAbove} / 아래 ${r.inM.capBelow}px) → 결과 ${W}×${H}: ` + checks.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
     rep.push(line); console.log(line);
     fs.writeFileSync(path.join(OUT, `${c.name}_전.png`), Buffer.from(r.inUrl.split(",")[1], "base64"));
     fs.writeFileSync(path.join(OUT, `${c.name}_후.png`), Buffer.from(r.outUrl.split(",")[1], "base64"));
   }
+  // 설명 글자 크기 = 그림 폭 대비 같음(블로그는 폭을 맞춰 보여 줌 · 호규상 12/2): 가로·세로·정사각 그림의 글자 높이/폭 비가 서로 10% 안
+  const ratios = Object.entries(CAPH).map(([k, v]) => [k, v]);
+  const mx = Math.max(...ratios.map(x => x[1])), mn = Math.min(...ratios.map(x => x[1]));
+  const capLine = `${mx / mn <= 1.1 ? "✓" : "✗"} 설명 글자 크기(글자 높이 ÷ 그림 폭): ` + ratios.map(([k, v]) => `${k} ${(v * 1000).toFixed(1)}‰`).join(" · ");
+  if (mx / mn > 1.1) fail++; rep.push(capLine); console.log(capLine);
   fs.writeFileSync(path.join(OUT, "측정.txt"), rep.join("\n") + "\n");
   await br.close(); srv.kill();
   console.log(fail ? `✗ 흰 테두리 다시 맞추기 시험 ${fail}곳 실패` : `✓ 흰 테두리 다시 맞추기 시험 모두 통과 (결과: ${OUT})`);
