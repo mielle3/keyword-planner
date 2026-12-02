@@ -1528,12 +1528,15 @@ function imgAi() { try { return localStorage.getItem(AI_KEY) === "gpt" ? "gpt" :
 const GPT_RATIO = { "Tall 4:5 image (1080×1350)": "Square 1:1 image (1080×1080)", "Square 1:1 image (1080×1080)": "Wide 3:2 image (1620×1080)",
                     "Wide 3:2 image (1620×1080)": "Wide 2:1 image (2160×1080)", "Tall 2:3 image (1080×1620)": "Tall 4:5 image (1080×1350)" };
 const WM_WHITE_FULL = "The bottom part of the image below all content is left completely empty plain white #FFFFFF across the full width — nothing drawn there.";
-function gptPrompt(p) {  // Gemini용 지시문 → 하단 여백 작업 이전 꼴(원래 비율·흰 띠 문장 없음). 그 밖의 글자는 그대로
-  const t = String(p || ""); if (!t.includes(WM_WHITE_FULL)) return t;
-  const body = t.replace(" " + WM_WHITE_FULL, "").replace(WM_WHITE_FULL, "").replace(/\s*Its lower (?:fifth|third|quarter|sixth) is completely empty plain white #FFFFFF across the full width with nothing drawn there; all content sits above it\./, "")
-    .replace("no border, no white frame around the edges, no printed-photo frame.", "no border, no white band, no printed-photo frame.");
-  const m = body.match(/^\s*(?:Square|Wide|Tall) \d+:\d+ image \([^)]*\)/);
-  return m && GPT_RATIO[m[0].trim()] ? body.replace(m[0].trim(), GPT_RATIO[m[0].trim()]) : body;
+function gptPrompt(p) {  // Gemini용 지시문 → 하단 여백 작업 이전 꼴(원래 비율·흰 띠 문장 없음). 그 밖의 글자는 그대로(writer._unwhite와 같은 규칙)
+  let t = String(p || ""); if (!t.includes(WM_WHITE_FULL)) return t;
+  t = t.replace(/^(\s*(?:Square|Wide|Tall) \d+:\d+ image \([^)]*\))(?:: its lower (?:fifth|third|quarter|sixth) is completely empty plain white #FFFFFF across the full width with nothing drawn there, and all content sits above it|\. Layout rule: the bottom \d+% of the image height is pure white #FFFFFF across the full width with nothing drawn in it \(no background, shadow, line or object\), and everything else fits in the top \d+%)(; no border, no white frame around the edges, no printed-photo frame\.|\.)/,
+                (m, a, b) => a + (b.startsWith(";") ? ", no border, no white band, no printed-photo frame." : "."));
+  t = t.replace("no border, no white frame around the edges, no printed-photo frame.", "no border, no white band, no printed-photo frame.")
+       .replace(/\s*Its lower (?:fifth|third|quarter|sixth) is completely empty plain white #FFFFFF across the full width with nothing drawn there; all content sits above it\./, "")
+       .replace(" " + WM_WHITE_FULL, "").replace(WM_WHITE_FULL, "").trimEnd();
+  const m = t.match(/^\s*(?:Square|Wide|Tall) \d+:\d+ image \([^)]*\)/);
+  return m && GPT_RATIO[m[0].trim()] ? t.replace(m[0].trim(), GPT_RATIO[m[0].trim()]) : t;
 }
 window.gptPrompt = gptPrompt;  // 시험에서 부름
 document.addEventListener("click", e => {

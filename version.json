@@ -1,4 +1,4 @@
 {
-  "version": "2026.11.21-268",
-  "notes": "Gemini 그림 아래 흰 띠가 다시 안 생기던 것을 고침: 흰 띠 지시가 맨 끝 한 줄뿐이고 맨 앞 고정 문장의 'no white band'(흰 띠 없음)와 부딪혔음 → 비율 바로 뒤에 '아래 몇 분의 1은 순백' 문장을 넣고 앞 문장은 '테두리 없음' 뜻만 남김, AI가 스스로 쓴 '워터마크 자리 없음/6% 띠' 문장은 걷어 냄. 흰 띠가 없는 Gemini 그림을 넣으면 '다시 받아 주세요' 알림. 대표 표지(기본)는 잡지 표지 짜임(위 왼쪽 큰 핵심 문구·겨자 밑줄·제목·체크 알약, 아래·오른쪽 주제 물건 실사 정물)"
+  "version": "2026.11.21-269",
+  "notes": "Gemini용 그림 지시문의 아래 흰 띠 규칙을 맨 첫 문장(비율 문장)에 분명한 영어로: 'Layout rule: the bottom 20% of the image height is pure white #FFFFFF across the full width with nothing drawn in it (no background, shadow, line or object), and everything else fits in the top 80%' — 비율마다 %가 맞게(4:5 → 20%, 1:1 → 33%, 3:2 → 25%, 2:3 → 17%), 맨 끝 문장도 그대로. GPT용은 예전 꼴 그대로"
 }

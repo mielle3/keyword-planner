@@ -564,10 +564,11 @@ _lead0 = writer._frame_piece("A 대표 앞") + " The title phrase '에너지캐�
 _qt = ("# 에너지캐시백\n\n## 1. 신청 대상\n\n본문 120원.\n\n■ Gemini 이미지 프롬프트\n\n[📸 이미지 #1: 대표 · A (1:1)]\n~~~\n" + _lead0 + " " + writer._frame_piece('공통 뒤(모든 꼴)') + "\n~~~\n\n"
        + "".join(f"[📸 이미지 #{k}: 신청 대상 · A (3:2)]\n- 그림 글자: 신청 대상\n~~~\n{_qa.replace(writer.RATIO_FRONT['1:1'], writer.RATIO_FRONT['3:2'])} {x} {writer._frame_piece('공통 뒤(모든 꼴)')}\n~~~\n\n" for k, x in enumerate(_Q5, 2)) + "■ 네이버 블로그 태그\n#a\n")
 _ob = writer.prompt_blocks(_qt)
-def _only_wm(old, new, ext):  # v255 지시문과 다른 곳이 '첫머리 비율'·'비율 뒤 아래 순백 문장'·'끝 흰 띠 문장'뿐인가(+ 'no white band' → 테두리 뜻)
-    core = writer._WHITE_FRONT_RX.sub("", new).replace("no border, no white frame around the edges, no printed-photo frame.", "no border, no white band, no printed-photo frame.", 1)
-    return (new.startswith(writer.RATIO_FRONT[ext]) and writer._WHITE_FRONT_RX.search(new) and core.endswith(" " + writer.WHITE)
-            and core[len(writer.RATIO_FRONT[ext]):-len(" " + writer.WHITE)] == writer._SNAP_RATIO.sub("", old, count=1))
+def _only_wm(old, new, ext):  # v255 지시문과 다른 곳이 '첫머리 비율 + 흰 띠 규칙'과 '끝 흰 띠 문장'뿐인가(_unwhite로 되돌리면 비율만 다름)
+    core = writer._unwhite(new)
+    return (new.startswith(writer.RATIO_FRONT[ext] + ". Layout rule: the bottom ") and new.endswith(" " + writer.WHITE)
+            and core[len(writer.RATIO_FRONT[ext]):] == writer._SNAP_RATIO.sub("", old, count=1))
+
 def _wm_all(t):
     bl = writer.prompt_blocks(t)
     return len(bl) == 6 and _only_wm(_ob[0], bl[0], "4:5") and all(_only_wm(_ob[k], bl[k], "1:1") for k in range(1, 6)) and not writer.image_prompt_issues(t, "info", "info")
@@ -596,7 +597,7 @@ _damaged = _qt[:_sp2[0]] + _bt + "\n\n" + _qt[_sp2[1]:].lstrip("\n")
 ok(writer.needs_img_redo(_sr.get(_rr["id"]), _damaged) and writer.restore_scenes(_sr, _rr["id"]) and _wm_all(_sr.get(_rr["id"])["text"]), "옮겨 담기로 지워진 정보 초안 → 되돌리기 기록에서 장면 되살림(+ 비율·흰 띠)")
 # 그림만·여행
 _tp = writer.snap_frames("# a\n\n■ Gemini 이미지 프롬프트\n\n[📸 이미지 #1: 대표]\n~~~\nSquare 1:1 image (1080×1080). A photorealistic photograph of a desk.\n~~~\n\n■ 네이버 블로그 태그\n#a\n", {"img_format": "pure"})
-ok(writer.prompt_blocks(_tp)[0] == writer.RATIO_FRONT["4:5"] + ". Its lower fifth is completely empty plain white #FFFFFF across the full width with nothing drawn there; all content sits above it. A photorealistic photograph of a desk. " + writer.WHITE, "그림만: 비율 한 칸 + 아래 순백 문장 + 흰 띠 문장만(내용 그대로)")
+ok(writer.prompt_blocks(_tp)[0] == writer.RATIO_FRONT["4:5"] + ". Layout rule: the bottom 20% of the image height is pure white #FFFFFF across the full width with nothing drawn in it (no background, shadow, line or object), and everything else fits in the top 80%. A photorealistic photograph of a desk. " + writer.WHITE, "그림만: 비율 한 칸 + 아래 순백 문장 + 흰 띠 문장만(내용 그대로)")
 _tw = writer.snap_frames(_tv, {"keyword": "강원 고성 가볼만한 곳", "style": "essay", "img_format": "travel"})
 ok(writer.WHITE not in _tw and writer.prompt_blocks(_tw)[0].startswith(writer._frame_piece("T2 대표 앞")), "여행·맛집은 그대로(흰 띠 없음)")
 
