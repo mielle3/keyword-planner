@@ -1529,7 +1529,7 @@ function promptCardsHTML(md, state, wait) {
   if (!ps.length) return "";
   const fmtSeg = imgFmtSeg();
   const matOn = (DRAFT?.img_format || guessImg(DRAFT?.keyword || "", DRAFT?.style || "")) === "travel";  // 흰 테두리 다시 맞추기: 여행·맛집 포맷만(허브 05f3ee4)
-  return `<section class="img-prompts"><div class="ip-head"><b>Gemini 이미지 프롬프트</b><span>복사해서 Gemini에 붙여 넣으면 이미지가 만들어져요</span><a class="btn sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini 열기 ↗</a></div>${fmtSeg}
+  return `<section class="img-prompts"><div class="ip-head"><b>Gemini 이미지 프롬프트</b><span>① 프롬프트 복사 → Gemini·ChatGPT에 붙여 넣기 ② 받은 그림을 그 카드에 붙여 넣기(Ctrl+V)·끌어다 놓기 → 플래너가 아래 흰 띠·워터마크를 잘라 줌 ③ PNG 받기</span><a class="btn sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini 열기 ↗</a></div>${fmtSeg}
 
     <div class="ip-grid">${ps.map((x, i) => `<article class="ip-card"><div class="ip-no">#${i + 1}</div><h4>${esc(x.head)}</h4>${x.what ? `<p class="ip-what">${esc(x.what)}</p>` : ""}${x.ko ? `<p class="ip-ko">${esc(x.ko)}</p>` : ""}
       <pre class="ip-pre">${esc(x.prompt)}</pre>${matOn ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-remat="${i}" data-cap="${esc(captionOf(x.prompt))}" title="Gemini가 만든 그림을 넣으면 사진만 잘라 흰 테두리(사진 폭 97%·위좌우 1.5%·아래 8%)와 설명 줄(아래 흰 띠 정가운데)을 정확히 다시 붙여요">그림 넣고 테두리 맞추기</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : wmTool(x, i) ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>${wmTool(x, i)}</div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : `<button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>`}</article>`).join("")}</div></section>`;
@@ -2785,22 +2785,28 @@ function wmFinal(prompt) {  // 흰 띠 문장이 있는 지시문: 첫머리(받
 }
 function wmTool(x, i) {
   const fin = wmFinal(x.prompt);
-  return fin ? `<button class="btn sm" type="button" data-wmfix="${i}" data-final="${fin}" title="Gemini가 ${WM_LEAD[fin][0]}로 만든 그림을 넣으면 맨 아래 흰 띠(워터마크 자리)를 통째로 잘라 ${fin}(${WM_LEAD[fin][1]}×${WM_LEAD[fin][2]})로 맞춰요">그림 넣기</button>` : "";
+  return fin ? `<button class="btn sm" type="button" data-wmfix="${i}" data-final="${fin}" title="Gemini가 ${WM_LEAD[fin][0]}로 만든 그림을 넣으면 맨 아래 흰 띠(워터마크 자리)를 통째로 잘라 ${fin}(${WM_LEAD[fin][1]}×${WM_LEAD[fin][2]})로 맞춰요">그림 넣기</button>` : "";  // 카드에 끌어다 놓기·붙여 넣기도 됨
 }
 function wmBox(W, H) { return { x0: W - WM.far, y0: H - WM.far, x1: W - WM.near, y1: H - WM.near }; }
-function wmCropLead(img, fin) {
-  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, [, fw, fh] = WM_LEAD[fin];
-  const keepH = Math.round(W * fh / fw);
-  if (keepH > H - 4) throw new Error(`그림이 ${WM_LEAD[fin][0]}보다 짧아요(${W}×${H}) — 잘라 낼 흰 띠가 없어요`);
+function wmCropLead(img, fin, lead) {
+  // Gemini는 받을 비율의 위쪽에 내용을 딱 맞추지 않음(호규상 12/2 본문 그림: 1024×1024 중 내용이 848px까지) → 정해진 비율로 자르지 않고
+  // 맨 아래에서부터 이어진 흰 띠가 실제로 시작하는 줄을 찾아 그 위를 모두 남김. 대표(#1)는 썸네일용 정사각: 흰 띠 위에서 가운데 정사각.
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
   const src = document.createElement("canvas"); src.width = W; src.height = H; const sg = src.getContext("2d", { willReadFrequently: true }); sg.drawImage(img, 0, 0);
-  const d = sg.getImageData(0, keepH, W, H - keepH).data; let ink = 0, all = 0;  // 잘라 낼 띠에 그림이 있었는지(워터마크 상자 밖만 셈)
-  const box = wmBox(W, H);
-  for (let y = keepH; y < H; y += 2) for (let x = 0; x < W; x += 2) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; const i = ((y - keepH) * W + x) * 4; all++; if (Math.min(d[i], d[i + 1], d[i + 2]) < 225) ink++; }
-  const c = document.createElement("canvas"); c.width = fw; c.height = fh; const g = c.getContext("2d");
-  g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, W, keepH, 0, 0, fw, fh);
-  const cut = H - keepH;
-  return { canvas: c, mode: "lead", W: fw, H: fh, src: { W, H, keepH, cut }, wmOk: box.y0 >= keepH, busy: all ? ink / all : 0,
-           meas: `넣은 그림 ${W}×${H} → 위 ${keepH}px만 남기고 아래 흰 띠 ${cut}px(${(cut / H * 100).toFixed(1)}%) 잘라 냄 → ${fw}×${fh}` };
+  const d = sg.getImageData(0, 0, W, H).data, box = wmBox(W, H);
+  const white = y => { for (let x = 0; x < W; x += 2) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; const i = (y * W + x) * 4; if (Math.min(d[i], d[i + 1], d[i + 2]) < 245) return false; } return true; };
+  let top = H; while (top > 0 && white(top - 1)) top--;  // 흰 띠가 시작하는 줄
+  const band = H - top;
+  if (band < WM.far) top = H;  // 흰 띠가 없으면(ChatGPT 등 워터마크 없는 그림) 아래를 자르지 않고 그대로 — 내용이 잘리지 않게(호규상 12/2 "gemini에 붙이던 gpt에 붙이던")
+  let sx = 0, sw = W, sh = top;
+  if (lead && top < W) { sw = top; sx = Math.round((W - top) / 2); }  // 대표: 가운데 정사각(좌우 조금 덜어 냄)
+  else if (lead) { sh = W; }
+  const ow = 1080, oh = Math.round(ow * sh / sw);
+  const c = document.createElement("canvas"); c.width = ow; c.height = oh; const g = c.getContext("2d");
+  g.imageSmoothingQuality = "high"; g.drawImage(img, sx, 0, sw, sh, 0, 0, ow, oh);
+  const cut = H - sh;
+  return { canvas: c, mode: "lead", W: ow, H: oh, src: { W, H, keepH: sh, cut, band }, wmOk: band < WM.far || box.y0 >= sh, busy: band >= WM.far ? 0 : 1,
+           meas: `넣은 그림 ${W}×${H} · 맨 아래 흰 띠 ${band}px → 위 ${sh}px${sx ? `(좌우 ${sx}px씩 덜어 정사각)` : ""}만 남김 → ${ow}×${oh}` };
 }
 window.wmCropLead = wmCropLead; window.wmBox = wmBox;  // 시험(dev/check_wm.js)에서 부름
 const WMFIX = {};
@@ -2810,12 +2816,30 @@ document.addEventListener("click", e => {
   inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if (!f) return; const img = new Image(); img.onload = () => { WMFIX[i] = { img, fin: b.dataset.final || "" }; drawWmFix(i); }; img.onerror = () => toast("그림을 열지 못했어요"); img.src = URL.createObjectURL(f); };
   inp.click();
 });
+// 그림을 카드에 끌어다 놓거나, 카드에 마우스를 올린 채 붙여 넣으면(Ctrl+V) 바로 잘라 냄 — 파일 고르기 없이(호규상 12/2 "사진 갖다 붙이면?")
+let WM_HOVER = null;
+function wmTake(btn, file) {
+  if (!btn || !file || !/^image\//.test(file.type)) return;
+  const i = btn.dataset.wmfix || btn.dataset.remat, img = new Image();
+  img.onload = () => { if (btn.dataset.wmfix != null) { WMFIX[i] = { img, fin: btn.dataset.final || "" }; drawWmFix(i); } else { REMAT[i] = { img, cap: REMAT[i]?.cap ?? btn.dataset.cap }; drawRemat(i); } };
+  img.onerror = () => toast("그림을 열지 못했어요"); img.src = URL.createObjectURL(file);
+}
+const wmBtnOf = el => el?.closest?.(".ip-card")?.querySelector("[data-wmfix],[data-remat]");
+document.addEventListener("mouseover", e => { const b = wmBtnOf(e.target); if (b) WM_HOVER = b; });
+document.addEventListener("dragover", e => { if (wmBtnOf(e.target)) { e.preventDefault(); e.target.closest(".ip-card").classList.add("drop"); } });
+document.addEventListener("dragleave", e => { e.target.closest?.(".ip-card")?.classList.remove("drop"); });
+document.addEventListener("drop", e => { const b = wmBtnOf(e.target); if (!b) return; e.preventDefault(); e.target.closest(".ip-card").classList.remove("drop"); wmTake(b, e.dataTransfer?.files?.[0]); });
+document.addEventListener("paste", e => {
+  if (e.target.closest?.("input,textarea,[contenteditable]")) return;
+  const f = [...(e.clipboardData?.files || [])].find(x => /^image\//.test(x.type)); const b = WM_HOVER && document.body.contains(WM_HOVER) ? WM_HOVER : null;
+  if (f && b) { e.preventDefault(); wmTake(b, f); } else if (f) toast("붙여 넣을 그림 카드 위에 마우스를 올린 채 Ctrl+V 해 주세요");
+});
 async function drawWmFix(i) {
   const box = document.getElementById("ipRemat" + i), st = WMFIX[i]; if (!box || !st) return;
   try {
-    const r = wmCropLead(st.img, st.fin); st.r = r;
+    const r = wmCropLead(st.img, st.fin, +i === 0); st.r = r;
     const url = r.canvas.toDataURL("image/png");
-    const warn = !r.wmOk ? `<p class="ip-warn">워터마크 자리(오른쪽 아래 가장자리에서 ${WM.near}~${WM.far}px)가 다 가려지지 않았을 수 있어요 — 그림을 확인해 주세요</p>` : r.busy > 0.03 ? `<p class="ip-warn">잘라 낸 아래 띠에 그림이 조금 있었어요(${(r.busy * 100).toFixed(0)}%) — 잘린 것이 없는지 확인해 주세요</p>` : "";
+    const warn = !r.wmOk ? `<p class="ip-warn">워터마크 자리(오른쪽 아래 가장자리에서 ${WM.near}~${WM.far}px)가 다 가려지지 않았을 수 있어요 — 그림을 확인해 주세요</p>` : r.busy ? `<p class="ip-meas">맨 아래 흰 띠가 없어 아래는 자르지 않았어요(ChatGPT 그림 등). Gemini 그림이면 오른쪽 아래 워터마크를 확인해 주세요.</p>` : "";
     box.hidden = false;
     box.innerHTML = `<img alt="워터마크를 가린 그림 #${+i + 1}" src="${url}">
       <p class="ip-meas">${esc(r.meas)} · 워터마크 자리 ${r.wmOk ? "가려짐" : "확인 필요"}</p>${warn}

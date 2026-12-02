@@ -26,33 +26,42 @@ const PORT = 8898;
     { name: "정보본문_1x1_1024x1024_원래3x2", W: 1024, H: 1024, fin: "3:2", off: 105 },
     { name: "정보본문_3x2_1264x848_원래2x1", W: 1264, H: 848, fin: "2:1", off: 105 },
     { name: "정보본문_2x3_832x1248_원래4x5", W: 832, H: 1248, fin: "4:5", off: 110 },
+    // 호규상 12/2 실제 그림 꼴: 1:1로 받은 3:2 그림인데 내용이 83%(848px)까지 → 정한 비율(683px)로 자르면 아래 칩·자료 줄이 잘림
+    { name: "실제꼴_1024x1024_내용83%", W: 1024, H: 1024, fin: "3:2", off: 105, keep: 848 },
+    { name: "대표_실제꼴_928x1152_흰띠257", W: 928, H: 1152, fin: "1:1", off: 100, keep: 895, lead: true },
+    { name: "ChatGPT꼴_흰띠없음_1536x1024", W: 1536, H: 1024, fin: "3:2", off: 0, keep: 1024, nospark: true },
   ];
   const SIZE = { "1:1": [1080, 1080], "3:2": [1620, 1080], "2:1": [2160, 1080], "4:5": [1080, 1350] };
   let fail = 0; const rep = [];
   for (const c of cases) {
     const r = await pg.evaluate(async (c) => {
       const S = { "1:1": [1080, 1080], "3:2": [1620, 1080], "2:1": [2160, 1080], "4:5": [1080, 1350] }[c.fin];
-      const keep = Math.round(c.W * S[1] / S[0]);
+      const keep = c.keep || Math.round(c.W * S[1] / S[0]);
       const cv = document.createElement("canvas"); cv.width = c.W; cv.height = c.H; const g = cv.getContext("2d");
       g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, c.W, c.H);
+      g.fillStyle = "#F3F4F6"; g.fillRect(0, 0, c.W, keep);  // 원래 비율 자리 = 옅은 회색 바탕(실제 그림처럼 흰 띠 바로 위까지 그림)
       g.fillStyle = "#E2A72A"; g.fillRect(0, 0, c.W, Math.round(keep * 0.11));  // 위 띠
       g.fillStyle = "#1F4E79"; g.fillRect(c.W * 0.1, keep * 0.25, c.W * 0.8, keep * 0.08);  // 카드 머리띠
       g.fillStyle = "#D6E7F5"; g.fillRect(c.W * 0.1, keep * 0.33, c.W * 0.8, keep * 0.55);  // 카드 몸(원래 비율 맨 아래까지 내용)
+      if (c.keep) { g.fillStyle = "#2B2B2B"; g.fillRect(c.W * 0.1, keep - 12, c.W * 0.5, 10); }  // 맨 아래 자료 줄(잘리면 안 됨)
       const sx = c.W - c.off, sy = c.H - c.off;
-      g.fillStyle = "#D2B4F0"; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? 6 : 17; g.lineTo(sx + rr * Math.cos(a), sy + rr * Math.sin(a)); } g.closePath(); g.fill();
+      if (!c.nospark) g.fillStyle = "#D2B4F0"; else g.fillStyle = "rgba(0,0,0,0)"; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? 6 : 17; g.lineTo(sx + rr * Math.cos(a), sy + rr * Math.sin(a)); } g.closePath(); g.fill();
       const img = new Image(); await new Promise(o => { img.onload = o; img.src = cv.toDataURL("image/png"); });
-      const out = window.wmCropLead(img, c.fin);
+      const out = window.wmCropLead(img, c.fin, !!c.lead);
       const W = out.canvas.width, H = out.canvas.height, d = out.canvas.getContext("2d").getImageData(0, 0, W, H).data;
       let spark = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 0xD2) <= 10 && Math.abs(d[i + 1] - 0xB4) <= 10 && Math.abs(d[i + 2] - 0xF0) <= 10) spark++;
       const px = (x, y) => { const i = (Math.round(y) * W + Math.round(x)) * 4; return [d[i], d[i + 1], d[i + 2]]; };
       const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 8);
-      const keepOk = near(px(W / 2, H * 0.05), [0xE2, 0xA7, 0x2A]) && near(px(W / 2, H * 0.29), [0x1F, 0x4E, 0x79]) && near(px(W / 2, H * 0.85), [0xD6, 0xE7, 0xF5]);
+      const sc = out.src.keepH / H, ox = (c.W - (c.lead && keep < c.W ? keep : c.W)) / 2;
+      const at = (x, y) => px((x - ox) / ((c.lead && keep < c.W ? keep : c.W) / W), y / sc);
+      const keepOk = near(at(c.W / 2, keep * 0.05), [0xE2, 0xA7, 0x2A]) && near(at(c.W / 2, keep * 0.29), [0x1F, 0x4E, 0x79]) && near(at(c.W / 2, keep * 0.6), [0xD6, 0xE7, 0xF5]) && (!c.keep || near(at(c.W * 0.3, keep - 7), [0x2B, 0x2B, 0x2B]));
       return { inUrl: img.src, outUrl: out.canvas.toDataURL("image/png"), m: { W, H, spark, wmOk: out.wmOk, busy: out.busy, cut: out.src.cut, meas: out.meas, keepOk } };
     }, c);
-    const m = r.m, [fw, fh] = SIZE[c.fin];
+    const kp = c.keep || Math.round(c.W * SIZE[c.fin][1] / SIZE[c.fin][0]);
+    const m = r.m, [fw, fh] = c.lead || (c.fin === "1:1" && kp >= c.W) ? [1080, 1080] : [1080, Math.round(1080 * kp / c.W)];
     const checks = [["반짝이 색 점 0개", m.spark === 0, `${m.spark}개`], ["도구 워터마크 검사", m.wmOk, m.wmOk ? "가려짐" : "확인 필요"],
-      ["원래 비율·크기", m.W === fw && m.H === fh, `${m.W}×${m.H}`], ["위쪽 내용(띠·카드 맨 아래까지) 그대로", m.keepOk, m.keepOk ? "그대로" : "달라짐"],
-      ["잘라 낸 흰 띠 ≥ 워터마크 상자(140px)", m.cut >= 140, `${m.cut}px`], ["잘라 낸 띠에 그림 없음", m.busy < 0.03, `${(m.busy * 100).toFixed(1)}%`]];
+      ["크기(흰 띠 위 전부·대표는 정사각)", Math.abs(m.W - fw) <= 1 && Math.abs(m.H - fh) <= 1, `${m.W}×${m.H}`], ["위쪽 내용(띠·카드 맨 아래까지) 그대로", m.keepOk, m.keepOk ? "그대로" : "달라짐"],
+      ["잘라 낸 흰 띠 ≥ 워터마크 상자(140px) · 흰 띠 없으면 안 자름", c.nospark ? m.cut === 0 : m.cut >= 140, `${m.cut}px`]];
     const bad = checks.filter(x => !x[1]); fail += bad.length;
     const line = `${bad.length ? "✗" : "✓"} ${c.name}: 반짝이 가장자리에서 ${c.off}px 안쪽 → ${m.meas} · ` + checks.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
     rep.push(line); console.log(line);
