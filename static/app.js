@@ -1530,7 +1530,8 @@ const GPT_RATIO = { "Tall 4:5 image (1080×1350)": "Square 1:1 image (1080×1080
 const WM_WHITE_FULL = "The bottom part of the image below all content is left completely empty plain white #FFFFFF across the full width — nothing drawn there.";
 function gptPrompt(p) {  // Gemini용 지시문 → 하단 여백 작업 이전 꼴(원래 비율·흰 띠 문장 없음). 그 밖의 글자는 그대로
   const t = String(p || ""); if (!t.includes(WM_WHITE_FULL)) return t;
-  const body = t.replace(" " + WM_WHITE_FULL, "").replace(WM_WHITE_FULL, "");
+  const body = t.replace(" " + WM_WHITE_FULL, "").replace(WM_WHITE_FULL, "").replace(/\s*Its lower (?:fifth|third|quarter|sixth) is completely empty plain white #FFFFFF across the full width with nothing drawn there; all content sits above it\./, "")
+    .replace("no border, no white frame around the edges, no printed-photo frame.", "no border, no white band, no printed-photo frame.");
   const m = body.match(/^\s*(?:Square|Wide|Tall) \d+:\d+ image \([^)]*\)/);
   return m && GPT_RATIO[m[0].trim()] ? body.replace(m[0].trim(), GPT_RATIO[m[0].trim()]) : body;
 }
@@ -2860,7 +2861,7 @@ async function drawWmFix(i) {
   try {
     const r = wmCropLead(st.img, st.fin, +i === 0); st.r = r;
     const url = r.canvas.toDataURL("image/png");
-    const warn = !r.wmOk ? `<p class="ip-warn">워터마크 자리(오른쪽 아래 가장자리에서 ${WM.near}~${WM.far}px)가 다 가려지지 않았을 수 있어요 — 그림을 확인해 주세요</p>` : r.busy ? `<p class="ip-meas">맨 아래 흰 띠가 없어 아래는 자르지 않았어요(ChatGPT 그림 등). Gemini 그림이면 오른쪽 아래 워터마크를 확인해 주세요.</p>` : "";
+    const warn = !r.wmOk ? `<p class="ip-warn">워터마크 자리(오른쪽 아래 가장자리에서 ${WM.near}~${WM.far}px)가 다 가려지지 않았을 수 있어요 — 그림을 확인해 주세요</p>` : r.busy ? `<p class="ip-warn">Gemini가 맨 아래 흰 띠를 그리지 않아 자르지 못했어요 — 오른쪽 아래에 워터마크가 남아 있어요. Gemini에서 같은 프롬프트로 한 번 더 받아 주세요.</p>` : "";
     box.hidden = false;
     box.innerHTML = `<img alt="워터마크를 가린 그림 #${+i + 1}" src="${url}">
       <p class="ip-meas">${esc(r.meas)} · 워터마크 자리 ${r.wmOk ? "가려짐" : "확인 필요"}</p>${warn}
