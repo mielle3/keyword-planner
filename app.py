@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-278"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-279"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3218,6 +3218,46 @@ def write_saved(items):
     SAVED_PATH.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
 
 
+SAVED_RANK = {"쓸 예정": 0, "작성 중": 1, "발행 완료": 2}
+
+
+def sync_saved_status(saved=None, posts=None, drafts=None):
+    """저장함 상태를 초안·발행과 맞춤(허브 12/2 호규상 "당뇨글은 썼는데 여기선 쓸 예정이라고 계속 되어 있음").
+    같은 키워드(띄어쓰기·대소문자 무시) 초안이 있으면 '작성 중', 그 초안이 '발행 완료'이거나 내 블로그 전체 글 목록 제목에 키워드 낱말이 모두 있으면 '발행 완료'.
+    사람이 고른 상태가 더 앞선 단계면 그대로(뒤로 되돌리지 않음). 바꾼 저장함 목록(바꾼 게 없으면 None)."""
+    saved = load_saved() if saved is None else saved
+    drafts = WRITER.index() if drafts is None else drafts
+    posts = (_myblog_cache.get("posts") or []) if posts is None else posts
+    titles = [norm(p.get("title", "")) for p in posts]
+    dmap = {}
+    for d in drafts:
+        k = norm(d.get("keyword", ""))
+        if k:
+            dmap[k] = max(dmap.get(k, 0), 2 if d.get("status") == "발행 완료" else 1)
+    changed = False
+    for x in saved:
+        kw = (x.get("item") or {}).get("keyword", "")
+        want = dmap.get(norm(kw), 0)
+        words = [norm(w) for w in kw.split() if len(w) >= 2]
+        if words and any(all(w in t for w in words) for t in titles):
+            want = 2
+        if want > SAVED_RANK.get(x.get("status"), 0):
+            x["status"] = {1: "작성 중", 2: "발행 완료"}[want]
+            changed = True
+    return saved if changed else None
+
+
+def _sync_saved_now(fetch=False):
+    try:
+        if fetch:
+            my_blog_posts(load_config())
+        out = sync_saved_status()
+        if out is not None:
+            write_saved(out)
+    except Exception:
+        traceback.print_exc()
+
+
 # ------------------------------------------------------------------ 웹 서버
 
 SECRET_KEYS = ("naver_client_id", "naver_client_secret", "searchad_api_key", "searchad_secret",
@@ -3374,6 +3414,7 @@ class Handler(BaseHTTPRequestHandler):
             d["id"] = rid
             return self._send(200, freshen(d))
         if path == "/api/saved":
+            _sync_saved_now()  # 초안·발행과 상태 맞춤(내 블로그 목록은 캐시만 — 켤 때 한 번 받아 옴)
             return self._send(200, load_saved())
         if path == "/api/ideas":
             k = norm(urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("keyword", [""])[0])
@@ -4942,6 +4983,7 @@ def main():
     threading.Thread(target=draft_worker, daemon=True).start()
     fix_coined_saved()
     threading.Thread(target=enqueue_img_redo, daemon=True).start()
+    threading.Thread(target=_sync_saved_now, args=(True,), daemon=True).start()  # 켤 때 저장함 전체를 초안·내 블로그 글과 맞춤(허브 12/2)
     threading.Thread(target=update_loop, daemon=True).start()
     threading.Thread(target=heal_missing_files, daemon=True).start()
     threading.Thread(target=heartbeat_loop, daemon=True).start()

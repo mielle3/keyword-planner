@@ -93,6 +93,13 @@ for f, kw in (("u17_ai.md", "u17 월드컵"), ("pension_ai_1202.md", "연금저�
     st = writer.Store(tempfile.mkdtemp()); r = writer.save_draft(st, {}, {"keyword": kw, "style": "info"}, [], open(os.path.join(ROOT, "dev", "fixed", f), encoding="utf-8").read(), "claude_code", "opus", None)
     ok(writer.DDU_HEAD not in st.get(r["id"])["text"], f"비여행({f})에 떠나셈 안내 0개")
 ok(writer.add_ddu(_g.replace("강원 고성", "일본 오사카"), {"keyword": "일본 오사카 겨울 여행"}).count(writer.DDU_HEAD) == 0, "해외 여행에 떠나셈 안내 0개")
+# 저장함 상태(허브 12/2 '당뇨약 — 쓸 예정'): 같은 키워드 초안 → 작성 중, 초안 발행 완료·내 블로그 글 → 발행 완료, 앞선 단계는 되돌리지 않음
+os.environ.setdefault("KEYWORD_PLANNER_DATA", tempfile.mkdtemp())
+import app  # noqa: E402
+_sv = [{"item": {"keyword": "당뇨약"}, "status": "쓸 예정"}, {"item": {"keyword": "연금저축 세액공제"}, "status": "쓸 예정"},
+       {"item": {"keyword": "강원 고성 여행"}, "status": "쓸 예정"}, {"item": {"keyword": "김장 김치"}, "status": "발행 완료"}, {"item": {"keyword": "마운자로"}, "status": "쓸 예정"}]
+_out = app.sync_saved_status(_sv, [{"title": "강원 고성 겨울 여행 코스 6곳"}], [{"keyword": "당뇨 약", "status": "초안"}, {"keyword": "연금저축  세액공제", "status": "발행 완료"}, {"keyword": "김장 김치", "status": "초안"}])
+ok(_out and [x["status"] for x in _out] == ["작성 중", "발행 완료", "발행 완료", "발행 완료", "쓸 예정"], "저장함: 초안 → 작성 중·발행 완료/내 블로그 → 발행 완료·되돌리지 않음 " + str([x["status"] for x in (_out or [])]))
 # 마운자로(가져오기 길)
 g = open(os.path.join(ROOT, "dev", "sample_gemini_info_cover.md"), encoding="utf-8").read()
 pv = writer.import_preview(g, keyword="에너지캐시백 신청 방법", item={"style": "info"})
