@@ -293,10 +293,10 @@ function setView(v) {
   if (v === "fields") renderFields();
 }
 /* 분야별: 분야마다 카드 한 장 (상위 3개) */
-const FIELD_ICON = t => /생활 제도/.test(t) ? "🗓" : /오늘의 이슈/.test(t) ? "🔥" : / 뉴스$/.test(t) ? "📰" : /여행/.test(t) ? "✈" : /맛집|요리/.test(t) ? "🍽" : /공연|음악|영화|드라마|방송|스타/.test(t) ? "🎤" : /경제|비즈니스/.test(t) ? "💰" : /건강/.test(t) ? "🩺" : /IT/.test(t) ? "💻" : /육아|교육/.test(t) ? "🎒" : "📌";
+const FIELD_ICON = t => /고단가 중점/.test(t) ? "💰" : /생활 제도/.test(t) ? "🗓" : /오늘의 이슈/.test(t) ? "🔥" : / 뉴스$/.test(t) ? "📰" : /여행/.test(t) ? "✈" : /맛집|요리/.test(t) ? "🍽" : /공연|음악|영화|드라마|방송|스타/.test(t) ? "🎤" : /경제|비즈니스/.test(t) ? "💰" : /건강/.test(t) ? "🩺" : /IT/.test(t) ? "💻" : /육아|교육/.test(t) ? "🎒" : "📌";
 function renderFields() {
   if (!RESULT) return;
-  const groups = [["지금 챙길 것", t => /생활 제도|오늘의 이슈/.test(t)], ["내 주제", t => !/ 뉴스$|생활 제도|오늘의 이슈|분야별 뉴스|내 유입/.test(t)], ["분야별 뉴스", t => / 뉴스$|분야별 뉴스/.test(t)], ["내 유입 검색어", t => /내 유입/.test(t)]];
+  const groups = [["지금 챙길 것", t => /고단가 중점|생활 제도|오늘의 이슈/.test(t)], ["내 주제", t => !/고단가 중점| 뉴스$|생활 제도|오늘의 이슈|분야별 뉴스|내 유입/.test(t)], ["분야별 뉴스", t => / 뉴스$|분야별 뉴스/.test(t)], ["내 유입 검색어", t => /내 유입/.test(t)]];
   $("#viewFields").innerHTML = `<p class="fv-intro">분야마다 지금 쓰기 좋은 글 3개씩입니다. 카드의 글감을 누르면 기획안, <b>표로 보기</b>를 누르면 그 분야 전체 순위가 열려요.</p>` +
     groups.map(([g, f]) => {
       const ts = RESULT.topics.filter(t => f(t.name) && t.items.length);

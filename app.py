@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-283"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-284"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -192,6 +192,33 @@ NEWS_SECTIONS = [("BUSINESS", "경제"), ("WORLD", "국제"),
                  ("q:신청 마감 OR 신청 기간 OR 고지서 OR 세액공제 OR 바우처 OR 환급 OR 지원금 신청 when:3d", "생활·제도"),
                  ("TECHNOLOGY", "IT·과학"), ("ENTERTAINMENT", "연예"), ("HEALTH", "건강"), ("SPORTS", "스포츠")]
 MINE_TOPIC = "내 블로그 유입어"
+# 고단가 중점 분야(호규상 2026-12-03 "키워드 중점 키워드를 항상 우선 순위에 넣을 것" · 분야·글감 예시는 호규상이 준 표 그대로)
+# words: 이 낱말이 든 키워드는 어느 주제에서 나왔든 '중점'으로 표시하고 순위 맨 앞에 둠 · seeds: 고른 주제와 상관없이 늘 모으는 씨앗(하루 분야당 2개씩 돌아가며)
+FOCUS_TOPIC = "고단가 중점"
+FOCUS = {
+    "금융·보험·재테크": {"words": ["대출 한도", "대출 금리", "대출금리", "금리 비교", "연말정산", "절세", "퇴직연금", "IRP", "irp", "ISA", "isa", "실손", "자동차보험", "보험 갱신"],
+                    "seeds": ["대출 한도 금리 비교", "연말정산 절세 방법", "퇴직연금 IRP", "ISA 계좌", "실손보험 갱신", "자동차보험 갱신"]},
+    "법률·세무·노무": {"words": ["상속", "증여", "전세보증금", "보증금 반환", "개인회생", "부당해고", "실업급여"],
+                  "seeds": ["상속 절차", "증여 절차", "전세보증금 반환", "개인회생", "부당해고", "실업급여 수급 조건"]},
+    "병원·의료·시술": {"words": ["임플란트", "치아교정", "라식", "라섹", "도수치료", "피부과", "탈모 시술", "탈모시술"],
+                  "seeds": ["임플란트 비용", "치아교정 비용", "라식 라섹", "도수치료", "피부과 시술 가격", "탈모 시술 후기"]},
+    "자동차·부동산·인테리어": {"words": ["신차 구매", "중고차 구매", "자동차 리스", "장기렌트", "이사 견적", "이사견적", "청소 견적", "샷시", "욕실 리모델링"],
+                      "seeds": ["신차 구매 조건", "중고차 구매", "자동차 리스", "장기렌트", "이사 청소 견적", "샷시 교체", "욕실 리모델링"]},
+    "IT·가전·통신": {"words": ["인터넷 가입", "인터넷 TV", "인터넷 tv", "가입 사은품", "휴대폰 성지", "폰 성지", "자급제", "요금제", "노트북 스펙", "가전 스펙"],
+                 "seeds": ["인터넷 TV 신규 가입 사은품", "휴대폰 성지", "자급제 요금제", "노트북 스펙 비교", "가전 스펙 비교"]},
+    "창업·교육·자격증": {"words": ["정부지원금", "소상공인 정책자금", "정책자금", "국가기술자격증", "자격증 시험 일정", "자격증 준비", "온라인 강의", "어학", "국비지원"],
+                   "seeds": ["소상공인 정책자금", "정부지원금 창업", "국가기술자격증 시험 일정", "자격증 준비법", "온라인 강의 국비지원", "어학 공부"]},
+}
+FOCUS_BONUS = 15  # 중점 분야 키워드 가산점(점수 표시용) — 순위는 점수와 별개로 중점 키워드를 늘 앞에 둠
+
+
+def focus_of(kw):
+    """키워드가 고단가 중점 분야(호규상 12/3 표)에 들면 분야 이름, 아니면 ''."""
+    t = kw or ""
+    for name, f in FOCUS.items():
+        if any(w in t for w in f["words"]):
+            return name
+    return ""
 
 # 시즌 씨앗을 주제에 연결하기 위한 별칭
 LIFE, TREND, FOOD, TRAVEL, KIDS, HEALTH = "일상·생각", "일상·생각", "요리·레시피", "국내여행", "육아·결혼", "건강·의학"
@@ -377,11 +404,13 @@ CAT_HINTS = {
     "건강·의학": ["증상", "효과", "방법", "시기", "식단"], "비즈니스·경제": ["신청", "조회", "계산", "환급", "비용", "조건", "서류", "자격", "갈아타기", "주의사항", "비교", "추천"],
     "어학·외국어": ["공부법", "독학", "시험", "일정", "교재"], "교육·학문": ["공부법", "시험", "일정", "추천", "준비"],
     ISSUE_TOPIC: ["가격", "출시", "일정", "명소", "후기"], MINE_TOPIC: GENERIC_HINTS,
+    FOCUS_TOPIC: ["비교", "비용", "가격", "조건", "방법", "절차", "후기", "일정"],
     "국제·글로벌": ["환율", "직구", "물가", "여행", "전망", "트렌드"],
     NEWS_TOPIC: ["가격", "전망", "출시", "방법", "뜻", "정리", "일정"],
 }
 CAT_HINTS[CIVIC_TOPIC] = ["신청", "기간", "대상", "방법", "조회", "마감", "계산", "납부", "조건"]
 TOPIC_GROUP_OF[CIVIC_TOPIC] = "생활"
+TOPIC_GROUP_OF[FOCUS_TOPIC] = "중점"
 for _l, _h in NEWS_HINTS.items():
     CAT_HINTS[news_topic(_l)] = _h
     TOPIC_GROUP_OF[news_topic(_l)] = "뉴스"
@@ -1329,6 +1358,10 @@ def build_seed_plan(cfg, today, trends, news=None):
             targets.update([c] + SEASON_EXTRA.get(c, []))
         for t in targets & set(topics):
             plan.append((t, t, x["seed"], "season", {"days_left": x["days_left"], "month": x["month"]}))
+    for name, f in FOCUS.items():  # 고단가 중점 분야: 고른 주제와 상관없이 늘 모음(호규상 12/3) · 분야당 하루 2개씩 날마다 돌아가며
+        sd = f["seeds"]; k0 = (today.toordinal() * 2) % len(sd)
+        for kw in dict.fromkeys([sd[k0], sd[(k0 + 1) % len(sd)]]):
+            plan.append((FOCUS_TOPIC, FOCUS_TOPIC, kw, "focus", {"focus": name}))
     for kw in cfg.get("my_keywords", [])[:30]:
         kw = kw.strip()
         if kw and not is_blocked(kw):
@@ -1476,6 +1509,40 @@ def fit_score(it):
     return max(0, min(100, s))
 
 
+def pick_top(items):
+    """오늘 쓸 글 TOP 10 id 목록: 급한 공공 일정 2개 → 고단가 중점 키워드(호규상 12/3, 분야마다 최대 2개) → 나머지(주제당 최대 2개·뉴스 최대 3개)."""
+    top, per = [], {}
+    civic_now = sorted([c for c in items if c["topic"] == CIVIC_TOPIC and c["src"].get("days_left", 99) <= 21],
+                       key=lambda c: (c["src"].get("days_left", 99), -c["score"]))
+    seen_ev = set()
+    for c in civic_now:
+        if c["src"].get("civic") in seen_ev or len(top) >= 2:
+            continue
+        seen_ev.add(c["src"].get("civic"))
+        top.append(c["id"])
+        per[CIVIC_TOPIC] = per.get(CIVIC_TOPIC, 0) + 1
+    news_names = {news_topic(l) for _, l in NEWS_SECTIONS}
+    for c in sorted(items, key=lambda c: (not c.get("focus"), -c["score"])):  # 중점 키워드를 늘 먼저(호규상 12/3) · 중점은 주제 대신 중점 분야마다 최대 2개
+        slot = "focus:" + c["focus"] if c.get("focus") else c["topic"]
+        if c["id"] in top or per.get(slot, 0) >= 2:
+            continue
+        if c.get("focus"):
+            per[slot] = per.get(slot, 0) + 1
+            top.append(c["id"])
+            if len(top) == 10:
+                break
+            continue
+        if c["topic"] in news_names and per.get("_news", 0) >= 3:
+            continue
+        per[c["topic"]] = per.get(c["topic"], 0) + 1
+        if c["topic"] in news_names:
+            per["_news"] = per.get("_news", 0) + 1
+        top.append(c["id"])
+        if len(top) == 10:
+            break
+    return top
+
+
 def score_items(items):
     """기회 점수와 계산 근거."""
     vol_p = percentile_map([math.log10(i["metrics"]["volume"] + 1) for i in items if i["metrics"].get("volume") is not None])
@@ -1503,10 +1570,10 @@ def score_items(items):
             notes.append(f"상승세 {parts['growth']:.0f}: 최근 7일 검색량 변화 {mt['growth']:+.0f}% (-30%→0점, +100%→100점)")
         else:
             dl = it["src"].get("days_left")
-            parts["growth"] = {"trend": 80, "news": 72, "watch": 70, "preempt": 65, "mine": 65,
+            parts["growth"] = {"trend": 80, "news": 72, "watch": 70, "preempt": 65, "mine": 65, "focus": 60,
                                "season": 75 if dl is not None and dl <= 14 else 60}.get(it["kind"], 40)
             notes.append(f"상승세 {parts['growth']:.0f}: " + {"trend": "오늘 급상승 검색어", "season": "이달의 시즌 이슈",
-                                                            "evergreen": "상시 수요 주제", "mine": "내 블로그 유입어",
+                                                            "evergreen": "상시 수요 주제", "mine": "내 블로그 유입어", "focus": "고단가 중점 분야",
                                                             "watch": "관심 키워드의 예고성 검색어", "preempt": "다가오는 일정 검색어",
                                                             "news": "오늘 분야별 뉴스에 반복 등장"}.get(it["kind"], "상시 수요 주제") + " 기준 기본값 (추정)")
         # 경쟁 (높을수록 경쟁 심함)
@@ -1943,6 +2010,11 @@ def finalize(items, today, cfg=None):
         if offer and cfg.get("site_boost", True):
             c["score"] = round(min(100.0, c["score"] + 6), 1)
             c["score_notes"].append(f"내 사이트({cfg['site']['name']}) {offer}와 연결되는 키워드라 +6점 (설정에서 끌 수 있음)")
+    for c in items:  # 고단가 중점 분야(호규상 12/3): 어느 주제에서 나왔든 표시하고 가산점 · 순위는 아래에서 늘 앞으로
+        c["focus"] = focus_of(c["keyword"]) or c["src"].get("focus", "")
+        if c["focus"]:
+            c["score"] = round(min(100.0, c["score"] + FOCUS_BONUS), 1)
+            c["score_notes"].append(f"고단가 중점 분야({c['focus']}) 키워드라 +{FOCUS_BONUS}점, 추천 순서 맨 앞")
     for c in items:
         c["id"] = uuid.uuid5(uuid.NAMESPACE_URL, c["keyword"] + c["cat"]).hex[:12]
         c["topic"] = c["cat"]
@@ -2087,37 +2159,15 @@ def run_job():
         if it.get("event"):
             it["event_line"] = event_line(it["event"])
 
-    order = ([ISSUE_TOPIC, CIVIC_TOPIC] + [news_topic(l) for l in dict.fromkeys(l for _, l in NEWS_SECTIONS)]
+    order = [FOCUS_TOPIC] + ([ISSUE_TOPIC, CIVIC_TOPIC] + [news_topic(l) for l in dict.fromkeys(l for _, l in NEWS_SECTIONS)]
              if cfg.get("include_issues", True) else []) + \
             ([MINE_TOPIC] if cfg.get("my_keywords") else []) + [t for t in TOPICS if t in cfg["topics"]]
     topics = []
     for t in order:
-        arr = sorted([c for c in items if c["topic"] == t], key=lambda c: -c["score"])
+        arr = sorted([c for c in items if c["topic"] == t], key=lambda c: (not c.get("focus"), -c["score"]))  # 중점 키워드 먼저
         if arr:
             topics.append({"name": t, "group": TOPIC_GROUP_OF.get(t, ""), "items": arr})
-    # 오늘 쓸 글 TOP 10: 주제가 한쪽으로 몰리지 않게 주제당 최대 2개
-    top, per = [], {}
-    civic_now = sorted([c for c in items if c["topic"] == CIVIC_TOPIC and c["src"].get("days_left", 99) <= 21],
-                       key=lambda c: (c["src"].get("days_left", 99), -c["score"]))
-    seen_ev = set()
-    for c in civic_now:
-        if c["src"].get("civic") in seen_ev or len(top) >= 2:
-            continue
-        seen_ev.add(c["src"].get("civic"))
-        top.append(c["id"])
-        per[CIVIC_TOPIC] = per.get(CIVIC_TOPIC, 0) + 1
-    news_names = {news_topic(l) for _, l in NEWS_SECTIONS}
-    for c in sorted(items, key=lambda c: -c["score"]):
-        if c["id"] in top or per.get(c["topic"], 0) >= 2:
-            continue
-        if c["topic"] in news_names and per.get("_news", 0) >= 3:
-            continue
-        per[c["topic"]] = per.get(c["topic"], 0) + 1
-        if c["topic"] in news_names:
-            per["_news"] = per.get("_news", 0) + 1
-        top.append(c["id"])
-        if len(top) == 10:
-            break
+    top = pick_top(items)
 
     hot = build_hot_issues(trends, signal, news)
 
