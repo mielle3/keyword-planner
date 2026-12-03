@@ -37,6 +37,11 @@ const PORT = 8898;
     { name: "내려온대표_4x3_1440x1080_내용900px", W: 1440, H: 1080, fin: "16:9", off: 100, lead: true, wide: true, keep: 900, down: true },
     { name: "내려온본문_1x1_1024x1024_내용880px", W: 1024, H: 1024, fin: "3:2", off: 100, keep: 880, down: true },
     // 흰 띠가 얇게만 생긴 그림(호규상 12/2 "하단 여백이 충분치 못한데 … 잘리지가 않아"): 예전엔 140px 미만이면 하나도 안 잘랐음 → 얇아도 그만큼은 잘라 냄
+    // 호규상 12/3 실제 꼴: 흰 띠는 넉넉한데(33%) 그림 둘레에 옅은 테두리 선 → 예전엔 맨 아래 줄부터 '흰 줄 아님'이라 0px(경고만 뜨고 안 잘림)
+    { name: "테두리선_1x1_1024x1024_원래3x2", W: 1024, H: 1024, fin: "3:2", off: 105, frame: true },
+    { name: "테두리선_거의흰띠_1x1_1024x1024_원래3x2", W: 1024, H: 1024, fin: "3:2", off: 105, frame: true, offwhite: true },
+    // 호규상 12/3 대표 실제 꼴: 진한 파랑 표지 1200×896, 흰 띠와 내용 사이에 번짐 줄 3줄 → 예전엔 남아서 결과 맨 아래 가운데에 얇은 흰 선
+    { name: "번짐줄_대표_4x3_1200x896_원래16x9", W: 1200, H: 896, fin: "16:9", off: 100, lead: true, wide: true, dark: true, blur: true },
     { name: "얇은흰띠_4x5_896x1152_내용1060px", W: 896, H: 1152, fin: "1:1", off: 100, keep: 1060, down: true, lead: true, thin: true },
   ];
   const SIZE = { "1:1": [1080, 1080], "3:2": [1620, 1080], "2:1": [2160, 1080], "4:5": [1080, 1350], "16:9": [1920, 1080] };
@@ -53,6 +58,10 @@ const PORT = 8898;
       g.fillStyle = "#1F4E79"; g.fillRect(c.W * 0.1, keep * 0.25, c.W * 0.8, keep * 0.08);  // 카드 머리띠
       g.fillStyle = "#D6E7F5"; g.fillRect(c.W * 0.1, keep * 0.33, c.W * 0.8, keep * 0.55);  // 카드 몸(원래 비율 맨 아래까지 내용)
       if (c.keep) { g.fillStyle = "#2B2B2B"; g.fillRect(c.W * 0.1, keep - 12, c.W * 0.5, 10); }  // 맨 아래 자료 줄(잘리면 안 됨)
+      if (c.dark) { g.fillStyle = "#123F6E"; g.fillRect(0, Math.round(keep * 0.11), c.W, keep - Math.round(keep * 0.11)); g.fillStyle = "#1F4E79"; g.fillRect(c.W * 0.1, keep * 0.25, c.W * 0.8, keep * 0.08); g.fillStyle = "#D6E7F5"; g.fillRect(c.W * 0.1, keep * 0.33, c.W * 0.8, keep * 0.55); }
+      if (c.blur) { [[150, 0], [200, 1], [235, 2]].forEach(([v, k]) => { g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, keep + k, c.W, 1); }); }  // 번짐 줄(흰 띠 첫 3줄이 덜 흼)
+      if (c.offwhite) { const im = g.getImageData(0, keep, c.W, c.H - keep); for (let i = 0; i < im.data.length; i += 4) { const v = 249 + ((i * 2654435761) >>> 0) % 7; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; } g.putImageData(im, 0, keep); }  // 거의 흰 띠(249~255 얼룩)
+      if (c.frame) { g.strokeStyle = "#C9CFD6"; g.lineWidth = 3; g.strokeRect(6, 6, c.W - 12, c.H - 12); }  // 그림 둘레 옅은 테두리 선
       const sx = c.W - c.off, sy = c.H - c.off;
       if (!c.nospark) g.fillStyle = "#D2B4F0"; else g.fillStyle = "rgba(0,0,0,0)"; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? 6 : 17; g.lineTo(sx + rr * Math.cos(a), sy + rr * Math.sin(a)); } g.closePath(); g.fill();
       const img = new Image(); await new Promise(o => { img.onload = o; img.src = cv.toDataURL("image/png"); });
@@ -65,7 +74,8 @@ const PORT = 8898;
       const at = (x, y) => px((x - ox) / ((sq ? keep : c.W) / W), y / sc);
       const keepOk = near(at(c.W / 2, keep * 0.05), [0xE2, 0xA7, 0x2A]) && near(at(c.W / 2, keep * 0.29), [0x1F, 0x4E, 0x79]) && near(at(c.W / 2, keep * 0.6), [0xD6, 0xE7, 0xF5]) && (!c.keep || near(at(c.W * 0.3, keep - 7), [0x2B, 0x2B, 0x2B]));
       let dark = 0; for (let y = Math.floor(H * 0.9); y < H; y++) for (let x = 0; x < W; x += 2) { const i = (y * W + x) * 4; if (d[i] < 70 && d[i + 1] < 70 && d[i + 2] < 70) dark++; }  // 맨 아래 내용 줄(진한 막대)이 결과 아래 10% 안에 남았나
-      return { inUrl: img.src, outUrl: out.canvas.toDataURL("image/png"), m: { W, H, spark, wmOk: out.wmOk, busy: out.busy, cut: out.src.cut, meas: out.meas, keepOk, dark, padX: out.src.padX } };
+      let bright = 0; for (let y = H - 3; y < H; y++) for (let x = Math.round(W * 0.2); x < W * 0.8; x += 2) { const i = (y * W + x) * 4; if (d[i] > 120) bright++; }  // 진한 바탕(#123F6E) 맨 아래 가운데에 밝은 줄(번짐 줄)이 남았나
+      return { bright, inUrl: img.src, outUrl: out.canvas.toDataURL("image/png"), m: { W, H, spark, wmOk: out.wmOk, busy: out.busy, cut: out.src.cut, meas: out.meas, keepOk, dark, padX: out.src.padX } };
     }, c);
     const kp = c.keep || Math.round(c.W * SIZE[c.fin][1] / SIZE[c.fin][0]);
     if (c.down) {  // 내려온 그림: 크기·위쪽 비교 대신 '맨 아래 내용 줄 남음'과 반짝이·흰 띠만 봄
@@ -80,6 +90,7 @@ const PORT = 8898;
     const checks = [["반짝이 색 점 0개", m.spark === 0, `${m.spark}개`], ["도구 워터마크 검사", m.wmOk, m.wmOk ? "가려짐" : "확인 필요"],
       ["크기(흰 띠 위 전부·대표는 정사각)", Math.abs(m.W - fw) <= 1 && Math.abs(m.H - fh) <= 1, `${m.W}×${m.H}`], ["위쪽 내용(띠·카드 맨 아래까지) 그대로", m.keepOk, m.keepOk ? "그대로" : "달라짐"],
       ["잘라 낸 흰 띠 ≥ 워터마크 상자(140px) · 흰 띠 없으면 안 자름", c.nospark ? m.cut === 0 : m.cut >= 140, `${m.cut}px`]];
+    if (c.blur) checks.push(["맨 아래 가운데 흰 선 없음", r.bright === 0, `밝은 점 ${r.bright}개`]);
     const bad = checks.filter(x => !x[1]); fail += bad.length;
     const line = `${bad.length ? "✗" : "✓"} ${c.name}: 반짝이 가장자리에서 ${c.off}px 안쪽 → ${m.meas} · ` + checks.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
     rep.push(line); console.log(line);
