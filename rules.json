@@ -25,9 +25,9 @@
   "text": "#2B2B2B"
  },
  "guides": {
-  "writer_guide.md": "303214499a7e8c2d9f0dd93e81da8b7a1d53e43159dc7c417dafee35e5ba05ff",
-  "writer_guide_deal.md": "41b1c0da56b332cb7aef0c980acc79f4d4d10635d9d3a08d7388dd101e026093",
-  "writer_guide_essay.md": "d91e523310878040dd20e91835d078da1c84281a6fc9f9e352e2382a04ca83a4"
+  "writer_guide.md": "50f26251f3c2eb4710a67c473e34b23d677327b69e0ffb0701667ae3176b5c07",
+  "writer_guide_deal.md": "e176e37d9999211a1ec5b5061fd42addda5f4cb08f57e5a91f2ae549e52589f0",
+  "writer_guide_essay.md": "8d02b34fb583c20701ce07d0a83545cf21dc27e9c9bbc380be820b4f4989b60e"
  },
- "rules_ver": "2026-12-03-01"
+ "rules_ver": "2026-12-03-02"
 }
