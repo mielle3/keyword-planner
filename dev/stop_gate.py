@@ -18,7 +18,8 @@ TESTS = [([sys.executable, "dev/check_images.py"], "그림·글 검사 시험"),
          ([sys.executable, "dev/check_fixed.py"], "고정 규칙 시험(정해진 그림 규칙이 뒤 판에서 바뀌지 않음 · 허브 12/2)"),
          ([sys.executable, "dev/check_focus.py"], "고단가 중점 키워드 늘 우선(호규상 12/3)"),
          ([sys.executable, "-m", "py_compile", "writer.py", "app.py"], "파이썬 문법"),
-         (["node", "--check", "static/app.js"], "app.js 문법")]
+         (["node", "--check", "static/app.js"], "app.js 문법"),
+         (["node", "dev/check_paste.js"], "서식 복사에 인용 상자 없음·번호 소제목 모두 19(호규상 12/3)")]
 
 
 def last_assistant_text(path):

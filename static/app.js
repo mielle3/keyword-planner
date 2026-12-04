@@ -2435,8 +2435,10 @@ function smartHtml(md) {
     }
     if (s.startsWith(">")) {
       const q = []; while (i < lines.length && lines[i].trim().startsWith(">")) { q.push(lines[i].trim().replace(/^>\s?/, "")); i++; }
-      const warn = q.some(x => x.includes("⚠"));
-      out.push(`<blockquote style="margin:8px 0;padding:14px 18px;border-left:4px solid ${warn ? "#E08A00" : "#2563EB"};background:${warn ? "#FFF4E0" : "#EAF1FF"}">${q.map((x, k) => x ? P(inl(x), FS.body) : P("<br>")).join("")}</blockquote>`);
+      // 💡·⚠️ 박스는 <blockquote>로 감싸지 않고 본문과 같은 문단으로 넣음(인용구는 사용자가 스마트에디터에서 바꿈 · 작가 지침).
+      // <blockquote>가 끼면 네이버가 붙여 넣을 때 그 앞뒤 글 상자를 하나로 합치며 크기·색·줄간격을 모두 지움 → 표가 없는 섹션(04·05 등)은 소제목까지 19가 빠져 작아졌음
+      // (호규상 12/3 "정보형 소제목 02·05가 항상 작다" · 발행 글 4편 실측: 박스 든 글 상자 18개 중 17개 서식 없음, 박스 없는 29개는 모두 유지)
+      out.push(...q.map(x => x ? P(inl(x)) : P("<br>")));
       continue;
     }
     if (!s) out.push(P("<br>"));
