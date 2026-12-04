@@ -2869,7 +2869,19 @@ function wmCropLead(img, fin, lead) {
   // 흰 띠와 내용 사이 번짐 줄(흰색으로 섞여 밝아진 몇 줄)도 함께 잘라 냄: 바로 위 줄보다 밝은 줄(아래로 갈수록 점점 밝아지는 줄)은 1% 안에서 띠 쪽으로 넘김 · 고른 바탕 줄은 그대로
   // (호규상 12/3 "하단 중앙의 얇은 하얀 띠가 대표이미지에서 자꾸 나타나" — 번짐 줄이 남아 좌우 바탕색 여백 사이로 흰 선이 보였음)
   const rowMean = y => { let s = 0, n = 0; for (let x = mx; x < W - mx; x += 3) { const i = (y * W + x) * 4; s += d[i] + d[i + 1] + d[i + 2]; n++; } return s / n / 3; };
-  if (top < H && top > 8) { const lim = Math.max(3, Math.round(H * 0.01)); for (let k = 0; k < lim && top > 2 && rowMean(top - 1) > rowMean(top - 2) + 4; k++) top--; }
+  // 흰 띠 위로 물건(저울 받침·그림자)이 몇 줄 걸친 그림(호규상 12/4 부당해고 대표 "하단 또 시작이네?"): 그 줄은 절반 넘게 흰색인데 물건 때문에 '흰 줄'이 아니어서 남았고, 결과 맨 아래에 흰 줄로 보였음
+  // → 그 줄(3% 안)은 자르지 않고(물건이 잘리지 않게), 흰 점만 바로 위 내용 줄의 같은 열 색으로 칠함
+  const wfrac = y => { let n = 0, ok = 0; for (let x = mx; x < W - mx; x += 2) { const i = (y * W + x) * 4; n++; if (Math.min(d[i], d[i + 1], d[i + 2]) >= 240) ok++; } return n ? ok / n : 0; };
+  let strad = top; const sLim = Math.max(4, Math.round(H * 0.03));
+  if (top < H && top > sLim + 2) { while (top - strad < sLim && wfrac(strad - 1) >= 0.5) strad--; if (wfrac(strad - 1) >= 0.5) strad = top; }  // 3%를 넘게 이어지면 걸친 줄이 아니라 흰 내용(카드)이라 건드리지 않음
+  if (strad < top) {
+    for (let y = strad; y < top; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.min(d[i], d[i + 1], d[i + 2]) >= 225) { const j = ((strad - 1) * W + x) * 4; d[i] = d[j]; d[i + 1] = d[j + 1]; d[i + 2] = d[j + 2]; } }
+    const im = sg.getImageData(0, strad, W, top - strad); im.data.set(d.subarray(strad * W * 4, top * W * 4)); sg.putImageData(im, 0, strad);
+  } else if (top < H && top > 8) { const lim = Math.max(3, Math.round(H * 0.01)); for (let k = 0; k < lim && top > 2 && rowMean(top - 1) > rowMean(top - 2) + 4; k++) top--; }
+  // 흰 띠가 약속보다 얇고 그 위가 아무것도 없는 밝은 한 가지 색 줄(Gemini가 띠 일부를 바탕색으로 칠함, 호규상 12/4 #5 "928×1152 · 흰 띠 111px")이면 원래 비율 높이까지는 그 빈 줄도 잘라 냄 — 글자·선이 있는 줄에서 멈춤
+  const keep0 = Math.round(W * (WM_LEAD[fin] || [0, 1, 1])[2] / (WM_LEAD[fin] || [0, 1, 1])[1]);
+  const blank = y => { const a = []; for (let x = mx; x < W - mx; x += 2) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; a.push((y * W + x) * 4); } if (!a.length) return true; const m = [0, 1, 2].map(k => a.map(i => d[i + k]).sort((p, q) => p - q)[a.length >> 1]); if (Math.min(...m) < 225) return false; let ok = 0; for (const i of a) if (Math.abs(d[i] - m[0]) <= 8 && Math.abs(d[i + 1] - m[1]) <= 8 && Math.abs(d[i + 2] - m[2]) <= 8) ok++; return ok / a.length >= 0.985; };
+  if (WM_LEAD[fin] && strad === top) while (top > keep0 && top > 8 && blank(top - 1)) top--;
   const band = H - top;
   if (band < 24) top = H;  // 흰 띠가 사실상 없으면(ChatGPT 등) 아래를 자르지 않음 — 얇게라도 있으면 그만큼은 잘라 냄(예전엔 140px 미만이면 하나도 안 잘라 워터마크가 그대로 남았음, 호규상 12/2 "그래서 잘리지가 않아")
   const med = pts => { const c = [0, 1, 2].map(k => pts.map(i => d[i + k]).sort((a, b) => a - b)[pts.length >> 1]); return `rgb(${c.join(",")})`; };
@@ -2892,7 +2904,7 @@ function wmCropLead(img, fin, lead) {
   const c = document.createElement("canvas"); c.width = ow; c.height = oh; const g = c.getContext("2d");
   if (padX) { g.fillStyle = med(colPts(0)); g.fillRect(0, 0, Math.ceil(padX * k) + 1, oh); g.fillStyle = med(colPts(W - 1)); g.fillRect(ow - Math.ceil(padX * k) - 1, 0, Math.ceil(padX * k) + 1, oh); }
   if (padY) { g.fillStyle = med(rowPts(0)); g.fillRect(0, 0, ow, Math.ceil(padY * k) + 1); g.fillStyle = med(rowPts(Math.max(0, top - 1))); g.fillRect(0, oh - Math.ceil(padY * k) - 1, ow, Math.ceil(padY * k) + 1); }
-  g.imageSmoothingQuality = "high"; g.drawImage(img, sx, 0, sw, top, padX * k, padY * k, sw * k, top * k);
+  g.imageSmoothingQuality = "high"; g.drawImage(src, sx, 0, sw, top, padX * k, padY * k, sw * k, top * k);  // src = 걸친 줄의 흰 점을 칠한 원본
   const cut = H - top;
   return { canvas: c, mode: "lead", W: ow, H: oh, src: { W, H, keepH: top, cut, band, padX, padY }, wmOk: band < 24 || box.y0 >= top, busy: band < 24 ? 1 : band < WM.far ? 2 : 0,
            meas: `넣은 그림 ${W}×${H} · 맨 아래 흰 띠 ${band}px만 잘라 냄(위 ${top}px 내용은 모두 남김)${mode ? " · " + mode : ""} → ${ow}×${oh}` };

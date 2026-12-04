@@ -42,6 +42,10 @@ const PORT = 8898;
     { name: "테두리선_거의흰띠_1x1_1024x1024_원래3x2", W: 1024, H: 1024, fin: "3:2", off: 105, frame: true, offwhite: true },
     // 호규상 12/3 대표 실제 꼴: 진한 파랑 표지 1200×896, 흰 띠와 내용 사이에 번짐 줄 3줄 → 예전엔 남아서 결과 맨 아래 가운데에 얇은 흰 선
     { name: "번짐줄_대표_4x3_1200x896_원래16x9", W: 1200, H: 896, fin: "16:9", off: 100, lead: true, wide: true, dark: true, blur: true },
+    // 호규상 12/4 부당해고 대표: 물건(저울 받침)이 흰 띠 위로 몇 줄 걸침 → 예전엔 그 줄이 남아 결과 맨 아래에 흰 줄. 물건은 안 자르고 흰 점만 바탕색으로
+    { name: "걸친물건_대표_4x3_1200x896_원래16x9", W: 1200, H: 896, fin: "16:9", off: 100, lead: true, wide: true, dark: true, strad: true, blur: true },
+    // 호규상 12/4 #5: 928×1152인데 흰 띠가 111px뿐이고 그 위는 빈 바탕색(옅은 회색) → 원래 비율 높이까지 빈 줄도 잘라 냄
+    { name: "회색빈띠_4x5_928x1152_흰띠111", W: 928, H: 1152, fin: "1:1", off: 100, grayband: 113 },
     { name: "얇은흰띠_4x5_896x1152_내용1060px", W: 896, H: 1152, fin: "1:1", off: 100, keep: 1060, down: true, lead: true, thin: true },
   ];
   const SIZE = { "1:1": [1080, 1080], "3:2": [1620, 1080], "2:1": [2160, 1080], "4:5": [1080, 1350], "16:9": [1920, 1080] };
@@ -59,7 +63,9 @@ const PORT = 8898;
       g.fillStyle = "#D6E7F5"; g.fillRect(c.W * 0.1, keep * 0.33, c.W * 0.8, keep * 0.55);  // 카드 몸(원래 비율 맨 아래까지 내용)
       if (c.keep) { g.fillStyle = "#2B2B2B"; g.fillRect(c.W * 0.1, keep - 12, c.W * 0.5, 10); }  // 맨 아래 자료 줄(잘리면 안 됨)
       if (c.dark) { g.fillStyle = "#123F6E"; g.fillRect(0, Math.round(keep * 0.11), c.W, keep - Math.round(keep * 0.11)); g.fillStyle = "#1F4E79"; g.fillRect(c.W * 0.1, keep * 0.25, c.W * 0.8, keep * 0.08); g.fillStyle = "#D6E7F5"; g.fillRect(c.W * 0.1, keep * 0.33, c.W * 0.8, keep * 0.55); }
-      if (c.blur) { [[150, 0], [200, 1], [235, 2]].forEach(([v, k]) => { g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, keep + k, c.W, 1); }); }  // 번짐 줄(흰 띠 첫 3줄이 덜 흼)
+      if (c.strad) { g.fillStyle = "#C89B3C"; g.fillRect(c.W * 0.05, keep - 30, c.W * 0.13, 38); }  // 흰 띠 위로 8줄 걸친 물건
+      if (c.grayband) { g.fillStyle = "#F3F4F6"; g.fillRect(0, keep, c.W, c.grayband); }  // 흰 띠 자리 위쪽을 바탕색으로 칠한 그림
+      if (c.blur && !c.strad) { [[150, 0], [200, 1], [235, 2]].forEach(([v, k]) => { g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, keep + k, c.W, 1); }); }  // 번짐 줄(흰 띠 첫 3줄이 덜 흼)
       if (c.offwhite) { const im = g.getImageData(0, keep, c.W, c.H - keep); for (let i = 0; i < im.data.length; i += 4) { const v = 249 + ((i * 2654435761) >>> 0) % 7; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; } g.putImageData(im, 0, keep); }  // 거의 흰 띠(249~255 얼룩)
       if (c.frame) { g.strokeStyle = "#C9CFD6"; g.lineWidth = 3; g.strokeRect(6, 6, c.W - 12, c.H - 12); }  // 그림 둘레 옅은 테두리 선
       const sx = c.W - c.off, sy = c.H - c.off;
