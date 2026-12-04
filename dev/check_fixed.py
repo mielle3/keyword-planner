@@ -31,11 +31,14 @@ def sents(b):
     b = writer._OLD_WM_RX.sub(" ", writer._strip_ai_wm(writer._unwhite(b)))  # AI가 쓴 워터마크 여백 구절은 원본에서도 뺀 뒤 비교
     return [re.sub(r"\s+", " ", re.sub(r"^[\s.,;:]+", "", x)).strip() for x in writer._snap_sents(writer._SNAP_RATIO.sub("", b, count=1))]
 
+NOSPEC_N = []
 def check(name, raw, new, kind):
     rb, nb = writer.prompt_blocks(raw), writer.prompt_blocks(new)
     ok(len(rb) == len(nb) and nb, f"{name}: 그림 수 같음 {len(rb)}→{len(nb)}")
     for i, (a, b) in enumerate(zip(rb, nb), 1):
         ok(not writer._PLACEHOLDER_RX.search(b), f"{name} #{i}: 띠 자리표시 남음")
+        NOSPEC_N.append(b.count(writer.NOSPEC))  # 허브 a057073 끝난 기준: NOSPEC 문장이 모든 견본 지시문에 1개
+        ok(b.count(writer.NOSPEC) == 1 and (b.endswith(writer.NOSPEC) or b.endswith(writer.NOSPEC + " " + writer.WHITE)), f"{name} #{i}: 색 코드 금지 문장(NOSPEC) 1개·끝(흰 띠 바로 앞)")
         if kind == "travel":
             ok(writer.WHITE not in b and not HEAD.match(b) and "shadow along its four outer edges" not in b and "one single flat layer" in b, f"{name} #{i}: 여행 T2 그대로(흰 띠·바깥 그림자 없음)")
             continue
@@ -82,8 +85,10 @@ for _ in range(3):  # 열 때마다(앱 GET과 같은 길)
     if st.get("s")["img_state"] == "pending":
         writer.reframe_offline_and_save(st, "s")
 _sb = writer.prompt_blocks(st.get("s")["text"])
-ok(st.get("s")["img_state"] == "" and _sb[0] == _course and all("shadow along its four outer edges" not in b for b in _sb) and not writer.frame_issues(st.get("s"), st.get("s")["text"]),
-   "여행+일러스트 코스+옛 틀: 열면 T2로 맞춰지고 '바꾸지 못함' 없음, 코스 대표 그대로 " + str(writer.frame_issues(st.get("s"), st.get("s")["text"])[:2]) + " " + st.get("s")["img_state"])
+ok(st.get("s")["img_state"] == "" and _sb[0] == _course + " " + writer.NOSPEC and all("shadow along its four outer edges" not in b for b in _sb) and not writer.frame_issues(st.get("s"), st.get("s")["text"]),
+   "여행+일러스트 코스+옛 틀: 열면 T2로 맞춰지고 '바꾸지 못함' 없음, 코스 대표 그대로(끝에 색 코드 금지 문장만) " + str(writer.frame_issues(st.get("s"), st.get("s")["text"])[:2]) + " " + st.get("s")["img_state"])
+ok(NOSPEC_N and all(n == 1 for n in NOSPEC_N), f"NOSPEC 문장이 모든 견본 지시문에 1개({len(NOSPEC_N)}개 지시문 · 1개 아닌 것 {sum(n != 1 for n in NOSPEC_N)}개)")
+print(f"  NOSPEC 문장이 모든 견본 지시문에 1개: {len(NOSPEC_N)}개 지시문 중 {sum(n == 1 for n in NOSPEC_N)}개")
 # 떠나셈 안내(허브 12/2): 국내 여행 견본(고성) 본문에 1개(새 초안·두 번 저장해도 1개), 해외·비여행 견본에 0개
 _g = open(os.path.join(ROOT, "dev", "fixed", "gosung_ai.md"), encoding="utf-8").read()
 st = writer.Store(tempfile.mkdtemp()); r = writer.save_draft(st, {}, {"keyword": "강원 고성 겨울 여행", "style": "essay"}, [], _g, "claude_code", "opus", None)
