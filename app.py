@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-289"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-290"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -99,7 +99,7 @@ DEFAULT_CONFIG = {
     "watchlist": ["악동뮤지션", "아이유", "임영웅", "성시경", "데이식스"],
     "scale": "보통", "use_signal_bz": True, "port": 8765,
     "anthropic_api_key": "", "gemini_api_key": "", "ai_provider": "antigravity", "agy_path": "", "agy_model": "", "ai_web_check": True, "gemini_model": "", "claude_code_path": "", "gemini_cli_path": "",
-    "blog_id": "", "dislikes": [], "auto_refresh_hours": 4, "auto_draft_per_day": 3, "morning_drafts": True, "morning_time": "07:30",
+    "blog_id": "", "dislikes": [], "auto_refresh_hours": 4, "auto_draft_per_day": 0, "morning_drafts": False, "morning_time": "07:30",
 }
 # 수집 규모: 씨앗당 2단계 확장 수, 분석할 키워드 총량
 SCALES = {"빠름": {"depth2": 1, "budget": 120}, "보통": {"depth2": 3, "budget": 240}, "정밀": {"depth2": 5, "budget": 420}}
@@ -569,7 +569,6 @@ def read_key_file():
 _cfg_lock = threading.Lock()
 
 
-AUTO3_FROM = "2026-12-02"  # 하루 3편 시작일(호규상 12/1 "내일부터")
 
 
 def load_config():
@@ -609,10 +608,10 @@ def load_config():
             CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
         except Exception:
             pass
-    if cfg.get("auto_draft_v", 0) < 3 and datetime.now(KST).date().isoformat() >= AUTO3_FROM:  # 미리 써 두기 하루 3편(호규상 12/1 "미리 써 두기 내일부터 매일 하루에 3편 쓰기") — 예전 기본값 2만 한 번 3으로, 뒤에 고친 값은 그대로
-        if cfg.get("auto_draft_per_day", 2) == 2:
-            cfg["auto_draft_per_day"] = 3
-        cfg["auto_draft_v"] = 3
+    if cfg.get("auto_draft_v", 0) < 4:  # 미리 써 두기·아침 글 끔(호규상 12/6 "추천 글은 이제 미리 쓰지 말 것. 아무 것도 시키지 않으면 작성하지 말 것") — 한 번만 끄고, 뒤에 설정에서 직접 켠 것은 그대로 둠(12/1 '하루 3편'은 이 지시로 끝)
+        cfg["auto_draft_per_day"] = 0
+        cfg["morning_drafts"] = False
+        cfg["auto_draft_v"] = 4
         try:
             DATA.mkdir(parents=True, exist_ok=True)
             CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -3380,8 +3379,8 @@ def app_state():
                      "host": HOST, "others": other_hosts()},
             "auto": {"startup": bool(startup_shortcut_path() and startup_shortcut_path().exists()),
                      "windows": os.name == "nt", "hours": cfg.get("auto_refresh_hours", 4),
-                     "drafts_per_day": cfg.get("auto_draft_per_day", 3),
-                     "morning": bool(cfg.get("morning_drafts", True)), "morning_time": cfg.get("morning_time", "07:30"),
+                     "drafts_per_day": cfg.get("auto_draft_per_day", 0),
+                     "morning": bool(cfg.get("morning_drafts", False)), "morning_time": cfg.get("morning_time", "07:30"),
                      "morning_last": MORNING["last"] or _morning_state(), "morning_running": MORNING["running"]},
             "learn": {"blog_id": cfg.get("blog_id", ""), "dislikes": cfg.get("dislikes", [])[-30:],
                       "posts": len(_myblog_cache["posts"]) if _myblog_cache["id"] else None, "error": _myblog_cache["error"]},
@@ -4512,7 +4511,7 @@ def auto_drafts(result):
     주제는 섞어서(호규상 12/1 "단 주제는 섞어서"): 서로 다른 분야에서 하나씩, 같은 날 아침 글·이미 써 둔 글과 겹치는 분야·대상은 피함. 분야가 모자라면 다음 순위로."""
     cfg = load_config()
     try:
-        per_day = int(float(cfg.get("auto_draft_per_day", 3) or 0))
+        per_day = int(float(cfg.get("auto_draft_per_day", 0) or 0))
     except Exception:
         per_day = 0
     if per_day <= 0 or not ai_ready(cfg) or not result or not i_lead(need_ai=True):
@@ -4684,7 +4683,7 @@ def morning_loop():
             hh, mm = (cfg.get("morning_time") or "07:30").split(":")
             due = now.replace(hour=int(hh), minute=int(mm), second=0, microsecond=0)
             st = _morning_state()
-            if (cfg.get("morning_drafts", True) and now >= due and now.hour < 23 and st.get("date") != now.date().isoformat()
+            if (cfg.get("morning_drafts", False) and now >= due and now.hour < 23 and st.get("date") != now.date().isoformat()
                     and i_lead(need_ai=True) and ai_ready(cfg)):
                 print("  → 아침 글 2편 시작 (상시 1 · 오늘 최적 1)")
                 run_morning()

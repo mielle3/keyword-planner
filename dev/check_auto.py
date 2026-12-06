@@ -47,19 +47,18 @@ p = app.pick_auto_drafts(res, 3, idx, [{"keyword": "강릉 여행", "topic": "�
 ok(len(p) == 1 and p[0]["topic"] in ("교육", "건강") and p[0]["keyword"] != "적금 금리",
    "오늘 다 쓴 1편 + 쓰는 중 1편 → 남은 1편, 그 분야들은 피함 " + str([(c["keyword"], c["topic"]) for c in p]))
 
-# 설정 옮김: 2 → 3 한 번만
-app.CONFIG_PATH.write_text(json.dumps({"auto_draft_per_day": 2}), encoding="utf-8")
-app.AUTO3_FROM = "2000-01-01"
+# 미리 써 두기·아침 글 끔(호규상 12/6 "추천 글은 이제 미리 쓰지 말 것. 아무 것도 시키지 않으면 작성하지 말 것"): 업데이트 뒤 처음 한 번 끄고, 뒤에 직접 켠 것은 그대로
+app.CONFIG_PATH.write_text(json.dumps({"auto_draft_per_day": 3, "morning_drafts": True, "auto_draft_v": 3}), encoding="utf-8")
 c1 = app.load_config()
-ok(c1["auto_draft_per_day"] == 3 and json.loads(app.CONFIG_PATH.read_text(encoding="utf-8")).get("auto_draft_v") == 3, "업데이트 뒤 처음: 설정 2 → 3")
+ok(c1["auto_draft_per_day"] == 0 and c1["morning_drafts"] is False and json.loads(app.CONFIG_PATH.read_text(encoding="utf-8")).get("auto_draft_v") == 4, "업데이트 뒤 처음: 미리 써 두기 3 → 0, 아침 글 켬 → 끔")
 saved = json.loads(app.CONFIG_PATH.read_text(encoding="utf-8")); saved["auto_draft_per_day"] = 2; app.CONFIG_PATH.write_text(json.dumps(saved), encoding="utf-8")
-ok(app.load_config()["auto_draft_per_day"] == 2, "그 뒤 사용자가 2로 바꾸면 2 그대로(한 번만 옮김)")
-app.CONFIG_PATH.write_text(json.dumps({"auto_draft_per_day": 5}), encoding="utf-8")
-ok(app.load_config()["auto_draft_per_day"] == 5, "사용자가 고른 5는 옮기지 않음")
-app.AUTO3_FROM = "2999-01-01"
-app.CONFIG_PATH.write_text(json.dumps({"auto_draft_per_day": 2}), encoding="utf-8")
-ok(app.load_config()["auto_draft_per_day"] == 2, "시작일(12/2) 전에는 옮기지 않음")
-ok(app.DEFAULT_CONFIG["auto_draft_per_day"] == 3 and app.DEFAULT_CONFIG.get("morning_drafts") is True, "기본값 3편 · 아침 글 2편 그대로")
+ok(app.load_config()["auto_draft_per_day"] == 2, "그 뒤 호규상이 설정에서 직접 켜면 그대로(한 번만 끔)")
+app.CONFIG_PATH.write_text(json.dumps({}), encoding="utf-8")
+c0 = app.load_config()
+ok(c0["auto_draft_per_day"] == 0 and c0["morning_drafts"] is False, "새 설치(설정 없음): 미리 써 두기 0 · 아침 글 끔")
+ok(app.DEFAULT_CONFIG["auto_draft_per_day"] == 0 and app.DEFAULT_CONFIG.get("morning_drafts") is False, "기본값: 시키지 않으면 쓰지 않음")
+app.CONFIG_PATH.write_text(json.dumps({}), encoding="utf-8")
+ok(not app.pick_auto_drafts({"topics": []}, 0, [], [], {}), "하루 0편이면 고르는 글감 없음")
 
 # 방송 프로그램 안내류 빼기(호규상 12/1 「신인감독 김연경2 방송 시간과 출연진 13명, 직관·다시보기 확인 기준」 → "그런 건 관심없어")
 tvs = ["신인감독 김연경2 방송 시간", "나는 솔로 출연진", "흑백요리사2 다시보기", "최강야구 직관", "드라마 시청률 순위", "런닝맨 재방송 편성표"]

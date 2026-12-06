@@ -2856,7 +2856,7 @@ function wmCropLead(img, fin, lead) {
   // 대표처럼 비율이 정해진 그림은 남은 부분이 세로로 길면 좌우에 가장자리 바탕색 여백, 가로로 길면 좌우를 덜되 글자·그림이 있는 열이면 위아래 바탕색 여백으로 맞춤.
   const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
   const src = document.createElement("canvas"); src.width = W; src.height = H; const sg = src.getContext("2d", { willReadFrequently: true }); sg.drawImage(img, 0, 0);
-  const d = sg.getImageData(0, 0, W, H).data, box = wmBox(W, H);
+  const imd = sg.getImageData(0, 0, W, H), d = imd.data, box = wmBox(W, H);
   // 흰 줄 판정: 좌우 가장자리 3%(그림 둘레 테두리 선)와 워터마크 상자는 빼고, 나머지 점의 98.5% 이상이 거의 흰색(248 이상 · 내용 바탕 옅은 회색 #F3F4F6=243은 흰 줄 아님)이면 흰 줄.
   // 예전엔 한 줄의 모든 점이 245 이상이어야 해서, Gemini가 그림 둘레에 옅은 테두리 선을 두르거나 아래를 살짝 회색으로 칠하면 맨 아래 줄부터 실패 → 흰 띠 0px로 잘리지 않았음(호규상 12/3 "계속 저런 경고가 떠. 하단에 공간은 충분한데")
   const mx = Math.round(W * 0.03);
@@ -2876,14 +2876,27 @@ function wmCropLead(img, fin, lead) {
   if (top < H && top > sLim + 2) { while (top - strad < sLim && wfrac(strad - 1) >= 0.5) strad--; if (wfrac(strad - 1) >= 0.5) strad = top; }  // 3%를 넘게 이어지면 걸친 줄이 아니라 흰 내용(카드)이라 건드리지 않음
   if (strad < top) {
     for (let y = strad; y < top; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.min(d[i], d[i + 1], d[i + 2]) >= 225) { const j = ((strad - 1) * W + x) * 4; d[i] = d[j]; d[i + 1] = d[j + 1]; d[i + 2] = d[j + 2]; } }
-    const im = sg.getImageData(0, strad, W, top - strad); im.data.set(d.subarray(strad * W * 4, top * W * 4)); sg.putImageData(im, 0, strad);
+    sg.putImageData(imd, 0, 0);
   } else if (top < H && top > 8) { const lim = Math.max(3, Math.round(H * 0.01)); for (let k = 0; k < lim && top > 2 && rowMean(top - 1) > rowMean(top - 2) + 4; k++) top--; }
   // 흰 띠가 약속보다 얇고 그 위가 아무것도 없는 밝은 한 가지 색 줄(Gemini가 띠 일부를 바탕색으로 칠함, 호규상 12/4 #5 "928×1152 · 흰 띠 111px")이면 원래 비율 높이까지는 그 빈 줄도 잘라 냄 — 글자·선이 있는 줄에서 멈춤
   const keep0 = Math.round(W * (WM_LEAD[fin] || [0, 1, 1])[2] / (WM_LEAD[fin] || [0, 1, 1])[1]);
   const blank = y => { const a = []; for (let x = mx; x < W - mx; x += 2) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; a.push((y * W + x) * 4); } if (!a.length) return true; const m = [0, 1, 2].map(k => a.map(i => d[i + k]).sort((p, q) => p - q)[a.length >> 1]); if (Math.min(...m) < 225) return false; let ok = 0; for (const i of a) if (Math.abs(d[i] - m[0]) <= 8 && Math.abs(d[i + 1] - m[1]) <= 8 && Math.abs(d[i + 2] - m[2]) <= 8) ok++; return ok / a.length >= 0.985; };
   if (WM_LEAD[fin] && strad === top) while (top > keep0 && top > 8 && blank(top - 1)) top--;
   const band = H - top;
-  if (band < 24) top = H;  // 흰 띠가 사실상 없으면(ChatGPT 등) 아래를 자르지 않음 — 얇게라도 있으면 그만큼은 잘라 냄(예전엔 140px 미만이면 하나도 안 잘라 워터마크가 그대로 남았음, 호규상 12/2 "그래서 잘리지가 않아")
+  if (band < 24) top = H;
+  // Gemini가 내용 둘레에 그린 얇은 테두리 선(호규상 12/6 "위에만 줄이 없고 좌 우 밑에만 프레임 선" — 흰 띠와 내용 사이 가로 선 + 양옆 세로 선이 남음, 그림 틀은 '테두리 없음'):
+  // 가장자리 0.8% 안에서 줄 전체(85% 이상)가 바탕보다 어두운 얇은 선이면 바로 안쪽 점의 색으로 덮음. 그보다 굵게 이어지면(위 띠·진한 표지 바탕) 선이 아니라 내용이라 그대로 둠
+  {
+    const lw = Math.max(3, Math.round(Math.min(W, top) * 0.008)), dk = i => Math.max(d[i], d[i + 1], d[i + 2]) < 215;
+    const colDark = x => { let n = 0, k = 0; for (let y = 0; y < top; y += 2) { n++; if (dk((y * W + x) * 4)) k++; } return n && k / n >= 0.85; };
+    const rowDark = y => { let n = 0, k = 0; for (let x = 0; x < W; x += 2) { n++; if (dk((y * W + x) * 4)) k++; } return n && k / n >= 0.85; };
+    const run = (f, at) => { let last = -1; for (let k = 0; k < lw; k++) if (f(at(k))) last = k; return last < 0 || f(at(lw)) || f(at(lw + 2)) ? 0 : last + 3; };  // 덮을 두께(선 + 번진 두 줄)
+    const L = run(colDark, k => k), R = run(colDark, k => W - 1 - k), T = run(rowDark, k => k), B = top > lw * 4 ? run(rowDark, k => top - 1 - k) : 0;
+    const cp = (i, j) => { d[i] = d[j]; d[i + 1] = d[j + 1]; d[i + 2] = d[j + 2]; };
+    for (let y = 0; y < top; y++) { for (let x = 0; x < L; x++) cp((y * W + x) * 4, (y * W + L) * 4); for (let x = 0; x < R; x++) cp((y * W + W - 1 - x) * 4, (y * W + W - 1 - R) * 4); }
+    for (let x = 0; x < W; x++) { for (let y = 0; y < T; y++) cp((y * W + x) * 4, (T * W + x) * 4); for (let y = 0; y < B; y++) cp(((top - 1 - y) * W + x) * 4, ((top - 1 - B) * W + x) * 4); }
+    if (L || R || T || B) sg.putImageData(imd, 0, 0);
+  }  // 흰 띠가 사실상 없으면(ChatGPT 등) 아래를 자르지 않음 — 얇게라도 있으면 그만큼은 잘라 냄(예전엔 140px 미만이면 하나도 안 잘라 워터마크가 그대로 남았음, 호규상 12/2 "그래서 잘리지가 않아")
   const med = pts => { const c = [0, 1, 2].map(k => pts.map(i => d[i + k]).sort((a, b) => a - b)[pts.length >> 1]); return `rgb(${c.join(",")})`; };
   const colPts = x => { const a = []; for (let y = 0; y < top; y += 3) a.push((y * W + x) * 4); return a; };
   const rowPts = y => { const a = []; for (let x = 0; x < W; x += 3) a.push((y * W + x) * 4); return a; };
