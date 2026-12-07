@@ -2524,7 +2524,7 @@ function wpInfo(md) {
   const tags = (wpSection(t, "태그").match(/#[^\s#]+/g) || []).map(x => x.slice(1));
   const imgs = wpSection(t, "이미지 목록").split("\n").map(l => l.match(/^\s*\d+\.\s*(대표|본문)\s*\|(.+)$/)).filter(Boolean).map(m => {
     const f = k => ((m[2].match(new RegExp(k + "\\s*[:：]\\s*([^|]+)")) || [])[1] || "").trim();
-    return { kind: m[1], file: f("파일명"), alt: f("alt"), where: f("위치"), how: f("만드는 법") };
+    return { kind: m[1], file: f("파일명"), alt: f("alt"), where: f("위치") };
   });
   const rel = wpSection(t, "관련 글").split("\n").map(l => l.replace(/^\s*[-▪•]\s*/, "").trim()).filter(Boolean).map(l => {
     const u = (l.match(/https?:\/\/\S+/) || [])[0] || ""; return { title: l.replace(u, "").replace(/\s*[–-]\s*(\(주소 확인 필요\))?\s*$/, "").trim(), url: u };
@@ -2607,7 +2607,7 @@ function wpCardHTML(md) {
   return `<section class="wp-card"><h3>워드프레스 글 정보 <small class="muted">칸마다 복사해 오른쪽 설정 칸에 붙여 넣기 · 본문의 빈 이미지 칸에 올린 뒤 alt를 대체 텍스트 칸에</small></h3>
     ${row("제목", w.title)}${row("슬러그", w.slug)}${row("요약문", w.summary, w.summary ? `${[...w.summary].length}자` : "")}
     ${row("카테고리", w.cat, w.catUnsure ? "사이트에 있는 이름인지 확인 필요" : "")}${row("태그", w.tags.join(", "))}
-    ${cover ? row("대표 이미지", cover.file, cover.how) + row("대표 alt", cover.alt) : ""}
+    ${cover ? row("대표 이미지", cover.file, "맨 위 대표") + row("대표 alt", cover.alt) : ""}
     ${w.imgs.filter(x => x.kind === "본문").map((x, k) => row(`본문 이미지 ${k + 1}`, x.file, x.where) + row(`본문 ${k + 1} alt`, x.alt)).join("")}
     ${w.rel.some(r => !r.url) ? `<p class="wp-warn">관련 글 주소를 사이트에서 찾지 못해 본문에 넣지 않았어요: ${esc(w.rel.filter(r => !r.url).map(r => r.title).join(" · "))}</p>` : ""}
   </section>`;

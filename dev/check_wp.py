@@ -50,7 +50,20 @@ ok(writer.wp_site_context(force=True) == "", "사이트를 못 읽으면 빈 글
 _u.urlopen = _real
 sn = writer.snap_frames(t, {"style": "wp", "keyword": "벡터와 스칼라 차이"})
 bl = writer.prompt_blocks(sn)
-ok(len(bl) == 2 and all(writer.WHITE in b for b in bl), "저장 때 네이버와 같은 틀 맞춤: 지시문마다 흰 띠 문장(Gemini 워터마크 자리)")
+ok(len(bl) == 4 and all(writer.WHITE in b for b in bl), "저장 때 네이버와 같은 틀 맞춤: 지시문마다 흰 띠 문장(Gemini 워터마크 자리)")
+# 통일·차별 기준(호규상 12/7 "블로그의 양식을 그대로 갖다 쓰되, 상단 띠의 차콜 색상을 변경" → 청록 띠 + 흰 글자, "양식의 일관성이 없음")
+_tf = lambda b: b[b.index("Style:"):b.index("Keep the text minimal")] if "Style:" in b and "Keep the text minimal" in b else ""
+body_fr = {_tf(b) for b in bl[1:]}
+ok(len(body_fr) == 1 and "" not in body_fr, "한 글의 본문 그림이 모두 같은 틀 문장(글꼴·배색·띠)")
+ok(all("full-width teal #1F7A8C band" in b and "mustard band" not in b for b in bl[1:]), "워드프레스 본문 그림: 맨 위 띠는 청록·흰 글자, 겨자 띠 없음")
+_nv_src = sn
+for a, b in writer.WP_BAND_SWAP:
+    _nv_src = _nv_src.replace(b, a)
+_nrec = {"style": "info", "keyword": "벡터와 스칼라 차이", "img_format": "info"}
+ok(writer.snap_frames(_nv_src, _nrec) == _nv_src and _nv_src != sn, "네이버 틀과 다른 곳은 띠 색 문장뿐(띠 색을 되돌리면 네이버 틀 그대로)")
+ok(writer.snap_frames(sn, {"style": "wp", "keyword": "벡터와 스칼라 차이"}) == sn, "두 번 맞춰도 같음")
+ok(all(a not in writer.image_rules("wp") for a, _ in writer.WP_BAND_SWAP) and all(b in writer.image_rules("wp") for _, b in writer.WP_BAND_SWAP), "워드프레스 요청문의 그림 규칙: 띠 색만 청록으로")
+
 nop = t[:t.find("■ Gemini 이미지")]
 ok(any(not x["ok"] and "Gemini 이미지 프롬프트" in x["name"] for x in writer.check_draft(nop, "wp", img=False)["items"]), "Gemini 지시문이 없으면 걸림(호규상 12/7 \"AI로 만들거야\")")
 ok("AI(Gemini·GPT)" in sp and "#F7F6F2" not in sp, "요청문: 이미지는 AI가 만듦, 워드프레스 전용 색 없음")

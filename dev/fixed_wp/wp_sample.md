@@ -92,15 +92,32 @@
 #벡터와스칼라 #벡터스칼라차이 #벡터크기 #스칼라량
 
 ■ 이미지 목록
-1. 대표 | 파일명: vector-and-scalar-cover.webp | alt: 크기와 방향을 나타내는 화살표 하나와 눈금 하나를 나란히 둔 대표 그림 | 위치: 맨 위 대표 | 만드는 법: 제목 "벡터와 스칼라"와 화살표·수직선 그림
-2. 본문 | 파일명: vector-components.webp | alt: 가로 3, 세로 4인 벡터와 크기 5를 보여 주는 직각삼각형 도식 | 위치: 벡터 크기 구하는 법 아래 | 만드는 법: 가로 3·세로 4·빗변 5 직각삼각형 도식
+1. 대표 | 파일명: vector-and-scalar-cover.webp | alt: 방향이 있는 화살표와 크기만 있는 눈금을 나란히 둔 벡터와 스칼라 대표 그림 | 위치: 맨 위 대표
+2. 본문 | 파일명: vector-scalar-criteria.webp | alt: 크기만 있는 스칼라와 크기·방향이 있는 벡터를 두 카드로 나눈 도식 | 위치: 벡터와 스칼라 차이를 가르는 기준 아래
+3. 본문 | 파일명: distance-displacement.webp | alt: 같은 출발점과 도착점에서 거리와 변위가 다르게 재지는 경로 그림 | 위치: 벡터 스칼라 예시: 헷갈리는 짝 아래
+4. 본문 | 파일명: vector-components.webp | alt: 가로 3, 세로 4인 벡터와 크기 5를 보여 주는 직각삼각형 도식 | 위치: 벡터 크기 구하는 법 아래
 
 ■ Gemini 이미지 프롬프트
-[📸 이미지 #1: 대표 · vector-and-scalar-cover.webp]
+[📸 이미지 #1: 대표 이미지 · A (16:9) · vector-and-scalar-cover.webp]
+- 그림 글자: 제목 "벡터와 스칼라" / 주인공 "크기와 방향" / 작은 칸 없음
 ~~~
-Wide 16:9 image (1920×1080). A magazine-cover style title card: large bold Korean title "벡터와 스칼라" with a smaller line "크기와 방향" below, and on the right a clear illustration of one arrow with direction next to a plain number line showing size only.
+Wide 16:9 image (1920×1080). A magazine-cover style title card: large bold Korean title '벡터와 스칼라' with a smaller line '크기와 방향' below, and on the right a large 3D arrow with a clear direction next to a plain ruler showing size only.
 ~~~
-[📸 이미지 #2: 본문 · vector-components.webp]
+
+[📸 이미지 #2: 섹션 벡터와 스칼라 차이를 가르는 기준 · 비교 카드 (3:2) · vector-scalar-criteria.webp]
+- 그림 글자: 분류 띠 "물리 · 벡터와 스칼라" / 제목 "가르는 기준" / 작은 칸 "스칼라: 크기", "벡터: 크기+방향"
 ~~~
-Square 1:1 image (1080×1080). A clean diagram of a right triangle: horizontal side labeled "3", vertical side labeled "4", and the hypotenuse drawn as an arrow labeled "5", with a small right-angle mark.
+Wide 3:2 image (1620×1080). Two cards of exactly the same size side by side: the left card titled '스칼라' shows a 3D thermometer and the words '크기만', the right card titled '벡터' shows a 3D arrow and the words '크기+방향'.
+~~~
+
+[📸 이미지 #3: 섹션 벡터 스칼라 예시: 헷갈리는 짝 · 경로 그림 (1:1) · distance-displacement.webp]
+- 그림 글자: 분류 띠 "물리 · 벡터와 스칼라" / 제목 "거리와 변위" / 작은 칸 "거리", "변위"
+~~~
+Square 1:1 image (1080×1080). A top-down map: a curved walking path from point A to point B labeled '거리', and a straight arrow from A to B labeled '변위'.
+~~~
+
+[📸 이미지 #4: 섹션 벡터 크기 구하는 법 · 도식 (1:1) · vector-components.webp]
+- 그림 글자: 분류 띠 "물리 · 벡터와 스칼라" / 제목 "벡터의 크기" / 주인공 "5"
+~~~
+Square 1:1 image (1080×1080). A clean diagram of a right triangle: horizontal side labeled '3', vertical side labeled '4', and the hypotenuse drawn as an arrow labeled '5', with a small right-angle mark.
 ~~~

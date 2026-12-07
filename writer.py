@@ -91,9 +91,26 @@ def image_concept():
     return fill_palette(IMAGE_CONCEPT)
 
 
-def image_rules():
-    """요청문에 붙이는 그림 규칙 전부 = 틀 + 내용(둘 다 늘 함께)."""
-    return image_frame().rstrip() + "\n\n" + image_concept().rstrip() + "\n"
+# 워드프레스 그림 = 네이버 그림 틀과 같고 맨 위 띠 색만 다름(호규상 2026-12-07 "블로그의 양식을 그대로 갖다 쓰되, 상단 띠의 차콜 색상을 변경" → 고른 값 "청록 띠 + 흰 글자")
+WP_BAND_SWAP = (
+    ("bright mustard accent #E2A72A for the full-width top band plus at most one or two small key highlights",
+     "teal #1F7A8C for the full-width top band with white text in it, bright mustard accent #E2A72A for at most one or two small key highlights"),
+    ("a full-width mustard band about 11% of the image height with the charcoal label",
+     "a full-width teal #1F7A8C band about 11% of the image height with the white label"),
+)
+
+
+def wp_frame(x):
+    """네이버 틀 문장 → 워드프레스 틀 문장(띠 색만 바꿈). 이미 바뀐 글은 그대로."""
+    for a, b in WP_BAND_SWAP:
+        x = x.replace(a, b)
+    return x
+
+
+def image_rules(style=None):
+    """요청문에 붙이는 그림 규칙 전부 = 틀 + 내용(둘 다 늘 함께). 워드프레스는 띠 색만 바꾼 같은 규칙."""
+    out = image_frame().rstrip() + "\n\n" + image_concept().rstrip() + "\n"
+    return wp_frame(out) if style == "wp" else out
 
 
 def palette_text():
@@ -263,7 +280,9 @@ CULTURE_RE = re.compile(r"영화|드라마|넷플릭스|티빙|디즈니\+|웨�
                         r"전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우")
 OLD_WP_GUIDES = {"182761f6d07814c6e6335dd7159b4322974f998649086735c478b24a4610c2b9",  # v291 워드프레스 지침(쓰는 방법 7절 넣기 전)
                  "eeaacbc5bd92797348f4dc04429acdd1f6c6617e061effa011fedb0a8f117320",
-                 "d330b599c2fafdfc6654fada6f8228ae4764e3546b106712bc3be7cd8ae53240"}  # v293(워드프레스 전용 그림 디자인 → 12/7 "이미지 조건은 똑같잖아")  # v292(이미지를 사용자가 직접 만든다고 했던 판 → 12/7 "AI로 만들거야")
+                 "d330b599c2fafdfc6654fada6f8228ae4764e3546b106712bc3be7cd8ae53240",
+                 "4638452acac5cd82ec9dc7b0a1e231fca088b3dffbefb96756c61c3fd4a8a7f8",  # v294(그림 틀 통일·청록 띠 전)
+                 }  # v293(워드프레스 전용 그림 디자인 → 12/7 "이미지 조건은 똑같잖아")  # v292(이미지를 사용자가 직접 만든다고 했던 판 → 12/7 "AI로 만들거야")
 OLD_DEAL_GUIDES = {"41b1c0da56b332cb7aef0c980acc79f4d4d10635d9d3a08d7388dd101e026093", "ae605a7409b97112a779882a59f58790abc821a622cea9410e7a09987b1307ff", "5d9dd5b6a9288afc8341fa8716680c15218f396aa2bd283fff5e0a2e946aa0bc", "8b14e9ee989eccae092bf93f9df50021949320f006f79242949e0bd48d0ebe84", "dc9d6da91ea581bac14a51318f4ab8f6b66d8a0036f5566e1bf0173dd68a172f", "ef939209dcdacb630491173addf5618553917a579cdcff4c632fb8521fed99cb", "d1917946c6e93ec2b9d463aeeb30d99ea4a00001b7b4aef7d78b6bcee6ee033e", "b40041a1d08a47c183792fa4a909592acee5acb3ac37e9a77d512667648d36ab", "02e881f9de10576f8c5d0c91957032dec1e97b568879e02df0333691ad3b8274", "2ecf82d5a4af2694aa6227f3e64072e8cb84ae5bb69fe2bb4529e02d8cb7b801", "5fd187e07fdd7dc163ed0534d698f58a4d5d1b6fd5ff765e3feab6581c21e29c", "82773fb08793cc6c5f524fb8a8f029bad7782d2eb34909fce44b008245a675dd", "a8a784e4b986efa7d691c58f05e97e90bd1822ff398e129532531b4ef769fd62", "a901bcfb1983d2aa64df5496e2c1fb2769dafb646427377eb7357774cd602eea", "7c2477d5ea249a5269317ef618c07808cafcdddd044eba223d870ac68b037186", "ab575ad940c8c31d513f4573d83ab9cf7c1495ef4ac803ebd8ac970eca23b29f", "937bac242463ee708953660e9f12e231c700f68323f5b558276e67d4e790a738", "1d5bbb36c09a181ebceb231ced7c172d35ff26086a8de08a5b0180238c25a3f5", "d308fdbe8fb757d90a4fd9751cccb9adcb876d4d1428f3df9f2d7b3b99099b54", "e7415836292f142bc944f7418ea101ad720e3f9f7598c519a06ca925ad0980bc", "4014c4999629fccc549fd2e163f9cfa193d5a7d2bb22b4545fb4b8067b7d53e8", "8e74b3dabe11e34c5c530971badb57e9fb89049c5f35efbaf198dfcc0b05e273", "80fddc58357c63e8b6e03de4c69cf7642c9a3fcc2dabc853ce5e2d535362ebdd", "81f0950ca3b06537fc3faeacbcaff6703aaa782d10b0339b698af8741efed77e", "dfe86bb0432fe8d59c7d35baf5c5bc1baecf2a9167df3c3064df3016fc532fe5", "0eee97ae8c93a9fbef0af2883cf04b308af37cc410c130189477cd8b89bd48c6", "a6cbace9f8cb20599aaeb644401945f4c2fdd824bad9030ee6ab768b899d86d7", "49123075f2a0bf869bfa72b4bd187e032bf35947bb38be52ca2510c6a075b44b", "3040236990cc6ca80adc36ca74333e2816cca7e562a69514595b4170fea818fe", "6eb063018df264486bff73a9cf1549b70850ca6bee480716033b6c5636d0105d", "e03c8f6aa455ce32bf792c589385819d4aab372157baf7e21f840cee2f7566b5", "1018ac17aebb9a0d16e57cc5faa95e3270eb0e9d21de0cae19aabbe0bf19352f", "99cea8311c1ed65893a4aca0d4aaba3d213aecf0df61eb7e0ce4ffd57645217d", "46c2ae2c206e2f7255063b571cc3f517636f043abf610df16939717975b6bc0b", "1acbf01d65ddbf7e7ea10ab223de91e74f128f218c4f0e5d701bc34a97988f82", "bc3503d55866c75ad3642e874efae2daaee2f5b758851b7c601fc215104417cd", "9891cd51110bc0dc138f2859cbc9c1715770914b33b3d68fc9a69c3996ee9299", "bc6b418112dad30b071f38f0a6e08fe99c424a8e7df3b5e2b3a1691968a1dffa", "7d328ebf89ac500706d0f9c25963432d4242565e3da2f1e9529b4eb0f6a632c3", "816b271946dcea6d9ef61b2d55ab039e218261cb16d7fad873d57143ad882787", "0fa3a123a4ded1fa1142a19c7207a99e194ecebb707207c1717de7c19119cd55", "f1d6dab62aabc207a17be9c76e5215e1cbcb9e14dd6d6777721dc71b8e76e9c9", "ac3c31740a3c17c65fe568a84d82d6e35569aa49199e04e0a2fad45058130c68", "35a24192ba720db6bf1eaa1d47cf755e74d8772bd1d9158a86518472b80632c7", "4c33849351747cd08422b3780842e2c4cc3c463e5aa83973d2248d92c23017a4", "4a2b8821b0efbb5c5ea1498ac66c071e16a10df94c0e8804b756b3349403b5cc", "6428ac856d5eddc9cf61b2f1db72634efd3b2ee0bb60a27807c41c2e5e3cb078", "57d553116455c8d571882f156b87b699c1ffca3affc52bdd89fdafe28395b346", "5125be05039330d329adf0248a5f737aec6bdfbcd78ea8c3d55cfd6305bb7898", "a996b39232c6d3301ef2ed618c2429c0dcda5129b0087f3d70b8bb8cb5c07ec9", "7758d0aa1840332f1aa7c308ac3bfee931071444718c1ed37253de8c4e5ba856", "8fe2b2221d8409f51fded5316ecb1ee2ae158119bb56e7f3480d4e406492f6f5", "a78d39a4eca802c85321a5e58b8c9bf6aa682f3bc965aa7bd830271f62cd6c02", "1ea3bc54df202452108d94303693d97d2d03af217df979c6492bd50fff4abe89", "e3fcefc11d16df24aee487b5f9d0f91f1f812b0c661800cc80c3035373990114", "ee6dd3684b17c94ee03962a69eb5276a45d4c2481829f31bea9e1fb9cbe36f90", "6b55a9c9027df6edb6edb0e4e7a6a373a7dbc331ed5f7b4c7a18bda8a5093c76", "8d3a5790537d218a41286a849dfae061c8be637b331be44f416915ab33f13fa0", "2e89ca129de16b8d17b3cc2b6e9ff1f0ee1eced8cab0fb7933c7ba50eb90f607", "de03160a2180a98424ce1b83490cac780822805ef5ef4d7b8524b5d9dd1b92bc", "630d625ce119fda6136d2b61fc362fd1ca864200af7c5506f24481ea0e3f1b42", "1236c80d084fa0ec1dbd9d1cc93e651f14c63ea8634875fe0f93b88004a83a1e", "b6f576099c0177811aaba58d82a0c054bbdcd661d8d73d92b7da92088360abf3", "ef714a4751cb6e8f163634329da698bc9733fb280c538a7c8056a624c0bb41c9", "e90e6b081db348c81e8a6db390e6dfc77f4fe2b2441d653cd72a29ca15b056f5", "eb6cf6538685a58580f804568b1244da811c1755c0ae7a3bcdb2182965a8a39d", "6bb7940776d446bcd5f7ecd7d6c4c0f76d8a391f7c009bb270b07f9ae8796a6a"}
 DEAL_RE = re.compile(r"할인|블프|블랙프라이데이|사이버먼데이|직구|핫딜|특가|쿠폰|프로모션|캐시백|최저가|세일|타임딜|사전예약|사전 예약|"
                      r"얼리버드|예매 오픈|티켓 오픈|티켓팅|예매|요금제|통신사 혜택|카드 혜택|광군제|아마존|알리|테무|쿠팡 로켓|정가")
@@ -932,7 +951,7 @@ def _system_prompt_wp(guide, memory, web):
         tail.append("- 웹 검색 도구로 정부·기관·기업 공식 사이트를 우선 확인하고, 확인한 자료만 '■ 참고한 공식 자료'에 적습니다.")
     else:
         tail.append("- 이번에는 웹 검색을 쓸 수 없습니다. 바뀔 수 있는 수치·날짜·조건은 단정하지 말고 '(확인 필요)'로 둡니다.")
-    tail += ["", "---", "", image_rules().rstrip()]  # 그림 규칙은 네이버 글과 같음(호규상 12/7 "이미지 조건은 똑같잖아")
+    tail += ["", "---", "", image_rules("wp").rstrip()]  # 그림 규칙은 네이버 글과 같음(맨 위 띠 색만 청록)(호규상 12/7 "이미지 조건은 똑같잖아")
     return guide.strip() + "\n\n---\n\n" + (memory or "").strip() + "\n" + "\n".join(tail)
 
 
@@ -1448,7 +1467,7 @@ def manual_prompt(store, cfg, item, saved, today):
     full = system_prompt(guide, memory, None, style) + "\n\n---\n\n# 이번 요청\n\n" + user
     if style == "wp":  # 워드프레스 글: 지침만 다르고 그림 규칙은 네이버와 같음
         short = ("(작가 지침은 이 프로젝트/Gem에 들어 있는 워드프레스(booknstudy.com) 지침을 따르세요. 이미지는 만들지 말고 맨 아래 '■ 이미지 목록'과 같은 수의 '■ Gemini 이미지 프롬프트'를 아래 그림 규칙대로 쓰세요.)\n\n---\n\n"
-                 + memory.strip() + "\n\n---\n\n" + image_rules().rstrip() + "\n\n---\n\n# 이번 요청\n\n" + user)
+                 + memory.strip() + "\n\n---\n\n" + image_rules("wp").rstrip() + "\n\n---\n\n# 이번 요청\n\n" + user)
         return {"full": full, "short": short, "guide": guide, "style": style}
     short = ("(작가 지침은 이 프로젝트/Gem에 들어 있는 지침을 따르세요. 이미지는 만들지 말고 맨 아래 '■ Gemini 이미지 프롬프트'에 대표 1장 + 보여 줄 내용이 있는 소제목마다 1장(3~6장)을 아래 '그림 틀(고정)'·'그림 내용(고정)' 칸대로 쓰세요. 프로젝트/Gem의 지침과 그림 규칙이 다르면 이 두 칸을 따르세요.)\n\n"
              + memory.strip() + ("\n\n---\n\n" + image_rules().rstrip() if style != "visit" else "") + "\n\n---\n\n# 이번 요청\n\n" + user)
@@ -1929,7 +1948,7 @@ def check_wp(text):
         ("관련 글 2개", n_rel >= 2, f"{n_rel}개"),
         ("카테고리 1개", bool(line("카테고리")), ""),
         ("태그 3~5개 (■ 태그, 맨 위 메인·보조 키워드 포함)", 3 <= n_tags <= 5, f"{n_tags}개"),
-        ("이미지 목록: 대표 1장 + 본문 이미지는 H2 수 이하", sum(1 for k, _ in imgs if k == "대표") == 1 and n_body_img <= max(len(h2n), 1), f"대표 {sum(1 for k, _ in imgs if k == '대표')}·본문 {n_body_img}장"),
+        ("이미지 목록: 대표 1장 + 본문 3~5장(H2 수 이하)", sum(1 for k, _ in imgs if k == "대표") == 1 and 3 <= n_body_img <= min(5, max(len(h2n), 3)), f"대표 {sum(1 for k, _ in imgs if k == '대표')}·본문 {n_body_img}장"),  # 호규상 12/7 "대표 이미지 + 본문과 관련된 이미지들 (포맷이 동일한) 3~5개"
         ("이미지 파일명 영문-소문자.webp·jpg · alt 있음", bool(imgs) and not bad_names and not no_alt, ", ".join(bad_names[:3]) + (" · alt 빠짐" if no_alt else "")),
         ("Gemini 이미지 프롬프트: 이미지 목록과 같은 수·영어 한 단락", bool(imgs) and len(wp_prompts) == len(imgs) and all(_eng(x) for x in wp_prompts), f"목록 {len(imgs)}장 · 지시문 {len(wp_prompts)}개" + (" · 영어 아님" if wp_prompts and not all(_eng(x) for x in wp_prompts) else "")),
         ("네이버용 칸 없음 (본문 속 📸 자리·네이버 태그)", "[📸" not in body and "■ 네이버 블로그" not in t, ""),
@@ -2617,8 +2636,8 @@ def redo_image_prompts(store, cfg, did, progress=None):
     title1 = (re.search(r"추천 제목[^\n]*\n+\s*1\.\s*([^\n]+)", text) or [None, ""])[1].strip()  # 대표 문구는 글 제목 전체를 읽고 함축(호규상 12/1)
     kind = "그림만" if rec.get("img_format") == "pure" else "T2" if is_travel_fmt(text, rec.get("img_format")) else ("A" if rec.get("img_format") == "info" else "G") if rec.get("img_format") in IMG_FORMATS else ("G" if auto_img_format(f"{rec.get('keyword', '')} {travel_basis(text)}", style) == "concept" else "A")
     spots = sorted({int(x) for x in re.findall(r"\[📸\s*이미지\s*#(\d+)", body)})
-    n = min(max(len(spots), 3), 6) if not wp else min(max(len(wp_list), 2), 6)
-    system = (image_rules().rstrip() + "\n\n---\n\n# 이번 일\n"
+    n = min(max(len(spots), 3), 6) if not wp else min(max(len(wp_list), 4), 6)  # 워드프레스: 대표 1 + 본문 3~5(호규상 12/7)
+    system = (image_rules("wp" if wp else None).rstrip() + "\n\n---\n\n# 이번 일\n"
               "- 블로그 글 본문은 그대로 두고, 이 글의 '■ Gemini 이미지 프롬프트' 칸만 위 '그림 틀(고정)'·'그림 내용(고정)'대로 새로 씁니다. 이미지는 만들지 않습니다.\n"
               "- 답은 '■ Gemini 이미지 프롬프트'로 시작하는 그 칸 하나만, 인사·설명 없이 씁니다.")
     fmt_note = img_format_note(rec.get("img_format"), travel_basis(text), img_style(rec.get("style") or "info")) + ("\n\n" + LEAD_STYLE_NOTE[rec["lead_style"]] if rec.get("lead_style") in LEAD_STYLE_NOTE else "")
@@ -3069,7 +3088,7 @@ def _fill_band(front, body, kind, rec):
         lab = f"{cat} · {topic}" if topic else ""
     out = front.replace("[분류] · [주제]", lab) if "[분류] · [주제]" in front else front.replace("[분류]", cat)
     if not lab or _PLACEHOLDER_RX.search(out):  # 채우지 못하면 띠 문장을 쓰지 않음
-        out = re.sub(r"\s*At the top, a full-width mustard band[^.]*\.", "", out)
+        out = re.sub(r"\s*At the top, a full-width (?:mustard|teal #1F7A8C) band[^.]*\.", "", out)
         out = _PLACEHOLDER_RX.sub("", out)
     return out
 
@@ -3201,6 +3220,8 @@ def snap_frames(text, rec):
     fmt = rec.get("img_format") if rec.get("img_format") in IMG_FORMATS else auto_img_format(f"{rec.get('keyword', '')} {travel_basis(t)}", rec.get("style") or "info")
     kind = {"travel": "T2", "concept": "G"}.get(fmt, "A")
     pieces = [p for p in (_frame_piece(n) for n in ("공통 앞(모든 그림)", "A 공통 앞", "G 공통 앞", "A 대표 앞", "G 대표 앞", "T2 대표 앞", "T2 공통 앞")) if p]
+    wp = rec.get("style") == "wp"  # 워드프레스: 네이버와 같은 틀 문장, 맨 위 띠 색만 청록(호규상 12/7)
+    pieces += [wp_frame(p) for p in pieces if wp_frame(p) != p]
     olds = [v for k, v in globals().items() if re.match(r"OLD_(T2|QUALITY)_", k) and isinstance(v, str)]
     frame_sents = [_snap_norm(x) for p in pieces + olds for x in _snap_sents(_SNAP_RATIO.sub("", p))]
     back = _frame_piece("공통 뒤(모든 꼴)")
@@ -3218,6 +3239,7 @@ def snap_frames(text, rec):
             b_ = (r_ + _SNAP_RATIO.sub("", b_, count=1)) if _SNAP_RATIO.match(b_) else b_
             return m.group(1) + _with_white(b_, r_) + m.group(3)
         front = _frame_piece({"T2": "T2 대표 앞" if n[0] == 1 else "T2 공통 앞", "A": "A 대표 앞" if n[0] == 1 else "A 공통 앞", "G": "G 대표 앞" if n[0] == 1 else "G 공통 앞"}[kind])
+        front = wp_frame(front) if wp and front else front
         if not front:
             return m.group(0)
         own = _SNAP_RATIO.match(body).group(0).strip() if _SNAP_RATIO.match(body) else RATIO_FRONT["1:1"]  # 지시문이 지금 적은 비율
@@ -3228,6 +3250,13 @@ def snap_frames(text, rec):
         front_raw = _rat(front, own)  # 자리표시가 그대로인 틀 문장
         if front_raw in body and front_o not in body:
             body = body.replace(front_raw, front_o, 1)
+        if wp and kind in ("A", "G"):  # 워드프레스: 틀 문장을 안 쓴 지시문도 틀을 끼움 — 한 글의 그림이 모두 같은 글꼴·배색·짜임(호규상 12/7 "양식의 일관성이 없음", "글자 크기와 편집 방식도 다 달라")
+            for nm in ("A 공통 앞", "A 대표 앞", "G 공통 앞", "G 대표 앞", "공통 앞(모든 그림)"):
+                for v in {_frame_piece(nm) or "", wp_frame(_frame_piece(nm) or "")}:
+                    for o in {_rat(v, own), _rat(v, ratio)}:
+                        if o and o in body:
+                            body = body.replace(o, " ", 1)
+            body = front_c + " " + re.sub(r"^[\s.,;:]+", "", _SNAP_RATIO.sub("", body, count=1))
         if kind in ("A", "G") and front_o not in body and front_c not in body:  # 틀 문장을 쓰지 않은 지시문은 끼우지 않고 원본 그대로 — 비율 + 흰 띠만(허브 12/2 호규상 "기존 내용은 그대로 두고")
             b0 = body.strip()
             b0 = (ratio + _SNAP_RATIO.sub("", b0, count=1)) if _SNAP_RATIO.match(b0) else b0
@@ -3235,6 +3264,9 @@ def snap_frames(text, rec):
         rest = body.replace(front_o, " ", 1) if front_o in body else body.replace(front_c, " ", 1) if front_c in body else _SNAP_RATIO.sub("", body, count=1)
         rest = re.sub(r"^[\s.,;:]+", "", rest)
         keep = []
+        if wp:  # 워드프레스: 배색 4번에 없는 색 코드·다른 글꼴을 적은 AI 문장은 뺌(한 글 안 그림마다 색·글꼴이 달랐음 — 12/7 ISA 글)
+            _ok = {v.upper() for v in re.findall(r"#[0-9A-Fa-f]{6}", image_frame())}
+            rest = " ".join(x for x in _snap_sents(rest) if not ({h.upper() for h in re.findall(r"#[0-9A-Fa-f]{6}", x)} - _ok) and not re.search(r"\b(?:Pretendard|Spoqa|Nanum\w*|Gothic|serif)\b|\d+\s?px\b", x, re.I))
         if kind != "T2":  # 정보·문화: 장면 문장은 한 글자도 지우지 않음 — 틀·공통 뒤와 글자까지 같은 문장만 뺌(허브 12/2 "A·G·그림만은 장면 문장을 지우지 않음")
             _nz = lambda x: re.sub(r"\s+", " ", re.sub(r"^[\s.,;:]+", "", x)).strip()
             exact = {_nz(x) for p_ in pieces + olds + [back, _OLD_BACK, WHITE, front_c] for x in _snap_sents(_SNAP_RATIO.sub("", p_ or ""))}
