@@ -251,13 +251,19 @@ def fetch_repo_file(name):
 
 OLD_ESSAY_GUIDES = {"d91e523310878040dd20e91835d078da1c84281a6fc9f9e352e2382a04ca83a4", "baace27fb8f50fb5d0d5cdf036b05c15dbd70ee1506baeea9debb522ef7bece5", "5b125ce510d36a1c60cb6b452348bcfe30440fa6d10469c00fff52ea337d370a", "f023f6fa1cfe3ca0fd35a6a2e0bc388aed29ca8279d6c6475c4c1fe6e1c9f0b4", "1e2a534ceb596312e6c93011873219407b7a8d0917dfab176bfce285624be07e", "029f64049f913d2fbed172c29033764615244498989245d9d5f13548b58a2cd1", "11b0027100a61368c0c168eca8dfea6aa86e8099f3022737f2650a21642197dc", "44770006f0441c5216d01820e501159ee2da2610c5fdaaadd6ef46394f970200", "d9328d2487dd30325a3d7d9f3c2cb3143485555eb7569ab38ce3a275809a2dfe", "72506f3fa2b448780f44a27a3af55bcb756467690409b7829d97c064c5d97731", "d6ae709b75138ed74839cefc94ccfcc2e2efa89e15df0f11d5f91dd975f90126", "a6486f8cd3b0ff82e3339413c54d2b2bba2ef5b1170930d24a55e6915517a86d", "4661b0bee4b55930854cf44b1f0441b5325b99a2e0a51d2b8fc973e23fb2230b", "8c0a597b55b60b5aa8f9e205e9f0bd27a366562f9b86a04d6ef9dfe140c7cebe", "f32220893e56581a60bfebd1bd96791d9999a94a0a54611fa809c62c562ef3cc", "4d1be2cd5d2dd5a0d6ba169e8c2edb2bb6bd5e4b2e3c65bdeda3e1558da99287", "165ba7d4ccfcce7f4a486e7754cc3cee06d4574029634f046b46d8808b26cad5", "b5b399c425fd98779d73b19cc828bf089d7ab207edb81101e568f399f5de98c2", "ac623a2d9827782d5e0da246e5a457164c2416dffdfdea17501223d120cffb11", "2b4fa13751a7a56f15e684b86d160b8139b1c5dba759df8a2b923a14c90c4848", "cb2807ca16bce5baab753aa7ea4891d4d9e787cda1691093ea56ba4ed103b4b8", "e05e02dee5c039a0f4b2cf908b1fcdcdddad10bfd6f7cc25d76119c8113c14e8", "25654b077c03dab14b9f03fc2c500be3ac2804b785d4e10328a7830e35bda6b5", "78da2e1180b2240ab44ab183b18a180bf897c46d11ca0d5e3dcf6010d4046e2f", "efe22fcd8243511525dfc4733e840bc2a2d67e0a28eac22c91e45ae0a3edf575", "08014c2856753e96988349750ba5acf0a30c1b1ea7d4c51de8f75aefb58b1fc8", "893ce63af064fdeffa67ad56b3ac0f22f34a4b9d3b49636c379e009582fcc032", "214bf51234fa538421a81703e0aebf713674770397e93054fb92d534b495ec7b", "be83453fb76918bc118ba49a2d6da70e4fb6e42d4add0bea678123c048460323", "c27593bc72f82357496624d9021ca9e208ca2e6d69969a78b1f55bdab8f9df08", "d67505a940e25ff23b225d18b4fcdcf4ce3de432bfa64c8993f7f3c38252406e", "c49ffa4a6ea313f8ff60a3a3b1509a9c314f749139d25bfa3bb1fd0e12b214c3", "cab9a8e3764e7bb74f7574605bf8eb5ea2cfaa6b25190322ffb8436bb42241eb", "b24726dbb58f3b82f00eb688acf77eee9314682250fa3485a2befbe153b0b9e5", "9dc1437a0d991a8618983951e02f62db466d6e940a7bb6bf4afa003f428acb8a", "ebfd1e7a9af2d6a243d5ce2283c1b076f4eb70630659404a37b73d311b56cd4a", "8bc026365ccdfb7f9cf51f92d4c9c165b565994959bf76a345412a5ad9a97d37", "2a26ae1ae781f1c6ba097f2e4f50eb60d0a8e45f6d901d49c1e3dc060acd8dfe", "07b51ff25bf104abebaf3cc5931266829252f52ecf8cdb519fdd241d3bae6daf", "17313cfa4af570028ee9997441919e234da24d7fbc8f127c459264416cb5eb5c", "ebcb44fcd2f07aec9071014dad851ded47327c843d8a54aa1a79f691313894cf", "150976731b0e55c1a599aac7b387744f64aca95729373995667024fef055e158", "774a893bdc46d4b6d2ce0937e37d66be33495bc5bdf86f9aa66fcfc5cebd0c13", "4c97cdf4ea4063af9619472e3a680cc165a2c906dce66bbf54945290f589a9d5", "6f412173b4437e89ac3ffbadfa80e77e99e6ba00ad5557b95d5fc5e617952094", "fb348a38b9fb6a11a31314fc1a51d843df2c1fe00a2d38d274c09aa063ef2797", "422939a2fbe8b85ed00fcc3d5c90c54a95185793f69735c27b0760bb78620af0", "2df0de3da0c17c70a70483f5400d091b4f2e00e6a1b403b073524cc0c863cd06", "cc63f0e59c01e9200020071dfe2b8d1ff4b57a93cd1c7b3a1f1200df50480a58", "f260257c940003593829cfab415698ffd258107acee5514114bdeb47eae9849a", "8a760e8a10480f4790e3b98fd60e147dd80b96ebcba9537d2607ff776807fdbf", "e4a5e2c065f405d6d0039a31bc685226e15ca09df1b3d6239af934dedfd4776c", "10ee5e3feecfaf04250be40cc611efbd6cc606b0be5756dd5116473863a1f87d", "c55c6e1eccf3f0c7699ffc1ec50a8387ff1431c23199fcce5a84b679e37d5beb", "eb10b428f5c2376bb96b5dc3b531a9b698d3f25c218d798859c27609cb0054f9", "45c2e3dd597e5d4c3e96ec23d55a7ba9a04f1d2bff3ee76a028df3d657b8faeb", "db64537c3ca5dcd4d5d4da14bdb5b3bdcb33ead226152433ed30f4d8e1e738de", "81ec1b6d13a4f662295b631d823bef96b6760fe9d92d95fddf6f7220d41482d5", "d1135efb94d61aef886b86395aeeceaedf5fcbf53566db305cc3363c9cf6f482", "b958cc3dc2dba6cbd24392ad05cbd11e04be736a4746f69b15efa1d1aad8cadc", "79593cbf46c7380256b5c7f124ce684fb4976fc14d7709bffc942f0bf0b149c9", "19884d801b473ad4f995418beba2ddb35d9f6dac5360a31b510c713fe18b3402", "96b65eff47e4ec4ba812c4ca4b74ba4052397f84094b128f0f92968302c76a4e", "ea28eea311b851a60e5774ae1b66ec0d446c7f31fd603973f78aea6ada0e6f63", "ed1b71a6215fbd82305e1cea5165e40d0f7bef63321648b4c02495f976cd4816", "45cd7fcfeb57cb08bd66ff87fb7b328a78035e580592aeb545ee4a8003d49987", "8902f714050f13c941454680dea97257484de367d3a10fa6f64d403cd0df4ff5", "d4ab69ab3c7c45557d336d05a2171330b004b3c54aa6ced436f4be26879c312f", "18eac005a699b2a7cfa1ddd23e90f5ff9f9f2f70f07388daa608dda49c558a7f", "4daefb41ecf10b68cab44a5e092bf4756970d4e730128849c7af6229216fdd33"}  # 읽을거리형 기본 지침의 예전 판 (고치지 않았으면 자동 교체)
 
+def img_style(style):
+    """그림 규칙을 고를 때의 글 종류: 워드프레스 글은 네이버 정보 글과 같은 그림 규칙(호규상 12/7 "이미지 조건은 똑같잖아")."""
+    return "info" if style == "wp" else style
+
+
 GUIDE_FILES = {"info": "writer_guide.md", "essay": "writer_guide_essay.md", "deal": "writer_guide_deal.md", "visit": "writer_guide_essay.md",
                "culture": "writer_guide_essay.md", "wp": "writer_guide_wp.md"}  # wp = 워드프레스(booknstudy.com) 글(호규상 12/7) — 네이버 그림 틀·태그·Gemini 이미지 프롬프트 없음
 # 문화 섹션(영화·드라마·OTT·책·전시·공연·음악·축제·문화유산): 글은 읽을거리형과 같고 이미지 규칙만 다름
 CULTURE_RE = re.compile(r"영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니메이션|웹툰|(?<![정대산방시])책(?![임정])|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|"
                         r"전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우")
 OLD_WP_GUIDES = {"182761f6d07814c6e6335dd7159b4322974f998649086735c478b24a4610c2b9",  # v291 워드프레스 지침(쓰는 방법 7절 넣기 전)
-                 "eeaacbc5bd92797348f4dc04429acdd1f6c6617e061effa011fedb0a8f117320"}  # v292(이미지를 사용자가 직접 만든다고 했던 판 → 12/7 "AI로 만들거야")
+                 "eeaacbc5bd92797348f4dc04429acdd1f6c6617e061effa011fedb0a8f117320",
+                 "d330b599c2fafdfc6654fada6f8228ae4764e3546b106712bc3be7cd8ae53240"}  # v293(워드프레스 전용 그림 디자인 → 12/7 "이미지 조건은 똑같잖아")  # v292(이미지를 사용자가 직접 만든다고 했던 판 → 12/7 "AI로 만들거야")
 OLD_DEAL_GUIDES = {"41b1c0da56b332cb7aef0c980acc79f4d4d10635d9d3a08d7388dd101e026093", "ae605a7409b97112a779882a59f58790abc821a622cea9410e7a09987b1307ff", "5d9dd5b6a9288afc8341fa8716680c15218f396aa2bd283fff5e0a2e946aa0bc", "8b14e9ee989eccae092bf93f9df50021949320f006f79242949e0bd48d0ebe84", "dc9d6da91ea581bac14a51318f4ab8f6b66d8a0036f5566e1bf0173dd68a172f", "ef939209dcdacb630491173addf5618553917a579cdcff4c632fb8521fed99cb", "d1917946c6e93ec2b9d463aeeb30d99ea4a00001b7b4aef7d78b6bcee6ee033e", "b40041a1d08a47c183792fa4a909592acee5acb3ac37e9a77d512667648d36ab", "02e881f9de10576f8c5d0c91957032dec1e97b568879e02df0333691ad3b8274", "2ecf82d5a4af2694aa6227f3e64072e8cb84ae5bb69fe2bb4529e02d8cb7b801", "5fd187e07fdd7dc163ed0534d698f58a4d5d1b6fd5ff765e3feab6581c21e29c", "82773fb08793cc6c5f524fb8a8f029bad7782d2eb34909fce44b008245a675dd", "a8a784e4b986efa7d691c58f05e97e90bd1822ff398e129532531b4ef769fd62", "a901bcfb1983d2aa64df5496e2c1fb2769dafb646427377eb7357774cd602eea", "7c2477d5ea249a5269317ef618c07808cafcdddd044eba223d870ac68b037186", "ab575ad940c8c31d513f4573d83ab9cf7c1495ef4ac803ebd8ac970eca23b29f", "937bac242463ee708953660e9f12e231c700f68323f5b558276e67d4e790a738", "1d5bbb36c09a181ebceb231ced7c172d35ff26086a8de08a5b0180238c25a3f5", "d308fdbe8fb757d90a4fd9751cccb9adcb876d4d1428f3df9f2d7b3b99099b54", "e7415836292f142bc944f7418ea101ad720e3f9f7598c519a06ca925ad0980bc", "4014c4999629fccc549fd2e163f9cfa193d5a7d2bb22b4545fb4b8067b7d53e8", "8e74b3dabe11e34c5c530971badb57e9fb89049c5f35efbaf198dfcc0b05e273", "80fddc58357c63e8b6e03de4c69cf7642c9a3fcc2dabc853ce5e2d535362ebdd", "81f0950ca3b06537fc3faeacbcaff6703aaa782d10b0339b698af8741efed77e", "dfe86bb0432fe8d59c7d35baf5c5bc1baecf2a9167df3c3064df3016fc532fe5", "0eee97ae8c93a9fbef0af2883cf04b308af37cc410c130189477cd8b89bd48c6", "a6cbace9f8cb20599aaeb644401945f4c2fdd824bad9030ee6ab768b899d86d7", "49123075f2a0bf869bfa72b4bd187e032bf35947bb38be52ca2510c6a075b44b", "3040236990cc6ca80adc36ca74333e2816cca7e562a69514595b4170fea818fe", "6eb063018df264486bff73a9cf1549b70850ca6bee480716033b6c5636d0105d", "e03c8f6aa455ce32bf792c589385819d4aab372157baf7e21f840cee2f7566b5", "1018ac17aebb9a0d16e57cc5faa95e3270eb0e9d21de0cae19aabbe0bf19352f", "99cea8311c1ed65893a4aca0d4aaba3d213aecf0df61eb7e0ce4ffd57645217d", "46c2ae2c206e2f7255063b571cc3f517636f043abf610df16939717975b6bc0b", "1acbf01d65ddbf7e7ea10ab223de91e74f128f218c4f0e5d701bc34a97988f82", "bc3503d55866c75ad3642e874efae2daaee2f5b758851b7c601fc215104417cd", "9891cd51110bc0dc138f2859cbc9c1715770914b33b3d68fc9a69c3996ee9299", "bc6b418112dad30b071f38f0a6e08fe99c424a8e7df3b5e2b3a1691968a1dffa", "7d328ebf89ac500706d0f9c25963432d4242565e3da2f1e9529b4eb0f6a632c3", "816b271946dcea6d9ef61b2d55ab039e218261cb16d7fad873d57143ad882787", "0fa3a123a4ded1fa1142a19c7207a99e194ecebb707207c1717de7c19119cd55", "f1d6dab62aabc207a17be9c76e5215e1cbcb9e14dd6d6777721dc71b8e76e9c9", "ac3c31740a3c17c65fe568a84d82d6e35569aa49199e04e0a2fad45058130c68", "35a24192ba720db6bf1eaa1d47cf755e74d8772bd1d9158a86518472b80632c7", "4c33849351747cd08422b3780842e2c4cc3c463e5aa83973d2248d92c23017a4", "4a2b8821b0efbb5c5ea1498ac66c071e16a10df94c0e8804b756b3349403b5cc", "6428ac856d5eddc9cf61b2f1db72634efd3b2ee0bb60a27807c41c2e5e3cb078", "57d553116455c8d571882f156b87b699c1ffca3affc52bdd89fdafe28395b346", "5125be05039330d329adf0248a5f737aec6bdfbcd78ea8c3d55cfd6305bb7898", "a996b39232c6d3301ef2ed618c2429c0dcda5129b0087f3d70b8bb8cb5c07ec9", "7758d0aa1840332f1aa7c308ac3bfee931071444718c1ed37253de8c4e5ba856", "8fe2b2221d8409f51fded5316ecb1ee2ae158119bb56e7f3480d4e406492f6f5", "a78d39a4eca802c85321a5e58b8c9bf6aa682f3bc965aa7bd830271f62cd6c02", "1ea3bc54df202452108d94303693d97d2d03af217df979c6492bd50fff4abe89", "e3fcefc11d16df24aee487b5f9d0f91f1f812b0c661800cc80c3035373990114", "ee6dd3684b17c94ee03962a69eb5276a45d4c2481829f31bea9e1fb9cbe36f90", "6b55a9c9027df6edb6edb0e4e7a6a373a7dbc331ed5f7b4c7a18bda8a5093c76", "8d3a5790537d218a41286a849dfae061c8be637b331be44f416915ab33f13fa0", "2e89ca129de16b8d17b3cc2b6e9ff1f0ee1eced8cab0fb7933c7ba50eb90f607", "de03160a2180a98424ce1b83490cac780822805ef5ef4d7b8524b5d9dd1b92bc", "630d625ce119fda6136d2b61fc362fd1ca864200af7c5506f24481ea0e3f1b42", "1236c80d084fa0ec1dbd9d1cc93e651f14c63ea8634875fe0f93b88004a83a1e", "b6f576099c0177811aaba58d82a0c054bbdcd661d8d73d92b7da92088360abf3", "ef714a4751cb6e8f163634329da698bc9733fb280c538a7c8056a624c0bb41c9", "e90e6b081db348c81e8a6db390e6dfc77f4fe2b2441d653cd72a29ca15b056f5", "eb6cf6538685a58580f804568b1244da811c1755c0ae7a3bcdb2182965a8a39d", "6bb7940776d446bcd5f7ecd7d6c4c0f76d8a391f7c009bb270b07f9ae8796a6a"}
 DEAL_RE = re.compile(r"할인|블프|블랙프라이데이|사이버먼데이|직구|핫딜|특가|쿠폰|프로모션|캐시백|최저가|세일|타임딜|사전예약|사전 예약|"
                      r"얼리버드|예매 오픈|티켓 오픈|티켓팅|예매|요금제|통신사 혜택|카드 혜택|광군제|아마존|알리|테무|쿠팡 로켓|정가")
@@ -655,10 +661,10 @@ def draft_request(item, cfg, today):
     """요청문 + AI 초안 창에서 고른 그림 포맷(자동 작성·붙여넣기 모두 · 호규상 11/30 "이미지 포맷 → 여행/맛집/정보")."""
     refresh_remote_rules()  # 그림 틀·작가 지침은 저장소 최신으로(글마다 업데이트하지 않게)
     out = _draft_request(item, cfg, today)
-    if (item.get("style") or "") == "wp":  # 워드프레스 글: 네이버 그림 포맷 안내 없음(그림은 '■ 이미지 목록'에 파일명·alt·위치만)
+    if (item.get("style") or "") == "wp":  # 워드프레스 글: 사이트 글 목록을 붙이고, 그림 포맷 안내는 네이버 정보 글과 같게
         site = wp_site_context()  # 사이트의 실제 카테고리·글 목록 → 관련 글 주소·카테고리를 지어내지 않고 고름(지침 8절)
-        return out + ("\n\n" + site if site else "")
-    note = img_format_note(item.get("img_format"), f"{item.get('keyword', '')} {' '.join((item.get('brief') or {}).get('titles') or [])}", item.get("style") or pick_style(item))
+        out += ("\n\n" + site if site else "")  # 그림 포맷 안내는 아래 네이버 글과 같게(호규상 12/7 "이미지 조건은 똑같잖아")
+    note = img_format_note(item.get("img_format"), f"{item.get('keyword', '')} {' '.join((item.get('brief') or {}).get('titles') or [])}", img_style(item.get("style") or pick_style(item)))
     lead = LEAD_STYLE_NOTE.get(item.get("lead_style") or "")
     return out + ("\n\n" + note if note else "") + ("\n\n" + lead if lead else "")
 
@@ -916,7 +922,7 @@ def _system_prompt_wp(guide, memory, web):
     """워드프레스(booknstudy.com) 글: 지침 + 실행 환경 안내. 네이버 그림 틀·팔레트·Gemini 이미지 프롬프트·네이버 태그 안내를 넣지 않음."""
     tail = ["", "---", "", "# 실행 환경 안내 (키워드 플래너 · 워드프레스 글)",
             "- 결과물은 위 지침 6절 '출력 양식' 그대로, 마크다운 텍스트로만 답합니다. 앞뒤 인사나 설명을 붙이지 않습니다.",
-            "- 이미지는 Gemini AI가 만듭니다(호규상 12/7). 당신은 그림을 직접 만들지 않고, 맨 끝에 '■ 이미지 목록'(파일명·alt·위치)과 같은 번호·같은 수의 '■ Gemini 이미지 프롬프트'(그림마다 [📸 이미지 #N: 대표|본문 · 파일명] 머리 + ~~~ 울타리 안 영어 한 단락)를 지침 5절 규격(대표 배경 #F7F6F2·글자 #1E1E1E·강조색 1가지 / 본문 흰 바탕 도식)으로 씁니다. 네이버 그림 틀(정사각형·띠·배색 칸)·본문 속 [📸 …] 자리·'■ 네이버 블로그 태그'는 쓰지 않습니다.",
+            "- 이미지는 AI(Gemini·GPT)가 만듭니다(호규상 12/7). 당신은 그림을 직접 만들지 않고, 맨 끝에 '■ 이미지 목록'(파일명·alt·위치)과 같은 번호·같은 수의 '■ Gemini 이미지 프롬프트'(그림마다 [📸 이미지 #N: 대표|본문 · 파일명] 머리 + ~~~ 울타리 안 영어 한 단락)를 씁니다. 지시문은 아래 '그림 틀'·'그림 내용'(네이버 정보 글과 같은 규칙)을 그대로 따릅니다(호규상 12/7 \"이미지 조건은 똑같잖아\"). 본문 속 [📸 …] 자리·'■ 네이버 블로그 태그'는 쓰지 않습니다.",
             "- 아래 '블로그 기억'은 네이버 블로그 정보입니다. 거기 있는 문장·구성을 이 글에 옮기지 않습니다(같은 주제는 다른 각도·다른 문장으로).",
             "- 해요체(~해요·~예요·~죠) 금지, '~습니까?' 같은 질문형 금지, 독자에게는 '~해 보시길 권합니다'로 권합니다. 자기 글을 칭찬하는 말과 승부·경쟁 표현을 쓰지 않습니다.",
             "- 직접 겪지 않은 경험을 1인칭으로 쓰지 않습니다. 사용자 메모·사실 카드에 없는 수치·날짜·상호는 쓰지 않습니다."]
@@ -926,6 +932,7 @@ def _system_prompt_wp(guide, memory, web):
         tail.append("- 웹 검색 도구로 정부·기관·기업 공식 사이트를 우선 확인하고, 확인한 자료만 '■ 참고한 공식 자료'에 적습니다.")
     else:
         tail.append("- 이번에는 웹 검색을 쓸 수 없습니다. 바뀔 수 있는 수치·날짜·조건은 단정하지 말고 '(확인 필요)'로 둡니다.")
+    tail += ["", "---", "", image_rules().rstrip()]  # 그림 규칙은 네이버 글과 같음(호규상 12/7 "이미지 조건은 똑같잖아")
     return guide.strip() + "\n\n---\n\n" + (memory or "").strip() + "\n" + "\n".join(tail)
 
 
@@ -1439,9 +1446,9 @@ def manual_prompt(store, cfg, item, saved, today):
     VOICE["text"] = store.voice()
     user = draft_request(item, cfg, today)
     full = system_prompt(guide, memory, None, style) + "\n\n---\n\n# 이번 요청\n\n" + user
-    if style == "wp":  # 워드프레스 글: 그림 틀 없음
-        short = ("(작가 지침은 이 프로젝트/Gem에 들어 있는 워드프레스(booknstudy.com) 지침을 따르세요. 이미지는 만들지 말고 맨 아래 '■ 이미지 목록'에 파일명·alt·위치·만드는 법만 쓰세요.)\n\n---\n\n"
-                 + memory.strip() + "\n\n---\n\n# 이번 요청\n\n" + user)
+    if style == "wp":  # 워드프레스 글: 지침만 다르고 그림 규칙은 네이버와 같음
+        short = ("(작가 지침은 이 프로젝트/Gem에 들어 있는 워드프레스(booknstudy.com) 지침을 따르세요. 이미지는 만들지 말고 맨 아래 '■ 이미지 목록'과 같은 수의 '■ Gemini 이미지 프롬프트'를 아래 그림 규칙대로 쓰세요.)\n\n---\n\n"
+                 + memory.strip() + "\n\n---\n\n" + image_rules().rstrip() + "\n\n---\n\n# 이번 요청\n\n" + user)
         return {"full": full, "short": short, "guide": guide, "style": style}
     short = ("(작가 지침은 이 프로젝트/Gem에 들어 있는 지침을 따르세요. 이미지는 만들지 말고 맨 아래 '■ Gemini 이미지 프롬프트'에 대표 1장 + 보여 줄 내용이 있는 소제목마다 1장(3~6장)을 아래 '그림 틀(고정)'·'그림 내용(고정)' 칸대로 쓰세요. 프로젝트/Gem의 지침과 그림 규칙이 다르면 이 두 칸을 따르세요.)\n\n"
              + memory.strip() + ("\n\n---\n\n" + image_rules().rstrip() if style != "visit" else "") + "\n\n---\n\n# 이번 요청\n\n" + user)
@@ -1925,7 +1932,6 @@ def check_wp(text):
         ("이미지 목록: 대표 1장 + 본문 이미지는 H2 수 이하", sum(1 for k, _ in imgs if k == "대표") == 1 and n_body_img <= max(len(h2n), 1), f"대표 {sum(1 for k, _ in imgs if k == '대표')}·본문 {n_body_img}장"),
         ("이미지 파일명 영문-소문자.webp·jpg · alt 있음", bool(imgs) and not bad_names and not no_alt, ", ".join(bad_names[:3]) + (" · alt 빠짐" if no_alt else "")),
         ("Gemini 이미지 프롬프트: 이미지 목록과 같은 수·영어 한 단락", bool(imgs) and len(wp_prompts) == len(imgs) and all(_eng(x) for x in wp_prompts), f"목록 {len(imgs)}장 · 지시문 {len(wp_prompts)}개" + (" · 영어 아님" if wp_prompts and not all(_eng(x) for x in wp_prompts) else "")),
-        ("대표 지시문에 사이트 색(#F7F6F2 바탕·#1E1E1E 글자)", bool(wp_prompts) and "#F7F6F2" in wp_prompts[0].upper() and "#1E1E1E" in wp_prompts[0].upper(), ""),
         ("네이버용 칸 없음 (본문 속 📸 자리·네이버 태그)", "[📸" not in body and "■ 네이버 블로그" not in t, ""),
         ("메인 키워드: 도입 첫 문단·요약문·H2 한 곳에 들어감", bool(main_kw) and _has(intro, main_kw) and _has(summ, main_kw) and any(_has(h, main_kw) for h in h2n), ", ".join(miss_main)),
         ("보조 키워드가 소제목(H2·H3)에 들어감", bool(subs) and not miss_sub, "빠짐: " + ", ".join(miss_sub) if miss_sub else ""),
@@ -2590,6 +2596,11 @@ def redo_image_prompts(store, cfg, did, progress=None):
         raise WriterError("초안을 찾지 못했어요")
     text = rec["text"]
     span = img_section_span(text)
+    wp = rec.get("style") == "wp"  # 워드프레스: 본문에 [📸] 자리를 넣지 않고 '■ 이미지 목록'의 번호·수에 맞춤
+    wp_list = re.findall(r"(?m)^\s*\d+\.\s*(대표|본문)\s*\|", text[text.rfind("■ 이미지 목록"):]) if wp and "■ 이미지 목록" in text else []
+    if not span and wp:
+        text = text.rstrip() + "\n\n■ Gemini 이미지 프롬프트\n" + "".join(f"[📸 이미지 #{k + 1}]\n~~~\n(다시 씀)\n~~~\n" for k in range(max(len(wp_list), 1)))
+        span = img_section_span(text)
     if not span:  # 그림 칸 없는 초안(Gemini 글을 가져온 경우 등): 본문 속 지시문을 옮기고, 그림 자리도 없으면 소제목마다 자리를 넣어 칸을 만듦
         text, _ = ensure_img_section(text, add_spots=True)
         span = img_section_span(text)
@@ -2606,12 +2617,13 @@ def redo_image_prompts(store, cfg, did, progress=None):
     title1 = (re.search(r"추천 제목[^\n]*\n+\s*1\.\s*([^\n]+)", text) or [None, ""])[1].strip()  # 대표 문구는 글 제목 전체를 읽고 함축(호규상 12/1)
     kind = "그림만" if rec.get("img_format") == "pure" else "T2" if is_travel_fmt(text, rec.get("img_format")) else ("A" if rec.get("img_format") == "info" else "G") if rec.get("img_format") in IMG_FORMATS else ("G" if auto_img_format(f"{rec.get('keyword', '')} {travel_basis(text)}", style) == "concept" else "A")
     spots = sorted({int(x) for x in re.findall(r"\[📸\s*이미지\s*#(\d+)", body)})
-    n = min(max(len(spots), 3), 6)
+    n = min(max(len(spots), 3), 6) if not wp else min(max(len(wp_list), 2), 6)
     system = (image_rules().rstrip() + "\n\n---\n\n# 이번 일\n"
               "- 블로그 글 본문은 그대로 두고, 이 글의 '■ Gemini 이미지 프롬프트' 칸만 위 '그림 틀(고정)'·'그림 내용(고정)'대로 새로 씁니다. 이미지는 만들지 않습니다.\n"
               "- 답은 '■ Gemini 이미지 프롬프트'로 시작하는 그 칸 하나만, 인사·설명 없이 씁니다.")
-    fmt_note = img_format_note(rec.get("img_format"), travel_basis(text), rec.get("style") or "info") + ("\n\n" + LEAD_STYLE_NOTE[rec["lead_style"]] if rec.get("lead_style") in LEAD_STYLE_NOTE else "")
-    user = (fmt_note + "\n\n" if fmt_note else "") + (f"글 종류: {kind} 꼴(그림 틀 참고). 그림 수: {n}장. 본문의 그림 자리(`[📸 이미지 #N …]`)와 번호·역할을 같게 맞춥니다.\n"
+    fmt_note = img_format_note(rec.get("img_format"), travel_basis(text), img_style(rec.get("style") or "info")) + ("\n\n" + LEAD_STYLE_NOTE[rec["lead_style"]] if rec.get("lead_style") in LEAD_STYLE_NOTE else "")
+    where = "'■ 이미지 목록'의 번호·역할(대표·본문)·위치와 같게 맞춥니다(본문에는 그림 자리를 넣지 않음)" if wp else "본문의 그림 자리(`[📸 이미지 #N …]`)와 번호·역할을 같게 맞춥니다"
+    user = (fmt_note + "\n\n" if fmt_note else "") + (f"글 종류: {kind} 꼴(그림 틀 참고). 그림 수: {n}장. {where}.\n"
             f"그림마다 `[📸 이미지 #N: 역할 · {kind} (비율 — 1:1·3:2·2:1·4:5 중 그 그림에 맞게)]` 머리, `- 그림 글자:` 한 줄, `~~~` 블록 안 영어 한 단락(그림 속 한글만 따옴표 안 한글).\n"
             "그림 속 숫자·날짜는 아래 본문에 있는 값만 씁니다.\n"
             + (f"글 제목: {title1}\n#1 대표의 큰 문구는 이 글 제목 전체를 읽고 함축한 짧은 문구입니다(제목을 낱말 중간·조사 앞에서 잘라 쓰지 않음). 칩이 있으면 제목·본문에서 확인한 핵심 숫자(예: '6곳')만 넣고 순번(01·#1)은 넣지 않습니다. 장면은 아래 '지금 지시문'에서 가져옵니다.\n" if title1 else "")
@@ -3333,9 +3345,9 @@ LEAD_CONTENT_SINCE = "2026-12-01T12:30"  # 대표 = 제목 문구+핵심 컨셉+
 
 def draft_img_issues(rec, text):
     """저장된 초안의 그림 지시문을 '지금' 규칙으로 검사(저장 때 검사 결과가 아니라 열 때마다). 방문 후기·특별 이벤트는 그림 규칙 예외."""
-    if rec.get("visit") or rec.get("style") in ("visit", "wp") or rec.get("event"):
+    if rec.get("visit") or rec.get("style") == "visit" or rec.get("event"):
         return None
-    return image_prompt_issues(text, rec.get("style") or "info", rec.get("img_format"), lead_style=rec.get("lead_style"),
+    return image_prompt_issues(text, img_style(rec.get("style") or "info"), rec.get("img_format"), lead_style=rec.get("lead_style"),
                                lead_content=str(rec.get("created_at") or "9") >= LEAD_CONTENT_SINCE,
                                body_link=str(rec.get("created_at") or "9") >= BODY_LINK_SINCE)
 
@@ -3343,7 +3355,8 @@ def draft_img_issues(rec, text):
 def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=None, lead_content=True, body_link=False):
     """그림 지시문 점검(허브 그림 규칙): 배색 코드·서명 없음·테두리·배치·숫자 많은 물건·날짜 표기."""
     blocks = prompt_blocks(text)
-    if style in ("visit", "wp"):
+    style = img_style(style)
+    if style == "visit":
         return None
     if not blocks:  # 칸은 있는데 지시문을 못 읽으면 '검사 대상 아님'으로 넘기지 않고 알린다
         return ["지시문을 읽지 못함('[📸 이미지 #N]' 아래 ~~~ 안에 한 단락씩)"] if re.search(r"■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드)", text or "") else None
@@ -3542,23 +3555,6 @@ def headline_q_left(text):
     return len(re.findall(r"[가-힣]니까\s*\?", text or ""))
 
 
-def wp_fix_prompts(text):
-    """워드프레스 글의 Gemini 지시문: 첫머리 'Wide 4:3 image,' + 끝에 흰 띠 문장(WHITE)을 프로그램이 붙임(AI가 빠뜨려도 같게).
-    Gemini는 4:3으로 그리고 맨 아래 흰 띠에 워터마크가 들어감 → 화면 '그림 넣기'가 흰 띠를 잘라 16:9(대표 1200×675, 본문 1600×900)로 저장."""
-    t = text or ""
-    i = t.find("■ Gemini 이미지")
-    if i < 0:
-        return t
-
-    def fix(m):
-        body = m.group(2).strip().replace(WHITE, "").strip()
-        body = re.sub(r"^\s*(?:(?:Square|Wide|Tall)\s+)?\d+:\d+\s+image\s*[,.:—-]?\s*", "", body, flags=re.I)
-        body = re.sub(r"\s*\b(?:16:9|4:3|1:1)\s*(?:aspect ratio|ratio|format)\b[^.]*\.?", "", body, flags=re.I).strip()
-        body = body.rstrip(" .") + "."
-        return f"{m.group(1)}Wide 4:3 image, {body[0].lower() + body[1:] if re.match(r'[A-Z][a-z ]', body) else body} {WHITE}\n{m.group(3)}"
-    return t[:i] + re.sub(r"(?ms)(^\s*(?:~~~|```)[^\n]*\n)(.*?)\n(\s*(?:~~~|```))", fix, t[i:])
-
-
 def local_fix(text):
     """AI를 다시 부르지 않고 프로그램이 바로 고치는 것: 태그를 맨 끝으로, 태그 15개 이내, 본문 속 URL 제거, 질문·답 묶음 사이 빈 줄."""
     t = fix_headline_questions((text or "").rstrip())
@@ -3568,7 +3564,7 @@ def local_fix(text):
         if s0 >= 0 and e0:
             e0 = s0 + e0.start()
             t = t[:s0] + dry_endings(re.sub(r"\s*\(?https?://[^\s)]+\)?", "", t[s0:e0])) + t[e0:]
-        return wp_fix_prompts(t).strip() + "\n"
+        return t.strip() + "\n"
     m = re.search(r"\n(?:-{3,}\s*\n+\s*)?(■\s*네이버 블로그[^\n]*\n+[^\n■]*)", t)
     if m:
         block = m.group(1).strip()

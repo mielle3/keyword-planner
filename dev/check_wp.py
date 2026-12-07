@@ -16,16 +16,16 @@ def ok(c, m):
 rd = lambda f: open(os.path.join(ROOT, f), encoding="utf-8").read()
 
 t = rd("dev/fixed_wp/wp_sample.md")
-r = writer.check_draft(t, "wp", img=True)
+r = writer.check_draft(t, "wp", img=False)  # 글 검사(그림 지시문은 아래에서 네이버 그림 규칙으로 따로)
 bad = [x for x in r["items"] if not x["ok"]]
 ok(bad == [], f"견본 wp 검사 전부 통과 (실패 {[x["name"] for x in bad]})")
 nv = t.replace("■ 슬러그", "■ 주소").replace("## 정리", "## 마무리") + "\n[📸 이미지 #1 삽입 위치: a · b (1:1)]\n■ Gemini 이미지 프롬프트\n"
-r2 = writer.check_draft(nv, "wp", img=True)
+r2 = writer.check_draft(nv, "wp", img=False)
 ok(sum(1 for x in r2["items"] if not x["ok"]) >= 3, "네이버식·틀 어긋난 글은 3곳 이상 걸림")
 sp = writer.system_prompt(writer.Store(tempfile.mkdtemp()).guide("wp"), "", True, "wp")
-ok(not any(x in sp for x in ("#E2A72A", "그림 틀 (고정", "구분색")), "wp 요청문에 네이버 그림 틀 없음")
-ok("#F7F6F2" in rd("writer_guide_wp.md") and "1200×675" in rd("writer_guide_wp.md"), "wp 지침에 대표 이미지 규격(#F7F6F2·1200×675)")
-ok(writer.draft_img_issues({"style": "wp"}, t) is None, "wp 초안은 네이버 그림 검사 대상 아님")
+ok(all(x in sp for x in ("#E2A72A", "그림 틀 (고정", "그림 내용 (고정")), "wp 요청문에 네이버와 같은 그림 규칙(그림 틀·그림 내용·배색) — 호규상 12/7 \"이미지 조건은 똑같잖아\"")
+ok("#F7F6F2" not in rd("writer_guide_wp.md") and "네이버 글과 같은 그림 규칙" in rd("writer_guide_wp.md"), "wp 지침: 따로 정한 그림 디자인 없음, 네이버와 같은 그림 규칙")
+ok(writer.draft_img_issues({"style": "wp"}, t) is not None and writer.image_prompt_issues(t, "wp") is not None, "wp 초안 그림 지시문도 네이버와 같은 그림 검사")
 g = rd("writer_guide_wp.md")
 ok("## 7. 쓰는 방법" in g and "## 8. 편집" in g and "첫 문장이 답" in g, "wp 지침에 쓰는 방법(검색 의도·첫 문장 답·키워드 배치)·편집 절")
 names = [x["name"] for x in r["items"]]
@@ -48,12 +48,12 @@ def _boom(*a, **k): raise OSError("blocked")
 _u.urlopen = _boom
 ok(writer.wp_site_context(force=True) == "", "사이트를 못 읽으면 빈 글(지침 4절대로 '확인 필요')")
 _u.urlopen = _real
-f = writer.local_fix(t)
-ok(f.count("Wide 4:3 image, ") == 2 and f.count(writer.WHITE) == 2 and writer.local_fix(f) == f, "지시문 첫머리 'Wide 4:3 image,'·끝 흰 띠 문장을 프로그램이 붙임(두 번 해도 같음)")
-ok(writer.check_draft(f, "wp", img=True)["ok"], "붙인 뒤에도 wp 검사 전부 통과")
+sn = writer.snap_frames(t, {"style": "wp", "keyword": "벡터와 스칼라 차이"})
+bl = writer.prompt_blocks(sn)
+ok(len(bl) == 2 and all(writer.WHITE in b for b in bl), "저장 때 네이버와 같은 틀 맞춤: 지시문마다 흰 띠 문장(Gemini 워터마크 자리)")
 nop = t[:t.find("■ Gemini 이미지")]
-ok(any(not x["ok"] and "Gemini 이미지 프롬프트" in x["name"] for x in writer.check_draft(nop, "wp", img=True)["items"]), "Gemini 지시문이 없으면 걸림(호규상 12/7 \"AI로 만들거야\")")
-ok("Gemini AI" in sp and "#F7F6F2" in sp, "요청문: 이미지는 Gemini가 만듦·대표 배경색")
+ok(any(not x["ok"] and "Gemini 이미지 프롬프트" in x["name"] for x in writer.check_draft(nop, "wp", img=False)["items"]), "Gemini 지시문이 없으면 걸림(호규상 12/7 \"AI로 만들거야\")")
+ok("AI(Gemini·GPT)" in sp and "#F7F6F2" not in sp, "요청문: 이미지는 AI가 만듦, 워드프레스 전용 색 없음")
 app_src = rd("app.py")
 ok(app_src.count("writer_guide_wp.md") >= 2, "app.py 업데이트·복구 파일 목록에 wp 지침")
 ok('data-ws="wp"' in rd("static/index.html") and 'wp: "워드프레스"' in rd("static/app.js"), "화면 글 종류에 워드프레스")

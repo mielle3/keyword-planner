@@ -1552,12 +1552,12 @@ function promptCardsHTML(md, state, wait) {
   const ps0 = imagePrompts(md);
   if (!ps0.length) return "";
   const gpt = imgAi() === "gpt", ps = gpt ? ps0.map(x => ({ ...x, prompt: gptPrompt(x.prompt) })) : ps0;
-  const fmtSeg = DRAFT?.style === "wp" ? "" : imgFmtSeg();  // 워드프레스는 네이버 그림 포맷(정보·여행·문화) 고르기 없음
-  const matOn = DRAFT?.style !== "wp" && (DRAFT?.img_format || guessImg(DRAFT?.keyword || "", DRAFT?.style || "")) === "travel";  // 워드프레스는 흰 테두리 없음  // 흰 테두리 다시 맞추기: 여행·맛집 포맷만(허브 05f3ee4)
+  const fmtSeg = imgFmtSeg();  // 워드프레스 글도 같은 그림 규칙·같은 고르기(호규상 12/7 "이미지 조건은 똑같잖아")
+  const matOn = (DRAFT?.img_format || guessImg(DRAFT?.keyword || "", DRAFT?.style || "")) === "travel";  // 흰 테두리 다시 맞추기: 여행·맛집 포맷만(허브 05f3ee4)
   return `<section class="img-prompts"><div class="ip-head"><b>${gpt ? "GPT" : "Gemini"} 이미지 프롬프트</b><span>${gpt ? "프롬프트 복사 → ChatGPT에 붙여 넣으면 그림이 원래 비율로 만들어져요" : "① 프롬프트 복사 → Gemini에 붙여 넣기 ② 받은 그림을 그 카드에 붙여 넣기(Ctrl+V)·끌어다 놓기 → 플래너가 아래 흰 띠·워터마크를 잘라 줌 ③ PNG 받기"}</span>${gpt ? `<a class="btn sm" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기 ↗</a>` : `<a class="btn sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini 열기 ↗</a>`}</div>${failNote}${fmtSeg}
 
     <div class="ip-grid">${ps.map((x, i) => `<article class="ip-card"><div class="ip-no">#${i + 1}</div><h4>${esc(x.head)}</h4>${x.what ? `<p class="ip-what">${esc(x.what)}</p>` : ""}${x.ko ? `<p class="ip-ko">${esc(x.ko)}</p>` : ""}
-      <pre class="ip-pre">${esc(x.prompt)}</pre>${matOn ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-remat="${i}" data-cap="${esc(captionOf(x.prompt))}" title="Gemini가 만든 그림을 넣으면 사진만 잘라 흰 테두리(사진 폭 97%·위좌우 1.5%·아래 8%)와 설명 줄(아래 흰 띠 정가운데)을 정확히 다시 붙여요">그림 넣고 테두리 맞추기</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : wmTool(x, i) ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>${wmTool(x, i)}</div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : `<button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>`}</article>`).join("")}</div></section>`;
+      <pre class="ip-pre">${esc(x.prompt)}</pre>${matOn ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-remat="${i}" data-cap="${esc(captionOf(x.prompt))}" title="Gemini가 만든 그림을 넣으면 사진만 잘라 흰 테두리(사진 폭 97%·위좌우 1.5%·아래 8%)와 설명 줄(아래 흰 띠 정가운데)을 정확히 다시 붙여요">그림 넣고 테두리 맞추기</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : wmTool(x, i) ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>${wmTool(x, i)}</div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : DRAFT?.style === "wp" ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-wmfix="${i}" data-final="" title="받은 그림을 넣으면 이미지 목록의 파일명으로 WebP 저장">그림 넣고 WebP 저장</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : `<button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>`}</article>`).join("")}</div></section>`;
 }
 function dduPart(md) { const m = (md || "").match(/■\s*떠나셈 안내[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 떠나셈 안내\n" + m[1].trim()) : ""; }  // 초안에 저장된 떠나셈 안내(국내 여행·맛집 · 허브 12/2)
 function refsPart(md) { const m = (md || "").match(/■\s*참고한 공식 자료[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 참고한 공식 자료\n" + m[1].trim()) : ""; }
@@ -1617,7 +1617,7 @@ function renderDrafts() {
       <div class="row-end"><button class="btn" type="button" id="dvReviseCancel">닫기</button><button class="btn dark" type="button" id="dvReviseGo">고치기 시작 ✍</button></div>
     </div>
     ${d.fact_check ? `<details class="dv-sources dv-facts"><summary>사실 대조: 빠진 것 ${d.fact_check.missing.length} · 생긴 것 ${d.fact_check.new.length}</summary><ul>${d.fact_check.missing.map(x => `<li>빠짐: ${esc(x)}</li>`).join("")}${d.fact_check.new.map(x => `<li>생김: ${esc(x)}</li>`).join("")}</ul></details>` : ""}
-    ${d.visit ? visitBarHTML(d) : d.style === "wp" ? wpCardHTML(d.text) + promptCardsHTML(d.text, "", null) : promptCardsHTML(d.text, d.img_state, d.img_wait)}
+    ${d.visit ? visitBarHTML(d) : (d.style === "wp" ? wpCardHTML(d.text) : "") + promptCardsHTML(d.text, d.img_state, d.img_wait)}
     ${d.sources?.length ? `<details class="dv-sources"><summary>AI가 확인한 웹 자료 ${d.sources.length}개</summary><ul>${d.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join("")}</ul></details>` : ""}
     ${DRAFT_MODE === "edit"
       ? `<textarea id="dvText" class="dv-text" spellcheck="false">${esc(d.text)}</textarea><div class="row-end"><span class="muted" id="dvSaved"></span><button class="btn dark" id="dvSave">고친 내용 저장</button></div>`
@@ -1635,7 +1635,6 @@ function renderDrafts() {
   const imgRedo = async () => {
     if (!confirm("전체 수정: 본문은 그대로 두고 이미지 프롬프트 전체를 새로 쓸까요? (이 초안을 덮어쓰고, 되돌리기 가능)")) return;
     // 자동 작성 모드: 그림 지시문 칸만 지금 그림 틀로 다시 씀(초안 전체를 다시 쓰지 않음 · 붙여넣기 창 안 뜸, 허브 2026-11-30)
-    if (d.style === "wp") return writeDraft({ ...base(), revise_instruction: "본문·참고한 공식 자료·관련 글·카테고리·태그는 한 글자도 바꾸지 말고 그대로 두세요. 맨 끝의 '■ 이미지 목록'과 '■ Gemini 이미지 프롬프트'만 작가 지침 5절(대표: 배경 #F7F6F2·글자 #1E1E1E·강조색 1가지·글자 15자 이내 / 본문: 흰 바탕 도식, 회색·검정 선 + 같은 강조색, 본문과 같은 숫자)대로 다시 쓰세요. 이미지 목록과 지시문은 같은 번호·같은 수, 지시문은 [📸 이미지 #N: 대표|본문 · 파일명] 머리와 ~~~ 울타리 안 영어 한 단락." });  // 워드프레스: 네이버 그림 틀로 다시 쓰지 않음
     if ((STATE.ai || {}).provider !== "manual") return writeDraft({ imgframe: true, target_id: d.id, keyword: d.title || d.keyword });
     await writeDraft({ ...base(),
       revise_instruction: "본문·참고한 공식 자료·태그는 한 글자도 바꾸지 말고 그대로 두세요. '■ Gemini 이미지 프롬프트' 부분만 작가 지침의 '그림 틀'(이 글 종류의 꼴: 일상 정보·할인 A, 문화·읽을거리 G, 여행 T2 · 특별 이벤트 상품이면 '특별 이벤트 상품 그림')과 장수 규칙에 따라 전면 다시 쓰세요: 대표 1장 + 보여 줄 내용이 있는 소제목마다 1장(3~6장), 이미지마다 '전하는 핵심'(본문 문장)을 먼저 정하고, 본문의 고유 대상이 주인공이며, 그림 글자는 꼴이 정한 것만 씁니다. 내용과 상관없는 분위기 이미지는 빼세요. 본문 속 [📸 이미지 #N …] 자리 표시도 새 프롬프트와 번호·개수를 맞추세요." });
@@ -2542,9 +2541,10 @@ function wpHtml(md) {  // 워드프레스 블록 표기(<!-- wp:… -->)로: 블
   const info = wpInfo(md), L = wpBody(md).replace(/\r/g, "").split("\n");
   const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   const blk = (name, attrs, inner) => `<!-- wp:${name}${attrs ? " " + JSON.stringify(attrs) : ""} -->\n${inner}\n<!-- /wp:${name} -->`;
-  const P = (x, small) => small ? blk("paragraph", { fontSize: "small" }, `<p class="has-small-font-size">${x}</p>`) : blk("paragraph", null, `<p>${x}</p>`);
+  const LH = { typography: { lineHeight: "1.9" } };  // 줄 간격 한 단계 넓힘(테마 기본 약 1.7 → 1.9 · 호규상 12/7 "줄간 거리 너무 좁아 … 한 단계 더 넓히면")
+  const P = (x, small) => small ? blk("paragraph", { fontSize: "small", style: LH }, `<p class="has-small-font-size" style="line-height:1.9">${x}</p>`) : blk("paragraph", { style: LH }, `<p style="line-height:1.9">${x}</p>`);
   const H = (x, lv) => { const L2 = lv + 1; return blk("heading", { level: L2 }, `<h${L2} class="wp-block-heading">${esc(x)}</h${L2}>`); };  // 소제목 ## → H3, ### → H4(호규상 12/7 "소제목 크기 : H3")
-  const LIST = (items, ol) => blk("list", ol ? { ordered: true } : null, `<${ol ? "ol" : "ul"} class="wp-block-list">${items.map(x => `<!-- wp:list-item -->\n<li>${x}</li>\n<!-- /wp:list-item -->`).join("")}</${ol ? "ol" : "ul"}>`);
+  const LIST = (items, ol) => blk("list", ol ? { ordered: true, style: LH } : { style: LH }, `<${ol ? "ol" : "ul"} style="line-height:1.9" class="wp-block-list">${items.map(x => `<!-- wp:list-item -->\n<li>${x}</li>\n<!-- /wp:list-item -->`).join("")}</${ol ? "ol" : "ul"}>`);
   const IMG = x => blk("image", null, `<figure class="wp-block-image"><img alt="${esc(x.alt)}"/></figure>`);  // 빈 이미지 블록 = 편집기에서 그 자리에 '업로드' 칸
   const out = [], imgAt = {};
   info.imgs.filter(x => x.kind === "본문").forEach(x => { const k = x.where.replace(/\s*아래\s*$/, "").trim(); (imgAt[k] = imgAt[k] || []).push(x); });
@@ -2569,7 +2569,7 @@ function wpHtml(md) {  // 워드프레스 블록 표기(<!-- wp:… -->)로: 블
       let j = i; while (j < L.length && !L[j].trim()) j++;
       const cap = j < L.length && /^\(?\s*자료\s*[:：]/.test(L[j].trim()) ? (i = j + 1, L[j].trim()) : "";
       const cell = (c, k, tag) => `<${tag}${align[k] ? ` class="has-text-align-${align[k]}" data-align="${align[k]}"` : ""}>${inl(c)}</${tag}>`;
-      out.push(blk("table", null, `<figure class="wp-block-table"><table class="has-fixed-layout"><thead><tr>${(rows[0] || []).map((c, k) => cell(c, k, "th")).join("")}</tr></thead><tbody>${rows.slice(1).map(r => `<tr>${r.map((c, k) => cell(c, k, "td")).join("")}</tr>`).join("")}</tbody></table>${cap ? `<figcaption class="wp-element-caption">${inl(cap)}</figcaption>` : ""}</figure>`));
+      out.push(blk("table", { hasFixedLayout: false, style: LH }, `<figure style="line-height:1.9" class="wp-block-table"><table><thead><tr>${(rows[0] || []).map((c, k) => cell(c, k, "th")).join("")}</tr></thead><tbody>${rows.slice(1).map(r => `<tr>${r.map((c, k) => cell(c, k, "td")).join("")}</tr>`).join("")}</tbody></table>${cap ? `<figcaption class="wp-element-caption">${inl(cap)}</figcaption>` : ""}</figure>`));
       continue;
     }
     if (isLi(s, true) || isLi(s, false)) {
@@ -3068,15 +3068,18 @@ document.addEventListener("click", async e => {
   try { const blob = await new Promise(ok => r.canvas.toBlob(ok, "image/png")); await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("그림을 복사했어요 — 네이버 편집기에 붙여 넣으세요"); }
   catch (err) { toast("이 브라우저에서는 그림 복사가 안 돼요 — ‘PNG 받기’로 받아 주세요"); }
 });
-/* 워드프레스 그림 저장: 흰 띠를 잘라 낸 16:9 그림 → 대표 1200×675·본문 1600×900, WebP 300KB 이하(대표 규격 · 호규상 12/7 포맷 5절), 파일명은 '■ 이미지 목록' 그대로 */
+/* 워드프레스 그림 저장: 네이버와 같은 그림(Gemini는 흰 띠를 잘라 워터마크 없앰) → 대표 가로 1200px·본문 긴 변 1600px, WebP 300KB 이하, 파일명은 '■ 이미지 목록' 그대로(호규상 12/7 "워드프레스에도 워터마크 없는 이미지") */
 async function drawWpImg(i, r) {
   const box = document.getElementById("ipRemat" + i);
   const info = wpInfo(DRAFT.text), it = info.imgs[+i] || {}, lead = it.kind ? it.kind === "대표" : +i === 0;
-  const W = lead ? 1200 : 1600, H = Math.round(W * 9 / 16);
+  // 비율은 그대로(네이버와 같은 그림): 대표는 가로 1200px, 본문은 긴 변 1600px 이하(키우지 않음)
+  const sw = r.canvas.width, sh = r.canvas.height, k = Math.min(1, lead ? 1200 / sw : 1600 / Math.max(sw, sh));
+  const W = Math.round(sw * k), H = Math.round(sh * k);
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
   g.imageSmoothingQuality = "high"; g.drawImage(r.canvas, 0, 0, W, H);
-  let q = 0.9, blob = null;
-  for (; q >= 0.4; q -= 0.1) { blob = await new Promise(ok => cv.toBlob(ok, "image/webp", q)); if (!blob || blob.size <= 300 * 1024) break; }
+  // 화질 최대(호규상 12/7 "이미지의 퀄리티와 짜임새를 최고로"): 0.95부터, 대표만 300KB(포맷 규격)를 넘으면 한 단계씩 낮춤
+  let q = 0.95, blob = null;
+  for (; q >= 0.5; q -= 0.05) { blob = await new Promise(ok => cv.toBlob(ok, "image/webp", q)); if (!blob || !lead || blob.size <= 300 * 1024) break; }
   if (!blob || blob.type !== "image/webp") blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", 0.85));
   const name = (it.file || `image-${+i + 1}.webp`).replace(/\.(webp|jpe?g)$/i, "") + (blob.type === "image/webp" ? ".webp" : ".jpg");
   const url = URL.createObjectURL(blob); WMFIX[i].wp = { blob, name };
