@@ -48,6 +48,12 @@ def _boom(*a, **k): raise OSError("blocked")
 _u.urlopen = _boom
 ok(writer.wp_site_context(force=True) == "", "사이트를 못 읽으면 빈 글(지침 4절대로 '확인 필요')")
 _u.urlopen = _real
+f = writer.local_fix(t)
+ok(f.count("Wide 4:3 image, ") == 2 and f.count(writer.WHITE) == 2 and writer.local_fix(f) == f, "지시문 첫머리 'Wide 4:3 image,'·끝 흰 띠 문장을 프로그램이 붙임(두 번 해도 같음)")
+ok(writer.check_draft(f, "wp", img=True)["ok"], "붙인 뒤에도 wp 검사 전부 통과")
+nop = t[:t.find("■ Gemini 이미지")]
+ok(any(not x["ok"] and "Gemini 이미지 프롬프트" in x["name"] for x in writer.check_draft(nop, "wp", img=True)["items"]), "Gemini 지시문이 없으면 걸림(호규상 12/7 \"AI로 만들거야\")")
+ok("Gemini AI" in sp and "#F7F6F2" in sp, "요청문: 이미지는 Gemini가 만듦·대표 배경색")
 app_src = rd("app.py")
 ok(app_src.count("writer_guide_wp.md") >= 2, "app.py 업데이트·복구 파일 목록에 wp 지침")
 ok('data-ws="wp"' in rd("static/index.html") and 'wp: "워드프레스"' in rd("static/app.js"), "화면 글 종류에 워드프레스")

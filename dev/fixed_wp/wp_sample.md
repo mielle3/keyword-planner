@@ -92,5 +92,16 @@
 #벡터와스칼라 #벡터스칼라차이 #벡터크기 #스칼라량
 
 ■ 이미지 목록
-1. 대표 | 파일명: vector-and-scalar-cover.webp | alt: 크기와 방향을 나타내는 화살표 하나와 눈금 하나를 나란히 둔 대표 그림 | 위치: 맨 위 대표 | 만드는 법: 1200×675, 배경 #F7F6F2, 글자 #1E1E1E, 강조색 1가지, 글자 '벡터와 스칼라'·'크기와 방향'
-2. 본문 | 파일명: vector-components.webp | alt: 가로 3, 세로 4인 벡터와 크기 5를 보여 주는 직각삼각형 도식 | 위치: 벡터 크기 구하는 법 아래 | 만드는 법: 직접 만든 도식, 4:3, 흰 바탕 + 회색·검정 선 + 강조색 1가지
+1. 대표 | 파일명: vector-and-scalar-cover.webp | alt: 크기와 방향을 나타내는 화살표 하나와 눈금 하나를 나란히 둔 대표 그림 | 위치: 맨 위 대표 | 만드는 법: 1200×675, 배경 #F7F6F2, 글자 '벡터와 스칼라'·'크기와 방향', 강조색 청록
+2. 본문 | 파일명: vector-components.webp | alt: 가로 3, 세로 4인 벡터와 크기 5를 보여 주는 직각삼각형 도식 | 위치: 벡터 크기 구하는 법 아래 | 만드는 법: 가로 3·세로 4·빗변 5 직각삼각형 도식, 16:9
+
+■ Gemini 이미지 프롬프트
+[📸 이미지 #1: 대표 · vector-and-scalar-cover.webp]
+~~~
+A calm flat editorial cover on a plain warm off-white background #F7F6F2 with generous empty space. On the left, one bold teal #1F8A84 arrow pointing up-right with a small arrowhead, and beside it a plain gray number line with tick marks and no arrow, showing direction versus size only. On the right, two lines of bold Korean sans-serif text in dark charcoal #1E1E1E: "벡터와 스칼라" large, and below it "크기와 방향" smaller. Only one accent color (teal). No stickers, no speech bubbles, no text boxes, no gradients, no 3D, no extra colors.
+~~~
+[📸 이미지 #2: 본문 · vector-components.webp]
+~~~
+A precise flat diagram on a pure white background: a right triangle drawn with thin dark gray lines, the horizontal side labeled "3", the vertical side labeled "4", and the hypotenuse drawn as a bold teal #1F8A84 arrow labeled "5" from the bottom-left corner to the top-right corner, with a small right-angle mark. Clean thin black axis lines, no grid clutter, no shadows, only one accent color (teal), labels in a simple sans-serif.
+~~~
+
