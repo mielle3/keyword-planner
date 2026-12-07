@@ -256,6 +256,7 @@ GUIDE_FILES = {"info": "writer_guide.md", "essay": "writer_guide_essay.md", "dea
 # 문화 섹션(영화·드라마·OTT·책·전시·공연·음악·축제·문화유산): 글은 읽을거리형과 같고 이미지 규칙만 다름
 CULTURE_RE = re.compile(r"영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니메이션|웹툰|(?<![정대산방시])책(?![임정])|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|"
                         r"전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우")
+OLD_WP_GUIDES = {"182761f6d07814c6e6335dd7159b4322974f998649086735c478b24a4610c2b9"}  # v291 워드프레스 지침(쓰는 방법 7절 넣기 전)
 OLD_DEAL_GUIDES = {"41b1c0da56b332cb7aef0c980acc79f4d4d10635d9d3a08d7388dd101e026093", "ae605a7409b97112a779882a59f58790abc821a622cea9410e7a09987b1307ff", "5d9dd5b6a9288afc8341fa8716680c15218f396aa2bd283fff5e0a2e946aa0bc", "8b14e9ee989eccae092bf93f9df50021949320f006f79242949e0bd48d0ebe84", "dc9d6da91ea581bac14a51318f4ab8f6b66d8a0036f5566e1bf0173dd68a172f", "ef939209dcdacb630491173addf5618553917a579cdcff4c632fb8521fed99cb", "d1917946c6e93ec2b9d463aeeb30d99ea4a00001b7b4aef7d78b6bcee6ee033e", "b40041a1d08a47c183792fa4a909592acee5acb3ac37e9a77d512667648d36ab", "02e881f9de10576f8c5d0c91957032dec1e97b568879e02df0333691ad3b8274", "2ecf82d5a4af2694aa6227f3e64072e8cb84ae5bb69fe2bb4529e02d8cb7b801", "5fd187e07fdd7dc163ed0534d698f58a4d5d1b6fd5ff765e3feab6581c21e29c", "82773fb08793cc6c5f524fb8a8f029bad7782d2eb34909fce44b008245a675dd", "a8a784e4b986efa7d691c58f05e97e90bd1822ff398e129532531b4ef769fd62", "a901bcfb1983d2aa64df5496e2c1fb2769dafb646427377eb7357774cd602eea", "7c2477d5ea249a5269317ef618c07808cafcdddd044eba223d870ac68b037186", "ab575ad940c8c31d513f4573d83ab9cf7c1495ef4ac803ebd8ac970eca23b29f", "937bac242463ee708953660e9f12e231c700f68323f5b558276e67d4e790a738", "1d5bbb36c09a181ebceb231ced7c172d35ff26086a8de08a5b0180238c25a3f5", "d308fdbe8fb757d90a4fd9751cccb9adcb876d4d1428f3df9f2d7b3b99099b54", "e7415836292f142bc944f7418ea101ad720e3f9f7598c519a06ca925ad0980bc", "4014c4999629fccc549fd2e163f9cfa193d5a7d2bb22b4545fb4b8067b7d53e8", "8e74b3dabe11e34c5c530971badb57e9fb89049c5f35efbaf198dfcc0b05e273", "80fddc58357c63e8b6e03de4c69cf7642c9a3fcc2dabc853ce5e2d535362ebdd", "81f0950ca3b06537fc3faeacbcaff6703aaa782d10b0339b698af8741efed77e", "dfe86bb0432fe8d59c7d35baf5c5bc1baecf2a9167df3c3064df3016fc532fe5", "0eee97ae8c93a9fbef0af2883cf04b308af37cc410c130189477cd8b89bd48c6", "a6cbace9f8cb20599aaeb644401945f4c2fdd824bad9030ee6ab768b899d86d7", "49123075f2a0bf869bfa72b4bd187e032bf35947bb38be52ca2510c6a075b44b", "3040236990cc6ca80adc36ca74333e2816cca7e562a69514595b4170fea818fe", "6eb063018df264486bff73a9cf1549b70850ca6bee480716033b6c5636d0105d", "e03c8f6aa455ce32bf792c589385819d4aab372157baf7e21f840cee2f7566b5", "1018ac17aebb9a0d16e57cc5faa95e3270eb0e9d21de0cae19aabbe0bf19352f", "99cea8311c1ed65893a4aca0d4aaba3d213aecf0df61eb7e0ce4ffd57645217d", "46c2ae2c206e2f7255063b571cc3f517636f043abf610df16939717975b6bc0b", "1acbf01d65ddbf7e7ea10ab223de91e74f128f218c4f0e5d701bc34a97988f82", "bc3503d55866c75ad3642e874efae2daaee2f5b758851b7c601fc215104417cd", "9891cd51110bc0dc138f2859cbc9c1715770914b33b3d68fc9a69c3996ee9299", "bc6b418112dad30b071f38f0a6e08fe99c424a8e7df3b5e2b3a1691968a1dffa", "7d328ebf89ac500706d0f9c25963432d4242565e3da2f1e9529b4eb0f6a632c3", "816b271946dcea6d9ef61b2d55ab039e218261cb16d7fad873d57143ad882787", "0fa3a123a4ded1fa1142a19c7207a99e194ecebb707207c1717de7c19119cd55", "f1d6dab62aabc207a17be9c76e5215e1cbcb9e14dd6d6777721dc71b8e76e9c9", "ac3c31740a3c17c65fe568a84d82d6e35569aa49199e04e0a2fad45058130c68", "35a24192ba720db6bf1eaa1d47cf755e74d8772bd1d9158a86518472b80632c7", "4c33849351747cd08422b3780842e2c4cc3c463e5aa83973d2248d92c23017a4", "4a2b8821b0efbb5c5ea1498ac66c071e16a10df94c0e8804b756b3349403b5cc", "6428ac856d5eddc9cf61b2f1db72634efd3b2ee0bb60a27807c41c2e5e3cb078", "57d553116455c8d571882f156b87b699c1ffca3affc52bdd89fdafe28395b346", "5125be05039330d329adf0248a5f737aec6bdfbcd78ea8c3d55cfd6305bb7898", "a996b39232c6d3301ef2ed618c2429c0dcda5129b0087f3d70b8bb8cb5c07ec9", "7758d0aa1840332f1aa7c308ac3bfee931071444718c1ed37253de8c4e5ba856", "8fe2b2221d8409f51fded5316ecb1ee2ae158119bb56e7f3480d4e406492f6f5", "a78d39a4eca802c85321a5e58b8c9bf6aa682f3bc965aa7bd830271f62cd6c02", "1ea3bc54df202452108d94303693d97d2d03af217df979c6492bd50fff4abe89", "e3fcefc11d16df24aee487b5f9d0f91f1f812b0c661800cc80c3035373990114", "ee6dd3684b17c94ee03962a69eb5276a45d4c2481829f31bea9e1fb9cbe36f90", "6b55a9c9027df6edb6edb0e4e7a6a373a7dbc331ed5f7b4c7a18bda8a5093c76", "8d3a5790537d218a41286a849dfae061c8be637b331be44f416915ab33f13fa0", "2e89ca129de16b8d17b3cc2b6e9ff1f0ee1eced8cab0fb7933c7ba50eb90f607", "de03160a2180a98424ce1b83490cac780822805ef5ef4d7b8524b5d9dd1b92bc", "630d625ce119fda6136d2b61fc362fd1ca864200af7c5506f24481ea0e3f1b42", "1236c80d084fa0ec1dbd9d1cc93e651f14c63ea8634875fe0f93b88004a83a1e", "b6f576099c0177811aaba58d82a0c054bbdcd661d8d73d92b7da92088360abf3", "ef714a4751cb6e8f163634329da698bc9733fb280c538a7c8056a624c0bb41c9", "e90e6b081db348c81e8a6db390e6dfc77f4fe2b2441d653cd72a29ca15b056f5", "eb6cf6538685a58580f804568b1244da811c1755c0ae7a3bcdb2182965a8a39d", "6bb7940776d446bcd5f7ecd7d6c4c0f76d8a391f7c009bb270b07f9ae8796a6a"}
 DEAL_RE = re.compile(r"할인|블프|블랙프라이데이|사이버먼데이|직구|핫딜|특가|쿠폰|프로모션|캐시백|최저가|세일|타임딜|사전예약|사전 예약|"
                      r"얼리버드|예매 오픈|티켓 오픈|티켓팅|예매|요금제|통신사 혜택|카드 혜택|광군제|아마존|알리|테무|쿠팡 로켓|정가")
@@ -378,7 +379,7 @@ class Store:
             base = base_path.read_text(encoding="utf-8").strip()
         except OSError:
             base = ""
-        old = {"essay": OLD_ESSAY_GUIDES, "visit": OLD_ESSAY_GUIDES, "culture": OLD_ESSAY_GUIDES, "deal": OLD_DEAL_GUIDES, "wp": set()}.get(style, OLD_DEFAULT_GUIDES)
+        old = {"essay": OLD_ESSAY_GUIDES, "visit": OLD_ESSAY_GUIDES, "culture": OLD_ESSAY_GUIDES, "deal": OLD_DEAL_GUIDES, "wp": OLD_WP_GUIDES}.get(style, OLD_DEFAULT_GUIDES)
         if fp != guide_fingerprint(default) and (fp == base or fp in old):  # ① 고치지 않은 지침 → 통째 교체
             text = default
             path.write_text(text, encoding="utf-8")
@@ -617,12 +618,45 @@ def build_memory(store, cfg, saved):
 
 # ------------------------------------------------------------------ AI에게 보낼 요청
 
+WP_SITE = "https://booknstudy.com"  # 워드프레스 글을 올리는 사이트(호규상 12/7 포맷)
+_WP_CACHE = {"at": 0.0, "text": ""}
+
+
+def wp_site_context(force=False):
+    """워드프레스 공개 REST(/wp-json/wp/v2)에서 카테고리·최근 글 100편을 읽어 요청문에 붙일 글로. 못 읽으면 빈 글(지침 4절대로 '확인 필요').
+    성공은 6시간, 실패는 10분 동안 다시 읽지 않음."""
+    import html as _html
+    if not force and time.time() - _WP_CACHE["at"] < (21600 if _WP_CACHE["text"] else 600):
+        return _WP_CACHE["text"]
+    txt = ""
+    try:
+        def get(path):
+            req = urllib.request.Request(WP_SITE + path, headers={"User-Agent": "keyword-planner"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                return json.loads(r.read().decode("utf-8"))
+        cats = get("/wp-json/wp/v2/categories?per_page=100&_fields=id,name,count")
+        posts = get("/wp-json/wp/v2/posts?per_page=100&_fields=title,link,categories")
+        cname = {c["id"]: _html.unescape(c.get("name") or "") for c in cats}
+        ls = ["■ 사이트 카테고리 (이 안에서 1개만 고름)", ", ".join(cname[c["id"]] for c in cats if c.get("count")) or "(없음)", "",
+              "■ 사이트 글 목록 (관련 글 2개는 이 안에서만, 주소 그대로 · 제목 – 주소 · 카테고리)"]
+        for p in posts:
+            t = re.sub(r"<[^>]+>", "", _html.unescape((p.get("title") or {}).get("rendered") or "")).strip()
+            if t and p.get("link"):
+                ls.append(f"- {t} – {p['link']} · {', '.join(cname.get(i, '') for i in p.get('categories') or [])}")
+        txt = "\n".join(ls) if len(ls) > 4 else ""
+    except Exception:
+        txt = ""
+    _WP_CACHE.update(at=time.time(), text=txt)
+    return txt
+
+
 def draft_request(item, cfg, today):
     """요청문 + AI 초안 창에서 고른 그림 포맷(자동 작성·붙여넣기 모두 · 호규상 11/30 "이미지 포맷 → 여행/맛집/정보")."""
     refresh_remote_rules()  # 그림 틀·작가 지침은 저장소 최신으로(글마다 업데이트하지 않게)
     out = _draft_request(item, cfg, today)
     if (item.get("style") or "") == "wp":  # 워드프레스 글: 네이버 그림 포맷 안내 없음(그림은 '■ 이미지 목록'에 파일명·alt·위치만)
-        return out
+        site = wp_site_context()  # 사이트의 실제 카테고리·글 목록 → 관련 글 주소·카테고리를 지어내지 않고 고름(지침 8절)
+        return out + ("\n\n" + site if site else "")
     note = img_format_note(item.get("img_format"), f"{item.get('keyword', '')} {' '.join((item.get('brief') or {}).get('titles') or [])}", item.get("style") or pick_style(item))
     lead = LEAD_STYLE_NOTE.get(item.get("lead_style") or "")
     return out + ("\n\n" + note if note else "") + ("\n\n" + lead if lead else "")
@@ -1859,6 +1893,17 @@ def check_wp(text):
     no_alt = [r for _, r in imgs if not re.search(r"alt\s*[:：]\s*\S", r)]
     q = len(re.findall(r"[가-힣](?:나요|까요|을까|ㄹ까|니까요|니까)\s*\?", body))
     _left, _phr = ai_tone_issues(body)
+    def _has(hay, kw):  # 낱말마다(조사 떼고) 다 들어 있으면 들어간 것으로 봄 — '벡터와 스칼라 차이' → 벡터·스칼라·차이
+        h = (hay or "").replace(" ", "")
+        ws = [re.sub(r"(와|과|의|을|를|은|는|이|가|로|으로)$", "", w) or w for w in (kw or "").split()]
+        return bool(ws) and all(w in h for w in ws)
+    intro = body.split("\n## ")[0] if "## " in body else ""
+    miss_main = [n for n, ok in (("도입", _has(intro, main_kw)), ("요약문", _has(summ, main_kw)), ("H2", any(_has(h, main_kw) for h in h2n))) if main_kw and not ok]
+    heads = " ".join(re.findall(r"(?m)^#{2,3}\s+(.+)$", body))
+    miss_sub = [x.strip() for x in subs if not _has(heads, x.strip())]
+    n_main = body.replace(" ", "").count(main_kw.replace(" ", "")) if main_kw else 0  # 붙여 쓴 그대로 되풀이한 횟수
+    n_tbl = len(re.findall(r"(?m)^\|\s*:?-{2,}", body))
+    n_src = len(re.findall(r"(?m)^\s*\(?\s*자료\s*[:：]", body))
     items = [
         ("기획: 메인 키워드 1개·보조 키워드 2~3개·검색 의도", bool(main_kw) and 2 <= len(subs) <= 3 and bool(line("검색 의도")), f"보조 {len(subs)}개"),
         ("제목 1개·메인 키워드 포함·한글 20~40자", n_title >= 1 and bool(main_kw) and main_kw.replace(" ", "") in title.replace(" ", "") and 20 <= len(title) <= 40, f"{len(title)}자" if title else "없음"),
@@ -1876,6 +1921,10 @@ def check_wp(text):
         ("이미지 목록: 대표 1장 + 본문 이미지는 H2 수 이하", sum(1 for k, _ in imgs if k == "대표") == 1 and n_body_img <= max(len(h2n), 1), f"대표 {sum(1 for k, _ in imgs if k == '대표')}·본문 {n_body_img}장"),
         ("이미지 파일명 영문-소문자.webp·jpg · alt 있음", bool(imgs) and not bad_names and not no_alt, ", ".join(bad_names[:3]) + (" · alt 빠짐" if no_alt else "")),
         ("네이버용 칸 없음 (Gemini 이미지 프롬프트·📸 자리·네이버 태그)", "■ Gemini 이미지" not in t and "[📸" not in t and "■ 네이버 블로그" not in t, ""),
+        ("메인 키워드: 도입 첫 문단·요약문·H2 한 곳에 들어감", bool(main_kw) and _has(intro, main_kw) and _has(summ, main_kw) and any(_has(h, main_kw) for h in h2n), ", ".join(miss_main)),
+        ("보조 키워드가 소제목(H2·H3)에 들어감", bool(subs) and not miss_sub, "빠짐: " + ", ".join(miss_sub) if miss_sub else ""),
+        ("메인 키워드 억지 반복 없음 (본문 1,000자당 4번 이하)", n_main <= max(4, chars * 4 // 1000), f"{n_main}번"),
+        ("표 아래 '자료: 기관(날짜)'", n_tbl == 0 or n_src >= n_tbl, f"표 {n_tbl}개 · 자료 줄 {n_src}개"),
         ("의문형 문장 없음", q == 0, f"{q}개" if q else ""),
         ("AI 말투 없음 (해요체·상투 표현)", _left == 0 and not _phr, ", ".join(([f"해요체 {_left}곳"] if _left else []) + _phr[:4])),
     ]
@@ -3535,7 +3584,7 @@ def local_fix(text):
 
 
 # AI에게 다시 쓰게 할 만큼 큰 문제 (나머지는 프로그램이 고치거나 화면에 표시만)
-MAJOR = ("기획", "슬러그", "요약문", "도입 2~3줄 뒤 H2", "마지막 H2", "이미지 목록: 대표", "제목 1개", "핵심만 먼저", "한눈에 보기", "소제목 5~6개", "소제목 3~6개", "소제목 1~5", "표 3개", "대표 제품 실가격", "이미지 삽입", "Gemini 카드뉴스", "Gemini 이미지 프롬프트", "자주 묻는", "섹션마다 핵심", "그림 지시문")
+MAJOR = ("기획", "슬러그", "요약문", "도입 2~3줄 뒤 H2", "메인 키워드: 도입", "보조 키워드가 소제목", "마지막 H2", "이미지 목록: 대표", "제목 1개", "핵심만 먼저", "한눈에 보기", "소제목 5~6개", "소제목 3~6개", "소제목 1~5", "표 3개", "대표 제품 실가격", "이미지 삽입", "Gemini 카드뉴스", "Gemini 이미지 프롬프트", "자주 묻는", "섹션마다 핵심", "그림 지시문")
 
 
 def _needs_rewrite(chk):

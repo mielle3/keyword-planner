@@ -1,0 +1,32 @@
+// 워드프레스 본문 복사(wpHtml) 시험: 견본 글 → h2·h3·표(자료 설명)·목록·굵게·이미지 자리·출처 링크, 네이버 서식 없음 (호규상 12/7 "편집을 안해도 되도록")
+// 실행: node dev/check_wp_html.js
+const fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, "..");
+const src = fs.readFileSync(path.join(ROOT, "static/app.js"), "utf8");
+const a = src.indexOf("function wpField("), b = src.indexOf("async function copyWp(");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const F = new Function("esc", src.slice(a, b) + "; return { wpHtml, wpInfo, wpBody };")(esc);
+const md = fs.readFileSync(path.join(ROOT, "dev/fixed_wp/wp_sample.md"), "utf8");
+const h = F.wpHtml(md), info = F.wpInfo(md);
+let bad = 0;
+const ok = (c, m) => { console.log((c ? "✓ " : "✗ ") + m); if (!c) bad++; };
+const cnt = re => (h.match(re) || []).length;
+ok(cnt(/<h2 class="wp-block-heading">/g) === 5 + 1 && cnt(/<h3 class="wp-block-heading">/g) === 2, `소제목 h2 ${cnt(/<h2 /g)}개(본문 5 + 참고 자료 1)·h3 ${cnt(/<h3 /g)}개`);
+ok(cnt(/<figure class="wp-block-table">/g) === 2 && cnt(/<figcaption[^>]*>자료/g) === 2, "표 2개 모두 '자료:' 줄이 표 설명으로 붙음");
+ok(/has-text-align-right/.test(h), "오른쪽 정렬 표(숫자 칸) 정렬 유지");
+ok(cnt(/<ul class="wp-block-list">/g) >= 3 && /<li>벡터와 스칼라 차이는 방향입니다/.test(h), "목록·정리 3줄이 목록 블록으로");
+ok(/^<!-- wp:paragraph -->\n<p><strong>벡터와 스칼라의 차이는 방향입니다/.test(h), "도입 첫 문장 굵게(첫 블록)");
+const im = h.indexOf("<!-- wp:image"), hh = h.indexOf(">벡터 크기 구하는 법</h2>");
+ok(cnt(/<!-- wp:image/g) === 1 && im > hh && h.slice(hh, im).split("<p>").length === 2 && /<img alt="가로 3, 세로 4인/.test(h), "본문 이미지 빈 블록(alt 포함)이 '벡터 크기 구하는 법' 소제목 아래 첫 문단 다음");
+ok(!/cover\.webp/.test(h), "대표 이미지는 본문에 넣지 않음(글 정보 칸으로)");
+ok(/<a href="https:\/\/www\.moe\.go\.kr\/"[^>]*>교육부 「2015 개정 교육과정 과학과 교육과정」/.test(h), "출처는 기관·자료 이름에 링크");
+ok(!/함께 보면 좋은 글/.test(h), "주소 없는 관련 글은 본문에 넣지 않음");
+ok(!/se-|nanummaruburi|■|\[본문 시작\]|\*\*|^#/m.test(h), "네이버 서식·기획 칸·마크다운 기호 없음");
+const op = cnt(/<!-- wp:[a-z-]+/g), cl = cnt(/<!-- \/wp:[a-z-]+ -->/g);
+ok(op === cl, `블록 여닫음 짝 맞음 (${op}·${cl})`);
+ok(info.title.startsWith("벡터와 스칼라 차이") && info.slug === "vector-and-scalar" && info.tags.length === 4 && info.cat === "물리" && info.catUnsure, "글 정보: 제목·슬러그·태그 4개·카테고리(확인 필요 표시)");
+const md2 = md.replace("등속 직선 운동 공식 정리 – (주소 확인 필요)", "등속 직선 운동 공식 정리 – https://booknstudy.com/uniform-motion/");
+ok(/>함께 보면 좋은 글<\/h2>/.test(F.wpHtml(md2)) && /href="https:\/\/booknstudy\.com\/uniform-motion\/"/.test(F.wpHtml(md2)), "주소 있는 관련 글은 '함께 보면 좋은 글'로 링크");
+if (process.argv[2]) fs.writeFileSync(process.argv[2], h);
+console.log(bad ? `✗ 워드프레스 본문 복사 시험 ${bad}곳 실패` : "✓ 워드프레스 본문 복사 시험 모두 통과");
+process.exit(bad ? 1 : 0);

@@ -1188,6 +1188,13 @@ dialog .mine-body > * { min-width: 0; }  /* 격자 칸이 긴 글자 때문에 �
 .dv-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
 .dv-actions select { height: 38px; }
 .dv-actions a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+/* 워드프레스 글 정보 칸: 이름 · 값 · 복사 세 칸 격자(줄이 길어도 열 유지) */
+.wp-card { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--line, #ddd); border-radius: 10px; }
+.wp-card h3 { margin: 0 0 8px; font-size: 14px; }
+.wp-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 56px; gap: 8px; align-items: start; padding: 6px 0; border-top: 1px solid var(--line, #eee); font-size: 13px; }
+.wp-row > span { overflow-wrap: anywhere; }
+.wp-row .btn.sm { width: 56px; justify-content: center; }
+.wp-warn { color: #a15c00; font-style: normal; font-size: 12px; }
 .dv-sources { margin-bottom: 14px; font-size: 13px; }
 .dv-sources summary { cursor: pointer; font-weight: 700; color: var(--muted); }
 .dv-body { font-size: 15.5px; line-height: 1.85; max-width: 760px; }

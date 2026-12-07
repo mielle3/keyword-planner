@@ -15,7 +15,7 @@ import writer  # noqa: E402
 
 bad = 0
 for f, s in (("writer_guide.md", writer.OLD_DEFAULT_GUIDES), ("writer_guide_essay.md", writer.OLD_ESSAY_GUIDES),
-             ("writer_guide_deal.md", writer.OLD_DEAL_GUIDES), ("writer_guide_wp.md", set())):
+             ("writer_guide_deal.md", writer.OLD_DEAL_GUIDES), ("writer_guide_wp.md", writer.OLD_WP_GUIDES)):
     now = writer.guide_fingerprint((ROOT / f).read_text(encoding="utf-8"))
     revs = subprocess.run(["git", "-C", str(ROOT), "log", "--format=%h", "--", f], capture_output=True, text=True).stdout.split()
     miss = []

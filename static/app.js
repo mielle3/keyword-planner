@@ -1587,7 +1587,7 @@ function renderDrafts() {
           <select id="dvStatus" aria-label="상태">${DRAFT_STATUSES.map(s => `<option ${s === d.status ? "selected" : ""}>${s}</option>`).join("")}</select>
         </div>
         <div class="dv-group">
-          <button class="btn copy-main" id="dvCopyBody" title="글자 크기·굵게·표까지 서식째 복사 → 네이버 글쓰기 화면에 그대로 붙여 넣기">📋 블로그에 붙일 본문 복사</button>
+          ${d.style === "wp" ? `<button class="btn copy-main" id="dvCopyBody" title="소제목·표·목록·출처 링크·이미지 자리까지 → 워드프레스 블록 편집기 본문에 그대로 붙여 넣기">📋 워드프레스에 붙일 본문 복사</button>` : `<button class="btn copy-main" id="dvCopyBody" title="글자 크기·굵게·표까지 서식째 복사 → 네이버 글쓰기 화면에 그대로 붙여 넣기">📋 블로그에 붙일 본문 복사</button>`}
           <a class="btn" href="/api/drafts/${encodeURIComponent(d.id)}/docx" download="${esc((d.created_at || "").slice(0, 10) + "_" + (d.keyword || "초안").replace(/[\\/:*?"<>|]+/g, " ").slice(0, 40) + ".docx")}">docx 저장</a>
         </div>
         <div class="dv-group dv-right">
@@ -1617,14 +1617,15 @@ function renderDrafts() {
       <div class="row-end"><button class="btn" type="button" id="dvReviseCancel">닫기</button><button class="btn dark" type="button" id="dvReviseGo">고치기 시작 ✍</button></div>
     </div>
     ${d.fact_check ? `<details class="dv-sources dv-facts"><summary>사실 대조: 빠진 것 ${d.fact_check.missing.length} · 생긴 것 ${d.fact_check.new.length}</summary><ul>${d.fact_check.missing.map(x => `<li>빠짐: ${esc(x)}</li>`).join("")}${d.fact_check.new.map(x => `<li>생김: ${esc(x)}</li>`).join("")}</ul></details>` : ""}
-    ${d.visit ? visitBarHTML(d) : promptCardsHTML(d.text, d.img_state, d.img_wait)}
+    ${d.visit ? visitBarHTML(d) : d.style === "wp" ? wpCardHTML(d.text) : promptCardsHTML(d.text, d.img_state, d.img_wait)}
     ${d.sources?.length ? `<details class="dv-sources"><summary>AI가 확인한 웹 자료 ${d.sources.length}개</summary><ul>${d.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join("")}</ul></details>` : ""}
     ${DRAFT_MODE === "edit"
       ? `<textarea id="dvText" class="dv-text" spellcheck="false">${esc(d.text)}</textarea><div class="row-end"><span class="muted" id="dvSaved"></span><button class="btn dark" id="dvSave">고친 내용 저장</button></div>`
       : `<div class="dv-body">${draftMd(d.text)}</div>`}`;
   $("#dvStatus").onchange = async e => { DRAFT = await api("/api/drafts/" + d.id, { action: "status", status: e.target.value }); DRAFTS = await api("/api/drafts"); renderDrafts(); toast(`‘${e.target.value}’로 바꿨어요`); };
-  $("#dvCopyBody").onclick = () => copySmart(d.text);
-  if ($("#dvCopyBody2")) $("#dvCopyBody2").onclick = () => { $(".dv-more").open = false; copySmart(d.text); };
+  const cp = d.style === "wp" ? copyWp : copySmart;  // 워드프레스 글은 블록 편집기용 HTML로
+  $("#dvCopyBody").onclick = () => cp(d.text);
+  if ($("#dvCopyBody2")) $("#dvCopyBody2").onclick = () => { $(".dv-more").open = false; cp(d.text); };
   $("#dvCopyAll").onclick = () => copy(d.text);
   $("#dvCopyPlain").onclick = () => copy(bodyPart(d.text).replace(/\*\*(.+?)\*\*/g, "$1").replace(/^>\s?/gm, "") + (refsPart(d.text) ? "\n\n" + refsPart(d.text) : "") + (dduPart(d.text) ? "\n\n" + dduPart(d.text) : "") + "\n\n" + tagsPart(d.text));
   $("#dvDelete").onclick = async () => { if (!confirm("이 초안을 삭제할까요?")) return; DRAFTS = await api("/api/drafts/" + d.id, { action: "delete" }); DRAFT = null; await loadDrafts(); toast("삭제했어요"); };
@@ -2511,6 +2512,106 @@ async function copySmart(md) {
   if (!ok) { toast("복사하지 못했어요 · 다시 눌러 주세요"); return; }
   toast(path === "A" ? "서식째 복사했어요 (경로 A) · 스마트에디터 본문에 붙여 넣으세요" : "복사했어요 (경로 B: 대체 방식이라 서식이 다르게 들어갈 수 있어요)");
 }
+
+/* ---------- 워드프레스(booknstudy.com) 글: 붙여 넣으면 바로 발행할 수 있게 (호규상 12/7 "내가 편집을 안해도 되도록 편집의 묘를 살려줄 것") ----------
+   본문 = 블록 편집기가 그대로 블록으로 바꾸는 HTML(소제목 h2·h3, 표+자료 설명, 목록, 굵게, 출처 링크, 소제목 아래 이미지 자리)
+   글 정보(제목·슬러그·요약문·카테고리·태그·대표 이미지)는 칸마다 따로 복사 */
+function wpField(md, name) { const m = String(md || "").match(new RegExp("(?:^|\\n)■\\s*" + name + "[^:：\\n]*[:：]\\s*([^\\n]+)")); return m ? m[1].trim() : ""; }
+function wpSection(md, name) { const t = String(md || ""), i = t.lastIndexOf("■ " + name); if (i < 0) return ""; const j = t.indexOf("■", i + 1); return t.slice(i, j > 0 ? j : t.length).split("\n").slice(1).join("\n").trim(); }
+function wpInfo(md) {
+  const t = String(md || "");
+  const title = ((t.match(/추천 제목[^\n]*\n+\s*1\.\s*([^\n]+)/) || [])[1] || "").trim();
+  const tags = (wpSection(t, "태그").match(/#[^\s#]+/g) || []).map(x => x.slice(1));
+  const imgs = wpSection(t, "이미지 목록").split("\n").map(l => l.match(/^\s*\d+\.\s*(대표|본문)\s*\|(.+)$/)).filter(Boolean).map(m => {
+    const f = k => ((m[2].match(new RegExp(k + "\\s*[:：]\\s*([^|]+)")) || [])[1] || "").trim();
+    return { kind: m[1], file: f("파일명"), alt: f("alt"), where: f("위치"), how: f("만드는 법") };
+  });
+  const rel = wpSection(t, "관련 글").split("\n").map(l => l.replace(/^\s*[-▪•]\s*/, "").trim()).filter(Boolean).map(l => {
+    const u = (l.match(/https?:\/\/\S+/) || [])[0] || ""; return { title: l.replace(u, "").replace(/\s*[–-]\s*(\(주소 확인 필요\))?\s*$/, "").trim(), url: u };
+  });
+  return { title, slug: wpField(t, "슬러그"), summary: wpField(t, "요약문"), cat: wpField(t, "카테고리").replace(/\s*\(카테고리 확인 필요\)/, ""),
+           catUnsure: /카테고리 확인 필요/.test(wpField(t, "카테고리")), tags, imgs, rel,
+           refs: wpSection(t, "참고한").split("\n").map(l => l.replace(/^\s*[-▪•]\s*/, "").trim()).filter(l => l && !/^\(/.test(l)) };
+}
+function wpBody(md) {  // [본문 시작] ~ 첫 '---' 또는 '■' 앞
+  let t = String(md || ""); const s = t.indexOf("[본문 시작]"); if (s >= 0) t = t.slice(s + 7);
+  const e = t.search(/\n\s*(?:-{3,}\s*\n|■)/); return (e >= 0 ? t.slice(0, e) : t).trim();
+}
+function wpHtml(md) {  // 워드프레스 블록 표기(<!-- wp:… -->)로: 블록 편집기가 변환 없이 그대로 블록으로 받음(표 설명·정렬·빈 이미지 블록까지 유지)
+  const info = wpInfo(md), L = wpBody(md).replace(/\r/g, "").split("\n");
+  const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  const blk = (name, attrs, inner) => `<!-- wp:${name}${attrs ? " " + JSON.stringify(attrs) : ""} -->\n${inner}\n<!-- /wp:${name} -->`;
+  const P = (x, small) => small ? blk("paragraph", { fontSize: "small" }, `<p class="has-small-font-size">${x}</p>`) : blk("paragraph", null, `<p>${x}</p>`);
+  const H = (x, lv) => blk("heading", lv === 3 ? { level: 3 } : null, `<h${lv} class="wp-block-heading">${esc(x)}</h${lv}>`);
+  const LIST = (items, ol) => blk("list", ol ? { ordered: true } : null, `<${ol ? "ol" : "ul"} class="wp-block-list">${items.map(x => `<!-- wp:list-item -->\n<li>${x}</li>\n<!-- /wp:list-item -->`).join("")}</${ol ? "ol" : "ul"}>`);
+  const IMG = x => blk("image", null, `<figure class="wp-block-image"><img alt="${esc(x.alt)}"/></figure>`);  // 빈 이미지 블록 = 편집기에서 그 자리에 '업로드' 칸
+  const out = [], imgAt = {};
+  info.imgs.filter(x => x.kind === "본문").forEach(x => { const k = x.where.replace(/\s*아래\s*$/, "").trim(); (imgAt[k] = imgAt[k] || []).push(x); });
+  let pendingImg = null, i = 0;
+  const flushImg = () => { if (pendingImg) { out.push(...pendingImg.map(IMG)); pendingImg = null; } };
+  const isLi = (x, ol) => ol ? /^\d{1,2}[.)]\s/.test(x) : /^(?:[-*•▪]\s|▪)/.test(x);
+  while (i < L.length) {
+    const s = L[i].trim();
+    if (!s) { i++; continue; }
+    if (/^#{2,3}\s/.test(s)) {
+      flushImg();
+      const lv = s.startsWith("###") ? 3 : 2, h = s.replace(/^#{2,3}\s+/, "").replace(/\*\*/g, "").trim();
+      out.push(H(h, lv));
+      const key = Object.keys(imgAt).find(k => k && (k === h || h.includes(k) || k.includes(h)));
+      if (key) { pendingImg = imgAt[key]; delete imgAt[key]; }
+      i++; continue;
+    }
+    if (s.startsWith("|")) {
+      const rows = []; let align = [];
+      while (i < L.length && L[i].trim().startsWith("|")) { const c = L[i].trim().replace(/^\||\|$/g, "").split("|").map(x => x.trim());
+        if (c.every(x => /^:?-{2,}:?$/.test(x))) align = c.map(x => /^:-+:$/.test(x) ? "center" : /-:$/.test(x) ? "right" : ""); else rows.push(c); i++; }
+      let j = i; while (j < L.length && !L[j].trim()) j++;
+      const cap = j < L.length && /^\(?\s*자료\s*[:：]/.test(L[j].trim()) ? (i = j + 1, L[j].trim()) : "";
+      const cell = (c, k, tag) => `<${tag}${align[k] ? ` class="has-text-align-${align[k]}" data-align="${align[k]}"` : ""}>${inl(c)}</${tag}>`;
+      out.push(blk("table", null, `<figure class="wp-block-table"><table class="has-fixed-layout"><thead><tr>${(rows[0] || []).map((c, k) => cell(c, k, "th")).join("")}</tr></thead><tbody>${rows.slice(1).map(r => `<tr>${r.map((c, k) => cell(c, k, "td")).join("")}</tr>`).join("")}</tbody></table>${cap ? `<figcaption class="wp-element-caption">${inl(cap)}</figcaption>` : ""}</figure>`));
+      continue;
+    }
+    if (isLi(s, true) || isLi(s, false)) {
+      const ol = isLi(s, true), items = [];
+      while (i < L.length) { const x = L[i].trim();
+        if (!x) { let j = i + 1; while (j < L.length && !L[j].trim()) j++; if (j < L.length && isLi(L[j].trim(), ol)) { i = j; continue; } break; }
+        if (isLi(x, ol)) { items.push(inl(x.replace(ol ? /^\d{1,2}[.)]\s+/ : /^(?:[-*•▪]\s*|▪\s*)/, ""))); i++; } else break; }
+      out.push(LIST(items, ol));
+      continue;
+    }
+    out.push(P(inl(s), /^\(\s*단위\s*[:：]/.test(s)));
+    i++;
+    flushImg();  // 이미지는 소제목 아래 첫 문단(그 소제목의 답) 바로 다음
+  }
+  flushImg();
+  Object.values(imgAt).flat().forEach(x => out.push(IMG(x)));  // 위치를 못 찾은 이미지는 끝에 모아 둠
+  const rel = info.rel.filter(r => r.url);
+  if (rel.length) out.push(H("함께 보면 좋은 글", 2), LIST(rel.map(r => `<a href="${esc(r.url)}">${esc(r.title)}</a>`)));
+  if (info.refs.length) out.push(H("참고 자료", 2), LIST(info.refs.map(l => { const u = (l.match(/https?:\/\/[^\s)]+/) || [])[0];
+    const lab = esc(l.replace(u || "", "").replace(/\s*[–-]\s*$/, "").trim()); return u ? `<a href="${esc(u)}" target="_blank" rel="noreferrer noopener">${lab}</a>` : lab; })));
+  return out.join("\n\n");
+}
+async function copyWp(md) {
+  const html = wpHtml(md);
+  let ok = true;
+  // 글자(text/plain)로만 복사: 브라우저가 HTML 복사본에서 <!-- wp: --> 표기를 지울 수 있고, 블록 편집기는 HTML이 있으면 HTML만 봄
+  try { await navigator.clipboard.writeText(html); }
+  catch { const ta = document.createElement("textarea"); ta.value = html; ta.style.cssText = "position:fixed;left:-9999px;top:0"; document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch { ok = false; } ta.remove(); }
+  toast(ok ? "워드프레스 본문을 복사했어요 · 블록 편집기 본문 첫 줄에 붙여 넣으면 소제목·표·목록·이미지 자리 블록으로 들어가요" : "복사하지 못했어요 · 다시 눌러 주세요");
+}
+function wpCardHTML(md) {
+  const w = wpInfo(md), row = (k, v, warn = "") => `<div class="wp-row"><b>${k}</b><span>${esc(v || "(없음)")}${warn ? ` <em class="wp-warn">${esc(warn)}</em>` : ""}</span>${v ? `<button class="btn sm" type="button" data-wpcopy="${esc(v)}">복사</button>` : "<i></i>"}</div>`;
+  const cover = w.imgs.find(x => x.kind === "대표");
+  return `<section class="wp-card"><h3>워드프레스 글 정보 <small class="muted">칸마다 복사해 오른쪽 설정 칸에 붙여 넣기 · 본문의 빈 이미지 칸에 올린 뒤 alt를 대체 텍스트 칸에</small></h3>
+    ${row("제목", w.title)}${row("슬러그", w.slug)}${row("요약문", w.summary, w.summary ? `${[...w.summary].length}자` : "")}
+    ${row("카테고리", w.cat, w.catUnsure ? "사이트에 있는 이름인지 확인 필요" : "")}${row("태그", w.tags.join(", "))}
+    ${cover ? row("대표 이미지", cover.file, cover.how) + row("대표 alt", cover.alt) : ""}
+    ${w.imgs.filter(x => x.kind === "본문").map((x, k) => row(`본문 이미지 ${k + 1}`, x.file, x.where) + row(`본문 ${k + 1} alt`, x.alt)).join("")}
+    ${w.rel.some(r => !r.url) ? `<p class="wp-warn">관련 글 주소를 사이트에서 찾지 못해 본문에 넣지 않았어요: ${esc(w.rel.filter(r => !r.url).map(r => r.title).join(" · "))}</p>` : ""}
+  </section>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-wpcopy]"); if (b) copy(b.dataset.wpcopy); });
 
 /* ---------- 내 문체 학습 ---------- */
 async function loadVoice() {
