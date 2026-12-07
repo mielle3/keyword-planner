@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-290"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-291"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3717,7 +3717,7 @@ class Handler(BaseHTTPRequestHandler):
             mode = body.get("mode") or "inspect"
             if mode == "inspect":
                 return self._send(200, {k: v for k, v in pack.items() if k != "_zip"})
-            style = body.get("style") if body.get("style") in ("info", "essay", "deal", "culture") else ""
+            style = body.get("style") if body.get("style") in ("info", "essay", "deal", "culture", "wp") else ""
             vid = "imp" + datetime.now(KST).strftime("%Y%m%d-%H%M%S")
             if mode == "as_is":
                 doc = next((d for d in pack["docs"] if d["kind"] == "완성 원고"), None)
@@ -3798,7 +3798,7 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     opts = {**_writer.IMPORT_DEFAULTS, **opts}
                     text, info = _writer.import_pipeline(text, prompts, str(body.get("title", "")), str(body.get("tags", "")), item.get("keyword", ""), opts, is_docx=bool(body.get("docx")))
-                if item.get("style") not in ("info", "essay", "deal", "culture", "visit"):  # 고르지 않았으면 글 내용으로 판정(키워드만 보지 않음)
+                if item.get("style") not in ("info", "essay", "deal", "culture", "visit", "wp"):  # 고르지 않았으면 글 내용으로 판정(키워드만 보지 않음)
                     item["style"] = _writer.style_from_text(text, item.get("keyword", ""))
                 # 붙여 넣은 원고도 AI가 쓴 초안과 똑같이 정리(태그 위치·제목 말투·소제목 모양 등)한 뒤 저장
                 rec = _writer.save_draft(WRITER, load_config(), item, load_saved(), _writer.local_fix(text), "manual", where, None)
@@ -4694,7 +4694,7 @@ def morning_loop():
 
 # ---------- 자동 업데이트: GitHub 공개 저장소에서 새 버전을 받아 스스로 교체 (키·초안·설정은 AppData에 있어 그대로) ----------
 UPDATE_REPO = "mielle3/keyword-planner"
-UPDATE_FILES = ("app.py", "writer.py", "writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "daily_plan_guide.md", "README.md", "실행_윈도우.bat",
+UPDATE_FILES = ("app.py", "writer.py", "writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md", "daily_plan_guide.md", "README.md", "실행_윈도우.bat",
                 "START_windows.bat", "실행_맥.command", "STOP_keywordplanner.bat")
 _update = {"checked": 0, "latest": "", "notes": "", "available": False, "error": "", "applying": False}
 
@@ -4783,7 +4783,7 @@ def upd_log(msg):
 def heal_missing_files():
     """예전 버전의 업데이트로 새 파일이 빠졌으면 저장소에서 받아 채움."""
     here = Path(__file__).parent
-    for f in ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md"):
+    for f in ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md"):
         if not (here / f).exists():
             ok = _writer.fetch_repo_file(f)
             upd_log(f"빠진 파일 {f} 복구 {'성공' if ok else '실패'}")

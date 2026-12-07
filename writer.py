@@ -252,7 +252,7 @@ def fetch_repo_file(name):
 OLD_ESSAY_GUIDES = {"d91e523310878040dd20e91835d078da1c84281a6fc9f9e352e2382a04ca83a4", "baace27fb8f50fb5d0d5cdf036b05c15dbd70ee1506baeea9debb522ef7bece5", "5b125ce510d36a1c60cb6b452348bcfe30440fa6d10469c00fff52ea337d370a", "f023f6fa1cfe3ca0fd35a6a2e0bc388aed29ca8279d6c6475c4c1fe6e1c9f0b4", "1e2a534ceb596312e6c93011873219407b7a8d0917dfab176bfce285624be07e", "029f64049f913d2fbed172c29033764615244498989245d9d5f13548b58a2cd1", "11b0027100a61368c0c168eca8dfea6aa86e8099f3022737f2650a21642197dc", "44770006f0441c5216d01820e501159ee2da2610c5fdaaadd6ef46394f970200", "d9328d2487dd30325a3d7d9f3c2cb3143485555eb7569ab38ce3a275809a2dfe", "72506f3fa2b448780f44a27a3af55bcb756467690409b7829d97c064c5d97731", "d6ae709b75138ed74839cefc94ccfcc2e2efa89e15df0f11d5f91dd975f90126", "a6486f8cd3b0ff82e3339413c54d2b2bba2ef5b1170930d24a55e6915517a86d", "4661b0bee4b55930854cf44b1f0441b5325b99a2e0a51d2b8fc973e23fb2230b", "8c0a597b55b60b5aa8f9e205e9f0bd27a366562f9b86a04d6ef9dfe140c7cebe", "f32220893e56581a60bfebd1bd96791d9999a94a0a54611fa809c62c562ef3cc", "4d1be2cd5d2dd5a0d6ba169e8c2edb2bb6bd5e4b2e3c65bdeda3e1558da99287", "165ba7d4ccfcce7f4a486e7754cc3cee06d4574029634f046b46d8808b26cad5", "b5b399c425fd98779d73b19cc828bf089d7ab207edb81101e568f399f5de98c2", "ac623a2d9827782d5e0da246e5a457164c2416dffdfdea17501223d120cffb11", "2b4fa13751a7a56f15e684b86d160b8139b1c5dba759df8a2b923a14c90c4848", "cb2807ca16bce5baab753aa7ea4891d4d9e787cda1691093ea56ba4ed103b4b8", "e05e02dee5c039a0f4b2cf908b1fcdcdddad10bfd6f7cc25d76119c8113c14e8", "25654b077c03dab14b9f03fc2c500be3ac2804b785d4e10328a7830e35bda6b5", "78da2e1180b2240ab44ab183b18a180bf897c46d11ca0d5e3dcf6010d4046e2f", "efe22fcd8243511525dfc4733e840bc2a2d67e0a28eac22c91e45ae0a3edf575", "08014c2856753e96988349750ba5acf0a30c1b1ea7d4c51de8f75aefb58b1fc8", "893ce63af064fdeffa67ad56b3ac0f22f34a4b9d3b49636c379e009582fcc032", "214bf51234fa538421a81703e0aebf713674770397e93054fb92d534b495ec7b", "be83453fb76918bc118ba49a2d6da70e4fb6e42d4add0bea678123c048460323", "c27593bc72f82357496624d9021ca9e208ca2e6d69969a78b1f55bdab8f9df08", "d67505a940e25ff23b225d18b4fcdcf4ce3de432bfa64c8993f7f3c38252406e", "c49ffa4a6ea313f8ff60a3a3b1509a9c314f749139d25bfa3bb1fd0e12b214c3", "cab9a8e3764e7bb74f7574605bf8eb5ea2cfaa6b25190322ffb8436bb42241eb", "b24726dbb58f3b82f00eb688acf77eee9314682250fa3485a2befbe153b0b9e5", "9dc1437a0d991a8618983951e02f62db466d6e940a7bb6bf4afa003f428acb8a", "ebfd1e7a9af2d6a243d5ce2283c1b076f4eb70630659404a37b73d311b56cd4a", "8bc026365ccdfb7f9cf51f92d4c9c165b565994959bf76a345412a5ad9a97d37", "2a26ae1ae781f1c6ba097f2e4f50eb60d0a8e45f6d901d49c1e3dc060acd8dfe", "07b51ff25bf104abebaf3cc5931266829252f52ecf8cdb519fdd241d3bae6daf", "17313cfa4af570028ee9997441919e234da24d7fbc8f127c459264416cb5eb5c", "ebcb44fcd2f07aec9071014dad851ded47327c843d8a54aa1a79f691313894cf", "150976731b0e55c1a599aac7b387744f64aca95729373995667024fef055e158", "774a893bdc46d4b6d2ce0937e37d66be33495bc5bdf86f9aa66fcfc5cebd0c13", "4c97cdf4ea4063af9619472e3a680cc165a2c906dce66bbf54945290f589a9d5", "6f412173b4437e89ac3ffbadfa80e77e99e6ba00ad5557b95d5fc5e617952094", "fb348a38b9fb6a11a31314fc1a51d843df2c1fe00a2d38d274c09aa063ef2797", "422939a2fbe8b85ed00fcc3d5c90c54a95185793f69735c27b0760bb78620af0", "2df0de3da0c17c70a70483f5400d091b4f2e00e6a1b403b073524cc0c863cd06", "cc63f0e59c01e9200020071dfe2b8d1ff4b57a93cd1c7b3a1f1200df50480a58", "f260257c940003593829cfab415698ffd258107acee5514114bdeb47eae9849a", "8a760e8a10480f4790e3b98fd60e147dd80b96ebcba9537d2607ff776807fdbf", "e4a5e2c065f405d6d0039a31bc685226e15ca09df1b3d6239af934dedfd4776c", "10ee5e3feecfaf04250be40cc611efbd6cc606b0be5756dd5116473863a1f87d", "c55c6e1eccf3f0c7699ffc1ec50a8387ff1431c23199fcce5a84b679e37d5beb", "eb10b428f5c2376bb96b5dc3b531a9b698d3f25c218d798859c27609cb0054f9", "45c2e3dd597e5d4c3e96ec23d55a7ba9a04f1d2bff3ee76a028df3d657b8faeb", "db64537c3ca5dcd4d5d4da14bdb5b3bdcb33ead226152433ed30f4d8e1e738de", "81ec1b6d13a4f662295b631d823bef96b6760fe9d92d95fddf6f7220d41482d5", "d1135efb94d61aef886b86395aeeceaedf5fcbf53566db305cc3363c9cf6f482", "b958cc3dc2dba6cbd24392ad05cbd11e04be736a4746f69b15efa1d1aad8cadc", "79593cbf46c7380256b5c7f124ce684fb4976fc14d7709bffc942f0bf0b149c9", "19884d801b473ad4f995418beba2ddb35d9f6dac5360a31b510c713fe18b3402", "96b65eff47e4ec4ba812c4ca4b74ba4052397f84094b128f0f92968302c76a4e", "ea28eea311b851a60e5774ae1b66ec0d446c7f31fd603973f78aea6ada0e6f63", "ed1b71a6215fbd82305e1cea5165e40d0f7bef63321648b4c02495f976cd4816", "45cd7fcfeb57cb08bd66ff87fb7b328a78035e580592aeb545ee4a8003d49987", "8902f714050f13c941454680dea97257484de367d3a10fa6f64d403cd0df4ff5", "d4ab69ab3c7c45557d336d05a2171330b004b3c54aa6ced436f4be26879c312f", "18eac005a699b2a7cfa1ddd23e90f5ff9f9f2f70f07388daa608dda49c558a7f", "4daefb41ecf10b68cab44a5e092bf4756970d4e730128849c7af6229216fdd33"}  # 읽을거리형 기본 지침의 예전 판 (고치지 않았으면 자동 교체)
 
 GUIDE_FILES = {"info": "writer_guide.md", "essay": "writer_guide_essay.md", "deal": "writer_guide_deal.md", "visit": "writer_guide_essay.md",
-               "culture": "writer_guide_essay.md"}
+               "culture": "writer_guide_essay.md", "wp": "writer_guide_wp.md"}  # wp = 워드프레스(booknstudy.com) 글(호규상 12/7) — 네이버 그림 틀·태그·Gemini 이미지 프롬프트 없음
 # 문화 섹션(영화·드라마·OTT·책·전시·공연·음악·축제·문화유산): 글은 읽을거리형과 같고 이미지 규칙만 다름
 CULTURE_RE = re.compile(r"영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니메이션|웹툰|(?<![정대산방시])책(?![임정])|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|"
                         r"전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우")
@@ -267,7 +267,7 @@ INFO_RE = re.compile(r"신청|지원금|환급|세금|보험|대출|계산|기�
 def pick_style(item):
     """글 종류 자동 선택: 사용자가 고른 게 있으면 그대로, 아니면 키워드·분야로 판단 (정보형이 기본)."""
     s = (item or {}).get("style")
-    if s in ("info", "essay", "deal", "visit", "culture"):
+    if s in ("info", "essay", "deal", "visit", "culture", "wp"):
         return s
     if (item or {}).get("visit"):
         return "visit"
@@ -350,7 +350,7 @@ class Store:
     # 작가 지침: info(정보형) · essay(읽을거리형: 영화·책·리뷰·여행기 등)
     def guide_file(self, style="info"):
         return {"essay": self.mem_dir / "작가_지침_읽을거리.md", "visit": self.mem_dir / "작가_지침_읽을거리.md", "culture": self.mem_dir / "작가_지침_읽을거리.md",
-                "deal": self.mem_dir / "작가_지침_할인구매.md"}.get(style, self.guide_path)
+                "deal": self.mem_dir / "작가_지침_할인구매.md", "wp": self.mem_dir / "작가_지침_워드프레스.md"}.get(style, self.guide_path)
 
     def default_guide(self, style="info"):
         name = GUIDE_FILES.get(style, "writer_guide.md")
@@ -378,7 +378,7 @@ class Store:
             base = base_path.read_text(encoding="utf-8").strip()
         except OSError:
             base = ""
-        old = {"essay": OLD_ESSAY_GUIDES, "visit": OLD_ESSAY_GUIDES, "culture": OLD_ESSAY_GUIDES, "deal": OLD_DEAL_GUIDES}.get(style, OLD_DEFAULT_GUIDES)
+        old = {"essay": OLD_ESSAY_GUIDES, "visit": OLD_ESSAY_GUIDES, "culture": OLD_ESSAY_GUIDES, "deal": OLD_DEAL_GUIDES, "wp": set()}.get(style, OLD_DEFAULT_GUIDES)
         if fp != guide_fingerprint(default) and (fp == base or fp in old):  # ① 고치지 않은 지침 → 통째 교체
             text = default
             path.write_text(text, encoding="utf-8")
@@ -621,6 +621,8 @@ def draft_request(item, cfg, today):
     """요청문 + AI 초안 창에서 고른 그림 포맷(자동 작성·붙여넣기 모두 · 호규상 11/30 "이미지 포맷 → 여행/맛집/정보")."""
     refresh_remote_rules()  # 그림 틀·작가 지침은 저장소 최신으로(글마다 업데이트하지 않게)
     out = _draft_request(item, cfg, today)
+    if (item.get("style") or "") == "wp":  # 워드프레스 글: 네이버 그림 포맷 안내 없음(그림은 '■ 이미지 목록'에 파일명·alt·위치만)
+        return out
     note = img_format_note(item.get("img_format"), f"{item.get('keyword', '')} {' '.join((item.get('brief') or {}).get('titles') or [])}", item.get("style") or pick_style(item))
     lead = LEAD_STYLE_NOTE.get(item.get("lead_style") or "")
     return out + ("\n\n" + note if note else "") + ("\n\n" + lead if lead else "")
@@ -875,7 +877,26 @@ def clear_visit_photos(store):
         shutil.rmtree(Path(store.data) / name / "photos", ignore_errors=True)
 
 
+def _system_prompt_wp(guide, memory, web):
+    """워드프레스(booknstudy.com) 글: 지침 + 실행 환경 안내. 네이버 그림 틀·팔레트·Gemini 이미지 프롬프트·네이버 태그 안내를 넣지 않음."""
+    tail = ["", "---", "", "# 실행 환경 안내 (키워드 플래너 · 워드프레스 글)",
+            "- 결과물은 위 지침 6절 '출력 양식' 그대로, 마크다운 텍스트로만 답합니다. 앞뒤 인사나 설명을 붙이지 않습니다.",
+            "- 이미지는 사용자가 직접 만듭니다. 당신은 이미지를 만들지 않고 '■ 이미지 목록'에 파일명·alt·위치·만드는 법만 적습니다. '■ Gemini 이미지 프롬프트'·[📸 …]·'■ 네이버 블로그 태그'는 쓰지 않습니다.",
+            "- 아래 '블로그 기억'은 네이버 블로그 정보입니다. 거기 있는 문장·구성을 이 글에 옮기지 않습니다(같은 주제는 다른 각도·다른 문장으로).",
+            "- 해요체(~해요·~예요·~죠) 금지, '~습니까?' 같은 질문형 금지, 독자에게는 '~해 보시길 권합니다'로 권합니다. 자기 글을 칭찬하는 말과 승부·경쟁 표현을 쓰지 않습니다.",
+            "- 직접 겪지 않은 경험을 1인칭으로 쓰지 않습니다. 사용자 메모·사실 카드에 없는 수치·날짜·상호는 쓰지 않습니다."]
+    if web is None:
+        tail.append("- 웹 검색을 쓸 수 있으면 정부·기관·기업 공식 사이트를 우선 확인하고 확인한 자료만 '■ 참고한 공식 자료'에 적습니다. 쓸 수 없으면 바뀔 수 있는 수치·날짜는 단정하지 말고 '(확인 필요)'로 둡니다.")
+    elif web:
+        tail.append("- 웹 검색 도구로 정부·기관·기업 공식 사이트를 우선 확인하고, 확인한 자료만 '■ 참고한 공식 자료'에 적습니다.")
+    else:
+        tail.append("- 이번에는 웹 검색을 쓸 수 없습니다. 바뀔 수 있는 수치·날짜·조건은 단정하지 말고 '(확인 필요)'로 둡니다.")
+    return guide.strip() + "\n\n---\n\n" + (memory or "").strip() + "\n" + "\n".join(tail)
+
+
 def system_prompt(guide, memory, web, style="info"):
+    if style == "wp":
+        return _system_prompt_wp(guide, memory, web)
     guide = fill_palette(guide)
     tail = ["", "---", "", "# 실행 환경 안내 (키워드 플래너)",
             "- 결과물은 위 지침의 출력 양식 그대로, 마크다운 텍스트로만 답합니다. 앞뒤 인사나 설명을 붙이지 않습니다.",
@@ -1383,6 +1404,10 @@ def manual_prompt(store, cfg, item, saved, today):
     VOICE["text"] = store.voice()
     user = draft_request(item, cfg, today)
     full = system_prompt(guide, memory, None, style) + "\n\n---\n\n# 이번 요청\n\n" + user
+    if style == "wp":  # 워드프레스 글: 그림 틀 없음
+        short = ("(작가 지침은 이 프로젝트/Gem에 들어 있는 워드프레스(booknstudy.com) 지침을 따르세요. 이미지는 만들지 말고 맨 아래 '■ 이미지 목록'에 파일명·alt·위치·만드는 법만 쓰세요.)\n\n---\n\n"
+                 + memory.strip() + "\n\n---\n\n# 이번 요청\n\n" + user)
+        return {"full": full, "short": short, "guide": guide, "style": style}
     short = ("(작가 지침은 이 프로젝트/Gem에 들어 있는 지침을 따르세요. 이미지는 만들지 말고 맨 아래 '■ Gemini 이미지 프롬프트'에 대표 1장 + 보여 줄 내용이 있는 소제목마다 1장(3~6장)을 아래 '그림 틀(고정)'·'그림 내용(고정)' 칸대로 쓰세요. 프로젝트/Gem의 지침과 그림 규칙이 다르면 이 두 칸을 따르세요.)\n\n"
              + memory.strip() + ("\n\n---\n\n" + image_rules().rstrip() if style != "visit" else "") + "\n\n---\n\n# 이번 요청\n\n" + user)
     return {"full": full, "short": short, "guide": guide, "style": style}
@@ -1688,6 +1713,8 @@ def _check_draft_style(text, style="info"):
         return check_essay(text)
     if style == "visit":
         return check_visit(text)
+    if style == "wp":
+        return check_wp(text)
     if style == "culture":
         return check_culture(text)
     if style == "deal":
@@ -1789,6 +1816,72 @@ def check_deal(text):
     out.append({"name": "AI 말투 없음 (해요체·상투 표현)", "ok": _left == 0 and not _phr,
                 "note": ", ".join(([f"해요체 {_left}곳"] if _left else []) + _phr[:4])})
     return {"ok": all(x["ok"] for x in out), "passed": sum(x["ok"] for x in out), "total": len(out), "items": out, "chars": chars}
+
+
+def check_wp(text):
+    """워드프레스(booknstudy.com) 글 검사(호규상 2026-12-07 포맷): 기획·슬러그·요약문·H2 3~5개+정리·분량·출처·관련 글·태그·이미지 목록."""
+    t = text or ""
+    body = body_part(t)
+
+    def line(name):
+        m = re.search(r"(?m)^■\s*" + name + r"[^:\n]*:\s*(.+)$", t)
+        return m.group(1).strip() if m else ""
+
+    def section(name):
+        i = t.rfind("■ " + name)
+        if i < 0:
+            return ""
+        j = t.find("■", i + 1)
+        return t[i:j if j > 0 else len(t)]
+    main_kw = line("메인 키워드")
+    subs = [x for x in re.split(r"[,，]", line("보조 키워드")) if x.strip()]
+    m = re.search(r"추천 제목[^\n]*\n+\s*1\.\s*(.+)", t)
+    title = m.group(1).strip() if m else ""
+    n_title = len(re.findall(r"(?m)^\s*\d\.\s+\S", t[t.find("추천 제목"):t.find("■ 슬러그")])) if "추천 제목" in t and "■ 슬러그" in t else 0
+    slug = line("슬러그")
+    summ = line("요약문")
+    h2 = re.findall(r"(?m)^##\s+(.+)$", body)
+    h2n = [h for h in h2 if not re.match(r"정리", h.strip())]
+    tl = [ln for ln in body.splitlines() if ln.strip()]
+    chars = body_chars(t)
+    last = body[body.rfind("## 정리"):] if "## 정리" in body else ""
+    n_sum = len(re.findall(r"(?m)^\s*(?:[▪•\-*]|\d\.)\s+\S", last))
+    refs = section("참고한")
+    tags_sec = section("태그")
+    n_tags = len(re.findall(r"#[^\s#]+", tags_sec))
+    rel = section("관련 글")
+    n_rel = len(re.findall(r"(?m)^\s*[-▪•]\s+\S", rel))
+    img_sec = section("이미지 목록")
+    imgs = re.findall(r"(?m)^\s*\d+\.\s*(대표|본문)\s*\|(.+)$", img_sec)
+    n_body_img = sum(1 for k, _ in imgs if k == "본문")
+    names = [re.search(r"파일명\s*[:：]\s*([^\s|]+)", r) for _, r in imgs]
+    bad_names = [x.group(1) for x in names if not x or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*\.(?:webp|jpg|jpeg)", x.group(1))]
+    no_alt = [r for _, r in imgs if not re.search(r"alt\s*[:：]\s*\S", r)]
+    q = len(re.findall(r"[가-힣](?:나요|까요|을까|ㄹ까|니까요|니까)\s*\?", body))
+    _left, _phr = ai_tone_issues(body)
+    items = [
+        ("기획: 메인 키워드 1개·보조 키워드 2~3개·검색 의도", bool(main_kw) and 2 <= len(subs) <= 3 and bool(line("검색 의도")), f"보조 {len(subs)}개"),
+        ("제목 1개·메인 키워드 포함·한글 20~40자", n_title >= 1 and bool(main_kw) and main_kw.replace(" ", "") in title.replace(" ", "") and 20 <= len(title) <= 40, f"{len(title)}자" if title else "없음"),
+        ("슬러그: 영문 소문자-하이픈", bool(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug)), slug or "없음"),
+        ("요약문 80~120자", 80 <= len(summ) <= 120, f"{len(summ)}자"),
+        ("도입 2~3줄 뒤 H2 소제목 3~5개", 3 <= len(h2n) <= 5 and not (tl and tl[0].startswith("#")), f"{len(h2n)}개"),
+        ("마지막 H2 '정리' + 3줄 요약", bool(h2) and h2[-1].strip().startswith("정리") and n_sum == 3, f"요약 {n_sum}줄"),
+        ("표 또는 목록으로 핵심 정리", bool(re.search(r"(?m)^\|\s*:?-{2,}", body)) or bool(re.search(r"(?m)^\s*(?:[▪•\-*]|\d\.)\s+\S", "\n".join(body.split("## 정리")[0].splitlines()))), ""),
+        ("분량 1,500~2,500자", 1500 <= chars <= 2500, f"{chars:,}자"),
+        ("본문에 URL 없음 (출처는 참고 자료에만)", not re.search(r"https?://", body), ""),
+        ("참고한 공식 자료 (URL·확인일)", bool(re.search(r"https?://", refs)) and bool(re.search(r"확인", refs)), ""),
+        ("관련 글 2개", n_rel >= 2, f"{n_rel}개"),
+        ("카테고리 1개", bool(line("카테고리")), ""),
+        ("태그 3~5개 (■ 태그, 맨 위 메인·보조 키워드 포함)", 3 <= n_tags <= 5, f"{n_tags}개"),
+        ("이미지 목록: 대표 1장 + 본문 이미지는 H2 수 이하", sum(1 for k, _ in imgs if k == "대표") == 1 and n_body_img <= max(len(h2n), 1), f"대표 {sum(1 for k, _ in imgs if k == '대표')}·본문 {n_body_img}장"),
+        ("이미지 파일명 영문-소문자.webp·jpg · alt 있음", bool(imgs) and not bad_names and not no_alt, ", ".join(bad_names[:3]) + (" · alt 빠짐" if no_alt else "")),
+        ("네이버용 칸 없음 (Gemini 이미지 프롬프트·📸 자리·네이버 태그)", "■ Gemini 이미지" not in t and "[📸" not in t and "■ 네이버 블로그" not in t, ""),
+        ("의문형 문장 없음", q == 0, f"{q}개" if q else ""),
+        ("AI 말투 없음 (해요체·상투 표현)", _left == 0 and not _phr, ", ".join(([f"해요체 {_left}곳"] if _left else []) + _phr[:4])),
+    ]
+    out = [{"name": n, "ok": bool(ok), "note": note} for n, ok, note in items]
+    passed = sum(x["ok"] for x in out)
+    return {"ok": passed == len(out), "passed": passed, "total": len(out), "items": out, "chars": chars}
 
 
 def check_visit(text):
@@ -2751,7 +2844,7 @@ def replace_img_section(store, did, prompts_text):
 def reformat_name(rec):
     """들어온 원고를 다시 짤 글 포맷 이름(여행·맛집이면 그 포맷, 아니면 글 종류)."""
     fmt = rec.get("img_format") or ("travel" if is_travel_fmt(rec.get("text", ""), None) else "")
-    return "여행·맛집" if fmt == "travel" else {"essay": "읽을거리", "culture": "문화", "deal": "할인·구매"}.get(rec.get("style") or "", "정보")
+    return "여행·맛집" if fmt == "travel" else {"essay": "읽을거리", "culture": "문화", "deal": "할인·구매", "wp": "워드프레스"}.get(rec.get("style") or "", "정보")
 
 
 def reformat_instruction(name):
@@ -3185,7 +3278,7 @@ LEAD_CONTENT_SINCE = "2026-12-01T12:30"  # 대표 = 제목 문구+핵심 컨셉+
 
 def draft_img_issues(rec, text):
     """저장된 초안의 그림 지시문을 '지금' 규칙으로 검사(저장 때 검사 결과가 아니라 열 때마다). 방문 후기·특별 이벤트는 그림 규칙 예외."""
-    if rec.get("visit") or rec.get("style") == "visit" or rec.get("event"):
+    if rec.get("visit") or rec.get("style") in ("visit", "wp") or rec.get("event"):
         return None
     return image_prompt_issues(text, rec.get("style") or "info", rec.get("img_format"), lead_style=rec.get("lead_style"),
                                lead_content=str(rec.get("created_at") or "9") >= LEAD_CONTENT_SINCE,
@@ -3195,7 +3288,7 @@ def draft_img_issues(rec, text):
 def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=None, lead_content=True, body_link=False):
     """그림 지시문 점검(허브 그림 규칙): 배색 코드·서명 없음·테두리·배치·숫자 많은 물건·날짜 표기."""
     blocks = prompt_blocks(text)
-    if style in ("visit",):
+    if style in ("visit", "wp"):
         return None
     if not blocks:  # 칸은 있는데 지시문을 못 읽으면 '검사 대상 아님'으로 넘기지 않고 알린다
         return ["지시문을 읽지 못함('[📸 이미지 #N]' 아래 ~~~ 안에 한 단락씩)"] if re.search(r"■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드)", text or "") else None
@@ -3397,6 +3490,13 @@ def headline_q_left(text):
 def local_fix(text):
     """AI를 다시 부르지 않고 프로그램이 바로 고치는 것: 태그를 맨 끝으로, 태그 15개 이내, 본문 속 URL 제거, 질문·답 묶음 사이 빈 줄."""
     t = fix_headline_questions((text or "").rstrip())
+    if "■ 슬러그" in t and "■ 이미지 목록" in t:  # 워드프레스 글: H3·태그·이미지 안내 줄을 네이버 꼴로 바꾸지 않음(URL만 본문에서 뺌)
+        s0 = t.find("[본문 시작]")
+        e0 = re.search(r"\n(?:-{3,}\s*\n+\s*)?■\s*참고한", t[s0:]) if s0 >= 0 else None
+        if s0 >= 0 and e0:
+            e0 = s0 + e0.start()
+            t = t[:s0] + dry_endings(re.sub(r"\s*\(?https?://[^\s)]+\)?", "", t[s0:e0])) + t[e0:]
+        return t.strip() + "\n"
     m = re.search(r"\n(?:-{3,}\s*\n+\s*)?(■\s*네이버 블로그[^\n]*\n+[^\n■]*)", t)
     if m:
         block = m.group(1).strip()
@@ -3435,7 +3535,7 @@ def local_fix(text):
 
 
 # AI에게 다시 쓰게 할 만큼 큰 문제 (나머지는 프로그램이 고치거나 화면에 표시만)
-MAJOR = ("기획", "핵심만 먼저", "한눈에 보기", "소제목 5~6개", "소제목 3~6개", "소제목 1~5", "표 3개", "대표 제품 실가격", "이미지 삽입", "Gemini 카드뉴스", "Gemini 이미지 프롬프트", "자주 묻는", "섹션마다 핵심", "그림 지시문")
+MAJOR = ("기획", "슬러그", "요약문", "도입 2~3줄 뒤 H2", "마지막 H2", "이미지 목록: 대표", "제목 1개", "핵심만 먼저", "한눈에 보기", "소제목 5~6개", "소제목 3~6개", "소제목 1~5", "표 3개", "대표 제품 실가격", "이미지 삽입", "Gemini 카드뉴스", "Gemini 이미지 프롬프트", "자주 묻는", "섹션마다 핵심", "그림 지시문")
 
 
 def _needs_rewrite(chk):
@@ -3496,7 +3596,7 @@ def make_draft(store, cfg, item, saved, today, progress=None):
     stage_visit_photos(store, item)
     call = _caller(provider, cfg, store, system, web)
     say({"essay": "읽을거리형 지침으로 쓰는 중", "deal": "할인·구매형 지침으로 쓰는 중",
-         "visit": "사진을 보며 방문 후기 쓰는 중", "culture": "문화 섹션(읽을거리형 + 스틸 규칙)으로 쓰는 중"}.get(style, "작가 지침(정보형)으로 쓰는 중"))
+         "visit": "사진을 보며 방문 후기 쓰는 중", "wp": "워드프레스(booknstudy.com) 지침으로 쓰는 중", "culture": "문화 섹션(읽을거리형 + 스틸 규칙)으로 쓰는 중"}.get(style, "작가 지침(정보형)으로 쓰는 중"))
     # 유료 API로 몰래 넘어가지 않음: 구독(CLI)이 실패하면 멈추고 이유를 보여 줌
     try:
         text, sources, model = call(user)
