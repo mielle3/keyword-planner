@@ -101,7 +101,7 @@ s4 = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛
 ok("thin (about 1.5% of the width)" in s4 and "noodle soup" in s4 and issues(t4[:writer.img_section_span(t4)[0]] + s4 + TAGS, "essay") == [], "옛 v220 여행 문장 → 지금 흰 매트 문장(사진 폭 약 97%·안쪽 선 없음)으로, 내용 그대로")
 # 흰 매트 안쪽 선·사진 크기(호규상 12/1 "테두리가 왜 2개야?", "왜 저렇게 넓어??", 허브 715e2e7)
 ok(any("안쪽 선" in x for x in issues(TRAVB + sec([LEADT, tp + " A hairline light-gray line runs about 1.8% inside the canvas edge.", tp]) + TAGS, "essay")), "흰 매트: 1.8% 안쪽 선·hairline → 실패")
-ok(any("얇은 테두리" in x for x in issues(TRAVB + sec([LEADT, tp.replace("thin (about 1.5% of the width) on the top, left and right, and thicker at the bottom, ", ""), tp]) + TAGS, "essay")), "흰 매트: 사진 크기 문구 없음 → 실패")
+ok(any("얇은 테두리" in x for x in issues(TRAVB + sec([LEADT, tp.replace("very thin (about 1.5% of the width) on the top, left and right, and thicker at the bottom (about 8% of the height), ", ""), tp]) + TAGS, "essay")), "흰 매트: 사진 크기 문구 없음 → 실패")
 ok(writer.NEW_T2_BORDER in writer._frame_piece("T2 공통 앞") and "line" not in writer.NEW_T2_BORDER and "1.8%" not in writer._frame_piece("T2 공통 앞") and "hairline" not in writer._frame_piece("T2 공통 앞"), "T2 공통 앞: 바깥 선·테두리 선 없음, 안쪽 선 구절 0곳")
 t9 = TRAVB + sec([LEADT] + [writer.OLD_T2_V219 + " The photograph: a steaming bowl of Korean knife-cut noodle soup. " + writer._frame_piece("공통 뒤(모든 꼴)")] * 2) + TAGS
 ok(any("안쪽 선" in x for x in issues(t9, "essay")), "가평 본보기 판(1.8% 선) 초안 → 바꿀 대상")
