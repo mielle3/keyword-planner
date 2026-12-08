@@ -37,7 +37,7 @@ def check(name, raw, new, kind):
     for i, (a, b) in enumerate(zip(rb, nb), 1):
         ok(not writer._PLACEHOLDER_RX.search(b), f"{name} #{i}: 띠 자리표시 남음")
         if kind == "travel":
-            ok(writer.WHITE not in b and not HEAD.match(b) and "shadow along its four outer edges" not in b and "one single flat layer" in b, f"{name} #{i}: 여행 T2 그대로(흰 띠·바깥 그림자 없음)")
+            ok(writer.WHITE not in b and not HEAD.match(b) and "shadow along its four outer edges" not in b and writer.NEW_T2_BORDER in b and "one single flat layer" not in b, f"{name} #{i}: 여행 T2 = 짧은 흰 테두리 문장(호규상 12/8 \"그 지시문을 심플하게\") · 흰 띠·바깥 그림자 없음")
             continue
         if i == 1 and "16:9" in a[:40]:
             continue
