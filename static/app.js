@@ -2895,9 +2895,10 @@ function findPhoto(img) {  // 흰 바탕이 아닌 가장 큰 덩어리(사진)�
   const off = (i) => { const r = d[i], gg = d[i + 1], b = d[i + 2], mn = Math.min(r, gg, b), mx = Math.max(r, gg, b); return mn < 236 || mx - mn > 16; };
   const run = (arr, th) => { let best = [0, -1], s = -1; for (let k = 0; k <= arr.length; k++) { if (k < arr.length && arr[k] > th) { if (s < 0) s = k; } else if (s >= 0) { if (k - 1 - s > best[1] - best[0]) best = [s, k - 1]; s = -1; } } return best; };
   const rows = new Float32Array(H); for (let y = 0; y < H; y++) { let n = 0; for (let x = 0; x < W; x++) n += off((y * W + x) * 4); rows[y] = n / W; }
-  let [y0, y1] = run(rows, 0.5);
+  // 0.3: 밝은 하늘·흰 제목 글자가 있는 줄은 흰색 아닌 점이 절반에 못 미쳐 사진이 두 토막으로 끊겼음(12/8 국립중앙박물관 대표: 위 314px 잘림). 흰 매트·바깥 회색 바탕 줄은 0.01 안팎
+  let [y0, y1] = run(rows, 0.3);
   const cols = new Float32Array(W); for (let x = 0; x < W; x++) { let n = 0; for (let y = y0; y <= y1; y++) n += off((y * W + x) * 4); cols[x] = n / Math.max(1, y1 - y0 + 1); }
-  let [x0, x1] = run(cols, 0.5);
+  let [x0, x1] = run(cols, 0.3);
   // 가장자리의 그림자·선(한 줄 전체가 고른 회색)은 사진이 아니므로 안쪽으로 깎음(각 변 최대 2%)
   const flat = (pts) => { let s = 0, s2 = 0; for (const i of pts) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; s += v; s2 += v * v; } const n = pts.length, m = s / n; return Math.sqrt(Math.max(0, s2 / n - m * m)) < 7; };
   const rowPts = (y) => { const a = []; for (let x = x0; x <= x1; x += 2) a.push((y * W + x) * 4); return a; };
