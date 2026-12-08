@@ -3084,7 +3084,7 @@ async function drawWpImg(i, r) {
   const name = (it.file || `image-${+i + 1}.webp`).replace(/\.(webp|jpe?g)$/i, "") + (blob.type === "image/webp" ? ".webp" : ".jpg");
   const url = URL.createObjectURL(blob); WMFIX[i].wp = { blob, name, cv };
   box.hidden = false;
-  box.innerHTML = `<img alt="${esc(it.alt || "")}" src="${url}">
+  box.innerHTML = `<img alt="${esc(it.alt || "")}" src="${url}" data-wpimgcopy="${i}" title="누르면 그림 파일이 복사돼요 — 워드프레스 편집기에서 Ctrl+V" style="cursor:copy">
     <p class="ip-meas">${W}×${H} · ${Math.round(blob.size / 1024)}KB · ${esc(name)}${lead && blob.size > 300 * 1024 ? " · 300KB 넘음" : ""} · 워터마크 자리 ${r.wmOk ? "잘림" : "확인 필요"}</p>
     ${!r.wmOk ? `<p class="ip-warn">워터마크가 남았을 수 있어요 — 그림 오른쪽 아래를 확인해 주세요</p>` : ""}
     <div class="ip-btns"><a class="btn dark sm" download="${esc(name)}" href="${url}" title="${esc(name)}">WebP 받기</a><button class="btn sm" type="button" data-wpimgcopy="${i}">그림 복사</button>${it.alt ? `<button class="btn sm wide" type="button" data-wpcopy="${esc(it.alt)}" title="워드프레스 미디어의 '대체 텍스트' 칸에 붙여 넣을 그림 설명">대체 텍스트(alt) 복사</button>` : ""}</div>`;
@@ -3113,7 +3113,7 @@ let REMAT_T = 0;
 document.addEventListener("input", e => { const t = e.target.closest("[data-rematcap]"); if (!t) return; const i = t.dataset.rematcap; REMAT[i].cap = t.value; clearTimeout(REMAT_T); REMAT_T = setTimeout(async () => { await drawRemat(i); const n = document.querySelector(`[data-rematcap="${i}"]`); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 350); });
 // 워드프레스 그림 복사: 클립보드는 PNG만 받으므로 같은 크기 PNG로 — 붙여 넣으면 편집기가 바로 올림(파일명·WebP를 지키려면 'WebP 받기')
 document.addEventListener("click", async e => {
-  const b = e.target.closest("[data-wpimgcopy]"); if (!b) return; const w = WMFIX[b.dataset.wpimgcopy]?.wp; if (!w?.cv) return;
+  const b = e.target.closest("[data-wpimgcopy]"); if (!b) return; e.preventDefault(); const w = WMFIX[b.dataset.wpimgcopy]?.wp; if (!w?.cv) return;
   try { const blob = await new Promise(ok => w.cv.toBlob(ok, "image/png")); await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("그림을 복사했어요 — 워드프레스 이미지 블록에 붙여 넣으세요(PNG로 올라감)"); }
   catch (err) { toast("이 브라우저에서는 그림 복사가 안 돼요 — ‘WebP 받기’로 받아 주세요"); }
 });
