@@ -2537,37 +2537,18 @@ function wpBody(md) {  // [본문 시작] ~ 첫 '---' 또는 '■' 앞
   let t = String(md || ""); const s = t.indexOf("[본문 시작]"); if (s >= 0) t = t.slice(s + 7);
   const e = t.search(/\n\s*(?:-{3,}\s*\n|■)/); return (e >= 0 ? t.slice(0, e) : t).trim();
 }
-/* 워드프레스 글 포맷(호규상 고유 포맷 · 2026-12-08 "시안대로 갈 것" — 정한 뒤 바꾸지 않음). 기준색 청록 #1F7A8C(워드프레스 그림 띠와 같음).
-   소제목 청록 24px 굵게·위 64px(작은 소제목 19px·위 40px) / 본문 17px·줄 간격 1.8·문단 아래 28px / 원고의 굵은 글씨(핵심 문장) = 옅은 청록 형광펜 /
-   목록 항목 사이 10px / 표 = 청록 머리 행(흰 글자)·옅은 줄무늬·칸 선, '자료' 줄은 작은 회색 / '## 정리'는 옅은 청록 상자(왼쪽 청록 선) / 색·간격은 블록마다 직접(테마가 바뀌어도 같게) */
-const WPF = { teal: "#1F7A8C", ink: "#222222", sub: "#6B7280", hl: "#DCEFF2", box: "#F1F7F8", line: "#D5E6E9" };
 function wpHtml(md) {  // 워드프레스 블록 표기(<!-- wp:… -->)로: 블록 편집기가 변환 없이 그대로 블록으로 받음(표 설명·정렬·빈 이미지 블록까지 유지)
-  const C = WPF, info = wpInfo(md), L = wpBody(md).replace(/\r/g, "").split("\n");
+  const info = wpInfo(md), L = wpBody(md).replace(/\r/g, "").split("\n");
+  const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   const blk = (name, attrs, inner) => `<!-- wp:${name}${attrs ? " " + JSON.stringify(attrs) : ""} -->\n${inner}\n<!-- /wp:${name} -->`;
-  const inlP = s => esc(s).replace(/\*\*(.+?)\*\*/g, `<mark style="background-color:${C.hl};color:${C.ink}" class="has-inline-color">$1</mark>`);  // 문단의 핵심 문장 = 형광펜
-  const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");  // 목록·표 안은 굵게
-  const SP = (t, b) => ({ margin: { top: t, bottom: b } });
-  const P = (x, small) => small
-    ? blk("paragraph", { style: { typography: { fontSize: "14px" }, color: { text: C.sub }, spacing: SP("0", "8px") } }, `<p class="has-text-color" style="color:${C.sub};margin-top:0;margin-bottom:8px;font-size:14px">${x}</p>`)
-    : blk("paragraph", { style: { typography: { fontSize: "17px", lineHeight: "1.8" }, spacing: SP("0", "28px") } }, `<p style="margin-top:0;margin-bottom:28px;font-size:17px;line-height:1.8">${x}</p>`);
-  const Hx = (x, tag, fs, mt, mb) => blk("heading", { level: tag, style: { color: { text: C.teal }, typography: { fontSize: fs, fontWeight: "700", lineHeight: "1.45" }, spacing: SP(mt, mb) } },
-    `<h${tag} class="wp-block-heading has-text-color" style="color:${C.teal};margin-top:${mt};margin-bottom:${mb};font-size:${fs};font-weight:700;line-height:1.45">${esc(x)}</h${tag}>`);
-  const H = (x, lv) => lv === 2 ? Hx(x, 3, "24px", "64px", "20px") : Hx(x, 4, "19px", "40px", "12px");  // 소제목 ## → H3, ### → H4(호규상 12/7 "소제목 크기 : H3")
-  const LIST = (items, ol) => blk("list", Object.assign(ol ? { ordered: true } : {}, { style: { typography: { fontSize: "17px", lineHeight: "1.8" }, spacing: SP("0", "28px") } }),
-    `<${ol ? "ol" : "ul"} class="wp-block-list" style="margin-top:0;margin-bottom:28px;font-size:17px;line-height:1.8">${items.map(x => `<!-- wp:list-item {"style":{"spacing":{"margin":{"bottom":"10px"}}}} -->\n<li style="margin-bottom:10px">${x}</li>\n<!-- /wp:list-item -->`).join("")}</${ol ? "ol" : "ul"}>`);
-  const IMG = x => blk("image", { style: { spacing: SP("8px", "36px") } }, `<figure class="wp-block-image" style="margin-top:8px;margin-bottom:36px"><img alt="${esc(x.alt)}"/></figure>`);  // 빈 이미지 블록 = 편집기에서 그 자리에 '업로드' 칸
-  // 표: 워드프레스 표 블록은 칸·행에 직접 넣은 style을 '잘못된 블록'으로 봄(@wordpress/blocks 검사로 확인, 12/8) → 블록이 받는 값만: 칸 선 색·줄무늬(is-style-stripes)·머리 행 청록 굵은 글자·'자료' 줄 회색 글자
-  const TC = (x, color) => `<mark style="background-color:rgba(0,0,0,0);color:${color}" class="has-inline-color">${x}</mark>`;
-  const TABLE = (rows, align, cap) => {
-    const cell = (c, k, tag) => `<${tag}${align[k] ? ` class="has-text-align-${align[k]}" data-align="${align[k]}"` : ""}>${tag === "th" ? TC(`<strong>${inl(c).replace(/<\/?strong>/g, "")}</strong>`, C.teal) : inl(c)}</${tag}>`;
-    return blk("table", { hasFixedLayout: false, className: "is-style-stripes kp-table", style: { border: { color: C.line, width: "1px", style: "solid" }, typography: { fontSize: "16px" }, spacing: SP("0", "32px") } },
-      `<figure class="wp-block-table is-style-stripes kp-table" style="margin-top:0;margin-bottom:32px;font-size:16px"><table class="has-border-color" style="border-color:${C.line};border-style:solid;border-width:1px"><thead><tr>${(rows[0] || []).map((c, k) => cell(c, k, "th")).join("")}</tr></thead><tbody>${rows.slice(1).map(r => `<tr>${r.map((c, k) => cell(c, k, "td")).join("")}</tr>`).join("")}</tbody></table>${cap ? `<figcaption class="wp-element-caption">${TC(inl(cap), C.sub)}</figcaption>` : ""}</figure>`);
-  };
-  const BOX = inner => blk("group", { style: { color: { background: C.box }, border: { radius: "12px", left: { color: C.teal, width: "4px", style: "solid" } }, spacing: { padding: { top: "24px", bottom: "4px", left: "28px", right: "28px" }, margin: { top: "56px", bottom: "32px" } } } },
-    `<div class="wp-block-group has-background" style="border-radius:12px;border-left-color:${C.teal};border-left-style:solid;border-left-width:4px;background-color:${C.box};margin-top:56px;margin-bottom:32px;padding-top:24px;padding-right:28px;padding-bottom:4px;padding-left:28px">${inner}</div>`);
+  const LH = { typography: { lineHeight: "1.9" } };  // 줄 간격 한 단계 넓힘(테마 기본 약 1.7 → 1.9 · 호규상 12/7 "줄간 거리 너무 좁아 … 한 단계 더 넓히면")
+  const P = (x, small) => small ? blk("paragraph", { fontSize: "small", style: LH }, `<p class="has-small-font-size" style="line-height:1.9">${x}</p>`) : blk("paragraph", { style: LH }, `<p style="line-height:1.9">${x}</p>`);
+  const H = (x, lv) => { const L2 = lv + 1; return blk("heading", { level: L2 }, `<h${L2} class="wp-block-heading">${esc(x)}</h${L2}>`); };  // 소제목 ## → H3, ### → H4(호규상 12/7 "소제목 크기 : H3")
+  const LIST = (items, ol) => blk("list", ol ? { ordered: true, style: LH } : { style: LH }, `<${ol ? "ol" : "ul"} style="line-height:1.9" class="wp-block-list">${items.map(x => `<!-- wp:list-item -->\n<li>${x}</li>\n<!-- /wp:list-item -->`).join("")}</${ol ? "ol" : "ul"}>`);
+  const IMG = x => blk("image", null, `<figure class="wp-block-image"><img alt="${esc(x.alt)}"/></figure>`);  // 빈 이미지 블록 = 편집기에서 그 자리에 '업로드' 칸
   const out = [], imgAt = {};
   info.imgs.filter(x => x.kind === "본문").forEach(x => { const k = x.where.replace(/\s*아래\s*$/, "").trim(); (imgAt[k] = imgAt[k] || []).push(x); });
-  let pendingImg = null, i = 0, boxAt = -1;
+  let pendingImg = null, i = 0;
   const flushImg = () => { if (pendingImg) { out.push(...pendingImg.map(IMG)); pendingImg = null; } };
   const isLi = (x, ol) => ol ? /^\d{1,2}[.)]\s/.test(x) : /^(?:[-*•▪]\s|▪)/.test(x);
   while (i < L.length) {
@@ -2576,8 +2557,7 @@ function wpHtml(md) {  // 워드프레스 블록 표기(<!-- wp:… -->)로: 블
     if (/^#{2,3}\s/.test(s)) {
       flushImg();
       const lv = s.startsWith("###") ? 3 : 2, h = s.replace(/^#{2,3}\s+/, "").replace(/\*\*/g, "").trim();
-      if (lv === 2 && boxAt < 0 && /^(정리|핵심 정리|한눈에 정리|마무리)/.test(h)) { boxAt = out.length; out.push(Hx(h, 3, "20px", "0", "12px")); }  // '정리'는 상자 안 소제목
-      else out.push(H(h, lv));
+      out.push(H(h, lv));
       const key = Object.keys(imgAt).find(k => k && (k === h || h.includes(k) || k.includes(h)));
       if (key) { pendingImg = imgAt[key]; delete imgAt[key]; }
       i++; continue;
@@ -2588,7 +2568,8 @@ function wpHtml(md) {  // 워드프레스 블록 표기(<!-- wp:… -->)로: 블
         if (c.every(x => /^:?-{2,}:?$/.test(x))) align = c.map(x => /^:-+:$/.test(x) ? "center" : /-:$/.test(x) ? "right" : ""); else rows.push(c); i++; }
       let j = i; while (j < L.length && !L[j].trim()) j++;
       const cap = j < L.length && /^\(?\s*자료\s*[:：]/.test(L[j].trim()) ? (i = j + 1, L[j].trim()) : "";
-      out.push(TABLE(rows, align, cap));
+      const cell = (c, k, tag) => `<${tag}${align[k] ? ` class="has-text-align-${align[k]}" data-align="${align[k]}"` : ""}>${inl(c)}</${tag}>`;
+      out.push(blk("table", { hasFixedLayout: false, style: LH }, `<figure style="line-height:1.9" class="wp-block-table"><table><thead><tr>${(rows[0] || []).map((c, k) => cell(c, k, "th")).join("")}</tr></thead><tbody>${rows.slice(1).map(r => `<tr>${r.map((c, k) => cell(c, k, "td")).join("")}</tr>`).join("")}</tbody></table>${cap ? `<figcaption class="wp-element-caption">${inl(cap)}</figcaption>` : ""}</figure>`));
       continue;
     }
     if (isLi(s, true) || isLi(s, false)) {
@@ -2599,18 +2580,16 @@ function wpHtml(md) {  // 워드프레스 블록 표기(<!-- wp:… -->)로: 블
       out.push(LIST(items, ol));
       continue;
     }
-    out.push(P(inlP(s), /^\(\s*단위\s*[:：]/.test(s)));
+    out.push(P(inl(s), /^\(\s*단위\s*[:：]/.test(s)));
     i++;
     flushImg();  // 이미지는 소제목 아래 첫 문단(그 소제목의 답) 바로 다음
   }
   flushImg();
-  if (boxAt >= 0) { let e = out.length; out.push(BOX(out.splice(boxAt, e - boxAt).join("\n\n"))); }  // '정리' 소제목부터 본문 끝까지 상자 하나
   Object.values(imgAt).flat().forEach(x => out.push(IMG(x)));  // 위치를 못 찾은 이미지는 끝에 모아 둠
-  const A = (u, lab, ext) => `<a href="${esc(u)}" style="color:${C.teal}"${ext ? ' target="_blank" rel="noreferrer noopener"' : ""}>${lab}</a>`;
   const rel = info.rel.filter(r => r.url);
-  if (rel.length) out.push(H("함께 보면 좋은 글", 2), LIST(rel.map(r => A(r.url, esc(r.title)))));
+  if (rel.length) out.push(H("함께 보면 좋은 글", 2), LIST(rel.map(r => `<a href="${esc(r.url)}">${esc(r.title)}</a>`)));
   if (info.refs.length) out.push(H("참고 자료", 2), LIST(info.refs.map(l => { const u = (l.match(/https?:\/\/[^\s)]+/) || [])[0];
-    const lab = esc(l.replace(u || "", "").replace(/\s*[–-]\s*$/, "").trim()); return u ? A(u, lab, true) : lab; })));
+    const lab = esc(l.replace(u || "", "").replace(/\s*[–-]\s*$/, "").trim()); return u ? `<a href="${esc(u)}" target="_blank" rel="noreferrer noopener">${lab}</a>` : lab; })));
   return out.join("\n\n");
 }
 async function copyWp(md) {
