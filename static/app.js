@@ -2537,16 +2537,32 @@ function wpBody(md) {  // [본문 시작] ~ 첫 '---' 또는 '■' 앞
   let t = String(md || ""); const s = t.indexOf("[본문 시작]"); if (s >= 0) t = t.slice(s + 7);
   const e = t.search(/\n\s*(?:-{3,}\s*\n|■)/); return (e >= 0 ? t.slice(0, e) : t).trim();
 }
+/* 워드프레스 글 포맷(호규상 2026-12-08 "2안 고고" — 정한 뒤 바꾸지 않음). 맨 위만 파격, 나머지는 같은 방식.
+   맨 위: 짙은 남색 #16233B 띠 안에 '한눈에 보기'(작은 하늘색 #9FB3D1 굵게) + 원고 '요약문'(흰 21px) — 요약문이 없으면 띠 없음
+   본문(요즘IT 참고, 12/8 실측 16px·줄 간격 1.875·짙은 회색): 글자 17px #313131 · 줄 간격 1.85 · 문단 아래 30px / 소제목 검정 #111111 굵게 H3 24px(위 72px) · H4 19px(위 40px)
+   굵게는 굵게만(색·형광펜 없음) / 표는 블록 기본(칸에 직접 style을 넣으면 워드프레스가 '잘못된 블록'으로 봄), '자료' 줄은 회색 글자 / 색·간격은 블록마다 직접(테마가 바뀌어도 같게) */
+const WPF = { navy: "#16233B", label: "#9FB3D1", ink: "#313131", head: "#111111", sub: "#767676" };
 function wpHtml(md) {  // 워드프레스 블록 표기(<!-- wp:… -->)로: 블록 편집기가 변환 없이 그대로 블록으로 받음(표 설명·정렬·빈 이미지 블록까지 유지)
-  const info = wpInfo(md), L = wpBody(md).replace(/\r/g, "").split("\n");
+  const C = WPF, info = wpInfo(md), L = wpBody(md).replace(/\r/g, "").split("\n");
   const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   const blk = (name, attrs, inner) => `<!-- wp:${name}${attrs ? " " + JSON.stringify(attrs) : ""} -->\n${inner}\n<!-- /wp:${name} -->`;
-  const LH = { typography: { lineHeight: "1.9" } };  // 줄 간격 한 단계 넓힘(테마 기본 약 1.7 → 1.9 · 호규상 12/7 "줄간 거리 너무 좁아 … 한 단계 더 넓히면")
-  const P = (x, small) => small ? blk("paragraph", { fontSize: "small", style: LH }, `<p class="has-small-font-size" style="line-height:1.9">${x}</p>`) : blk("paragraph", { style: LH }, `<p style="line-height:1.9">${x}</p>`);
-  const H = (x, lv) => { const L2 = lv + 1; return blk("heading", { level: L2 }, `<h${L2} class="wp-block-heading">${esc(x)}</h${L2}>`); };  // 소제목 ## → H3, ### → H4(호규상 12/7 "소제목 크기 : H3")
-  const LIST = (items, ol) => blk("list", ol ? { ordered: true, style: LH } : { style: LH }, `<${ol ? "ol" : "ul"} style="line-height:1.9" class="wp-block-list">${items.map(x => `<!-- wp:list-item -->\n<li>${x}</li>\n<!-- /wp:list-item -->`).join("")}</${ol ? "ol" : "ul"}>`);
+  const SP = (t, b) => ({ margin: { top: t, bottom: b } });
+  const GRAY = x => `<mark style="background-color:rgba(0,0,0,0);color:${C.sub}" class="has-inline-color">${x}</mark>`;
+  const P = (x, small) => small
+    ? blk("paragraph", { style: { typography: { fontSize: "14px", lineHeight: "1.6" }, color: { text: C.sub }, spacing: SP("0", "8px") } }, `<p class="has-text-color" style="color:${C.sub};margin-top:0;margin-bottom:8px;font-size:14px;line-height:1.6">${x}</p>`)
+    : blk("paragraph", { style: { typography: { fontSize: "17px", lineHeight: "1.85" }, color: { text: C.ink }, spacing: SP("0", "30px") } }, `<p class="has-text-color" style="color:${C.ink};margin-top:0;margin-bottom:30px;font-size:17px;line-height:1.85">${x}</p>`);
+  const H = (x, lv) => { const t = lv + 1, fs = t === 3 ? "24px" : "19px", mt = t === 3 ? "72px" : "40px", mb = t === 3 ? "20px" : "12px";  // 소제목 ## → H3, ### → H4(호규상 12/7 "소제목 크기 : H3")
+    return blk("heading", { level: t, style: { color: { text: C.head }, typography: { fontSize: fs, fontWeight: "700", lineHeight: "1.45" }, spacing: SP(mt, mb) } },
+      `<h${t} class="wp-block-heading has-text-color" style="color:${C.head};margin-top:${mt};margin-bottom:${mb};font-size:${fs};font-weight:700;line-height:1.45">${esc(x)}</h${t}>`); };
+  const LIST = (items, ol) => blk("list", Object.assign(ol ? { ordered: true } : {}, { style: { typography: { fontSize: "17px", lineHeight: "1.85" }, color: { text: C.ink }, spacing: SP("0", "30px") } }),
+    `<${ol ? "ol" : "ul"} class="wp-block-list has-text-color" style="color:${C.ink};margin-top:0;margin-bottom:30px;font-size:17px;line-height:1.85">${items.map(x => `<!-- wp:list-item -->\n<li>${x}</li>\n<!-- /wp:list-item -->`).join("")}</${ol ? "ol" : "ul"}>`);
   const IMG = x => blk("image", null, `<figure class="wp-block-image"><img alt="${esc(x.alt)}"/></figure>`);  // 빈 이미지 블록 = 편집기에서 그 자리에 '업로드' 칸
+  const TOP = sum => blk("group", { style: { color: { background: C.navy, text: "#FFFFFF" }, spacing: { padding: { top: "36px", bottom: "36px", left: "36px", right: "36px" }, margin: { top: "0", bottom: "40px" } } } },
+    `<div class="wp-block-group has-text-color has-background" style="color:#FFFFFF;background-color:${C.navy};margin-top:0;margin-bottom:40px;padding-top:36px;padding-right:36px;padding-bottom:36px;padding-left:36px">`
+    + blk("paragraph", { style: { typography: { fontSize: "14px", fontWeight: "700", letterSpacing: "0.08em" }, color: { text: C.label }, spacing: SP("0", "12px") } }, `<p class="has-text-color" style="color:${C.label};margin-top:0;margin-bottom:12px;font-size:14px;font-weight:700;letter-spacing:0.08em">한눈에 보기</p>`)
+    + "\n\n" + blk("paragraph", { style: { typography: { fontSize: "21px", lineHeight: "1.6" }, spacing: SP("0", "0") } }, `<p style="margin-top:0;margin-bottom:0;font-size:21px;line-height:1.6">${esc(sum)}</p>`) + `</div>`);
   const out = [], imgAt = {};
+  if (info.summary) out.push(TOP(info.summary));  // 맨 위만 파격: 남색 띠 요약(호규상 12/8 "맨 위 부분만 파격을 주고 그 이후는 같은 방식으로", "2안 고고")
   info.imgs.filter(x => x.kind === "본문").forEach(x => { const k = x.where.replace(/\s*아래\s*$/, "").trim(); (imgAt[k] = imgAt[k] || []).push(x); });
   let pendingImg = null, i = 0;
   const flushImg = () => { if (pendingImg) { out.push(...pendingImg.map(IMG)); pendingImg = null; } };
@@ -2569,7 +2585,7 @@ function wpHtml(md) {  // 워드프레스 블록 표기(<!-- wp:… -->)로: 블
       let j = i; while (j < L.length && !L[j].trim()) j++;
       const cap = j < L.length && /^\(?\s*자료\s*[:：]/.test(L[j].trim()) ? (i = j + 1, L[j].trim()) : "";
       const cell = (c, k, tag) => `<${tag}${align[k] ? ` class="has-text-align-${align[k]}" data-align="${align[k]}"` : ""}>${inl(c)}</${tag}>`;
-      out.push(blk("table", { hasFixedLayout: false, style: LH }, `<figure style="line-height:1.9" class="wp-block-table"><table><thead><tr>${(rows[0] || []).map((c, k) => cell(c, k, "th")).join("")}</tr></thead><tbody>${rows.slice(1).map(r => `<tr>${r.map((c, k) => cell(c, k, "td")).join("")}</tr>`).join("")}</tbody></table>${cap ? `<figcaption class="wp-element-caption">${inl(cap)}</figcaption>` : ""}</figure>`));
+      out.push(blk("table", { hasFixedLayout: false }, `<figure class="wp-block-table"><table><thead><tr>${(rows[0] || []).map((c, k) => cell(c, k, "th")).join("")}</tr></thead><tbody>${rows.slice(1).map(r => `<tr>${r.map((c, k) => cell(c, k, "td")).join("")}</tr>`).join("")}</tbody></table>${cap ? `<figcaption class="wp-element-caption">${GRAY(inl(cap))}</figcaption>` : ""}</figure>`));
       continue;
     }
     if (isLi(s, true) || isLi(s, false)) {
