@@ -59,7 +59,7 @@ const PORT = 8899;
         m: { top: y0, left: x0, right: W - 1 - x1, bottom: H - 1 - y1, photoW: x1 - x0 + 1, capAbove: t0 - (y1 + 1), capBelow: H - 1 - t1, capH: t1 - t0 + 1,
           edge: Math.min(...[[0, 0], [W >> 1, 0], [0, H >> 1], [W - 1, H - 1], [W >> 1, H - 1], [W - 1, H >> 1]].map(([x, y]) => { const i = (y * W + x) * 4; return Math.min(d[i], d[i + 1], d[i + 2]); })) } };
     }, c);
-    const { W, H, m } = r, side = W * 0.015, bot = H * 0.08;
+    const { W, H, m } = r, side = W * 0.015, bot = W * 0.08;
     const checks = [
       ["사진 폭 97%", Math.abs(m.photoW / W - 0.97) <= 0.005, `${(m.photoW / W * 100).toFixed(2)}%`],
       ["위·좌·우 1.5%", [m.top, m.left, m.right].every(v => Math.abs(v - side) <= 1) && Math.max(m.top, m.left, m.right) - Math.min(m.top, m.left, m.right) <= 1, `위 ${m.top} 좌 ${m.left} 우 ${m.right}px (기준 ${side.toFixed(1)}px)`],

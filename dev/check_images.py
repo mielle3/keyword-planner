@@ -90,7 +90,7 @@ LEADT = writer._frame_piece("T2 대표 앞") + " The chip reads '3곳'. The titl
 tp = writer._frame_piece("T2 공통 앞") + " The photograph: a steaming bowl of Korean knife-cut noodle soup seen from above in soft daylight. Caption: '성수동 칼국수'. " + writer._frame_piece("공통 뒤(모든 꼴)")
 ok(issues(TRAVB + sec([LEADT, tp, tp]) + TAGS, "essay") == [], "맛집: 흰 테두리(아래만 두껍게)·네 면 그림자·사진만 → 통과 " + str(issues(TRAVB + sec([LEADT, tp, tp]) + TAGS, "essay")[:2]))
 tp2 = tp.replace("A very thin soft shadow along the photo edges.", "A shadow on the left and right.")
-ok(any("네 변" in x for x in issues(TRAVB + sec([LEADT, tp2, tp2]) + TAGS, "essay")), "맛집: 네 면 그림자·선을 안 적으면 실패")
+ok(not any("그림자" in x for x in issues(TRAVB + sec([LEADT, tp2, tp2]) + TAGS, "essay")), "맛집: 그림자 문장 없어도 통과(12/8 그림자 문장 제거)")
 tp3 = tp.replace("Inside the photo area there is only the photograph — no text, no labels, no badges, no bands, no graphics.", "Inside the border, the photo with a title card.")
 tp5 = tp.replace("The white border reaches the edges of the image.", "Designed as a photograph on a white mat.")
 ok(any("한 겹" in x for x in issues(TRAVB + sec([LEADT, tp5, tp5]) + TAGS, "essay")), "맛집: 한 겹 지정 없음(인화지 카드 겹) → 실패")
@@ -101,7 +101,7 @@ s4 = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛
 ok("thin (about 1.5% of the width)" in s4 and "noodle soup" in s4 and issues(t4[:writer.img_section_span(t4)[0]] + s4 + TAGS, "essay") == [], "옛 v220 여행 문장 → 지금 흰 매트 문장(사진 폭 약 97%·안쪽 선 없음)으로, 내용 그대로")
 # 흰 매트 안쪽 선·사진 크기(호규상 12/1 "테두리가 왜 2개야?", "왜 저렇게 넓어??", 허브 715e2e7)
 ok(any("안쪽 선" in x for x in issues(TRAVB + sec([LEADT, tp + " A hairline light-gray line runs about 1.8% inside the canvas edge.", tp]) + TAGS, "essay")), "흰 매트: 1.8% 안쪽 선·hairline → 실패")
-ok(any("얇은 테두리" in x for x in issues(TRAVB + sec([LEADT, tp.replace("very thin (about 1.5% of the width) on the top, left and right, and thicker at the bottom (about 8% of the height), ", ""), tp]) + TAGS, "essay")), "흰 매트: 사진 크기 문구 없음 → 실패")
+ok(any("얇은 테두리" in x for x in issues(TRAVB + sec([LEADT, tp.replace("very thin (about 1.5% of the width) on the top, left and right, and thicker at the bottom (about 8% of the width), ", ""), tp]) + TAGS, "essay")), "흰 매트: 사진 크기 문구 없음 → 실패")
 ok(writer.NEW_T2_BORDER in writer._frame_piece("T2 공통 앞") and "line" not in writer.NEW_T2_BORDER and "1.8%" not in writer._frame_piece("T2 공통 앞") and "hairline" not in writer._frame_piece("T2 공통 앞"), "T2 공통 앞: 바깥 선·테두리 선 없음, 안쪽 선 구절 0곳")
 t9 = TRAVB + sec([LEADT] + [writer.OLD_T2_V219 + " The photograph: a steaming bowl of Korean knife-cut noodle soup. " + writer._frame_piece("공통 뒤(모든 꼴)")] * 2) + TAGS
 ok(any("안쪽 선" in x for x in issues(t9, "essay")), "가평 본보기 판(1.8% 선) 초안 → 바꿀 대상")
@@ -487,7 +487,7 @@ FORMAT_TABLE = [
     ("정보·읽을거리·할인", _FP("A 대표 앞"), ["Wide 16:9 image", "Tone:", "attention-grabbing phrase", "compact block of key information", "never cut off", "exactly as written in the body"], ["small tag", "full-width mustard band about", "small mustard badge", "scene frame", "Square 1:1"],
                           _FP("A 공통 앞"), ["full-width mustard band", "#FFFFFF"], ["small tag"]),
     ("여행·맛집", _FP("T2 대표 앞"), ["white border reaches the edges", "thin (about 1.5% of the width)", "thicker at the bottom", "navy pill", "mustard", "Regular", "not handwriting", "never cut off or truncated", "condenses the whole post title"], ["small tag", "full-width mustard band about", "hairline", "1.8%", "92%"],
-                 _FP("T2 공통 앞"), ["white border reaches the edges", "only the photograph", "thin (about 1.5% of the width)", "thicker at the bottom", "caption sits centered"], ["four outer edges", "hairline", "1.8%", "92%", "small tag", "98%", "about 1% of the width", "about 6% of the height"]),
+                 _FP("T2 공통 앞"), ["white border reaches the edges", "only the photograph", "thin (about 1.5% of the width)", "thicker at the bottom", "caption sits centered", "about 8% of the width"], ["four outer edges", "shadow", "hairline", "1.8%", "92%", "small tag", "98%", "about 1% of the width", "about 6% of the height"]),
     ("문화·컨셉", _FP("G 대표 앞"), ["Wide 16:9 image", "Tone:", "attention-grabbing phrase", "compact block of key information", "never cut off"], ["small tag", "full-width mustard band about", "small mustard badge", "Square 1:1"],
                  _FP("G 공통 앞"), ["full-width mustard band", "scene frame"], ["small tag"]),
     ("그림만", writer.IMG_FORMAT_NOTE["pure"], ["No text, no letters, no numbers, no logos, no watermark"], ["Noto Sans KR(", "띠를 넣"], writer.IMG_FORMAT_NOTE["pure"], ["No text, no letters"], []),
@@ -502,7 +502,7 @@ for _nm, _ld, _lneed, _lban, _bd, _bneed, _bban in FORMAT_TABLE:
 
 # v257(허브 e6f0f56·3a5946b, 호규상 12/1 "취소, 고성 때 방식 그대로" · "매트 바깥 그림자 문장 빼기"): 흰 매트 한 겹 그대로, 매트 바깥 그림자 문장만 뺌
 _SH = "shadow along its four outer edges"
-ok(_SH not in writer._frame_piece("T2 공통 앞") and _SH not in writer._frame_piece("T2 대표 앞") and "very thin soft shadow along the photo edges" in writer._frame_piece("T2 공통 앞"), "v257: T2 두 조각에 매트 바깥 그림자 없음·사진 네 변 그림자 그대로")
+ok(_SH not in writer._frame_piece("T2 공통 앞") and _SH not in writer._frame_piece("T2 대표 앞") and "shadow" not in writer._frame_piece("T2 공통 앞"), "v257·v302: T2 두 조각에 그림자 문장 없음(12/8 3겹 원인 제거)")
 ok(all(x in writer._frame_piece("T2 공통 앞") for x in (writer.NEW_T2_BORDER,)) and "full-bleed" not in writer.IMAGE_FRAME, "흰 테두리 = 호규상 12/8 짧은 문장(위좌우 1.5%·아래 두껍게·설명 가운데), full-bleed 없음")
 _old_lead = writer.OLD_T2_V255
 ok(any("매트 바깥 그림자" in x for x in writer.image_prompt_issues(sec([_old_lead + " Inside the photo area, Hwajinpo lagoon. In the bottom white margin, the short caption '화진포'.", writer._frame_piece("T2 공통 앞") + " Inside the photo area, a pine beach. In the bottom white margin, the short caption '송지호'."]), "essay", "travel")), "v257: 매트 바깥 그림자 문장(옛 v255) → 실패")

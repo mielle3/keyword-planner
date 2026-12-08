@@ -2883,7 +2883,7 @@ async function goIndex() {
 }
 
 /* ===== 흰 테두리 다시 맞추기(여행·맛집, 호규상 12/1 "아래 텍스트가 … 정중앙이 아니라 바깥 테두리쪽에 더 붙어 있다" · 허브 05f3ee4)
-   Gemini 그림에서 사진(흰 바탕이 아닌 영역)만 잘라 새 캔버스에 붙인다: 사진 폭 약 97%, 위·좌·우 흰 여백 같게 약 1.5%(폭 기준), 아래 약 8%(높이 기준),
+   Gemini 그림에서 사진(흰 바탕이 아닌 영역)만 잘라 새 캔버스에 붙인다: 사진 폭 약 97%, 위·좌·우 흰 여백 같게 약 1.5%(폭 기준), 아래 약 8%(폭 기준),
    설명 줄은 Noto Sans KR Regular 차콜 작은 글자로 아래 흰 띠 좌우·위아래 정가운데(픽셀로 잰 글자 윗끝·아랫끝 기준), 사진 네 변에만 아주 얇은 그림자(매트 바깥 그림자 없음 · 허브 e6f0f56), 선 없음. */
 const MAT = { photo: 0.97, side: 0.015, bottom: 0.08, ink: "#2B2B2B" };  // 사진 폭 97%·위좌우 1.5%·아래 8%(호규상 12/1 "위 좌, 우 1.5% 그대로 두고 아래만 8%로", 허브 d95ac9c)
 function captionOf(prompt) { const m = String(prompt || "").match(/caption\s*['‘]([^'‘’]+)['’]/i); return m ? m[1].trim() : ""; }
@@ -2914,7 +2914,7 @@ async function rematImage(img, caption) {
   const p = findPhoto(img);
   if (p.w < 40 || p.h < 40) throw new Error("그림에서 사진 영역을 찾지 못했어요");
   const W = Math.round(p.w / MAT.photo), side = Math.round(W * MAT.side), pw = W - 2 * side, ph = Math.round(pw * p.h / p.w);
-  const H = Math.round((side + ph) / (1 - MAT.bottom)), bottom = H - side - ph;
+  const bottom = Math.round(W * MAT.bottom), H = side + ph + bottom;  // 아래도 폭 기준(위좌우와 같은 기준 · 세로 그림일수록 두꺼워지던 것 획일화, 호규상 12/8)
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d");
   g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, H);
