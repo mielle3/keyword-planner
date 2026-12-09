@@ -1862,3 +1862,16 @@ html { overflow-y: scroll; scrollbar-gutter: stable; }
 .news-batch .nb-fail li { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; }
 .news-batch .nb-fail li span { color: #c62828; min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 760px) { .news-batch .nb-fail li { grid-template-columns: minmax(0, 1fr) auto; } .news-batch .nb-fail li span { grid-column: 1 / -1; grid-row: 2; } }
+/* 내 사진으로 글쓰기(호규상 12/9): 사용법·글 종류·테두리 넣은 사진 */
+.v-how { margin: 0 0 12px; font-size: 13px; }
+.v-how summary { cursor: pointer; font-weight: 700; }
+.v-how ol { margin: 8px 0 4px 20px; padding: 0; display: grid; gap: 4px; }
+.v-kind { margin: 0 0 12px; }
+.vb-mat-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 14px; padding-top: 12px; border-top: var(--bw) solid var(--rule); }
+.vb-mat-head span { font-size: 12.5px; color: var(--muted); flex: 1 1 260px; }
+.vb-mats { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 10px; }
+.vb-mat { margin: 0; display: grid; grid-template-rows: 200px auto auto; gap: 6px; border: var(--bw) solid var(--rule); padding: 8px; background: var(--sheet); }
+.vb-mat-img { position: relative; display: flex; align-items: center; justify-content: center; background: #ECEEF1; min-height: 0; }
+.vb-mat-img img { max-width: 100%; max-height: 200px; display: block; box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
+.vb-mat input { width: 100%; min-width: 0; font-size: 12.5px; height: 32px; padding: 0 8px; }
+.vb-mat-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }

@@ -529,7 +529,7 @@
     <div class="mine-body" style="padding-bottom:0">
       <div class="seg w-mode" id="wMode" role="radiogroup" aria-label="쓰는 방식">
         <button type="button" role="radio" aria-checked="true" data-wm="new">새 글 (키워드)</button>
-        <button type="button" role="radio" aria-checked="false" data-wm="visit">방문 후기 (내 사진)</button>
+        <button type="button" role="radio" aria-checked="false" data-wm="visit">내 사진으로 글쓰기</button>
         <button type="button" role="radio" aria-checked="false" data-wm="index">지수 목록</button>
         <button type="button" role="radio" aria-checked="false" data-wm="fix">올린 글 고치기</button>
       </div>
@@ -585,8 +585,23 @@
       <textarea id="wConcept" rows="7" placeholder="어떤 글을 쓰고 싶은지 자유롭게 적으세요.&#10;예) 배우셈 운영자 입장에서 학원법 환불 기준을 표로 정리하고 실제 계산 예시를 넣기. 사이트 소개는 맨 뒤에만."></textarea>
     </div>
     <div class="mine-body" id="wVisitBox" hidden>
+      <details class="v-how"><summary>사용법 — 사진 몇 장으로 글 한 편</summary>
+        <ol>
+          <li>글 종류를 고르고 이름(가게·장소·여행지·글감)을 적습니다.</li>
+          <li>찍은 사진을 끌어다 놓거나 폴더째 가져옵니다(찍은 시간 순 정렬 · ← →로 순서 바꾸기). 사진마다 한 줄 메모를 적으면 더 정확해요.</li>
+          <li>'내가 쓴 글'은 몇 줄만 써도 됩니다. 쓴 문장은 살리고, 겪지 않은 일은 지어내지 않아요.</li>
+          <li>'초안 쓰기'를 누르면 AI가 사진을 직접 보고 글을 쓰고, 글 속에 [사진 N] 자리를 둡니다.</li>
+          <li>초안 화면의 '테두리 넣은 사진'에서 사진마다 흰 테두리(위·좌우 1.5% · 아래 8% + 설명 한 줄)를 넣어 <b>복사</b> → 네이버 편집기의 그 자리에 붙여 넣기. 설명 줄은 고칠 수 있어요.</li>
+        </ol>
+        <p class="muted">사진 가공은 방향 바로잡기·긴 변 1,600px·위치 정보 지우기·흰 테두리뿐입니다(밝기 보정은 아래에서 끌 수 있음). 자르거나 꾸미지 않아요.</p>
+      </details>
+      <div class="seg v-kind" id="vKind" role="radiogroup" aria-label="글 종류">
+        <button type="button" role="radio" aria-checked="true" data-vk="visit">방문 후기 (가게·장소)</button>
+        <button type="button" role="radio" aria-checked="false" data-vk="trip">여행·나들이</button>
+        <button type="button" role="radio" aria-checked="false" data-vk="daily">일상·체험</button>
+      </div>
       <div class="v-fields">
-        <label><span>가게·장소 이름</span><input id="vName" placeholder="예) 벤디스" autocomplete="off"></label>
+        <label><span id="vNameLbl">가게·장소 이름</span><input id="vName" placeholder="예) 벤디스" autocomplete="off"></label>
         <label><span>위치 (동네)</span><input id="vPlace" placeholder="예) 용인 기흥구" autocomplete="off"></label>
         <label><span>다녀온 날</span><input id="vDate" type="date"></label>
       </div>

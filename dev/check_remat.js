@@ -74,6 +74,38 @@ const PORT = 8899;
     fs.writeFileSync(path.join(OUT, `${c.name}_전.png`), Buffer.from(r.inUrl.split(",")[1], "base64"));
     fs.writeFileSync(path.join(OUT, `${c.name}_후.png`), Buffer.from(r.outUrl.split(",")[1], "base64"));
   }
+  // 내 사진 흰 테두리(호규상 12/9 "사진은 테두리만 원칙대로 줘서 최소한의 가공만"): 찍은 사진 전체를 자르지 않고 같은 원칙(사진 97%·위좌우 1.5%·아래 8%·설명 정가운데)
+  //   찍은 사진 꼴 = 위가 밝고 고른 하늘(예전 findPhoto라면 깎일 줄)·네 모서리에 서로 다른 색 표식 → 네 표식이 모두 사진 칸 모서리에 남아야 함(잘린 줄 0)
+  for (const c of [{ name: "내사진_가로_1600x1200", W: 1600, H: 1200, cap: "낙산사 의상대 앞 바다" }, { name: "내사진_세로_1200x1600", W: 1200, H: 1600, cap: "" }]) {
+    const r = await pg.evaluate(async (c) => {
+      const cv = document.createElement("canvas"); cv.width = c.W; cv.height = c.H; const g = cv.getContext("2d");
+      g.fillStyle = "#F4F7FA"; g.fillRect(0, 0, c.W, c.H * 0.4);  // 거의 흰 하늘(고른 줄)
+      g.fillStyle = "#3C6E8F"; g.fillRect(0, c.H * 0.4, c.W, c.H * 0.6);
+      const mk = [["#E53935", 0, 0], ["#43A047", c.W - 24, 0], ["#1E88E5", 0, c.H - 24], ["#FDD835", c.W - 24, c.H - 24]];
+      for (const [col, x, y] of mk) { g.fillStyle = col; g.fillRect(x, y, 24, 24); }
+      const img = new Image(); await new Promise(ok => { img.onload = ok; img.src = cv.toDataURL("image/png"); });
+      const out = await window.matPhoto(img, c.cap);
+      const W = out.canvas.width, H = out.canvas.height, d = out.canvas.getContext("2d").getImageData(0, 0, W, H).data;
+      const px = (x, y) => { const i = (Math.round(y) * W + Math.round(x)) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+      const s = out.side, k = out.pw / c.W, at = (x, y) => px(s + x * k, s + y * k);
+      return { W, H, side: out.side, bottom: out.bottom, pw: out.pw, ph: out.ph, gap: out.gap,
+        corners: [at(4, 4), at(c.W - 5, 4), at(4, c.H - 5), at(c.W - 5, c.H - 5)], sky: at(c.W / 2, 30), corner0: px(0, 0), outUrl: out.canvas.toDataURL("image/png") };
+    }, c);
+    const near = (a, hex) => { const b = [1, 3, 5].map(j => parseInt(hex.slice(j, j + 2), 16)); return a.every((v, j) => Math.abs(v - b[j]) <= 12); };
+    const checks = [
+      ["사진 폭 97%", Math.abs(r.pw / r.W - 0.97) <= 0.005, `${(r.pw / r.W * 100).toFixed(2)}%`],
+      ["위·좌·우 1.5%", Math.abs(r.side - r.W * 0.015) <= 1, `${r.side}px (기준 ${(r.W * 0.015).toFixed(1)}px)`],
+      ["아래 8%(폭 기준)", Math.abs(r.bottom - r.W * 0.08) <= 1, `${r.bottom}px (기준 ${(r.W * 0.08).toFixed(1)}px)`],
+      ["사진 비율 그대로", Math.abs(r.pw / r.ph - c.W / c.H) < 0.01, `${r.pw}×${r.ph}`],
+      ["자른 곳 없음(네 모서리 표식·밝은 하늘 남음)", near(r.corners[0], "#E53935") && near(r.corners[1], "#43A047") && near(r.corners[2], "#1E88E5") && near(r.corners[3], "#FDD835") && near(r.sky, "#F4F7FA"), r.corners.map(x => x.join(",")).join(" / ")],
+      ["바깥 모서리 순백", r.corner0.every(v => v >= 254), r.corner0.join(",")],
+      c.cap ? ["설명 정가운데", r.gap && Math.abs(r.gap.above - r.gap.below) <= 2, r.gap ? `위 ${r.gap.above} / 아래 ${r.gap.below}px` : "없음"] : ["설명 비우면 글자 없음", !r.gap, r.gap ? "글자 있음" : "없음"],
+    ];
+    const bad = checks.filter(x => !x[1]); fail += bad.length;
+    const line = `${bad.length ? "✗" : "✓"} ${c.name} → ${r.W}×${r.H}: ` + checks.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
+    rep.push(line); console.log(line);
+    fs.writeFileSync(path.join(OUT, `${c.name}_후.png`), Buffer.from(r.outUrl.split(",")[1], "base64"));
+  }
   // 설명 글자 크기 = 그림 폭 대비 같음(블로그는 폭을 맞춰 보여 줌 · 호규상 12/2): 가로·세로·정사각 그림의 글자 높이/폭 비가 서로 10% 안
   const ratios = Object.entries(CAPH).map(([k, v]) => [k, v]);
   const mx = Math.max(...ratios.map(x => x[1])), mn = Math.min(...ratios.map(x => x[1]));

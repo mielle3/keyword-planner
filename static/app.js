@@ -1489,11 +1489,52 @@ function visitBarHTML(d) {
   if (v.imported) return `<section class="visit-bar ok">
     <div class="vb-head"><b>가져온 이미지 ${v.photos.length}장</b><span>글 속 '사진 N' 자리 = 이미지 폴더의 N번 파일 · 네이버에서 사진 버튼으로 순서대로 넣으세요${v.photos.some(p => /^대표/.test(p.note || "")) ? " · 01번이 대표 이미지" : ""}</span><button class="btn sm dark" type="button" data-vopen="${esc(v.vid)}">이미지 폴더 열기</button></div>
   </section>`;
+  const capOf = (p, i) => p.cap != null ? p.cap : (p.note || "").trim() || ((seen.find(x => x.n === i + 1) || {}).s || "").replace(/열어 보지 못함|못 봄/, "").trim();
   return `<section class="visit-bar ${!seen.length || miss ? "warn" : "ok"}">
-    <div class="vb-head"><b>내 사진 ${v.photos.length}장</b><span>글 속 '사진 N' 자리 = 사진 폴더의 N번 파일 (01.jpg, 02.jpg …) · 네이버에서 사진 버튼으로 순서대로 넣으세요</span><button class="btn sm dark" type="button" data-vopen="${esc(v.vid)}">사진 폴더 열기</button></div>
+    <div class="vb-head"><b>내 사진 ${v.photos.length}장</b><span>글 속 '사진 N' 자리 = 아래 N번 사진 · 사진마다 '복사' → 네이버 편집기의 그 자리에 붙여 넣기</span><button class="btn sm" type="button" data-vopen="${esc(v.vid)}">사진 폴더 열기</button></div>
     <details><summary>${esc(state)}</summary><ul>${seen.map(x => `<li>사진 ${x.n}: ${esc(x.s)}</li>`).join("") || "<li>확인 칸 없음</li>"}</ul></details>
+    <div class="vb-mat-head"><b>테두리 넣은 사진</b><span>흰 테두리 위·좌우 1.5% · 아래 8%(폭 기준) + 설명 한 줄 · 자르기·꾸밈 없음 · 설명을 비우면 설명 없이</span><button class="btn sm" type="button" data-vmatall>모두 PNG 받기</button></div>
+    <div class="vb-mats">${v.photos.map((p, i) => `<figure class="vb-mat" data-vmat="${i}">
+      <div class="vb-mat-img"><img data-vmatimg="${i}" alt="사진 ${i + 1} 테두리 미리보기"><b class="v-no">${i + 1}</b></div>
+      <input data-vcap="${i}" value="${esc(capOf(p, i))}" maxlength="60" placeholder="설명 한 줄 (비워도 됨)" aria-label="사진 ${i + 1} 설명 줄">
+      <div class="vb-mat-btns"><button class="btn sm dark" type="button" data-vmatcopy="${i}">복사</button><button class="btn sm" type="button" data-vmatpng="${i}">PNG 받기</button></div>
+    </figure>`).join("")}</div>
   </section>`;
 }
+/* 내 사진 흰 테두리(호규상 12/9 "사진은 테두리만 원칙대로 줘서 최소한의 가공만 해서 복사할 수 있도록"): 저장된 사진(방향·크기 맞춤·위치 정보 지움) 전체를 matPhoto로 — 자르기 없음 */
+const VMAT = {};  // "vid/번호/설명" → canvas
+async function visitMat(i) {
+  const v = DRAFT && DRAFT.visit, p = v && v.photos[i]; if (!p) throw new Error("사진이 없어요");
+  const cap = (($(`[data-vcap="${i}"]`) || {}).value || "").trim(), key = `${v.vid}/${i}/${cap}`;
+  if (VMAT[key]) return VMAT[key];
+  const img = new Image(); img.src = `/api/visit/${encodeURIComponent(v.vid)}/${encodeURIComponent(p.file)}`;
+  await img.decode();
+  return (VMAT[key] = (await matPhoto(img, cap)).canvas);
+}
+async function visitMatsPaint() {
+  if (!DRAFT || !DRAFT.visit || DRAFT.visit.imported) return;
+  for (const im of $$("[data-vmatimg]")) { const i = +im.dataset.vmatimg; try { im.src = (await visitMat(i)).toDataURL("image/jpeg", 0.85); } catch (e) { im.alt = "사진을 읽지 못했어요: " + e.message; } }
+}
+let VCAP_T = null;
+document.addEventListener("input", e => {
+  const x = e.target.closest("[data-vcap]"); if (!x || !DRAFT || !DRAFT.visit) return;
+  DRAFT.visit.photos[+x.dataset.vcap].cap = x.value;
+  clearTimeout(VCAP_T); VCAP_T = setTimeout(async () => {
+    const i = +x.dataset.vcap, im = $(`[data-vmatimg="${i}"]`); try { if (im) im.src = (await visitMat(i)).toDataURL("image/jpeg", 0.85); } catch {}
+    try { await api("/api/drafts/" + DRAFT.id, { action: "photo_caps", caps: DRAFT.visit.photos.map(p => p.cap != null ? p.cap : null) }); } catch {}
+  }, 500);
+});
+const vPngName = i => `photo_${String(i + 1).padStart(2, "0")}.png`;  // 글 속 사진 번호와 같은 번호(영문 이름: 한글 이름은 일부 브라우저에서 "download"로 받아짐 — 시험에서 확인)
+function savePng(cv, name) { return new Promise(ok => cv.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); ok(); }, "image/png")); }
+document.addEventListener("click", async e => {
+  const c = e.target.closest("[data-vmatcopy]"), s = e.target.closest("[data-vmatpng]"), all = e.target.closest("[data-vmatall]");
+  if (!c && !s && !all) return;
+  try {
+    if (c) { const cv = await visitMat(+c.dataset.vmatcopy), blob = await new Promise(ok => cv.toBlob(ok, "image/png")); await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast(`사진 ${+c.dataset.vmatcopy + 1}을 테두리째 복사했어요 — 네이버 편집기에 붙여 넣으세요`); }
+    if (s) { const i = +s.dataset.vmatpng; await savePng(await visitMat(i), vPngName(i)); }
+    if (all) { const n = DRAFT.visit.photos.length; for (let i = 0; i < n; i++) { await savePng(await visitMat(i), vPngName(i)); await new Promise(r => setTimeout(r, 250)); } toast(`사진 ${n}장을 PNG로 받았어요 (photo_01.png …)`); }
+  } catch (err) { toast("사진 처리 실패: " + err.message); }
+});
 document.addEventListener("click", async e => {  // 초안 화면 대표 그림 스타일 바꾸기: 그 초안 그림 지시문을 다시 씀
   const f = e.target.closest("[data-dvlead]"); if (!f || !DRAFT) return;
   const lead = f.dataset.dvlead; if (lead === (DRAFT.lead_style || "")) return;
@@ -1623,6 +1664,7 @@ function renderDrafts() {
       ? `<textarea id="dvText" class="dv-text" spellcheck="false">${esc(d.text)}</textarea><div class="row-end"><span class="muted" id="dvSaved"></span><button class="btn dark" id="dvSave">고친 내용 저장</button></div>`
       : `<div class="dv-body">${draftMd(d.text)}</div>`}`;
   $("#dvStatus").onchange = async e => { DRAFT = await api("/api/drafts/" + d.id, { action: "status", status: e.target.value }); DRAFTS = await api("/api/drafts"); renderDrafts(); toast(`‘${e.target.value}’로 바꿨어요`); };
+  if (d.visit && !d.visit.imported) visitMatsPaint();  // 내 사진 흰 테두리 미리보기
   const cp = d.style === "wp" ? copyWp : copySmart;  // 워드프레스 글은 블록 편집기용 HTML로
   $("#dvCopyBody").onclick = () => cp(d.text);
   if ($("#dvCopyBody2")) $("#dvCopyBody2").onclick = () => { $(".dv-more").open = false; cp(d.text); };
@@ -1954,14 +1996,14 @@ function setWMode(mode, from) {
   $("#wNewBox").hidden = mode !== "new"; $("#wFixBox").hidden = mode !== "fix"; $("#wVisitBox").hidden = mode !== "visit"; $("#wIndexBox").hidden = mode !== "index";
   $("#wStyleBox").hidden = mode === "visit" || mode === "index";
   $("#wPasteBox").hidden = mode !== "new";  // 붙여 넣기 칸은 맨 위: 붙여 넣기 → 프로그램이 아래 옵션을 고름 → 확인하고 쓰기
-  $("#wTitle").textContent = { new: "글 기획", fix: "네이버에 올린 글 고치기", visit: "방문 후기 쓰기", index: "지수 글감으로 쓰기" }[mode];
+  $("#wTitle").textContent = { new: "글 기획", fix: "네이버에 올린 글 고치기", visit: "내 사진으로 글쓰기", index: "지수 글감으로 쓰기" }[mode];
   if (mode === "index") loadIndexTopics();
   $("#wSub").textContent = (from ? `출발: ${from} · ` : "") + {
     new: "다른 섹션이 만든 요청문·원고가 있으면 맨 위에 붙여 넣으세요. 키워드와 옵션은 프로그램이 골라 둡니다. 확인하고 쓰세요.",
     fix: "네이버에 이미 올린 글의 주소나 본문을 넣으면 지금 지침으로 고쳐서 초안에 보관합니다. 말투만 고치려면 고칠 방향에 '구성은 그대로, 말투만'이라고 적어 주세요. (프로그램 초안함의 글은 초안 화면의 '부분 수정·전체 수정'을 쓰세요)",
     index: "INDEX MASTER 목록(CSV)에서 글감 하나를 골라 네이버 블로그 「지수」 카테고리 글을 씁니다. 매일 오는 요청문은 '새 글 (키워드)'의 붙여 넣기 칸에 넣으세요.",
-    visit: "직접 쓴 글과 찍은 사진을 넣으면, 사진을 보며 네이버 후기 글로 완성하고 글 속에 사진 자리(사진 1, 2 …)를 표시합니다." }[mode];
-  $("#wGo").textContent = mode === "fix" ? "고치기 시작" : mode === "visit" ? "후기 초안 쓰기 ✍" : mode === "index" ? "지수 글 초안 쓰기 ✍" : "AI 초안 쓰기 ✍";
+    visit: "직접 찍은 사진 몇 장(과 몇 줄 메모)을 넣으면, AI가 사진을 보며 네이버 글로 완성하고 글 속에 사진 자리(사진 1, 2 …)를 둡니다. 사진은 초안 화면에서 흰 테두리를 넣어 복사합니다." }[mode];
+  $("#wGo").textContent = mode === "fix" ? "고치기 시작" : mode === "visit" ? "사진으로 초안 쓰기 ✍" : mode === "index" ? "지수 글 초안 쓰기 ✍" : "AI 초안 쓰기 ✍";
   if (mode === "visit" && !$("#vDate").value) $("#vDate").value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 function openWrite(mode, from) {
@@ -1969,6 +2011,14 @@ function openWrite(mode, from) {
   openDialog($("#writeDialog")); setTimeout(() => ({ new: $("#wKeyword"), fix: $("#rwSource"), visit: $("#vName"), index: $("#ixSearch") }[mode]).focus(), 50);
 }
 $$("#wMode [data-wm]").forEach(b => b.onclick = () => setWMode(b.dataset.wm));
+// 내 사진으로 글쓰기 글 종류(호규상 12/9): 방문 후기(기본) · 여행·나들이 · 일상·체험 — writer.VISIT_KINDS와 같은 값
+const V_KIND = { visit: ["가게·장소 이름", "예) 벤디스", "방문 후기"], trip: ["여행지·나들이 장소", "예) 양양 낙산사", "여행 기록"], daily: ["글감 (행사·물건·일)", "예) 김장 담그기", "체험 후기"] };
+function vKind() { return ($("#vKind [aria-checked=true]") || {}).dataset?.vk || "visit"; }
+$$("#vKind [data-vk]").forEach(b => b.onclick = () => {
+  $$("#vKind [data-vk]").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+  const [lbl, ph] = V_KIND[b.dataset.vk]; $("#vNameLbl").textContent = lbl; $("#vName").placeholder = ph;
+  $("#vRelated").closest("label").hidden = b.dataset.vk !== "visit";
+});
 
 /* ---------- 방문 후기: 내 사진 (화면 안에서 최소 가공: 방향 바로잡기·크기 맞춤·위치 정보 지우기·아주 살짝 보정) ---------- */
 let V_PHOTOS = [];
@@ -2041,7 +2091,8 @@ if ($("#vPhotos")) {
 }
 async function goVisit() {
   const name = $("#vName").value.trim(), memo = $("#vMemo").value.trim();
-  if (!name) { toast("가게·장소 이름을 적어 주세요"); $("#vName").focus(); return; }
+  const kind = vKind();
+  if (!name) { toast(`${V_KIND[kind][0]}을 적어 주세요`); $("#vName").focus(); return; }
   if (!V_PHOTOS.length && memo.length < 50) { toast("사진을 넣거나, 내가 쓴 글을 조금 더 적어 주세요"); return; }
   const d = new Date(), pad = n => String(n).padStart(2, "0");
   const vid = `v${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-${Math.random().toString(36).slice(2, 6)}`;
@@ -2056,8 +2107,8 @@ async function goVisit() {
   } catch (e) { toast("사진 저장 실패: " + e.message); go.disabled = false; setWMode("visit"); return; }
   go.disabled = false; setWMode("visit");
   $("#writeDialog").close();
-  const it = { id: "visit-" + Date.now(), keyword: `${name} 방문 후기`.slice(0, 40), topic: "방문 후기", style: "visit", brief: {}, metrics: {}, src: {},
-               visit: { vid, name, place: $("#vPlace").value.trim(), date: $("#vDate").value, related: $("#vRelated").checked, memo, photos } };
+  const it = { id: "visit-" + Date.now(), keyword: `${name} ${V_KIND[kind][2]}`.slice(0, 40), topic: V_KIND[kind][2], style: "visit", brief: {}, metrics: {}, src: {},
+               visit: { vid, kind, name, place: $("#vPlace").value.trim(), date: $("#vDate").value, related: kind === "visit" && $("#vRelated").checked, memo, photos } };
   if ((STATE.ai || {}).provider === "manual") {
     try { await api("/api/visit/open", { vid }); } catch {}
     toast(`붙여넣기 방식: 열린 사진 폴더의 사진 ${photos.length}장을 01번부터 순서대로 대화에 첨부해 주세요`);
@@ -2929,6 +2980,14 @@ function findPhoto(img) {  // 흰 바탕이 아닌 가장 큰 덩어리(사진)�
 async function rematImage(img, caption) {
   const p = findPhoto(img);
   if (p.w < 40 || p.h < 40) throw new Error("그림에서 사진 영역을 찾지 못했어요");
+  return matCanvas(img, p, caption);
+}
+// 내가 찍은 사진(호규상 12/9 "사진은 테두리만 원칙대로 줘서 최소한의 가공만"): 사진 영역을 찾지 않고 사진 전체를 그대로 같은 흰 테두리 원칙(사진 97%·위좌우 1.5%·아래 8%·설명 줄)에 얹음 — 자르기·보정 없음
+async function matPhoto(img, caption) {
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+  return matCanvas(img, { x: 0, y: 0, w: W, h: H, W, H }, caption);
+}
+async function matCanvas(img, p, caption) {
   const W = Math.round(p.w / MAT.photo), side = Math.round(W * MAT.side), pw = W - 2 * side, ph = Math.round(pw * p.h / p.w);
   const bottom = Math.round(W * MAT.bottom), H = side + ph + bottom;  // 아래도 폭 기준(위좌우와 같은 기준 · 세로 그림일수록 두꺼워지던 것 획일화, 호규상 12/8)
   const c = document.createElement("canvas"); c.width = W; c.height = H;
@@ -2952,7 +3011,7 @@ async function rematImage(img, caption) {
   }
   return { canvas: c, src: p, W, H, side, bottom, pw, ph, gap };
 }
-window.rematImage = rematImage;  // 시험(dev/check_remat.py)에서 부름
+window.rematImage = rematImage; window.matPhoto = matPhoto;  // 시험(dev/check_remat.js)에서 부름
 
 /* ===== Gemini 워터마크 가리기(허브 3a940c9 · 호규상 12/2 "워터마크가 생기는 아래 하단의 프레임 크기를 통째로 하얗게 해서 그걸 가져와서 네가 잘라내면 될 일인데", "기존 내용은 그대로 두고")
    정보·읽을거리·문화 지시문은 비율을 아래로 한 칸 길게(1:1→4:5·3:2→1:1·2:1→3:2·4:5→2:3) 받고 맨 아래 띠를 순백으로 둠 → '그림 넣기'가 그 흰 띠를 통째로 잘라 원래 비율·크기로.

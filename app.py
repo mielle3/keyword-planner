@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-306"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-307"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3888,6 +3888,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, {"queued": True, "job": abs(job), "status": draft_status()})
                 _writer.reframe_offline_and_save(WRITER, m.group(1))  # AI 없는 PC: 그 포맷 문장으로 바로
                 return self._send(200, WRITER.get(m.group(1)))
+            if act == "photo_caps":  # 내 사진 글: 사진마다 흰 테두리 아래 설명 줄(사용자가 고친 것) 저장(호규상 12/9)
+                cur = WRITER.get(m.group(1)) or {}
+                v = dict(cur.get("visit") or {})
+                caps = body.get("caps") if isinstance(body.get("caps"), list) else []
+                if not v.get("photos"):
+                    return self._send(404, {"error": "사진이 있는 초안이 아니에요"})
+                v["photos"] = [dict(p, cap=str(caps[i])[:60]) if i < len(caps) and caps[i] is not None else p for i, p in enumerate(v["photos"])]
+                WRITER.set_meta(m.group(1), visit=v)
+                return self._send(200, {"ok": True})
             if act == "undo":
                 if not WRITER.undo(m.group(1)):
                     return self._send(400, {"error": "되돌릴 이전 버전이 없어요"})

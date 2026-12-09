@@ -871,15 +871,22 @@ def materials_request(item, cfg, today):
     return "\n".join(out)
 
 
+# 내 사진으로 글쓰기 글 종류(호규상 12/9 "내가 직접 찍은 사진 몇 장을 주면 그걸 가지고 글을 대신 써주는"): 방문 후기(기본, 예전 그대로) · 여행·나들이 · 일상·체험
+VISIT_KINDS = {"visit": ("사용자가 직접 다녀온 곳의 방문 후기", "장소·가게"),
+               "trip": ("사용자가 직접 다녀온 여행·나들이 기록(동선·풍경·먹은 것·들른 곳)", "여행지·나들이 장소"),
+               "daily": ("사용자가 직접 겪은 일상·체험 글(행사·만든 것·써 본 물건·하루의 일)", "글감(행사·물건·일)")}
+
+
 def visit_request(item, cfg, today):
-    """방문 후기: 사용자가 쓴 글 + 직접 찍은 사진(번호·메모)으로 네이버 후기 글을 쓰게 하는 요청문."""
+    """내 사진으로 글쓰기(방문 후기·여행·일상): 사용자가 쓴 글 + 직접 찍은 사진(번호·메모)으로 네이버 글을 쓰게 하는 요청문."""
     v = item.get("visit") or {}
     photos = v.get("photos") or []
     n = len(photos)
     manual = cfg.get("ai_provider") == "manual"
+    kind_desc, name_label = VISIT_KINDS.get(v.get("kind") or "visit", VISIT_KINDS["visit"])
     out = [f"오늘 날짜: {today.isoformat()} (한국 시간).", "",
-           f"## 이번 글: 사용자가 직접 다녀온 곳의 방문 후기 (직접 찍은 사진 {n}장 + 사용자가 쓴 글)",
-           f"- 장소·가게: {v.get('name', '')}"]
+           f"## 이번 글: {kind_desc} (직접 찍은 사진 {n}장 + 사용자가 쓴 글)",
+           f"- {name_label}: {v.get('name', '')}"]
     if v.get("place"):
         out.append(f"- 위치: {v['place']}")
     if v.get("date"):
@@ -998,7 +1005,7 @@ def system_prompt(guide, memory, web, style="info"):
                  "- 사용자 메모에 협찬·초대권·제공받은 책이 있으면 본문 맨 위에 대가성 문구를 한 줄 넣습니다(예: '이 글은 ○○로부터 초대권을 받아 작성했습니다').",
                  "- 커뮤니티(카페·단톡방·디스코드 등) 링크 홍보를 넣지 않습니다."]
     if style == "visit":
-        tail += ["", "---", "", "# 이번 글 = 직접 다녀온 곳의 방문 후기 (위 이미지 규칙보다 우선)",
+        tail += ["", "---", "", "# 이번 글 = 사용자가 직접 찍은 사진으로 쓰는 글(방문 후기·여행·일상 · 위 이미지 규칙보다 우선)",
                  "- 사용자가 직접 찍은 실사 사진을 씁니다. '■ Gemini 이미지 프롬프트' 칸과 [📸 …] 자리 표시는 만들지 않고, 위의 이미지 프롬프트·그림 틀 규칙은 모두 적용하지 않습니다.",
                  "- 사진 자리는 본문에 '[📷 사진 N]' 한 줄로 표시합니다(N = 사진 번호). 이미 있는 [📷 사진 N] 줄은 지우거나 번호를 바꾸지 않습니다.",
                  "- 사용자가 겪지 않은 경험·맛·대화·가격·영업 정보는 지어내지 않습니다. 사진에 보이는 것과 사용자가 쓴 것, 웹에서 공식으로 확인한 것만 씁니다."]
@@ -1504,6 +1511,7 @@ def save_draft(store, cfg, item, saved, text, provider, model, web, sources=None
     v = item.get("visit") or {}
     if v.get("vid"):
         rec["visit"] = {"vid": v["vid"], "name": v.get("name", ""), "photos": [{"file": p.get("file"), "note": p.get("note", "")} for p in v.get("photos") or []],
+                        **({"kind": v["kind"]} if v.get("kind") in VISIT_KINDS else {}),
                         **({"imported": True} if v.get("imported") else {})}
     store.add(rec, text)
     build_memory(store, cfg, saved)  # 방금 쓴 초안까지 기억에 반영
@@ -3705,7 +3713,7 @@ def make_draft(store, cfg, item, saved, today, progress=None):
     stage_visit_photos(store, item)
     call = _caller(provider, cfg, store, system, web)
     say({"essay": "읽을거리형 지침으로 쓰는 중", "deal": "할인·구매형 지침으로 쓰는 중",
-         "visit": "사진을 보며 방문 후기 쓰는 중", "wp": "워드프레스(booknstudy.com) 지침으로 쓰는 중", "culture": "문화 섹션(읽을거리형 + 스틸 규칙)으로 쓰는 중"}.get(style, "작가 지침(정보형)으로 쓰는 중"))
+         "visit": "내 사진을 보며 글 쓰는 중", "wp": "워드프레스(booknstudy.com) 지침으로 쓰는 중", "culture": "문화 섹션(읽을거리형 + 스틸 규칙)으로 쓰는 중"}.get(style, "작가 지침(정보형)으로 쓰는 중"))
     # 유료 API로 몰래 넘어가지 않음: 구독(CLI)이 실패하면 멈추고 이유를 보여 줌
     try:
         text, sources, model = call(user)
