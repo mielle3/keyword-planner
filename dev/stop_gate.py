@@ -19,6 +19,7 @@ TESTS = [([sys.executable, "dev/check_images.py"], "그림·글 검사 시험"),
          ([sys.executable, "dev/check_wp.py"], "워드프레스 글 종류(호규상 12/7)"),
          (["node", "dev/check_wp_html.js"], "워드프레스 본문 복사 = 블록 표기(호규상 12/7 \"편집을 안해도 되도록\")"),
          ([sys.executable, "dev/check_focus.py"], "고단가 중점 키워드 늘 우선(호규상 12/3)"),
+         ([sys.executable, "dev/check_morning.py"], "아침 6편: 여행 2·상시 2·경제/사회/혜택 2, 네이버 3 + 워드프레스 3(호규상 12/9)"),
          ([sys.executable, "-m", "py_compile", "writer.py", "app.py"], "파이썬 문법"),
          (["node", "--check", "static/app.js"], "app.js 문법"),
          (["node", "dev/check_paste.js"], "서식 복사에 인용 상자 없음·번호 소제목 모두 19(호규상 12/3)")]

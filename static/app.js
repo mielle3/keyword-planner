@@ -803,8 +803,8 @@ function renderAuto() {
     if (document.activeElement !== $("#morningTime")) $("#morningTime").value = au.morning_time || "07:30";
     const ml = au.morning_last || {};
     $("#morningInfo").innerHTML = au.morning_running ? "아침 글을 고르고 쓰는 중이에요…" : ml.date
-      ? `최근 실행: ${esc(ml.date)} ${esc(ml.at || "")} · 상시 <b>${esc(ml.evergreen || "없음")}</b> · 오늘 <b>${esc(ml.today || "없음")}</b>${(ml.errors || []).length ? " · " + esc(ml.errors.join(", ")) : ""}`
-      : "1편은 오늘의 글 계획의 요일 코너(월 세금 납부·지원금 신청 마감·화 금리·대출·수 계산·목 알뜰 딜·금 직접 해봤다·토 핫플 집중 보도·일 업데이트)로, 1편은 오늘 크게 오른 이슈가 있으면 이슈 글, 없으면 상시 주제로 골라요. 그 시각에 PC가 꺼져 있으면 켜진 뒤 그날 한 번 실행해요.";
+      ? `최근 실행: ${esc(ml.date)} ${esc(ml.at || "")} · ${ml.picks ? (ml.picks.length ? ml.picks.map(p => `${esc(p.channel === "wp" ? "워드프레스" : "네이버")} <b>${esc(p.keyword)}</b>`).join(" · ") : "고른 글 없음") : `상시 <b>${esc(ml.evergreen || "없음")}</b> · 오늘 <b>${esc(ml.today || "없음")}</b>`}${(ml.errors || []).length ? " · " + esc(ml.errors.join(", ")) : ""}`
+      : "분야마다 1편은 네이버 블로그용, 1편은 워드프레스용으로 써요(네이버 3 + 워드프레스 3). 글은 설정의 AI 자동 작성(Antigravity · Gemini)으로 쓰고, 이미 쓴 글·내 블로그 글·최근 7일 같은 대상은 건너뛰어요. 그 시각에 PC가 꺼져 있으면 켜진 뒤 그날 한 번 실행해요.";
   }
   if (document.activeElement !== $("#blogId")) $("#blogId").value = le.blog_id || "";
   $("#blogInfo").textContent = le.error ? le.error : le.posts != null ? `최근 글 ${le.posts}개를 읽었어요` : (le.blog_id ? "아직 안 읽음" : "");
@@ -2814,12 +2814,12 @@ if ($("#planBtn")) {
 }
 
 
-/* ---------- 매일 아침 글 2편 ---------- */
+/* ---------- 매일 아침 글 6편(여행 2·상시 2·경제/사회/혜택 2 · 네이버 3 + 워드프레스 3, 호규상 12/9) ---------- */
 if ($("#morningOn")) {
-  $("#morningOn").onchange = async e => { STATE = await api("/api/prefs", { morning_drafts: e.target.checked }); renderAuto(); toast(e.target.checked ? `매일 ${$("#morningTime").value}에 상시 1편 + 오늘 최적 1편을 써 둘게요` : "아침 글 쓰기를 껐어요"); };
+  $("#morningOn").onchange = async e => { STATE = await api("/api/prefs", { morning_drafts: e.target.checked }); renderAuto(); toast(e.target.checked ? `매일 ${$("#morningTime").value}에 여행 2 · 상시 2 · 경제/사회/혜택 2편을 써 둘게요` : "아침 글 쓰기를 껐어요"); };
   $("#morningTime").onchange = async e => { STATE = await api("/api/prefs", { morning_time: e.target.value }); renderAuto(); toast(`매일 ${e.target.value}에 써 둘게요`); };
   $("#morningRun").onclick = async () => {
-    try { await api("/api/morning/run", {}); toast("상시 1편 + 오늘 최적 1편을 고르는 중이에요 · 계획은 2~4분, 초안은 순서대로 써서 초안 탭에 넣어요"); }
+    try { await api("/api/morning/run", {}); toast("아침 글 6편을 고르는 중이에요 · 초안은 순서대로 써서 초안 탭에 넣어요(네이버 3 + 워드프레스 3)"); }
     catch (e) { toast(e.message); }
     setTimeout(async () => { STATE = await api("/api/state"); renderAuto(); }, 4000);
   };

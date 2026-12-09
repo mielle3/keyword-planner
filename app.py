@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-307"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-308"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -99,7 +99,7 @@ DEFAULT_CONFIG = {
     "watchlist": ["악동뮤지션", "아이유", "임영웅", "성시경", "데이식스"],
     "scale": "보통", "use_signal_bz": True, "port": 8765,
     "anthropic_api_key": "", "gemini_api_key": "", "ai_provider": "antigravity", "agy_path": "", "agy_model": "", "ai_web_check": True, "gemini_model": "", "claude_code_path": "", "gemini_cli_path": "",
-    "blog_id": "", "dislikes": [], "auto_refresh_hours": 4, "auto_draft_per_day": 0, "morning_drafts": False, "morning_time": "07:30",
+    "blog_id": "", "dislikes": [], "auto_refresh_hours": 4, "auto_draft_per_day": 0, "morning_drafts": True, "morning_time": "07:30",
 }
 # 수집 규모: 씨앗당 2단계 확장 수, 분석할 키워드 총량
 SCALES = {"빠름": {"depth2": 1, "budget": 120}, "보통": {"depth2": 3, "budget": 240}, "정밀": {"depth2": 5, "budget": 420}}
@@ -612,6 +612,15 @@ def load_config():
         cfg["auto_draft_per_day"] = 0
         cfg["morning_drafts"] = False
         cfg["auto_draft_v"] = 4
+        try:
+            DATA.mkdir(parents=True, exist_ok=True)
+            CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+    if cfg.get("auto_draft_v", 0) < 5:  # 아침 6편 켬(호규상 2026-12-09 "매일 아침 7:30분 … 합이 6개 글 제미나이 통해 자동 생성해둘 것") — 한 번만 켜고, 뒤에 설정에서 직접 끈 것은 그대로 둠 · '미리 써 두기'(하루 N편)는 꺼 둔 그대로
+        cfg["morning_drafts"] = True
+        cfg["morning_time"] = "07:30"
+        cfg["auto_draft_v"] = 5
         try:
             DATA.mkdir(parents=True, exist_ok=True)
             CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -4550,7 +4559,7 @@ def pick_auto_drafts(result, per_day, idx, queued, morning):
     items = {c["id"]: c for t in result.get("topics", []) for c in t.get("items", [])}
     by_kw = {norm(c.get("keyword", "")): c for c in items.values()}
     m = morning or {}
-    m_kw = [norm(re.sub(r"^\(이슈\)\s*", "", k)) for k in (m.get("evergreen") or "", m.get("today") or "") if k] if m.get("date") == today else []
+    m_kw = [norm(re.sub(r"^\(이슈\)\s*", "", k)) for k in [m.get("evergreen") or "", m.get("today") or ""] + [p.get("keyword", "") for p in m.get("picks") or []] if k] if m.get("date") == today else []
     used_topics = {r.get("topic") for r in mine_today} | {q.get("topic") for q in queued} | {by_kw[k].get("topic") for k in m_kw if k in by_kw}
     used_topics -= {None, ""}
     cands = [c for cid in result.get("top", []) for c in [items.get(cid)]
@@ -4565,7 +4574,7 @@ def pick_auto_drafts(result, per_day, idx, queued, morning):
     return picks
 
 
-# ---------- 매일 아침 글 2편: 상시 주제 1 + 오늘 최적 주제 1 (기본 07:30 · PC가 꺼져 있었으면 켜진 뒤 그날 한 번) ----------
+# ---------- 매일 아침 글 6편: 여행 2 · 상시 2 · 경제/사회/혜택 2 (분야마다 네이버 1 + 워드프레스 1 · 기본 07:30 · PC가 꺼져 있었으면 켜진 뒤 그날 한 번) ----------
 MORNING_PATH = DATA / "morning.json"
 MORNING = {"running": False, "last": {}}
 
@@ -4596,83 +4605,116 @@ def pick_evergreen_topic(cfg):
     return None, {}
 
 
+# 아침 6편(호규상 2026-12-09 "매일 아침 7:30분 지역 가볼만한 곳 및 여행 주제 관련 글 2개 상시 키워드 중 2개 + 경제/사회/혜택 분야 등 관련 2개
+# 합이 6개 글 제미나이 통해 자동 생성해둘 것. (1세트는 네이버 블로그용 + 나머지 1세트는 워드프레스용)") — 분야마다 첫 편은 네이버, 둘째 편은 워드프레스(style wp)
+MORNING_CATS = (("travel", "지역 가볼만한 곳·여행"), ("evergreen", "상시 키워드"), ("econ", "경제·사회·혜택"))
+MORNING_CHANNELS = (("naver", "네이버 블로그"), ("wp", "워드프레스"))
+TRAVEL_TOPICS = ("국내여행", "세계여행")
+TRAVEL_WORDS = ("가볼만한곳", "가볼만한 곳", "갈만한곳", "갈 만한 곳", "여행", "명소", "당일치기", "나들이", "드라이브 코스", "축제")
+ECON_TOPICS = ("비즈니스·경제", "사회·정치", CIVIC_TOPIC, FOCUS_TOPIC, news_topic("경제"), news_topic("사회"), news_topic("생활·제도"))
+# 분석에 여행 글감이 없을 때 돌아가며 쓰는 지역(날짜로 시작점을 옮겨 매일 다른 곳부터)
+TRAVEL_REGIONS = ["강릉", "속초", "양양", "춘천", "가평", "양평", "인천", "수원", "파주", "제주", "서귀포", "부산", "경주", "포항", "안동",
+                  "대구", "전주", "군산", "여수", "순천", "목포", "담양", "통영", "거제", "남해", "대전", "공주", "부여", "단양", "충주", "태안", "보령"]
+
+
+EG_TOPIC_OF = {norm(k): t for t, ks in EVERGREEN.items() for k in ks}
+MORNING_EG_SKIP = ("건강·의학",)  # 의료 주제는 글로 쓰지 않음(naver-blog 글 원칙 '법률·의료 주제 제외')
+
+
+def _is_travel(c):
+    k = c.get("keyword", "")
+    return c.get("topic") in TRAVEL_TOPICS or any(w in k for w in TRAVEL_WORDS)
+
+
+def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=()):
+    """아침 6편 고르기(시험할 수 있게 따로). result=오늘 분석 기록(없으면 {}), idx=초안 목록, rows=겹침 장부(overlap_rows),
+    egs=상시 키워드 후보 [(키워드, 검증)] 순서대로. 돌려줌: [{cat, channel, keyword, item}] 6개까지 + 못 고른 칸 목록."""
+    written = {norm(r.get("keyword", "")) for r in idx}
+    mine = " ".join(norm(t) for t in my_titles)
+    dis = {norm(x) for x in dislikes}
+    used = set()
+
+    def ok(kw):
+        k = norm(kw)
+        return (k and k not in written and k not in used and k not in dis and k not in mine and not broadcast_info(kw)
+                and not any(h.get("recent") for h in ledger_hits(kw, rows, today)))
+
+    items = {c["id"]: c for t in (result or {}).get("topics", []) for c in t.get("items", []) if c.get("id")}
+    ranked = [items[i] for i in (result or {}).get("top", []) if i in items]
+    ranked += sorted((c for c in items.values() if c not in ranked), key=lambda c: -(c.get("score") or 0))
+    ranked = [c for c in ranked if c.get("learned") not in ("dislike", "written")]
+    s, m = season_of(today.month), today.month
+    start = today.toordinal() % len(TRAVEL_REGIONS)
+    regions = TRAVEL_REGIONS[start:] + TRAVEL_REGIONS[:start]
+    fallback = {
+        "travel": [{"keyword": f"{r} {s} 가볼만한곳", "topic": "국내여행"} for r in regions],
+        "evergreen": [{"keyword": k, "topic": EG_TOPIC_OF.get(norm(k), ""), "src": {"evergreen": r}} for k, r in egs
+                      if EG_TOPIC_OF.get(norm(k)) not in MORNING_EG_SKIP],
+        "econ": [{"keyword": sd.format(m=m, s=s, y=today.year, y2=today.year + (1 if m >= 10 else 0)), "topic": c.get("topic", "")} for c in civic_active(today) if c.get("topic") in ("비즈니스·경제", "사회·정치") for sd in c.get("seeds", [])[:1]]  # 제도마다 한 개(네이버·워드프레스가 같은 제도를 쓰지 않게)
+                + [{"keyword": sd.format(m=m, s=s, y=today.year), "topic": t} for t in ("사회·정치", "비즈니스·경제") for sd in TOPICS.get(t, [])],
+    }
+    from_result = {"travel": [c for c in ranked if _is_travel(c)],
+                   "evergreen": [],  # 상시는 상시 사전·검증 결과에서만
+                   "econ": [c for c in ranked if c.get("topic") in ECON_TOPICS and not _is_travel(c)]}
+    picks, missing = [], []
+    for cat, cat_name in MORNING_CATS:
+        pool = from_result[cat] + fallback[cat]
+        for ch, ch_name in MORNING_CHANNELS:
+            prev = picks[-1]["item"].get("topic") if cat == "evergreen" and picks and picks[-1]["cat"] == cat else None
+            c = next((c for c in pool if ok(c.get("keyword", "")) and (not prev or c.get("topic") != prev)), None) \
+                or next((c for c in pool if ok(c.get("keyword", ""))), None)  # 상시 2편은 서로 다른 분야 먼저
+            if not c:
+                missing.append(f"{cat_name}·{ch_name}")
+                continue
+            used.add(norm(c["keyword"]))
+            picks.append({"cat": cat, "cat_name": cat_name, "channel": ch, "channel_name": ch_name, "keyword": c["keyword"], "item": c})
+    return picks, missing
+
+
+MORNING_NOTES = {
+    "travel": "지역 가볼만한 곳·여행 글입니다. 장소마다 위치·운영 시간·요금·주차·가는 길을 공식 누리집·지자체 관광 안내로 확인하고 확인일을 적으세요. 가 보지 않은 곳이라 1인칭 방문기로 쓰지 않습니다.",
+    "evergreen": "1년 내내 검색되는 상시 주제입니다. 연도·기준이 바뀌어도 오래 읽히도록 최신 공식 기준으로 확인해 쓰세요.",
+    "econ": "경제·사회·혜택 글입니다. 금액·대상·기간·신청처는 정부·기관 공식 발표로 확인하고 출처와 기준일을 적으세요. 확인 못 한 수치는 쓰지 마세요.",
+}
+
+
 def run_morning(force=False):
     if MORNING["running"]:
         return {"ok": False, "error": "이미 진행 중이에요"}
     MORNING["running"] = True
-    out = {"date": datetime.now(KST).date().isoformat(), "at": datetime.now(KST).strftime("%H:%M"), "evergreen": None, "today": None, "errors": []}
+    now = datetime.now(KST)
+    out = {"date": now.date().isoformat(), "at": now.strftime("%H:%M"), "picks": [], "errors": []}
     try:
         cfg = cfg_with_posts()
         if not ai_ready(cfg):
             out["errors"].append("AI 자동 작성이 연결되지 않아 건너뜀")
             return out
-        # 1) 두 번째 글: 오늘 크게 터진 이슈가 있으면 이슈 글, 없으면 상시 주제
-        kw, r, issue = None, {}, None
+        result = {}
         try:
             files = sorted(HISTORY.glob("*.json"), reverse=True) if HISTORY.exists() else []
             d = json.loads(files[0].read_text(encoding="utf-8")) if files else {}
-            if d.get("date") == datetime.now(KST).date().isoformat() or (d.get("generated_at") or "")[:10] == datetime.now(KST).date().isoformat():
-                written = {norm(x.get("keyword", "")) for x in WRITER.index()}
-                for t in d.get("topics", []):
-                    for c in t.get("items", []):
-                        if c.get("kind") in ("trend", "news") and (c.get("score") or 0) >= 70 and norm(c["keyword"]) not in written \
-                                and c.get("learned") not in ("dislike", "written") and not broadcast_info(c["keyword"]) and (not issue or c["score"] > issue["score"]):
-                            issue = c
+            if d.get("date") == out["date"] or (d.get("generated_at") or "")[:10] == out["date"]:
+                result = d
         except Exception:
-            issue = None
-        if issue:
-            kw = issue["keyword"]
-            enqueue_draft({**issue, "id": f"am-is-{int(time.time())}",
-                           "user_note": "[아침 자동 · 오늘의 이슈] 오늘 검색이 크게 오른 이슈입니다. 최신 보도와 공식 발표로 사실을 확인하고, 확인 시점을 밝혀 쓰세요."}, auto=True)
-            out["evergreen"] = f"(이슈) {kw}"
-        else:
-            kw, r = pick_evergreen_topic(cfg)
-            if kw:
-                note = "[아침 자동 · 상시 주제] 1년 내내 검색되는 주제입니다. 연도·기준이 바뀌어도 오래 읽히도록, 최신 공식 기준으로 확인해 쓰세요."
-                enqueue_draft({"id": f"am-eg-{int(time.time())}", "keyword": kw, "topic": "", "brief": {}, "metrics": {}, "src": {"evergreen": r},
-                               "user_note": note}, auto=True)
-                out["evergreen"] = kw
-            else:
-                out["errors"].append("쓸 상시 주제를 찾지 못함")
-        # 2) 오늘 최적 주제: 오늘의 글 계획(요일 코너·최근 7일·유효성) → 실패하면 오늘의 추천 1위
-        today_kw, style, plan = None, "", ""
-        try:
-            plan, _s, _u = _writer.make_daily_plan(WRITER, cfg, plan_context(cfg), datetime.now(KST))
-            PLAN_JOB.update(text=plan, at=datetime.now(KST).strftime("%Y-%m-%d %H:%M"))
-            try:
-                (WRITER.mem_dir / "오늘의_글_계획_최근.md").write_text(plan, encoding="utf-8")
-            except Exception:
-                pass
-            m = re.search(r"메인 키워드\s*[:：]\s*([^\n/]+)", plan) or re.search(r"주제\s*[:：]\s*([^\n]+)", plan)
-            today_kw = re.sub(r"[*()（）\[\]]", "", m.group(1)).strip()[:40] if m else None
-            f = re.search(r"포맷\s*[:：]\s*\[?\s*(\d)", plan)
-            style = {"1": "info", "2": "essay", "3": "deal", "4": "culture"}.get(f.group(1) if f else "", "")
-        except Exception as e:
-            out["errors"].append(f"오늘의 글 계획 실패: {e}")
-        if today_kw and broadcast_info(today_kw):  # 글 계획이 방송 안내 글감을 골랐으면 버리고 오늘의 추천에서(호규상 12/1)
-            today_kw, plan = None, ""
-        if not today_kw:
-            try:
-                files = sorted(HISTORY.glob("*.json"), reverse=True) if HISTORY.exists() else []
-                d = json.loads(files[0].read_text(encoding="utf-8")) if files else {}
-                items = {c["id"]: c for t in d.get("topics", []) for c in t.get("items", [])}
-                written = {norm(x.get("keyword", "")) for x in WRITER.index()}
-                for cid in d.get("top", []):
-                    c = items.get(cid)
-                    if c and norm(c["keyword"]) not in written and c.get("learned") not in ("dislike", "written") and not broadcast_info(c["keyword"]):
-                        today_kw, plan = c["keyword"], ""
-                        break
-            except Exception:
-                pass
-        if today_kw and norm(today_kw) != norm(kw or ""):
-            note = "[아침 자동 · 오늘 최적 주제]" + ("\n아래 '오늘의 글 계획'의 주제·제목·목차·핵심 데이터(출처·기준일)를 따라 쓰세요. (미확인) 수치는 공식 출처로 다시 확인하고, 확인 못 하면 쓰지 마세요.\n\n" + plan[:6000] if plan else "")
-            item = {"id": f"am-td-{int(time.time())}", "keyword": today_kw, "topic": "", "brief": {}, "metrics": {}, "src": {}, "user_note": note}
-            if style:
-                item["style"] = style
+            result = {}
+        res = (load_eg_check() or {}).get("results", {}) or {}
+        egs = sorted(((k, r) for k, r in res.items() if (r.get("verdict") or "").startswith("상시")), key=lambda kr: -(kr[1].get("volume") or 0))
+        egs += [(k, {}) for ks in EVERGREEN.values() for k in ks]
+        picks, missing = pick_morning(result, WRITER.index(), overlap_rows(cfg), now.date(), egs,
+                                      [p.get("title", "") for p in (cfg.get("_my_posts") or [])], cfg.get("dislikes", []))
+        stamp = int(time.time())
+        for n, p in enumerate(picks):
+            c = p["item"]
+            item = {**{k: c[k] for k in ("topic", "brief", "metrics", "src", "kind", "score", "intent", "event") if k in c},
+                    "id": f"am-{p['cat']}-{p['channel']}-{stamp}-{n}", "keyword": p["keyword"],
+                    "user_note": f"[아침 자동 · {p['cat_name']} · {p['channel_name']}용] " + MORNING_NOTES[p["cat"]]}
+            item.setdefault("brief", {}); item.setdefault("metrics", {}); item.setdefault("src", {})
+            if p["channel"] == "wp":
+                item["style"] = "wp"
             enqueue_draft(item, auto=True)
-            out["today"] = today_kw
-        elif not today_kw:
-            out["errors"].append("오늘 최적 주제를 찾지 못함")
+            out["picks"].append({k: p[k] for k in ("cat", "cat_name", "channel", "channel_name", "keyword")})
+        if missing:
+            out["errors"].append("고르지 못함: " + ", ".join(missing))
         return out
     finally:
         MORNING["running"] = False
@@ -4694,7 +4736,7 @@ def morning_loop():
             st = _morning_state()
             if (cfg.get("morning_drafts", False) and now >= due and now.hour < 23 and st.get("date") != now.date().isoformat()
                     and i_lead(need_ai=True) and ai_ready(cfg)):
-                print("  → 아침 글 2편 시작 (상시 1 · 오늘 최적 1)")
+                print("  → 아침 글 6편 시작 (여행 2 · 상시 2 · 경제/사회/혜택 2 · 네이버 3 + 워드프레스 3)")
                 run_morning()
         except Exception:
             traceback.print_exc()
