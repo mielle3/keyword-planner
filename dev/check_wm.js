@@ -48,6 +48,8 @@ const PORT = 8898;
     { name: "회색빈띠_4x5_928x1152_흰띠111", W: 928, H: 1152, fin: "1:1", off: 100, grayband: 113 },
     // 호규상 12/6 조문 인사말 본문: 내용 둘레 좌·우·아래(흰 띠와 내용 사이)에 얇은 진한 선 → 결과에 선이 남지 않아야 함
     { name: "내용테두리_4x5_928x1152_원래1x1", W: 928, H: 1152, fin: "1:1", off: 100, cframe: true },
+    // 호규상 12/9 노로바이러스 대표 "또 고질병 도졌네": Gemini가 아래 띠를 순백이 아닌 옅은 하늘빛(236~247·255·255 얼룩)으로 칠함 → 예전엔 '248 이상'만 흰 줄로 봐서 덜 잘리고, 남은 띠 + 비율 맞춤 좌우 여백이 틀처럼 보였음
+    { name: "옅은색띠_대표_4x3_1200x896_원래16x9", W: 1200, H: 896, fin: "16:9", off: 100, lead: true, wide: true, dark: true, blur: true, tint: true },
     { name: "얇은흰띠_4x5_896x1152_내용1060px", W: 896, H: 1152, fin: "1:1", off: 100, keep: 1060, down: true, lead: true, thin: true },
   ];
   const SIZE = { "1:1": [1080, 1080], "3:2": [1620, 1080], "2:1": [2160, 1080], "4:5": [1080, 1350], "16:9": [1920, 1080] };
@@ -69,6 +71,7 @@ const PORT = 8898;
       if (c.grayband) { g.fillStyle = "#F3F4F6"; g.fillRect(0, keep, c.W, c.grayband); }  // 흰 띠 자리 위쪽을 바탕색으로 칠한 그림
       if (c.blur && !c.strad) { [[150, 0], [200, 1], [235, 2]].forEach(([v, k]) => { g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, keep + k, c.W, 1); }); }  // 번짐 줄(흰 띠 첫 3줄이 덜 흼)
       if (c.offwhite) { const im = g.getImageData(0, keep, c.W, c.H - keep); for (let i = 0; i < im.data.length; i += 4) { const v = 249 + ((i * 2654435761) >>> 0) % 7; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; } g.putImageData(im, 0, keep); }  // 거의 흰 띠(249~255 얼룩)
+      if (c.tint) { const im = g.getImageData(0, keep + 3, c.W, c.H - keep - 3); for (let i = 0; i < im.data.length; i += 4) { const n = ((i * 2654435761) >>> 0) % 12; im.data[i] = 236 + n; im.data[i + 1] = 255; im.data[i + 2] = 255 - (n % 3); } g.putImageData(im, 0, keep + 3); }  // 옅은 하늘빛 띠(순백 아님)
       if (c.cframe) { g.fillStyle = "#46493F"; g.fillRect(0, 0, 2, keep); g.fillRect(c.W - 2, 0, 2, keep); g.fillRect(0, keep - 2, c.W, 2); }  // 좌·우·아래 진한 선(위는 없음)
       if (c.frame) { g.strokeStyle = "#C9CFD6"; g.lineWidth = 3; g.strokeRect(6, 6, c.W - 12, c.H - 12); }  // 그림 둘레 옅은 테두리 선
       const sx = c.W - c.off, sy = c.H - c.off;

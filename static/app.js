@@ -2985,6 +2985,16 @@ function wmCropLead(img, fin, lead) {
   let top = H;
   if (wn / edge >= 0.6 && white(H - edge - 1)) { top = H - edge; while (top > 0 && white(top - 1)) top--; }  // 흰 띠가 시작하는 줄
   else { while (top > 0 && white(top - 1)) top--; }  // 맨 아래 칸이 흰 띠가 아니면 예전처럼 맨 아래부터 이어진 흰 줄만
+  // 흰 띠를 '248 이상' 고정값으로만 찾으면 Gemini가 띠를 옅은 색(예: 하늘빛 240·255·255)으로 칠했을 때 덜 잘려, 남은 띠가 대표 맨 아래 흰 줄 + 비율 맞춤 좌우 여백(틀처럼 보임)으로 남았음
+  // (호규상 12/3 "하단 중앙의 얇은 하얀 띠", 12/9 노로바이러스 대표 "또 고질병 도졌네") → 맨 아래 3% 칸의 색(가운데값)을 띠 색으로 잡아, 밝은 색(225 이상)이면 그 색(±10)으로 고르게 칠한 줄을 위로 이어 자름.
+  // 원래 비율 높이까지만 · 글자·선·물건이 있는 줄이나 다른 색 바탕(옅은 회색 #F3F4F6은 흰 띠와 12 차이)에서 멈춤
+  {
+    const keepR = Math.round(W * (WM_LEAD[fin] || [0, 1, 1])[2] / (WM_LEAD[fin] || [0, 1, 1])[1]), pts = [];
+    for (let y = H - edge; y < H; y++) for (let x = mx; x < W - mx; x += 4) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; pts.push((y * W + x) * 4); }
+    const ref = pts.length ? [0, 1, 2].map(k => pts.map(i => d[i + k]).sort((p, q) => p - q)[pts.length >> 1]) : [0, 0, 0];
+    const likeBand = y => { let n = 0, ok = 0; for (let x = mx; x < W - mx; x += 2) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; const i = (y * W + x) * 4; n++; if (Math.abs(d[i] - ref[0]) <= 10 && Math.abs(d[i + 1] - ref[1]) <= 10 && Math.abs(d[i + 2] - ref[2]) <= 10) ok++; } return !n || ok / n >= 0.985; };
+    if (WM_LEAD[fin] && H - edge > keepR && Math.min(...ref) >= 225 && likeBand(H - edge - 1)) { if (top === H) top = H - edge; while (top > keepR && top > 8 && likeBand(top - 1)) top--; }
+  }
   // 흰 띠와 내용 사이 번짐 줄(흰색으로 섞여 밝아진 몇 줄)도 함께 잘라 냄: 바로 위 줄보다 밝은 줄(아래로 갈수록 점점 밝아지는 줄)은 1% 안에서 띠 쪽으로 넘김 · 고른 바탕 줄은 그대로
   // (호규상 12/3 "하단 중앙의 얇은 하얀 띠가 대표이미지에서 자꾸 나타나" — 번짐 줄이 남아 좌우 바탕색 여백 사이로 흰 선이 보였음)
   const rowMean = y => { let s = 0, n = 0; for (let x = mx; x < W - mx; x += 3) { const i = (y * W + x) * 4; s += d[i] + d[i + 1] + d[i + 2]; n++; } return s / n / 3; };
