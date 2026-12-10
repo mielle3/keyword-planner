@@ -195,7 +195,7 @@ ok("## " in _dx or "통일전망대" in _dx, "Word(.docx) 원고 읽기")
 _gt = writer.txt_to_markdown(open(os.path.join(ROOT, "dev", "sample_gemini_travel_end.md"), encoding="utf-8").read(), keyword="강원 고성 가볼만한 곳")
 _gs = writer.reframe_prompts_offline({"style": "essay", "keyword": "강원 고성 가볼만한 곳"}, _gt) or ""
 _g1 = writer.prompt_blocks(_gs)[0]
-ok("The title reads '강원 고성 가볼만한 곳 6곳'" in _g1 and "The chip reads '6곳'" in _g1, "AI 없이 옮겨 담기: 대표 문구 = 글 제목 쉼표 앞 첫 마디 통째로, 칩 = 제목 속 숫자+단위 " + _g1[_g1.find("The chip"):_g1.find("The chip") + 90])
+ok("The title reads '강원 고성 가볼만한 곳 6곳'" in _g1 and re.search(r"The area label reads '[^']*· 6곳'", _g1) and "The chip reads" not in _g1, "AI 없이 옮겨 담기: 대표 문구 = 글 제목 쉼표 앞 첫 마디 통째로, 꼬리말 = 주제 · 제목 속 숫자+단위(B안, 호규상 12/10) " + _g1[_g1.find("The area label"):_g1.find("The area label") + 90])
 # 띄어쓰기를 무시하고 여행·맛집 판정(호규상 예 '가평 가볼만한 곳')
 ok(all(writer.is_travel_fmt(k) for k in ("가평 가볼 만한 곳", "가평 가 볼 만한 곳", "가평 가볼만한 곳", "서울 갈 만한 곳", "부산 볼거리", "성수 핫플", "홍대 데이트 코스", "성수 카페")) and not writer.is_travel_fmt("12월 세금 마감"), "여행·맛집 판정: 띄어쓰기 무시")
 # 새로 쓰는 지시문이 한국어 위주면 실패(저장된 옛 초안 검사에는 걸지 않음)
@@ -486,7 +486,7 @@ _FP = writer._frame_piece
 FORMAT_TABLE = [
     ("정보·읽을거리·할인", _FP("A 대표 앞"), ["Wide 16:9 image", "Tone:", "attention-grabbing phrase", "compact block of key information", "never cut off", "exactly as written in the body"], ["small tag", "full-width mustard band about", "small mustard badge", "scene frame", "Square 1:1"],
                           _FP("A 공통 앞"), ["full-width mustard band", "#FFFFFF"], ["small tag"]),
-    ("여행·맛집", _FP("T2 대표 앞"), ["white border reaches the edges", "thin (about 1.5% of the width)", "thicker at the bottom", "navy pill", "mustard", "Regular", "not handwriting", "never cut off or truncated", "condenses the whole post title"], ["small tag", "full-width mustard band about", "hairline", "1.8%", "92%"],
+    ("여행·맛집", _FP("T2 대표 앞"), ["white border reaches the edges", "thin (about 1.5% of the width)", "thicker at the bottom", "Left-aligned magazine layout", "upper-left", "one tenth of the image width", "mustard", "Regular", "not handwriting", "never cut off or truncated", "condenses the whole post title"], ["small tag", "full-width mustard band about", "hairline", "1.8%", "92%", "deep navy pill"],
                  _FP("T2 공통 앞"), ["white border reaches the edges", "only the photograph", "thin (about 1.5% of the width)", "thicker at the bottom", "caption sits centered", "about 8% of the width"], ["four outer edges", "shadow", "hairline", "1.8%", "92%", "small tag", "98%", "about 1% of the width", "about 6% of the height"]),
     ("문화·컨셉", _FP("G 대표 앞"), ["Wide 16:9 image", "Tone:", "attention-grabbing phrase", "compact block of key information", "never cut off"], ["small tag", "full-width mustard band about", "small mustard badge", "Square 1:1"],
                  _FP("G 공통 앞"), ["full-width mustard band", "scene frame"], ["small tag"]),
