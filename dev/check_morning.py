@@ -41,6 +41,19 @@ eg = [p["item"].get("topic") for p in picks if p["cat"] == "evergreen"]
 say(len(set(eg)) == 2, f"상시 2편은 서로 다른 분야: {eg}")
 p2, m2 = app.pick_morning({}, [], [], today, egs, [], [])
 say(len(p2) == 6 and not m2, f"분석 기록이 없어도 6편(여행은 지역 돌려 쓰기, 경제는 생활 제도 일정): {[p['keyword'] for p in p2]}")
+# 이미 쓴 주제 대조(호규상 12/10 "대부분 기존에 이미 쓴 것들이야 주제가." → "고쳐") — 실제 블로그 제목(2026. 12. 10. 공개 목록)으로
+T = ["종부세 납부 분납 방법과 250만 원·300만 원 기준 차이, 홈택스 신청 순서 정리", "2027년 달라지는 제도 총정리 - 결혼·출산·청년·세금·연금 한 번에 보기",
+     "홈택스 연말정산 미리보기 4단계 진행 방법과 12월 체크카드 전환 기준", "[연말정산] 2026년 달라진 카드 소득공제 한도와 12월 절세 전략",
+     "12월 경주 가볼만한곳 6선: 야경 명소부터 숨은 골목과 영화 속 찻집까지", "겨울 국내 여행지 추천 6곳: 조용한 연말과 한겨울 여행을 찾는 분을 위한 숨은 명소",
+     "남해 감성 숙소 추천 선택 기준: 독일마을·다랭이마을·서면 노을 숙소 비교", "2026 에너지바우처 신청방법 총정리: 최대 701,300원, 12월 31일 마감 전 확인 사항"]
+dup = {"종합부동산세 고지서": False, "2027 달라지는 것": False, "연말정산 환급": False, "경주 겨울 가볼만한곳": True, "12월 국내여행": True, "에너지바우처 신청": False}
+new = {"남해 겨울 가볼만한곳": True, "통영 겨울 가볼만한곳": True, "소상공인 정책자금": False, "김치찌개 맛있게 끓이는법": False}
+miss_d = [k for k, tr in dup.items() if not app.already_written(k, T, travel=tr)]
+wrong_n = [k for k, tr in new.items() if app.already_written(k, T, travel=tr)]
+say(not miss_d and not wrong_n, f"줄임말·다른 표현·같은 주제 2편 이상도 이미 쓴 주제로 봄(종부세=종합부동산세, 2027년 달라지는 제도, 연말정산 2편, 경주 가볼만한곳) · 걸러야 하는데 못 거른 것 {miss_d}, 새 주제인데 막은 것 {wrong_n}")
+p3, _ = app.pick_morning({}, [], [], today, egs, T, [])
+say(not [p["keyword"] for p in p3 if app.already_written(p["keyword"], T, travel=p["cat"] == "travel")], f"블로그에 있는 주제는 6편에 없음: {[p['keyword'] for p in p3]}")
+say(all(not any(w in p["keyword"] for w in app.MORNING_BAN) for p in p3) and "생활 법률" not in [p["keyword"] for p in app.pick_morning({}, [], [], today, [], [], [])[0]], "법률 주제(생활 법률 등)는 고르지 않음")
 q = []
 app.ai_ready = lambda c: True
 app.enqueue_draft = lambda item, auto=False: q.append((item, auto))
@@ -52,6 +65,13 @@ say(len(q) == 6 and all(a for _, a in q), f"run_morning이 자동 작업 6개를
 say(sorted(i.get("style") or "" for i, _ in q) == ["", "", "", "wp", "wp", "wp"], "워드프레스 3편만 style=wp(네이버 3편은 글 종류 자동)")
 say(all(i["user_note"].startswith("[아침 자동 · ") for i, _ in q), "작가에게 분야·채널 안내를 붙임")
 say(len(out.get("picks") or []) == 6 and json.loads(app.MORNING_PATH.read_text(encoding="utf-8")).get("picks"), "morning.json에 고른 6편 기록")
+# 오늘 이미 돈(옛 판) 아침 글은 이 판으로 한 번 더(호규상 12/10 "글 다시 작성해 6개") — 오늘 아침 6편은 '이미 쓴 글'로 세지 않음
+st = json.loads(app.MORNING_PATH.read_text(encoding="utf-8"))
+say(st.get("rev") == app.MORNING_REV >= 2, f"아침 기록에 고르는 법 판(rev {st.get('rev')}) — 옛 판 기록(rev 없음)이면 그날 한 번 더 돎")
+app.WRITER.index = lambda: [{"keyword": i["keyword"], "title": i["keyword"], "item_id": i["id"], "created_at": app.datetime.now(app.KST).isoformat()} for i, _ in q]
+q2 = list(q); q.clear()
+app.run_morning()
+say(sorted(i["keyword"] for i, _ in q) == sorted(i["keyword"] for i, _ in q2), "다시 쓸 때 오늘 아침 초안은 '이미 쓴 글'로 세지 않아 6편을 다시 고름")
 c = app.load_config()
 say(c.get("morning_drafts") is True and c.get("morning_time") == "07:30" and not c.get("auto_draft_per_day"), "설정: 아침 글 켬·07:30, '미리 써 두기'(하루 N편)는 꺼 둔 그대로")
 print("실패", fail) if fail else print("모두 통과")

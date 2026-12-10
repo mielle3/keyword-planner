@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-308"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-309"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -4577,6 +4577,8 @@ def pick_auto_drafts(result, per_day, idx, queued, morning):
 # ---------- 매일 아침 글 6편: 여행 2 · 상시 2 · 경제/사회/혜택 2 (분야마다 네이버 1 + 워드프레스 1 · 기본 07:30 · PC가 꺼져 있었으면 켜진 뒤 그날 한 번) ----------
 MORNING_PATH = DATA / "morning.json"
 MORNING = {"running": False, "last": {}}
+# 고르는 법을 바꾼 판: 오늘 이미 돌았어도 이 판으로 한 번 더 씀(호규상 2026-12-10 "고쳐. 그리고 글 다시 작성해 6개." — v308이 고른 이미 쓴 주제를 다시 고름)
+MORNING_REV = 2
 
 
 def _morning_state():
@@ -4618,6 +4620,7 @@ TRAVEL_REGIONS = ["강릉", "속초", "양양", "춘천", "가평", "양평", "�
 
 
 EG_TOPIC_OF = {norm(k): t for t, ks in EVERGREEN.items() for k in ks}
+MORNING_BAN = ("법률", "소송", "이혼", "파산", "회생", "변호사")  # 법률 주제는 글로 쓰지 않음(naver-blog 글 원칙 '법률·의료 주제 제외')
 MORNING_EG_SKIP = ("건강·의학",)  # 의료 주제는 글로 쓰지 않음(naver-blog 글 원칙 '법률·의료 주제 제외')
 
 
@@ -4626,17 +4629,67 @@ def _is_travel(c):
     return c.get("topic") in TRAVEL_TOPICS or any(w in k for w in TRAVEL_WORDS)
 
 
+# 이미 쓴 주제 대조(호규상 2026-12-10 "글을 쓰기 전에 내 블로그 좀 검색해줄 수 있니? 대부분 기존에 이미 쓴 것들이야 주제가." → "고쳐")
+# 원인: 키워드 문장 전체가 제목에 그대로 있을 때만 걸렀음 → '종합부동산세 고지서'가 '종부세 분납' 글을, '2027 달라지는 것'이 '2027년 달라지는 제도' 글을 통과.
+# 그래서 키워드에서 때·동작 낱말을 뺀 '주제 이름'(첫 낱말 + 나머지 절반 이상)이 블로그 전체 글·장부 제목에 있는지로 봄(날짜 상관없이). 여행은 여행 글 제목끼리만.
+TOPIC_ALIASES = {"종부세": "종합부동산세", "주담대": "주택담보대출", "전세대출": "전세자금대출", "실비보험": "실손보험",
+                 "근장": "근로장려금", "종소세": "종합소득세", "양도세": "양도소득세", "건보료": "건강보험료", "가볼만한곳": "", "갈만한곳": ""}
+TOPIC_STOP = {"신청", "방법", "기간", "일정", "마감", "조회", "계산", "계산기", "조건", "대상", "자격", "총정리", "정리", "추천", "후기", "뜻", "고지서", "납부",
+              "가볼만한곳", "갈만한곳", "가볼만한", "명소", "코스", "여행지", "당일치기", "나들이", "것", "법", "하는법", "꿀팁", "팁", "비교", "순위", "best",
+              "봄", "여름", "가을", "겨울", "올해", "이번", "이번주", "주말", "최신", "완벽", "한눈에", "안내", "확인", "가이드"}
+TRAVEL_TITLE = ("가볼만한", "가 볼 만한", "갈만한", "여행", "명소", "코스", "나들이", "당일치기", "축제", "핫플")
+
+
+def _tnorm(t):
+    t = re.sub(r"[\s\W_]+", "", (t or "").lower())
+    t = re.sub(r"(\d{4})년", r"\1", t)
+    for a, b in TOPIC_ALIASES.items():
+        t = t.replace(a, b)
+    return t
+
+
+def topic_core(kw):
+    """키워드의 주제 이름 낱말들: 때(달·해·계절)·동작 낱말을 뺌. 예) '종합부동산세 고지서' → ['종합부동산세'], '거제 겨울 가볼만한곳' → ['거제']"""
+    out = []
+    for w in re.split(r"\s+", (kw or "").strip()):
+        n = _tnorm(w)
+        if not n or n in TOPIC_STOP or re.fullmatch(r"\d{1,2}월|\d{4}|\d+", n):
+            continue
+        out.append(n)
+    return out
+
+
+def already_written(kw, titles, travel=False):
+    """같은 주제의 글 제목(없으면 None). 첫 주제 낱말은 꼭, 나머지는 절반 이상 들어 있어야 같은 주제로 봄."""
+    core = topic_core(kw)
+    if not core:
+        return None
+    first, rest = core[0], core[1:]
+    need = (len(rest) + 1) // 2
+    same_first = []
+    for t in titles:
+        if travel and not any(w in (t or "") for w in TRAVEL_TITLE):
+            continue
+        n = _tnorm(t)
+        if first in n:
+            if sum(1 for w in rest if w in n) >= need:
+                return t
+            same_first.append(t)
+    return same_first[0] if len(same_first) >= 2 else None  # 같은 주제 이름으로 이미 2편 넘게 썼으면(예: 연말정산 3편) 그 주제는 쉼
+
+
 def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=()):
     """아침 6편 고르기(시험할 수 있게 따로). result=오늘 분석 기록(없으면 {}), idx=초안 목록, rows=겹침 장부(overlap_rows),
     egs=상시 키워드 후보 [(키워드, 검증)] 순서대로. 돌려줌: [{cat, channel, keyword, item}] 6개까지 + 못 고른 칸 목록."""
     written = {norm(r.get("keyword", "")) for r in idx}
-    mine = " ".join(norm(t) for t in my_titles)
+    titles = list(my_titles) + [r.get("title", "") for r in rows] + [r.get("title") or "" for r in idx]  # 블로그 전체 글 + 장부(다른 섹션·예정) + 초안
     dis = {norm(x) for x in dislikes}
-    used = set()
+    used, used_titles = set(), []
 
-    def ok(kw):
+    def ok(kw, cat=""):
         k = norm(kw)
-        return (k and k not in written and k not in used and k not in dis and k not in mine and not broadcast_info(kw)
+        return (k and k not in written and k not in used and k not in dis and not broadcast_info(kw) and not any(w in kw for w in MORNING_BAN)
+                and not already_written(kw, titles + used_titles, travel=cat == "travel")
                 and not any(h.get("recent") for h in ledger_hits(kw, rows, today)))
 
     items = {c["id"]: c for t in (result or {}).get("topics", []) for c in t.get("items", []) if c.get("id")}
@@ -4651,6 +4704,7 @@ def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=()):
         "evergreen": [{"keyword": k, "topic": EG_TOPIC_OF.get(norm(k), ""), "src": {"evergreen": r}} for k, r in egs
                       if EG_TOPIC_OF.get(norm(k)) not in MORNING_EG_SKIP],
         "econ": [{"keyword": sd.format(m=m, s=s, y=today.year, y2=today.year + (1 if m >= 10 else 0)), "topic": c.get("topic", "")} for c in civic_active(today) if c.get("topic") in ("비즈니스·경제", "사회·정치") for sd in c.get("seeds", [])[:1]]  # 제도마다 한 개(네이버·워드프레스가 같은 제도를 쓰지 않게)
+                + [{"keyword": k, "topic": t, "src": {"evergreen": {}}} for t in ("비즈니스·경제", "사회·정치") for k in EVERGREEN.get(t, [])]
                 + [{"keyword": sd.format(m=m, s=s, y=today.year), "topic": t} for t in ("사회·정치", "비즈니스·경제") for sd in TOPICS.get(t, [])],
     }
     from_result = {"travel": [c for c in ranked if _is_travel(c)],
@@ -4661,12 +4715,13 @@ def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=()):
         pool = from_result[cat] + fallback[cat]
         for ch, ch_name in MORNING_CHANNELS:
             prev = picks[-1]["item"].get("topic") if cat == "evergreen" and picks and picks[-1]["cat"] == cat else None
-            c = next((c for c in pool if ok(c.get("keyword", "")) and (not prev or c.get("topic") != prev)), None) \
-                or next((c for c in pool if ok(c.get("keyword", ""))), None)  # 상시 2편은 서로 다른 분야 먼저
+            c = next((c for c in pool if ok(c.get("keyword", ""), cat) and (not prev or c.get("topic") != prev)), None) \
+                or next((c for c in pool if ok(c.get("keyword", ""), cat)), None)  # 상시 2편은 서로 다른 분야 먼저
             if not c:
                 missing.append(f"{cat_name}·{ch_name}")
                 continue
             used.add(norm(c["keyword"]))
+            used_titles.append(c["keyword"] + (" 여행" if cat == "travel" else ""))  # 같은 날 두 편이 같은 주제가 되지 않게
             picks.append({"cat": cat, "cat_name": cat_name, "channel": ch, "channel_name": ch_name, "keyword": c["keyword"], "item": c})
     return picks, missing
 
@@ -4683,7 +4738,7 @@ def run_morning(force=False):
         return {"ok": False, "error": "이미 진행 중이에요"}
     MORNING["running"] = True
     now = datetime.now(KST)
-    out = {"date": now.date().isoformat(), "at": now.strftime("%H:%M"), "picks": [], "errors": []}
+    out = {"date": now.date().isoformat(), "at": now.strftime("%H:%M"), "rev": MORNING_REV, "picks": [], "errors": []}
     try:
         cfg = cfg_with_posts()
         if not ai_ready(cfg):
@@ -4700,7 +4755,10 @@ def run_morning(force=False):
         res = (load_eg_check() or {}).get("results", {}) or {}
         egs = sorted(((k, r) for k, r in res.items() if (r.get("verdict") or "").startswith("상시")), key=lambda kr: -(kr[1].get("volume") or 0))
         egs += [(k, {}) for ks in EVERGREEN.values() for k in ks]
-        picks, missing = pick_morning(result, WRITER.index(), overlap_rows(cfg), now.date(), egs,
+        today_s = out["date"]
+        idx = [r for r in WRITER.index()  # 오늘 아침에 먼저 쓴 6편은 다시 쓰는 대상이라 '이미 쓴 글'로 세지 않음
+               if not (str(r.get("item_id") or "").startswith("am-") and (r.get("created_at") or "").startswith(today_s))]
+        picks, missing = pick_morning(result, idx, overlap_rows(cfg), now.date(), egs,
                                       [p.get("title", "") for p in (cfg.get("_my_posts") or [])], cfg.get("dislikes", []))
         stamp = int(time.time())
         for n, p in enumerate(picks):
@@ -4734,7 +4792,7 @@ def morning_loop():
             hh, mm = (cfg.get("morning_time") or "07:30").split(":")
             due = now.replace(hour=int(hh), minute=int(mm), second=0, microsecond=0)
             st = _morning_state()
-            if (cfg.get("morning_drafts", False) and now >= due and now.hour < 23 and st.get("date") != now.date().isoformat()
+            if (cfg.get("morning_drafts", False) and now >= due and now.hour < 23 and (st.get("date") != now.date().isoformat() or (st.get("rev") or 1) < MORNING_REV)
                     and i_lead(need_ai=True) and ai_ready(cfg)):
                 print("  → 아침 글 6편 시작 (여행 2 · 상시 2 · 경제/사회/혜택 2 · 네이버 3 + 워드프레스 3)")
                 run_morning()
