@@ -88,7 +88,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-310"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-311"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -4272,13 +4272,14 @@ def enqueue_draft(item, auto=False):
             return -same[0]["job"]
         DRAFT_Q["seq"] += 1
         job = {"job": DRAFT_Q["seq"], "item": item, "auto": auto, "keyword": item.get("keyword", "")}
-        if auto:
+        bg = lambda q: q["auto"] and q["item"].get("imgframe")  # 화면에 안 보이는 뒤 작업(옛 그림 지시문 정리)
+        if auto and item.get("imgframe"):
             DRAFT_Q["queue"].append(job)
-        else:  # 직접 누른 글감은 자동 초안보다 먼저
-            n = next((i for i, q in enumerate(DRAFT_Q["queue"]) if q["auto"]), len(DRAFT_Q["queue"]))
+        else:  # 글 쓰기(직접 누른 글감은 자동 초안보다 먼저, 아침 글 등 자동 초안은 뒤 작업보다 먼저 · 호규상 12/12 '곧 시작'에서 아침 글이 멈춤)
+            n = next((i for i, q in enumerate(DRAFT_Q["queue"]) if (q["auto"] if not auto else bg(q))), len(DRAFT_Q["queue"]))
             DRAFT_Q["queue"].insert(n, job)
             cur = DRAFT_Q["current"]
-            if cur and cur["auto"] and cur["item"].get("imgframe"):  # 뒤에서 도는 옛 그림 지시문 작업은 비켜섬: 끊고 맨 뒤로(사람이 누른 일이 먼저)
+            if cur and bg(cur):  # 뒤에서 도는 옛 그림 지시문 작업은 비켜섬: 끊고 맨 뒤로(글 쓰기가 먼저)
                 cur["yield"] = True
                 _writer.CANCEL.set()
     _dq_wake.set()
@@ -4409,10 +4410,31 @@ def draft_status():
         return {"current": {k: cur[k] for k in ("job", "keyword", "auto", "stage", "started")} if cur and not hid(cur) else None,
                 "queue": [{"job": q["job"], "keyword": q["keyword"], "auto": q["auto"]} for q in DRAFT_Q["queue"] if not hid(q)],
                 "bg": sum(1 for j in ([cur] if cur else []) + DRAFT_Q["queue"] if hid(j)),  # 숨긴 뒤 작업 수(화면이 상태 확인을 멈추지 않게)
+                "bg_running": bool(cur and hid(cur)),  # 띠: '곧 시작' 대신 지금 하는 뒤 작업을 보여 줌
                 "events": DRAFT_Q["events"][-15:]}
 
 
 def draft_worker():
+    """글 쓰는 일꾼: 어떤 오류가 나도 꺼지지 않고 다시 돎(호규상 12/12 아침 글이 '곧 시작'에서 멈춤 — 꺼진 일꾼은 다시 켜지지 않았음)."""
+    while True:
+        try:
+            _draft_worker_loop()
+        except BaseException:
+            traceback.print_exc()
+            with _dq_lock:
+                cur = DRAFT_Q["current"]
+                DRAFT_Q["current"] = None
+                if cur and cur["auto"] and cur["item"].get("imgframe"):
+                    cur.pop("yield", None)
+                    DRAFT_Q["queue"].append(cur)  # 끊긴 뒤 작업은 맨 뒤로
+                elif cur:
+                    DRAFT_Q["events"] = (DRAFT_Q["events"] + [{"job": cur["job"], "keyword": cur["keyword"], "auto": cur["auto"], "ok": False,
+                                                                "error": "초안을 쓰다 멈췄어요 · 다시 눌러 주세요", "at": datetime.now(KST).isoformat(timespec="seconds")}])[-30:]
+            print(f"[{datetime.now(KST):%H:%M}] 글 쓰는 일꾼이 오류로 멈춰 다시 켬")
+            time.sleep(3)
+
+
+def _draft_worker_loop():
     while True:
         _dq_wake.wait(30)
         _dq_wake.clear()
@@ -4485,8 +4507,11 @@ def draft_worker():
                     print(f"[{datetime.now(KST):%H:%M}] 초안 완성{' (자동)' if job['auto'] else ''}: {job['keyword']} · 양식 {ev['check']}")
             except _writer.DraftCancelled if job.get("yield") else ():  # 사람이 누른 일 때문에 비켜선 뒤 작업: 시도 횟수 되돌리고 맨 뒤로
                 tid = job["item"].get("target_id")
-                cur = WRITER.get(tid) or {}
-                WRITER.set_meta(tid, img_redo_try=max(0, _writer._img_try(cur) - 1))
+                try:
+                    cur = WRITER.get(tid) or {}
+                    WRITER.set_meta(tid, img_redo_try=max(0, _writer._img_try(cur) - 1))
+                except Exception:
+                    traceback.print_exc()
                 with _dq_lock:
                     job.pop("yield", None)
                     DRAFT_Q["current"] = None

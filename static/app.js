@@ -1307,7 +1307,7 @@ function renderDock() {
   }
   const sec = cur ? Math.max(0, Math.round(Date.now() / 1000 - cur.started)) : 0;
   el.hidden = false;
-  el.innerHTML = `<div class="wd-row"><span class="wd-spin" aria-hidden="true"></span><b>${cur ? `${cur.auto ? "미리 쓰는 중" : "초안 쓰는 중"}: ${esc(cur.keyword)}` : "곧 시작"}</b></div>
+  el.innerHTML = `<div class="wd-row"><span class="wd-spin" aria-hidden="true"></span><b>${cur ? `${cur.auto ? "미리 쓰는 중" : "초안 쓰는 중"}: ${esc(cur.keyword)}` : q.bg_running ? "옛 초안 그림 지시문 정리 중 · 끝나면 바로 시작" : "곧 시작"}</b></div>
     ${cur ? `<span class="wd-sub">${esc(cur.stage || "")} · ${Math.floor(sec / 60)}분 ${sec % 60}초</span>` : ""}
     ${wait.length ? `<div class="wd-wait">다음: ${wait.map(w => `<span class="wchip">${esc(w.keyword)}${w.auto ? "(자동)" : ""}<button data-dqcancel="${w.job}" aria-label="${esc(w.keyword)} 빼기">✕</button></span>`).join("")}</div>` : ""}
     <span class="wd-sub faint">${cur && /고쳐 쓰는/.test(cur.stage || "") ? "양식에서 크게 빠진 곳이 있어 한 번 더 쓰는 중 · 2~4분 더" : "Gemini(Antigravity)가 사실 확인하며 쓰는 중 · 보통 3~5분 · 다른 화면을 봐도 계속 써요"}</span>
