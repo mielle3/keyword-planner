@@ -1614,7 +1614,7 @@ function renderDrafts() {
       <b>${esc(d.title || d.keyword)}</b><span class="dl-kw">${esc(d.keyword)} · ${d.chars ? d.chars.toLocaleString() + "자" : ""}</span></button>`).join("")
     : `<div class="dl-empty">${DRAFTS.length ? "이 상태의 초안이 없어요." : "아직 초안이 없어요.<br>추천 글감의 기획안에서 <b>AI 초안 쓰기</b>를 누르면 프로그램이 작가 지침대로 써서 여기에 보관해요. 자동 분석 때 상위 글감은 미리 써 두기도 해요."}</div>`);
   if (!DRAFT) { $("#draftView").innerHTML = `<div class="dv-empty"><h2>초안을 고르세요</h2><p class="muted">왼쪽 목록에서 초안을 누르면 여기에서 보고 고칠 수 있어요.</p></div>`; return; }
-  const d = DRAFT, chars = d.chars || 0, minLen = d.style === "visit" ? 1500 : 3000, okLen = chars >= minLen;
+  const d = DRAFT, chars = d.chars || 0, minLen = ({ visit: 1500, wp: 2500, deal: 2500, essay: 3000 })[d.style] || 4000, okLen = chars >= minLen;
   $("#draftView").innerHTML = `
     <header class="dv-head">
       <div class="dv-meta"><span>${esc(d.keyword)}</span><span>${esc(fmtTime(d.created_at))}</span><span>${esc(AI_NAME[d.provider] || d.provider || "")} · ${esc(d.model || "")}</span>${d.style ? `<span>${STYLE_NAME[d.style] || ""} 지침</span>` : ""}<span>${d.web === true ? "웹 검색으로 사실 확인" : d.web === false ? "웹 검색 없이 작성" : "참고 자료 칸에서 출처 확인"}</span>${d.seconds ? `<span>작성 ${Math.floor(d.seconds / 60)}분 ${d.seconds % 60}초${d.fixed && d.first_seconds ? ` (첫 작성 ${Math.floor(d.first_seconds / 60)}분 ${d.first_seconds % 60}초 + 고쳐 쓰기)` : ""}</span>` : ""}</div>
