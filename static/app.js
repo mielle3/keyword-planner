@@ -2403,9 +2403,10 @@ document.addEventListener("click", e => {
 /* ---------- 집·회사 같이 쓰기 (데이터 폴더) ---------- */
 function renderSync() {
   const s = STATE?.sync; if (!s || !$("#syncState")) return;
-  $("#syncState").textContent = s.local ? "· 지금은 이 PC 전용 폴더를 써요" : `· 공유 폴더 사용 중: ${s.data_dir}`;
-  $("#syncOneDrive").disabled = !s.onedrive;
-  $("#syncOneDrive").title = s.onedrive ? `${s.onedrive}\\KeywordPlanner_data` : "이 PC에서 OneDrive를 찾지 못했어요";
+  $("#syncState").textContent = s.missing ? `· 공유 폴더(${s.missing})를 찾지 못해 이 PC 폴더로 켰어요. 구글 드라이브가 켜졌는지 보고 프로그램을 다시 시작해 주세요`
+    : s.local ? "· 지금은 이 PC 전용 폴더를 써요" : `· 공유 폴더 사용 중: ${s.data_dir}`;
+  $("#syncGDrive").disabled = !s.gdrive;
+  $("#syncGDrive").title = s.gdrive ? `${s.gdrive}\\KeywordPlanner_data` : "이 PC에서 구글 드라이브를 찾지 못했어요 (Google Drive 데스크톱 설치·로그인 필요)";
   $("#syncReset").hidden = s.local;
   let bar = $("#otherPcBar");
   if (s.others?.length) {
@@ -2423,8 +2424,8 @@ async function syncGo(body) {
     toast("다시 시작이 늦어지면 검은 창을 닫고 START_windows.bat을 실행해 주세요");
   } catch (err) { toast(err.message); }
 }
-if ($("#syncOneDrive")) {
-  $("#syncOneDrive").onclick = () => syncGo({ onedrive: true });
+if ($("#syncGDrive")) {
+  $("#syncGDrive").onclick = () => syncGo({ gdrive: true });
   $("#syncCustom").onclick = () => { const p = $("#syncPath").value.trim(); if (!p) { toast("폴더 경로를 적어 주세요"); return; } syncGo({ path: p }); };
   $("#syncReset").onclick = () => syncGo({ reset: true });
 }

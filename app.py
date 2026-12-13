@@ -57,24 +57,52 @@ def local_data_dir():
 
 def user_data_dir():
     """키·기록 저장 위치. 기본은 이 PC의 AppData.
-    집·회사 PC를 같이 쓰려면 OneDrive 같은 동기화 폴더를 지정하고, AppData에는 그 위치만 적어 둠(data_location.txt)."""
+    집·회사 PC를 같이 쓰려면 구글 드라이브 같은 동기화 폴더를 지정하고, AppData에는 그 위치만 적어 둠(data_location.txt)."""
     if os.environ.get("KEYWORD_PLANNER_DATA"):
         return Path(os.environ["KEYWORD_PLANNER_DATA"])
     loc = local_data_dir() / "data_location.txt"
     try:
         p = Path(loc.read_text(encoding="utf-8").strip())
-        if str(p) and p.exists():
-            return p
     except Exception:
-        pass
+        return local_data_dir()
+    if not str(p):
+        return local_data_dir()
+    # 윈도우 시작 때 구글 드라이브가 프로그램보다 늦게 붙으면 공유 폴더가 잠시 없음 →
+    # 바로 이 PC 폴더로 넘어가면 두 PC 데이터가 갈라지므로 최대 2분 기다림
+    for i in range(120):
+        if p.exists():
+            return p
+        if i == 0:
+            print(f"공유 데이터 폴더({p})가 아직 안 보여요. 구글 드라이브가 켜질 때까지 기다리는 중…", flush=True)
+        time.sleep(1)
+    global SHARED_MISSING
+    SHARED_MISSING = str(p)
     return local_data_dir()
 
 
-def onedrive_dir():
-    for k in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial"):
-        v = os.environ.get(k)
-        if v and Path(v).exists():
-            return Path(v)
+SHARED_MISSING = ""  # 공유 폴더를 정해 뒀는데 못 찾아 이 PC 폴더로 켠 경우 그 경로
+
+
+def gdrive_dir():
+    """이 PC의 구글 드라이브 '내 드라이브' 폴더 (Google Drive for desktop)."""
+    names = ("내 드라이브", "My Drive")
+    cands = []
+    if os.name == "nt":
+        import string
+        cands += [Path(f"{L}:\\") / n for L in string.ascii_uppercase[2:] for n in names]
+    home = Path.home()
+    cands += [home / n for n in names] + [home / "Google Drive" / n for n in names] + [home / "Google Drive"]
+    try:
+        for d in (home / "Library" / "CloudStorage").glob("GoogleDrive-*"):
+            cands += [d / n for n in names]
+    except Exception:
+        pass
+    for c in cands:
+        try:
+            if c.is_dir():
+                return c
+        except Exception:
+            pass
     return None
 
 
@@ -88,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-315"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-316"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3384,7 +3412,7 @@ def app_state():
             "include_issues": cfg.get("include_issues", True), "my_keywords": cfg.get("my_keywords", []),
             "update": {k: _update[k] for k in ("latest", "notes", "available", "error")},
             "editor_fs": cfg.get("editor_fs") or {"body": 16, "heading": 19, "small": 13},
-            "sync": {"data_dir": str(DATA), "local": str(DATA) == str(local_data_dir()), "onedrive": str(onedrive_dir() or ""),
+            "sync": {"data_dir": str(DATA), "local": str(DATA) == str(local_data_dir()), "gdrive": str(gdrive_dir() or ""), "missing": SHARED_MISSING,
                      "host": HOST, "others": other_hosts()},
             "auto": {"startup": bool(startup_shortcut_path() and startup_shortcut_path().exists()),
                      "windows": os.name == "nt", "hours": cfg.get("auto_refresh_hours", 4),
@@ -3838,11 +3866,11 @@ class Handler(BaseHTTPRequestHandler):
                 ok, msg = reset_data_dir()
             else:
                 target = str(body.get("path") or "")
-                if body.get("onedrive"):
-                    od = onedrive_dir()
-                    if not od:
-                        return self._send(400, {"error": "이 PC에서 OneDrive 폴더를 찾지 못했어요. 폴더 경로를 직접 적어 주세요."})
-                    target = str(od / "KeywordPlanner_data")
+                if body.get("gdrive"):
+                    gd = gdrive_dir()
+                    if not gd:
+                        return self._send(400, {"error": "이 PC에서 구글 드라이브(내 드라이브) 폴더를 찾지 못했어요. 'Google Drive 데스크톱'을 설치·로그인하거나 폴더 경로를 직접 적어 주세요."})
+                    target = str(gd / "KeywordPlanner_data")
                 try:
                     ok, msg = set_data_dir(target)
                 except Exception as e:
@@ -4944,7 +4972,7 @@ def update_loop():
         time.sleep(wait)
 
 
-# ---------- 집·회사 같이 쓰기: 데이터 폴더를 동기화 폴더(OneDrive 등)로 ----------
+# ---------- 집·회사 같이 쓰기: 데이터 폴더를 동기화 폴더(구글 드라이브 등)로 ----------
 import socket as _socket
 HOST = _socket.gethostname()
 
