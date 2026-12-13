@@ -70,5 +70,20 @@ ok("AI(Gemini·GPT)" in sp and "#F7F6F2" not in sp, "요청문: 이미지는 AI�
 app_src = rd("app.py")
 ok(app_src.count("writer_guide_wp.md") >= 2, "app.py 업데이트·복구 파일 목록에 wp 지침")
 ok('data-ws="wp"' in rd("static/index.html") and 'wp: "워드프레스"' in rd("static/app.js"), "화면 글 종류에 워드프레스")
+
+# 원고 가져오기(호규상 12/13): 워드프레스 글은 기본값('소제목마다 자동')이어도 그림 지시문을 지우지 않고 워드프레스 종류로 들어옴
+import tempfile
+_t = rd("dev/fixed_wp/wp_sample.md")
+_md, _info = writer.import_pipeline(_t)
+_n = len([b for b in writer.prompt_blocks(_md) if not b.startswith("(지시문 없음")])
+ok(_info["prompts"] == 4 and _n == 4 and "삽입 위치" not in writer.body_part(_md), f"가져오기 기본값: 워드프레스 지시문 4개 그대로·본문 그림 자리 안 만듦 (지금 {_n}개)")
+ok(writer.style_from_text(_md) == "wp" and writer.import_preview(_t)["auto"]["style"] == "wp", "가져온 워드프레스 글은 워드프레스 종류로 판정")
+_st = writer.Store(tempfile.mkdtemp())
+_r = writer.save_draft(_st, {}, {"keyword": "벡터와 스칼라 차이", "style": writer.style_from_text(_md)}, [], writer.local_fix(_md), "manual", "원고 가져오기", None)
+writer.conform_img_format(_st, _r["id"])
+_saved = (_st.get(_r["id"]) or _r).get("text", "")
+ok(len([b for b in writer.prompt_blocks(_saved) if not b.startswith("(지시문 없음")]) == 4, "가져와 저장한 뒤에도 지시문 4개")
+ok(writer.reformat_name({"style": "wp", "text": "공주 겨울 여행 가볼만한곳"}) == "워드프레스", "여행 주제 워드프레스 글도 네이버 여행 포맷으로 다시 짜지 않음")
+
 print("✗ 워드프레스 시험 %d곳 실패" % len(FAIL) if FAIL else "✓ 워드프레스 시험 모두 통과")
 sys.exit(1 if FAIL else 0)

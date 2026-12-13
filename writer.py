@@ -1534,6 +1534,13 @@ def plan_ok(t):
     return bool(re.search(r"추천 제목[^\n]*\n+\s*1\..+\n+\s*2\..+\n+\s*3\.", t))
 
 
+def is_wp_text(text):
+    """워드프레스 출력 양식(■ 슬러그 + ■ 이미지 목록)으로 쓴 글인지. 워드프레스 글은 본문에 [📸] 자리가 없고 이미지 목록이 자리를 정함
+    (호규상 12/13: 원고 가져오기 '소제목마다 자동'이 워드프레스 글의 그림 지시문 4개를 모두 지웠음)."""
+    t = text or ""
+    return bool(re.search(r"(?m)^\s*■\s*슬러그", t) and re.search(r"(?m)^\s*■\s*이미지 목록", t))
+
+
 def style_from_text(text, keyword=""):
     """가져온 원고·붙여 넣은 글의 글 종류를 글 내용으로 판정(키워드만 보면 '2026 이그노벨상' 같은 읽을거리형 원고가 정보형으로 잡힘 · 2026-11-30).
     ① 적힌 글 종류 ② 글 종류마다 지침에만 있는 꼴(정보형: 핵심만 먼저·목차·자주 묻는 질문·한눈에 요약·💡 / 읽을거리형: '이런 분께:' / 할인: 실가격·쇼핑커넥트 / 문화: 스틸컷)
@@ -1544,6 +1551,8 @@ def style_from_text(text, keyword=""):
     for rx, st in ((r"문화", "culture"), (r"읽을거리", "essay"), (r"할인|구매", "deal"), (r"정보", "info")):
         if kind and re.search(rx, kind):
             return st
+    if is_wp_text(t):
+        return "wp"
     if re.search(r"■\s*스틸컷 목록", t):
         return "culture"
     if re.search(r"\[📷\s*사진", t):
@@ -2485,6 +2494,8 @@ def import_pipeline(text, prompts="", title="", tags="", keyword="", opts=None, 
     돌려줌: (초안 글, 정보{꼴·순서표·지시문 수·사실 목록})"""
     o = {**IMPORT_DEFAULTS, **(opts or {})}
     raw = text or ""
+    if is_wp_text(raw + "\n" + (prompts or "")):
+        o["spots"] = "keep"  # 워드프레스 글은 본문 그림 자리를 만들지 않음(이미지 목록이 자리) — 자동 자리를 만들면 원래 지시문이 버려졌음
     md = txt_to_markdown(raw, prompts, title, tags, keyword, spread=o["spots"] == "auto")
     if o["spots"] == "auto":
         md = fill_heading_spots(spread_img_spots(md, force=True))
@@ -2508,7 +2519,7 @@ def import_preview(text, prompts="", title="", tags="", keyword="", opts=None, i
     md, info = import_pipeline(text, prompts, title, tags, keyword, opts, is_docx)
     it = dict(item or {})
     it.setdefault("keyword", keyword or (re.search(r"메인 키워드\s*[:：]\s*([^\n]+)", md) or [None, ""])[1].strip())
-    if it.get("style") not in ("info", "essay", "deal", "culture"):
+    if it.get("style") not in ("info", "essay", "deal", "culture", "wp"):
         it["style"] = style_from_text(md, it.get("keyword", ""))
     if not it.get("img_format"):
         it["img_format"] = auto_img_format(f"{it.get('keyword', '')} {travel_basis(md)}", it["style"])
@@ -2951,6 +2962,8 @@ def replace_img_section(store, did, prompts_text):
 
 def reformat_name(rec):
     """들어온 원고를 다시 짤 글 포맷 이름(여행·맛집이면 그 포맷, 아니면 글 종류)."""
+    if rec.get("style") == "wp":  # 워드프레스 글은 여행 주제여도 워드프레스 꼴 그대로(네이버 여행 포맷으로 다시 짜지 않음)
+        return "워드프레스"
     fmt = rec.get("img_format") or ("travel" if is_travel_fmt(rec.get("text", ""), None) else "")
     return "여행·맛집" if fmt == "travel" else {"essay": "읽을거리", "culture": "문화", "deal": "할인·구매", "wp": "워드프레스"}.get(rec.get("style") or "", "정보")
 
@@ -2960,8 +2973,9 @@ def reformat_instruction(name):
     "gemini 등 외부의 이미지 프롬프트라도 우리 기본 형태에 맞춰 수정을 무조건 해야 할 것" · 허브 원인 ②: 가져오기가 그림 틀만 바꾸고 본문은 그대로 둠)."""
     return (f"이 초안은 다른 곳(Gemini 등)에서 쓴 원고를 가져온 것입니다. 본문을 이 글 포맷({name})의 작가 지침 꼴(출력 양식의 소제목 짜임·정보 칸·표·마무리 그대로)로 다시 짜 주세요. "
             "원고의 사실·장소·이름·숫자·날짜·문장의 뜻은 그대로 두고, 지어내거나 빼지 않습니다(원고에 없는 정보 칸 값은 '확인 필요'). "
-            "그림 자리 '[📸 이미지 #N 삽입 위치: …]'는 번호·개수를 그대로 두고 #1은 도입 뒤, #2부터는 내용이 맞는 소제목 아래에 하나씩 둡니다. "
-            "'■ Gemini 이미지 프롬프트' 칸·참고한 공식 자료·태그는 글자 하나 바꾸지 않습니다.")
+            + ("본문에 그림 자리를 넣지 않고 '■ 이미지 목록'은 번호·개수·파일명을 그대로 둡니다. " if name == "워드프레스" else
+               "그림 자리 '[📸 이미지 #N 삽입 위치: …]'는 번호·개수를 그대로 두고 #1은 도입 뒤, #2부터는 내용이 맞는 소제목 아래에 하나씩 둡니다. ")
+            + "'■ Gemini 이미지 프롬프트' 칸·참고한 공식 자료·태그는 글자 하나 바꾸지 않습니다.")
 
 
 def conform_img_format(store, did):
