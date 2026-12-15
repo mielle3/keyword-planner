@@ -2761,6 +2761,31 @@ if ($("#agyInstall")) {
     } catch (e) { st(e.message); }
     finally { b.disabled = false; }
   };
+  if ($("#agyImgTest")) $("#agyImgTest").onclick = async () => {
+    const b = $("#agyImgTest"), s2 = t => { $("#agyImgState").textContent = t; }, out = $("#agyImgOut");
+    b.disabled = true; out.hidden = true; s2("시험 중… (1~5분, 이 화면을 닫지 마세요)");
+    try {
+      await api("/api/agy/imagetest", {});
+      for (let i = 0; i < 400; i++) {
+        await new Promise(r => setTimeout(r, 3000));
+        const j = await api("/api/agy/imagetest");
+        if (j.running) { s2(`시험 중… ${j.seconds}초`); continue; }
+        if (j.error) { s2("시험하지 못했어요: " + j.error); break; }
+        const r = j.result || {};
+        if (r.ok) {
+          s2(`성공 ✓ ${r.seconds}초 만에 그림 파일을 만들었어요 · 이 화면을 캡처해 Claude에게 보내 주세요`);
+          out.innerHTML = `<img alt="시험 그림" style="max-width:240px;border:1px solid var(--line,#ddd)"><p class="muted" style="font-size:12px"></p>`;
+          out.querySelector("img").src = r.preview || ""; out.querySelector("p").textContent = r.files.join(", ");
+        } else {
+          s2("그림 파일이 만들어지지 않았어요 · 아래 답을 캡처해 Claude에게 보내 주세요");
+          out.innerHTML = `<pre style="white-space:pre-wrap;font-size:12px;max-height:220px;overflow:auto"></pre>`;
+          out.querySelector("pre").textContent = "Antigravity 답: " + (r.reply || "(없음)") + (r.error ? "\n\n오류: " + r.error : "");
+        }
+        out.hidden = false; break;
+      }
+    } catch (e) { s2(e.message); }
+    finally { b.disabled = false; }
+  };
   $("#agyLogin").onclick = async () => {
     try { await api("/api/agy/login", {}); st("검은 창이 열렸어요 · 구글 로그인을 마친 뒤 그 창을 닫고 [AI 연결 확인]을 누르세요"); }
     catch (e) { st(e.message); }

@@ -1309,6 +1309,44 @@ def call_agy(system, user, web=True, exe="", work_dir=None, model="", note=None)
     return text, sources_from_text(text), f"Antigravity ({used})"
 
 
+def agy_image_test(exe="", model="", work_dir=None):
+    """Antigravity(구독 로그인)가 그림 파일을 만들어 저장할 수 있는지 시험(호규상 12/15 "antigravity ... 이걸로 쓰고 있잖아", 워드프레스 자동 올리기 전 확인).
+    빈 폴더에서 그림 1장을 만들어 저장하라고 시킨 뒤, 그 폴더에 새 그림 파일이 생겼는지 본다. 유료 API 키는 빼고 실행."""
+    import os, tempfile, time as _t
+    exe = find_agy(exe)
+    if not exe:
+        raise WriterError("이 PC에서 Antigravity CLI(agy)를 찾지 못했어요. 설정 → AI 글쓰기의 설치 안내를 따라 주세요.")
+    work = Path(work_dir or tempfile.gettempdir()) / "keywordplanner_agy_imgtest" / str(_t.time_ns())
+    work.mkdir(parents=True, exist_ok=True)
+    prompt = ("Use your image generation tool to create ONE image and save it in the current folder as kp_test.png. "
+              "Image: a clean flat illustration of a white coffee cup on a wooden table, square 1:1, no text. "
+              "Do not write any code to draw it; use the image generation capability. "
+              "When the file is saved, reply with only the file name. "
+              "If you cannot generate images in this environment, reply only 'NO_IMAGE_TOOL: <short reason>'.")
+    env = dict(os.environ)
+    for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_USE_VERTEXAI", "GOOGLE_APPLICATION_CREDENTIALS"):
+        env.pop(k, None)  # 구독(구글 계정 로그인)으로만
+    cmd = [exe, "-p", prompt, "--output-format", "json"] + (["--model", model] if model else [])
+    t0 = _t.time()
+    try:
+        p = run_proc(cmd, None, str(work), env, 600)
+    except Exception as e:
+        raise WriterError(f"Antigravity를 실행하지 못했어요: {e}")
+    out = p.stdout.decode("utf-8", "replace").strip()
+    err = p.stderr.decode("utf-8", "replace").strip()
+    reply = ""
+    for line in reversed(out.splitlines()):
+        if line.strip().startswith("{"):
+            try:
+                reply = str(json.loads(line.strip()).get("response") or "")
+                break
+            except Exception:
+                pass
+    imgs = [f for f in work.rglob("*") if f.is_file() and f.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")]
+    return {"ok": bool(imgs), "files": [str(f) for f in imgs], "reply": (reply or out)[-600:], "error": err[-600:],
+            "seconds": round(_t.time() - t0), "folder": str(work)}
+
+
 def find_gemini_cli(custom=""):
     import os, shutil
     cands = [custom] if custom else []

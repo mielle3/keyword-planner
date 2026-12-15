@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-317"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-318"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -2459,6 +2459,31 @@ def keyword_records(keyword, cfg):
 AGY_JOB = {"running": False, "log": "", "ok": None, "path": ""}
 
 
+IMGTEST_JOB = {"running": False, "result": None, "error": "", "started": 0}
+
+
+def start_agy_imgtest():
+    if IMGTEST_JOB["running"]:
+        return
+    IMGTEST_JOB.update(running=True, result=None, error="", started=time.time())
+
+    def go():
+        try:
+            cfg = load_config()
+            r = _writer.agy_image_test(cfg.get("agy_path", ""), cfg.get("agy_model", ""))
+            if r["files"]:
+                import base64 as _b64
+                f = Path(r["files"][0])
+                kind = "jpeg" if f.suffix.lower() in (".jpg", ".jpeg") else f.suffix.lower().lstrip(".")
+                r["preview"] = f"data:image/{kind};base64," + _b64.b64encode(f.read_bytes()[:6_000_000]).decode()
+            IMGTEST_JOB["result"] = r
+        except Exception as e:
+            IMGTEST_JOB["error"] = str(e)
+        finally:
+            IMGTEST_JOB["running"] = False
+    threading.Thread(target=go, daemon=True).start()
+
+
 def start_agy_install():
     if AGY_JOB["running"]:
         return
@@ -3513,6 +3538,8 @@ class Handler(BaseHTTPRequestHandler):
                                     "seconds": round(time.time() - st["started"]) if st.get("started") else 0})
         if path == "/api/agy/install":
             return self._send(200, AGY_JOB)
+        if path == "/api/agy/imagetest":
+            return self._send(200, {**IMGTEST_JOB, "seconds": round(time.time() - IMGTEST_JOB["started"]) if IMGTEST_JOB["running"] else 0})
         if path == "/api/plan":
             if not PLAN_JOB["text"]:
                 try:
@@ -4001,6 +4028,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True})
         if path == "/api/agy/install":
             start_agy_install()
+            return self._send(200, {"ok": True})
+        if path == "/api/agy/imagetest":
+            start_agy_imgtest()
             return self._send(200, {"ok": True})
         if path == "/api/agy/login":
             try:
