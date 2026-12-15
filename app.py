@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-319"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-320"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -128,6 +128,8 @@ DEFAULT_CONFIG = {
     "scale": "보통", "use_signal_bz": True, "port": 8765,
     "anthropic_api_key": "", "gemini_api_key": "", "ai_provider": "antigravity", "agy_path": "", "agy_model": "", "ai_web_check": True, "gemini_model": "", "claude_code_path": "", "gemini_cli_path": "",
     "blog_id": "", "dislikes": [], "auto_refresh_hours": 4, "auto_draft_per_day": 0, "morning_drafts": True, "morning_time": "07:30",
+    # 워드프레스 자동 올리기(호규상 12/15 "플래너에서 워드프래스에 지정 카테고리에 태그와 함께 저장", "처음부터 공개 발행, 사이트명 맞음")
+    "wp_site": "https://booknstudy.com", "wp_user": "", "wp_app_pw": "", "wp_status": "publish", "wp_auto": True,
 }
 # 수집 규모: 씨앗당 2단계 확장 수, 분석할 키워드 총량
 SCALES = {"빠름": {"depth2": 1, "budget": 120}, "보통": {"depth2": 3, "budget": 240}, "정밀": {"depth2": 5, "budget": 420}}
@@ -2484,6 +2486,176 @@ def start_agy_imgtest():
     threading.Thread(target=go, daemon=True).start()
 
 
+GENIMG = {}  # 초안 id → {running, total, files: {번호: 파일 이름}, error, started}
+_genimg_lock = threading.Lock()
+
+
+def genimg_dir(did):
+    return DATA / "genimg" / re.sub(r"[^\w\-]", "_", did)[:80]
+
+
+def genimg_files(did):
+    """이미 만든 그림: {0: '01.jpg', …} (번호는 그림 지시문 순서, 0부터)."""
+    out = {}
+    d = genimg_dir(did)
+    if d.exists():
+        for f in sorted(d.iterdir()):
+            m = re.fullmatch(r"(\d{2})\.(png|jpe?g|webp)", f.name, re.I)
+            if m:
+                out[int(m.group(1)) - 1] = f.name
+    return out
+
+
+def start_genimg(did, redo=False):
+    """초안의 그림 지시문마다 Antigravity로 그림 1장씩(지시문 그대로 · 호규상 12/15 "글과 그림을 자동으로 제작해야지"). 이미 만든 번호는 건너뜀."""
+    rec = WRITER.get(did) or {}
+    prompts = _writer.prompt_blocks(rec.get("text", ""))
+    if not prompts:
+        raise ValueError("이 초안에 그림 지시문이 없어요")
+    st = GENIMG.get(did)
+    if st and st.get("running"):
+        return st
+    if redo:
+        for f in genimg_dir(did).glob("*"):
+            f.unlink()
+    st = GENIMG[did] = {"running": True, "total": len(prompts), "error": "", "started": time.time(), "at": 0}
+
+    def go():
+        try:
+            with _genimg_lock:  # 그림은 한 번에 한 장씩(구독 한도·PC 부담)
+                cfg = load_config()
+                for i, pr in enumerate(prompts):
+                    if i in genimg_files(did):
+                        continue
+                    st["at"] = i
+                    _writer.agy_make_image(pr, genimg_dir(did) / f"{i + 1:02d}.png", cfg.get("agy_path", ""), cfg.get("agy_model", ""))
+        except Exception as e:
+            st["error"] = str(e)
+        finally:
+            st["running"] = False
+    threading.Thread(target=go, daemon=True).start()
+    return st
+
+
+def genimg_state(did):
+    st = GENIMG.get(did) or {}
+    return {"running": bool(st.get("running")), "total": st.get("total") or len(_writer.prompt_blocks((WRITER.get(did) or {}).get("text", ""))),
+            "files": genimg_files(did), "error": st.get("error", ""), "at": st.get("at", 0),
+            "seconds": round(time.time() - st["started"]) if st.get("running") else 0, "wp_post": (WRITER.get(did) or {}).get("wp_post")}
+
+
+class WPError(Exception):
+    pass
+
+
+def wp_call(cfg, method, route, data=None, headers=None, query=None, timeout=60):
+    """워드프레스 REST API(애플리케이션 비밀번호, 기본 인증). 비밀번호는 이 PC 설정에만 있고 화면·기록에 내보내지 않음."""
+    import base64 as _b64
+    site, user, pw = (cfg.get("wp_site") or "").rstrip("/"), cfg.get("wp_user") or "", (cfg.get("wp_app_pw") or "").replace(" ", "")
+    if not (site and user and pw):
+        raise WPError("설정 → 워드프레스 자동 올리기에 사이트 주소·사용자 이름·애플리케이션 비밀번호를 넣어 주세요")
+    auth = "Basic " + _b64.b64encode(f"{user}:{pw}".encode("utf-8")).decode()
+    h = {"User-Agent": UA, "Authorization": auth, **(headers or {})}
+    body = data
+    if isinstance(data, (dict, list)):
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        h["Content-Type"] = "application/json; charset=utf-8"
+    qs = ("?" + urllib.parse.urlencode(query)) if query else ""
+    urls = [site + "/wp-json" + route + qs, site + "/?rest_route=" + urllib.parse.quote(route) + (("&" + qs[1:]) if qs else "")]
+    last = None
+    for n, url in enumerate(urls):
+        req = urllib.request.Request(url, data=body, method=method, headers=h)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read().decode("utf-8", "replace") or "null")
+        except urllib.error.HTTPError as e:
+            txt = e.read().decode("utf-8", "replace")[:400]
+            try:
+                msg = json.loads(txt).get("message") or txt
+            except Exception:
+                msg = txt
+            if e.code == 404 and n == 0 and "rest_no_route" not in txt:  # 고유 주소(퍼머링크)가 기본값인 사이트는 /wp-json이 없음
+                last = WPError(f"워드프레스 응답 {e.code}: {strip_tags(msg)[:200]}")
+                continue
+            if e.code in (401, 403):
+                raise WPError(f"워드프레스가 거절했어요({e.code}): 사용자 이름·애플리케이션 비밀번호를 확인해 주세요 · {strip_tags(msg)[:160]}")
+            raise WPError(f"워드프레스 응답 {e.code}: {strip_tags(msg)[:200]}")
+        except (urllib.error.URLError, TimeoutError) as e:
+            raise WPError(f"사이트에 연결하지 못했어요: {e}")
+    raise last or WPError("워드프레스에 연결하지 못했어요")
+
+
+def wp_upload_media(cfg, data_url, name, alt=""):
+    import base64 as _b64
+    head, _, b64 = str(data_url).partition(",")
+    ctype = (re.search(r"data:([\w/+.-]+)", head) or [None, "image/webp"])[1]
+    name = re.sub(r"[^\w.\-]", "-", name or "image.webp")[:100] or "image.webp"
+    m = wp_call(cfg, "POST", "/wp/v2/media", _b64.b64decode(b64), {"Content-Type": ctype,
+                "Content-Disposition": f'attachment; filename="{name}"'}, timeout=120)
+    if alt:
+        try:
+            wp_call(cfg, "POST", f"/wp/v2/media/{m['id']}", {"alt_text": alt[:250]})
+        except WPError:
+            pass
+    return {"id": m["id"], "url": m.get("source_url", "")}
+
+
+def wp_term_ids(cfg, kind, names, create):
+    """카테고리·태그 이름 → id. 카테고리는 사이트에 있는 것만(새로 만들지 않음), 태그는 없으면 만듦."""
+    ids, miss = [], []
+    for nm in names:
+        nm = nm.strip()
+        if not nm:
+            continue
+        found = wp_call(cfg, "GET", f"/wp/v2/{kind}", query={"search": nm, "per_page": 100}) or []
+        hit = next((t for t in found if strip_tags(t.get("name", "")).strip().lower() == nm.lower()), None)
+        if not hit and create:
+            try:
+                hit = wp_call(cfg, "POST", f"/wp/v2/{kind}", {"name": nm})
+            except WPError as e:
+                if "term_exists" in str(e) or "이미" in str(e):
+                    hit = next(iter(found), None)
+                else:
+                    raise
+        if hit:
+            ids.append(hit["id"])
+        else:
+            miss.append(nm)
+    return ids, miss
+
+
+def wp_publish(cfg, did, b):
+    """글 하나 올리기. 같은 초안(기록) 또는 같은 슬러그 글이 사이트에 있으면 다시 올리지 않음(두 PC 겹침 방지)."""
+    rec = WRITER.get(did) or {}
+    if rec.get("wp_post") and not b.get("force"):
+        return {**rec["wp_post"], "already": True}
+    slug = re.sub(r"[^a-z0-9\-]", "", str(b.get("slug") or "").lower())[:180]
+    if slug:
+        same = wp_call(cfg, "GET", "/wp/v2/posts", query={"slug": slug, "status": "publish,draft,pending,future,private", "per_page": 5}) or []
+        if same:
+            out = {"id": same[0]["id"], "link": same[0].get("link", ""), "status": same[0].get("status", ""), "at": datetime.now(KST).isoformat(timespec="seconds"), "already": True}
+            WRITER.set_meta(did, wp_post=out)
+            return out
+    cats, cmiss = wp_term_ids(cfg, "categories", [str(b.get("cat") or "")], create=False)
+    tags, _ = wp_term_ids(cfg, "tags", [str(t) for t in (b.get("tags") or [])][:15], create=True)
+    post = {"title": str(b.get("title") or rec.get("title") or rec.get("keyword") or "")[:200], "content": str(b.get("content") or ""),
+            "status": cfg.get("wp_status") if cfg.get("wp_status") in ("publish", "draft") else "publish",
+            "excerpt": str(b.get("excerpt") or "")[:500]}
+    if slug:
+        post["slug"] = slug
+    if cats:
+        post["categories"] = cats
+    if tags:
+        post["tags"] = tags
+    if b.get("featured"):
+        post["featured_media"] = int(b["featured"])
+    r = wp_call(cfg, "POST", "/wp/v2/posts", post, timeout=120)
+    out = {"id": r["id"], "link": r.get("link", ""), "status": r.get("status", ""), "at": datetime.now(KST).isoformat(timespec="seconds"),
+           "cat_missing": cmiss, "host": HOST}
+    WRITER.set_meta(did, wp_post=out)
+    return out
+
+
 def start_agy_install():
     if AGY_JOB["running"]:
         return
@@ -3376,7 +3548,7 @@ def _sync_saved_now(fetch=False):
 # ------------------------------------------------------------------ 웹 서버
 
 SECRET_KEYS = ("naver_client_id", "naver_client_secret", "searchad_api_key", "searchad_secret",
-               "searchad_customer_id", "kakao_rest_key", "anthropic_api_key", "gemini_api_key")
+               "searchad_customer_id", "kakao_rest_key", "anthropic_api_key", "gemini_api_key", "wp_app_pw")
 
 
 def mask(v):
@@ -3456,6 +3628,8 @@ def app_state():
                                                                     "kakao": bool(cfg.get("kakao_rest_key"))},
             "level": stage, "usage": usage_today(), "limits": DAILY_LIMITS,
             "masked": {k: mask(cfg.get(k, "")) for k in SECRET_KEYS},
+            "wp": {"site": cfg.get("wp_site", ""), "user": cfg.get("wp_user", ""), "has_pw": bool(cfg.get("wp_app_pw")),
+                   "status": cfg.get("wp_status", "publish"), "auto": bool(cfg.get("wp_auto", True)), "lead": i_lead(need_ai=True), "since": cfg.get("wp_since", "")},
             "watchlist": cfg.get("watchlist", []), "site": cfg.get("site", {}), "site_tools": cfg.get("site_tools", []), "site_boost": cfg.get("site_boost", True),
             "offer_options": list(OFFER_TRIGGERS)}
 
@@ -3538,6 +3712,15 @@ class Handler(BaseHTTPRequestHandler):
                                     "seconds": round(time.time() - st["started"]) if st.get("started") else 0})
         if path == "/api/agy/install":
             return self._send(200, AGY_JOB)
+        m = re.fullmatch(r"/api/genimg/([\w\-]{4,100})/(\d{2}\.(?:png|jpe?g|webp))", path)
+        if m:
+            f = genimg_dir(m.group(1)) / m.group(2)
+            if not f.exists():
+                return self._send(404, {"error": "not found"})
+            return self._send(200, f.read_bytes(), {".png": "image/png", ".webp": "image/webp"}.get(f.suffix.lower(), "image/jpeg"))
+        m = re.fullmatch(r"/api/genimg/([\w\-]{4,100})", path)
+        if m:
+            return self._send(200, genimg_state(m.group(1)))
         if path == "/api/agy/imagetest":
             return self._send(200, {**IMGTEST_JOB, "seconds": round(time.time() - IMGTEST_JOB["started"]) if IMGTEST_JOB["running"] else 0})
         if path == "/api/plan":
@@ -3744,6 +3927,15 @@ class Handler(BaseHTTPRequestHandler):
                 cfg["claude_code_path"] = str(body["claude_code_path"]).strip().strip('"')[:300]
             if "agy_path" in body:
                 cfg["agy_path"] = str(body["agy_path"]).strip().strip('"')[:300]
+            if "wp_site" in body:
+                u = str(body["wp_site"]).strip().rstrip("/")[:200]
+                cfg["wp_site"] = ("https://" + u) if u and not re.match(r"https?://", u) else u
+            if "wp_user" in body:
+                cfg["wp_user"] = str(body["wp_user"]).strip()[:100]
+            if body.get("wp_status") in ("publish", "draft"):
+                cfg["wp_status"] = body["wp_status"]
+            if "wp_auto" in body:
+                cfg["wp_auto"] = bool(body["wp_auto"])
             if "agy_model" in body:
                 cfg["agy_model"] = re.sub(r"[^\w.\- ]", "", str(body["agy_model"]))[:60].strip()
             if "gemini_cli_path" in body:
@@ -4032,6 +4224,32 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/agy/imagetest":
             start_agy_imgtest()
             return self._send(200, {"ok": True})
+        m = re.fullmatch(r"/api/genimg/([\w\-]{4,100})", path)
+        if m:
+            try:
+                start_genimg(m.group(1), redo=bool(body.get("redo")))
+                return self._send(200, genimg_state(m.group(1)))
+            except Exception as e:
+                return self._send(400, {"error": str(e)})
+        if path in ("/api/wp/test", "/api/wp/media", "/api/wp/post"):
+            cfg = load_config()
+            try:
+                if path == "/api/wp/test":
+                    me = wp_call(cfg, "GET", "/wp/v2/users/me", query={"context": "edit"})
+                    cats = wp_call(cfg, "GET", "/wp/v2/categories", query={"per_page": 100}) or []
+                    return self._send(200, {"ok": True, "name": me.get("name", ""), "can_publish": "publish_posts" in (me.get("capabilities") or {}),
+                                            "categories": [strip_tags(c.get("name", "")) for c in cats]})
+                if path == "/api/wp/media":
+                    return self._send(200, wp_upload_media(cfg, body.get("data", ""), str(body.get("name", "")), str(body.get("alt", ""))))
+                did = str(body.get("draft_id", ""))
+                if not WRITER.get(did):
+                    return self._send(400, {"error": "초안을 찾지 못했어요"})
+                return self._send(200, wp_publish(cfg, did, body))
+            except WPError as e:
+                return self._send(400, {"error": str(e)})
+            except Exception as e:
+                traceback.print_exc()
+                return self._send(400, {"error": f"워드프레스에 올리지 못했어요: {e}"})
         if path == "/api/agy/login":
             try:
                 return self._send(200, {"ok": True, "path": open_agy_login()})
@@ -4106,6 +4324,8 @@ class Handler(BaseHTTPRequestHandler):
                 v = str(body.get(k, "")).strip()
                 if v and "•" not in v:
                     cfg[k] = v
+                    if k == "wp_app_pw":  # 자동 올리기는 비밀번호를 넣은 뒤 새로 쓴 초안부터(전에 쓴 초안은 '올리기' 버튼으로)
+                        cfg["wp_since"] = datetime.now(KST).isoformat(timespec="seconds")
             for k in body.get("clear", []):
                 if k in SECRET_KEYS:
                     cfg[k] = ""

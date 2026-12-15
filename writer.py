@@ -1309,21 +1309,35 @@ def call_agy(system, user, web=True, exe="", work_dir=None, model="", note=None)
     return text, sources_from_text(text), f"Antigravity ({used})"
 
 
-def agy_image_test(exe="", model="", work_dir=None):
-    """Antigravity(구독 로그인)가 그림 파일을 만들어 저장할 수 있는지 시험(호규상 12/15 "antigravity ... 이걸로 쓰고 있잖아", 워드프레스 자동 올리기 전 확인).
-    빈 폴더에서 그림 1장을 만들어 저장하라고 시킨 뒤, 그 폴더에 새 그림 파일이 생겼는지 본다. 유료 API 키는 빼고 실행."""
+AGY_IMG_EXTS = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def _agy_image_roots():
+    """Antigravity 보조 도구(image-generator)가 그림을 저장하는 곳. v319 호규상 PC 실측: ~/.gemini/antigravity-cli/brain/<id>/…jpg"""
+    import os
+    home = Path.home()
+    roots = [home / ".gemini" / "antigravity-cli", home / ".gemini", home / ".antigravity", home / ".agy"]
+    la = os.environ.get("LOCALAPPDATA")
+    if la:
+        roots += [Path(la) / "agy", Path(la) / "Antigravity"]
+    return roots
+
+
+def _agy_image_run(task, exe="", model="", work_dir=None, sub="keywordplanner_agy_imgtest", wait=60):
+    """빈 폴더에서 Antigravity에 그림 1장을 만들어 kp_image.png로 저장하라고 시키고, 새로 생긴 그림 파일을 찾는다.
+    시험 폴더에 없으면 Antigravity 작업 폴더에서 실행 뒤 생긴 그림을 찾음(v318 PC 시험: 보조 도구가 자기 폴더에 저장). 유료 API 키는 빼고 실행."""
     import os, tempfile, time as _t
     exe = find_agy(exe)
     if not exe:
         raise WriterError("이 PC에서 Antigravity CLI(agy)를 찾지 못했어요. 설정 → AI 글쓰기의 설치 안내를 따라 주세요.")
-    work = Path(work_dir or tempfile.gettempdir()) / "keywordplanner_agy_imgtest" / str(_t.time_ns())
+    work = Path(work_dir or tempfile.gettempdir()) / sub / str(_t.time_ns())
     work.mkdir(parents=True, exist_ok=True)
-    prompt = ("Use your image generation tool to create ONE image and save it in the current folder as kp_test.png. "
-              "Image: a clean flat illustration of a white coffee cup on a wooden table, square 1:1, no text. "
+    prompt = ("Use your image generation tool to create ONE image and save it in the current folder as kp_image.png. "
+              + task.strip() + " "
               "Do not write any code to draw it; use the image generation capability. "
               "If you use an image-generator subagent, wait until it has finished and the image file really exists, "
-              "then copy that file into the current folder as kp_test.png before you answer. "
-              "When kp_test.png is saved, reply with only the file name and the original path of the generated image. "
+              "then copy that file into the current folder as kp_image.png before you answer. "
+              "When kp_image.png is saved, reply with only the file name and the original path of the generated image. "
               "If you cannot generate images in this environment, reply only 'NO_IMAGE_TOOL: <short reason>'.")
     env = dict(os.environ)
     for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_USE_VERTEXAI", "GOOGLE_APPLICATION_CREDENTIALS"):
@@ -1344,31 +1358,44 @@ def agy_image_test(exe="", model="", work_dir=None):
                 break
             except Exception:
                 pass
-    exts = (".png", ".jpg", ".jpeg", ".webp")
-    imgs = [f for f in work.rglob("*") if f.is_file() and f.suffix.lower() in exts]
-    # v318 PC 시험: "Generating the image via the image-generator subagent..."만 답하고 시험 폴더엔 파일 없음
-    # → 보조 도구가 Antigravity 자체 작업 폴더에 저장했을 수 있어, 실행 뒤 새로 생긴 그림을 그 폴더들에서도 찾음
+    imgs = [f for f in work.rglob("*") if f.is_file() and f.suffix.lower() in AGY_IMG_EXTS]
     elsewhere = []
     if not imgs:
-        home = Path.home()
-        roots = [home / ".gemini", home / ".antigravity", home / ".agy"]  # 임시 폴더 전체는 너무 커서 뺌
-        la = os.environ.get("LOCALAPPDATA")
-        if la:
-            roots += [Path(la) / "agy", Path(la) / "Antigravity"]
-        for _ in range(12):  # 실행이 끝난 뒤에도 보조 도구가 늦게 저장할 수 있어 최대 1분 더 봄
-            for r in roots:
+        for _ in range(max(1, wait // 5)):  # 실행이 끝난 뒤에도 보조 도구가 늦게 저장할 수 있어 더 봄
+            for r in _agy_image_roots():
                 try:
                     for f in r.rglob("*"):
-                        if f.suffix.lower() in exts and f.is_file() and f.stat().st_mtime >= t0 - 2 and "keywordplanner_agy_imgtest" not in str(f):
+                        if f.suffix.lower() in AGY_IMG_EXTS and f.is_file() and f.stat().st_mtime >= t0 - 2 and sub not in str(f):
                             elsewhere.append(f)
                 except Exception:
                     pass
             if elsewhere:
                 break
             _t.sleep(5)
-    found = imgs or list(dict.fromkeys(elsewhere))[:3]
+    elsewhere = sorted(dict.fromkeys(elsewhere), key=lambda f: f.stat().st_mtime, reverse=True)
+    found = imgs or elsewhere[:3]
     return {"ok": bool(found), "files": [str(f) for f in found], "elsewhere": bool(elsewhere and not imgs),
             "reply": (reply or out)[-600:], "error": err[-600:], "seconds": round(_t.time() - t0), "folder": str(work)}
+
+
+def agy_image_test(exe="", model="", work_dir=None):
+    """Antigravity(구독 로그인)가 그림 파일을 만들어 저장할 수 있는지 시험(호규상 12/15 "antigravity ... 이걸로 쓰고 있잖아", 워드프레스 자동 올리기 전 확인)."""
+    return _agy_image_run("Image: a clean flat illustration of a white coffee cup on a wooden table, square 1:1, no text.", exe, model, work_dir)
+
+
+def agy_make_image(prompt, out_path, exe="", model="", work_dir=None):
+    """초안의 그림 지시문 하나로 그림 1장을 만들어 out_path(확장자는 원본 그대로)에 복사. 지시문 문장은 그대로 넘김(호규상 12/15 "그대로 갖다 붙여").
+    돌려줌: 저장한 파일 경로. 못 만들면 WriterError."""
+    import shutil
+    r = _agy_image_run("Draw exactly this image, following every detail of the prompt below:\n\n" + prompt.strip(), exe, model, work_dir,
+                       sub="keywordplanner_agy_img")
+    if not r["ok"]:
+        raise WriterError("그림을 만들지 못했어요: " + (r["reply"] or r["error"] or "Antigravity 답 없음")[:200])
+    src = Path(r["files"][0])
+    dst = Path(out_path).with_suffix(src.suffix.lower())
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(src, dst)
+    return dst
 
 
 def find_gemini_cli(custom=""):

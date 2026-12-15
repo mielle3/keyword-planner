@@ -274,6 +274,19 @@
           <span class="muted" id="agyImgState" style="font-size:13px">Antigravity가 그림 파일을 만들 수 있는지 1장으로 시험해요 (1~5분, 구독 한도 안)</span>
         </div>
         <div id="agyImgOut" hidden style="margin:8px 0"></div>
+        <div class="wp-auto-set" id="wpAutoSet">
+          <h3>워드프레스 자동 올리기</h3>
+          <p class="muted" style="font-size:12.5px;margin:2px 0 8px">워드프레스 초안이 다 써지면 그림 지시문마다 Antigravity로 그림을 만들고(한 장 약 40초~), 그림 칸에 붙여 넣을 때와 같이 다듬어(아래 흰 띠 자르기·WebP) 글의 카테고리·태그와 함께 사이트에 올립니다. 플래너 창이 켜져 있을 때 돌아요. 비밀번호는 이 설정에만 저장하고 화면에 다시 보여 주지 않아요.</p>
+          <label class="inline-label">사이트 주소<input id="wpSite" placeholder="https://booknstudy.com" autocomplete="off" spellcheck="false"></label>
+          <label class="inline-label">사용자 이름(워드프레스 로그인 이름)<input id="wpUser" autocomplete="off" spellcheck="false"></label>
+          <label class="inline-label">애플리케이션 비밀번호 <small class="muted">관리자 → 사용자 → 프로필 → 맨 아래 '애플리케이션 비밀번호'</small><input id="wpPw" type="password" autocomplete="new-password" spellcheck="false" placeholder="xxxx xxxx xxxx xxxx xxxx xxxx"></label>
+          <div class="agy-setup" style="margin-top:6px">
+            <select id="wpStatus" aria-label="올리는 방식"><option value="publish">바로 공개 발행</option><option value="draft">임시글로 저장</option></select>
+            <label class="wp-chk"><input type="checkbox" id="wpAuto"> 새 워드프레스 초안은 자동으로 올리기</label>
+            <button class="btn" type="button" id="wpTest">연결 확인</button>
+            <span class="muted" id="wpState" style="font-size:13px"></span>
+          </div>
+        </div>
         <p class="muted" style="font-size:12.5px;margin:4px 0 10px">PC마다 한 번씩 필요해요 (집·회사 따로). ②에서 열린 검은 창에서 구글 로그인을 마치면 창을 닫아도 돼요. 버튼이 안 되면 아래 방법으로 직접 설치하세요.</p>
         <ol class="steps">
           <li>시작 메뉴에서 <b>PowerShell</b>을 열고 <code>irm https://antigravity.google/cli/install.ps1 | iex</code> 를 실행하세요.</li>

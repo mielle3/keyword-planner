@@ -1875,3 +1875,10 @@ html { overflow-y: scroll; scrollbar-gutter: stable; }
 .vb-mat-img img { max-width: 100%; max-height: 200px; display: block; box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
 .vb-mat input { width: 100%; min-width: 0; font-size: 12.5px; height: 32px; padding: 0 8px; }
 .vb-mat-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+/* 워드프레스 자동 올리기(v320) */
+.wp-auto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; padding: 10px 14px; border: 1px solid var(--line, #ddd); border-radius: 10px; font-size: 13.5px; }
+.wp-auto .muted { flex: 1 1 240px; }
+.wp-auto-set { margin: 14px 0 10px; padding: 12px 14px; border: 1px solid var(--line, #ddd); border-radius: 10px; }
+.wp-auto-set h3 { margin: 0 0 4px; font-size: 14px; }
+.wp-auto-set .wp-chk { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 400; }
+.wp-auto-set .wp-chk input { width: auto; margin: 0; }

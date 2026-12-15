@@ -767,6 +767,9 @@ function renderAI() {
   $("#geminiModel").value = ai.gemini_model || "";
   $("#claudeCodePath").value = ai.claude_code_path || "";
   $("#agyPath").value = ai.agy_path || ""; $("#agyModel").value = ai.agy_model || "";
+  const wp = STATE.wp || {};
+  if (document.activeElement !== $("#wpSite")) $("#wpSite").value = wp.site || ""; if (document.activeElement !== $("#wpUser")) $("#wpUser").value = wp.user || "";
+  $("#wpPw").placeholder = wp.has_pw ? "저장됨 · 바꾸려면 새로 입력" : "xxxx xxxx xxxx xxxx xxxx xxxx"; $("#wpStatus").value = wp.status || "publish"; $("#wpAuto").checked = wp.auto !== false;
   const st = $("#state-ai");
   const ready = { antigravity: ai.antigravity, gemini_cli: ai.gemini_cli, claude_code: true, manual: true, claude: ai.claude, gemini: ai.gemini }[ai.provider];
   const name = AI_NAME[ai.provider] || "";
@@ -1232,6 +1235,14 @@ document.addEventListener("click", async e => {
 });
 $("#aiWeb").onchange = async e => { STATE = await api("/api/prefs", { ai_web_check: e.target.checked }); renderAI(); };
 $("#autoDrafts").onchange = async e => { STATE = await api("/api/prefs", { auto_draft_per_day: Number(e.target.value) }); renderAuto(); toast(Number(e.target.value) ? `분석이 끝날 때마다 상위 글감으로 하루 ${e.target.value}편까지 미리 써 둘게요` : "자동 초안을 껐어요"); };
+$("#wpSite").onchange = async e => { STATE = await api("/api/prefs", { wp_site: e.target.value.trim() }); renderAI(); };
+$("#wpUser").onchange = async e => { STATE = await api("/api/prefs", { wp_user: e.target.value.trim() }); renderAI(); };
+$("#wpStatus").onchange = async e => { STATE = await api("/api/prefs", { wp_status: e.target.value }); renderAI(); };
+$("#wpAuto").onchange = async e => { STATE = await api("/api/prefs", { wp_auto: e.target.checked }); renderAI(); };
+$("#wpPw").onchange = async e => { const v = e.target.value.trim(); if (!v) return; STATE = await api("/api/keys", { wp_app_pw: v }); e.target.value = ""; renderAI(); $("#wpState").textContent = "비밀번호를 저장했어요 · [연결 확인]을 눌러 보세요"; };
+$("#wpTest").onclick = async () => { const st = $("#wpState"); st.textContent = "확인 중…";
+  try { const r = await api("/api/wp/test", {}); st.textContent = `연결됨 ✓ ${r.name}${r.can_publish ? "" : " · 이 계정은 글 발행 권한이 없어요"} · 카테고리 ${r.categories.length}개(${r.categories.slice(0, 8).join(", ")}${r.categories.length > 8 ? " …" : ""})`; }
+  catch (err) { st.textContent = err.message; } };
 $("#agyPath").onchange = async e => { STATE = await api("/api/prefs", { agy_path: e.target.value.trim() }); renderAI(); };
 $("#agyModel").onchange = async e => { STATE = await api("/api/prefs", { agy_model: e.target.value.trim() }); renderAI(); };
 $("#claudeCodePath").onchange = async e => { STATE = await api("/api/prefs", { claude_code_path: e.target.value.trim() }); renderAI(); };
@@ -1658,7 +1669,7 @@ function renderDrafts() {
       <div class="row-end"><button class="btn" type="button" id="dvReviseCancel">닫기</button><button class="btn dark" type="button" id="dvReviseGo">고치기 시작 ✍</button></div>
     </div>
     ${d.fact_check ? `<details class="dv-sources dv-facts"><summary>사실 대조: 빠진 것 ${d.fact_check.missing.length} · 생긴 것 ${d.fact_check.new.length}</summary><ul>${d.fact_check.missing.map(x => `<li>빠짐: ${esc(x)}</li>`).join("")}${d.fact_check.new.map(x => `<li>생김: ${esc(x)}</li>`).join("")}</ul></details>` : ""}
-    ${d.visit ? visitBarHTML(d) : (d.style === "wp" ? wpCardHTML(d.text) : "") + promptCardsHTML(d.text, d.img_state, d.img_wait)}
+    ${d.visit ? visitBarHTML(d) : (d.style === "wp" ? wpAutoBoxHTML(d) + wpCardHTML(d.text) : "") + promptCardsHTML(d.text, d.img_state, d.img_wait)}
     ${d.sources?.length ? `<details class="dv-sources"><summary>AI가 확인한 웹 자료 ${d.sources.length}개</summary><ul>${d.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join("")}</ul></details>` : ""}
     ${DRAFT_MODE === "edit"
       ? `<textarea id="dvText" class="dv-text" spellcheck="false">${esc(d.text)}</textarea><div class="row-end"><span class="muted" id="dvSaved"></span><button class="btn dark" id="dvSave">고친 내용 저장</button></div>`
@@ -2594,7 +2605,7 @@ function wpBody(md) {  // [본문 시작] ~ 첫 '---' 또는 '■' 앞
    본문(요즘IT 참고, 12/8 실측 16px·줄 간격 1.875·짙은 회색): 글자 17px #313131 · 줄 간격 1.85 · 문단 아래 30px / 소제목 검정 #111111 굵게 H3 24px(위 72px) · H4 19px(위 40px)
    굵게는 굵게만(색·형광펜 없음) / 표는 블록 기본(칸에 직접 style을 넣으면 워드프레스가 '잘못된 블록'으로 봄), '자료' 줄은 회색 글자 / 색·간격은 블록마다 직접(테마가 바뀌어도 같게) */
 const WPF = { navy: "#16233B", label: "#9FB3D1", ink: "#313131", head: "#111111", sub: "#767676" };
-function wpHtml(md) {  // 워드프레스 블록 표기(<!-- wp:… -->)로: 블록 편집기가 변환 없이 그대로 블록으로 받음(표 설명·정렬·빈 이미지 블록까지 유지)
+function wpHtml(md, media) {  // media: {파일명: {id, url}} — 자동 올리기에서 올린 그림으로 이미지 블록을 채움(없으면 빈 칸)  // 워드프레스 블록 표기(<!-- wp:… -->)로: 블록 편집기가 변환 없이 그대로 블록으로 받음(표 설명·정렬·빈 이미지 블록까지 유지)
   const C = WPF, info = wpInfo(md), L = wpBody(md).replace(/\r/g, "").split("\n");
   const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   const blk = (name, attrs, inner) => `<!-- wp:${name}${attrs ? " " + JSON.stringify(attrs) : ""} -->\n${inner}\n<!-- /wp:${name} -->`;
@@ -2608,7 +2619,9 @@ function wpHtml(md) {  // 워드프레스 블록 표기(<!-- wp:… -->)로: 블
       `<h${t} class="wp-block-heading has-text-color" style="color:${C.head};margin-top:${mt};margin-bottom:${mb};font-size:${fs};font-weight:700;line-height:1.45">${esc(x)}</h${t}>`); };
   const LIST = (items, ol) => blk("list", Object.assign(ol ? { ordered: true } : {}, { style: { typography: { fontSize: "17px", lineHeight: "1.85" }, color: { text: C.ink }, spacing: SP("0", "30px") } }),
     `<${ol ? "ol" : "ul"} class="wp-block-list has-text-color" style="color:${C.ink};margin-top:0;margin-bottom:30px;font-size:17px;line-height:1.85">${items.map(x => `<!-- wp:list-item -->\n<li>${x}</li>\n<!-- /wp:list-item -->`).join("")}</${ol ? "ol" : "ul"}>`);
-  const IMG = x => blk("image", null, `<figure class="wp-block-image"><img alt="${esc(x.alt)}"/></figure>`);  // 빈 이미지 블록 = 편집기에서 그 자리에 '업로드' 칸
+  const IMG = x => { const m = media && media[x.file];
+    return m ? blk("image", { id: m.id, sizeSlug: "large", linkDestination: "none" }, `<figure class="wp-block-image size-large"><img src="${esc(m.url)}" alt="${esc(x.alt)}" class="wp-image-${m.id}"/></figure>`)
+      : blk("image", null, `<figure class="wp-block-image"><img alt="${esc(x.alt)}"/></figure>`); };  // 빈 이미지 블록 = 편집기에서 그 자리에 '업로드' 칸
   const TOP = sum => blk("group", { style: { color: { background: C.navy, text: "#FFFFFF" }, spacing: { padding: { top: "36px", bottom: "36px", left: "36px", right: "36px" }, margin: { top: "0", bottom: "40px" } } } },
     `<div class="wp-block-group has-text-color has-background" style="color:#FFFFFF;background-color:${C.navy};margin-top:0;margin-bottom:40px;padding-top:36px;padding-right:36px;padding-bottom:36px;padding-left:36px">`
     + blk("paragraph", { style: { typography: { fontSize: "14px", fontWeight: "700", letterSpacing: "0.08em" }, color: { text: C.label }, spacing: SP("0", "12px") } }, `<p class="has-text-color" style="color:${C.label};margin-top:0;margin-bottom:12px;font-size:14px;font-weight:700;letter-spacing:0.08em">한눈에 보기</p>`)
@@ -2681,6 +2694,66 @@ function wpCardHTML(md) {
   </section>`;
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-wpcopy]"); if (b) copy(b.dataset.wpcopy); });
+
+/* ---------- 워드프레스 자동 올리기(호규상 12/15 "글과 그림을 자동으로 제작해야지", "생성된 걸 자동등재 하라고", "플래너에서 워드프래스에 지정 카테고리에 태그와 함께 저장", "처음부터 공개 발행")
+   ① 그림 지시문마다 Antigravity로 그림(서버) ② 카드에 붙여 넣을 때와 같은 다듬기(wmCropLead → wpImgBlob: 흰 띠 자르기·WebP·파일명)
+   ③ 사이트에 그림 올리기(alt 포함) ④ 본문(wpHtml, 이미지 칸을 올린 그림으로) + 제목·슬러그·요약문·카테고리(사이트에 있는 이름만)·태그·대표 이미지로 글 올리기 */
+const WPRUN = {};  // 초안 id → {stage, error, done}
+function wpRunSay(did, o) { WPRUN[did] = { ...(WPRUN[did] || {}), ...o }; const box = document.getElementById("wpAutoBox"); if (box && DRAFT && DRAFT.id === did) box.outerHTML = wpAutoBoxHTML(DRAFT); }
+function wpAutoBoxHTML(d) {
+  const w = STATE.wp || {}, r = WPRUN[d.id] || {}, p = d.wp_post;
+  const ready = w.site && w.user && w.has_pw;
+  const line = p ? `<b>${p.status === "publish" ? "발행됨" : "임시글로 저장됨"}</b> · ${esc(fmtTime(p.at))}${p.link ? ` · <a href="${esc(p.link)}" target="_blank" rel="noopener">글 열기 ↗</a>` : ""}${p.already ? " · 같은 글이 이미 있어 다시 올리지 않음" : ""}${(p.cat_missing || []).length ? ` <em class="wp-warn">카테고리 '${esc(p.cat_missing.join(", "))}'가 사이트에 없어 미분류로 올라감</em>` : ""}`
+    : r.stage ? esc(r.stage) : r.error ? `<em class="wp-warn">${esc(r.error)}</em>` : ready ? "아직 올리지 않았어요" : "설정 → AI 글쓰기 → 워드프레스 자동 올리기에 사이트·사용자 이름·애플리케이션 비밀번호를 넣어 주세요";
+  return `<div class="wp-auto" id="wpAutoBox"><b>워드프레스 자동 올리기</b><span class="muted">${line}</span>${ready && !p && !r.stage ? `<button class="btn dark sm" type="button" data-wpauto="${esc(d.id)}">그림 만들고 올리기</button>` : ""}</div>`;
+}
+const blobUrl = b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); });
+const loadImg = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error("그림을 열지 못했어요")); im.src = src; });
+async function wpAutoRun(did) {
+  if (WPRUN[did]?.stage) return;
+  try {
+    let d = await api("/api/drafts/" + did);
+    if (d.wp_post) return;
+    const ps = imagePrompts(d.text);
+    wpRunSay(did, { stage: `그림 만드는 중 0/${ps.length}`, error: "" });
+    let g = ps.length ? await api("/api/genimg/" + did, {}) : { files: {}, total: 0 };
+    while (g.running) { await new Promise(r => setTimeout(r, 4000)); g = await api("/api/genimg/" + did); wpRunSay(did, { stage: `그림 만드는 중 ${Object.keys(g.files).length}/${g.total} · ${g.seconds}초` }); }
+    if (Object.keys(g.files).length < ps.length) throw new Error("그림을 다 만들지 못했어요" + (g.error ? ": " + g.error : ""));
+    const media = {}; let featured = 0;
+    for (let i = 0; i < ps.length; i++) {
+      wpRunSay(did, { stage: `그림 올리는 중 ${i + 1}/${ps.length}` });
+      const img = await loadImg(`/api/genimg/${encodeURIComponent(did)}/${g.files[i]}?t=${Date.now()}`);
+      const r = wmCropLead(img, wmFinal(ps[i].prompt), i === 0);  // 카드에 붙여 넣을 때와 같은 다듬기
+      const { blob, name, lead, it } = await wpImgBlob(d.text, i, r);
+      const up = await api("/api/wp/media", { data: await blobUrl(blob), name, alt: it.alt || "" });
+      media[it.file || name] = up; if (lead && !featured) featured = up.id;
+    }
+    wpRunSay(did, { stage: "글 올리는 중" });
+    const info = wpInfo(d.text);
+    await api("/api/wp/post", { draft_id: did, title: info.title || d.title || d.keyword, content: wpHtml(d.text, media), slug: info.slug, excerpt: info.summary, cat: info.cat, tags: info.tags, featured });
+    WPRUN[did] = {};
+    d = await api("/api/drafts/" + did); if (DRAFT && DRAFT.id === did) DRAFT = d;
+    DRAFTS = await api("/api/drafts");
+    wpRunSay(did, {}); toast(`‘${d.title || d.keyword}’ 워드프레스에 ${d.wp_post?.status === "publish" ? "발행" : "저장"}했어요`);
+  } catch (err) { WPRUN[did] = { error: "올리지 못했어요: " + err.message, tries: (WPRUN[did]?.tries || 0) + 1 }; wpRunSay(did, {}); }
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-wpauto]"); if (b) wpAutoRun(b.dataset.wpauto); });
+// 자동: 비밀번호를 넣은 뒤 새로 쓴 워드프레스 초안(24시간 안)을 차례로 — 집·회사 둘 다 켜져 있으면 AI 맡은 PC 한 대만, 같은 슬러그 글이 사이트에 있으면 서버가 다시 올리지 않음
+let WP_TICKING = false;
+async function wpAutoTick() {
+  const w = STATE.wp || {};
+  if (WP_TICKING || !w.auto || !w.has_pw || !w.lead || !w.since) return;
+  WP_TICKING = true;
+  try {
+    const list = await api("/api/drafts"), now = Date.now();
+    for (const d of list) {
+      if (d.style !== "wp" || d.wp_post || d.img_state === "pending" || (WPRUN[d.id]?.tries || 0) >= 2) continue;
+      const t = Date.parse(d.created_at || ""); if (!(t >= Date.parse(w.since)) || now - t > 864e5) continue;
+      await wpAutoRun(d.id);
+    }
+  } catch {} finally { WP_TICKING = false; }
+}
+setInterval(wpAutoTick, 90000);
 
 /* ---------- 내 문체 학습 ---------- */
 async function loadVoice() {
@@ -3181,9 +3254,8 @@ document.addEventListener("click", async e => {
   catch (err) { toast("이 브라우저에서는 그림 복사가 안 돼요 — ‘PNG 받기’로 받아 주세요"); }
 });
 /* 워드프레스 그림 저장: 네이버와 같은 그림(Gemini는 흰 띠를 잘라 워터마크 없앰) → 대표 가로 1200px·본문 긴 변 1600px, WebP 300KB 이하, 파일명은 '■ 이미지 목록' 그대로(호규상 12/7 "워드프레스에도 워터마크 없는 이미지") */
-async function drawWpImg(i, r) {
-  const box = document.getElementById("ipRemat" + i);
-  const info = wpInfo(DRAFT.text), it = info.imgs[+i] || {}, lead = it.kind ? it.kind === "대표" : +i === 0;
+async function wpImgBlob(md, i, r) {  // 카드에 붙여 넣을 때와 자동 올리기가 같이 씀(한 곳)
+  const info = wpInfo(md), it = info.imgs[+i] || {}, lead = it.kind ? it.kind === "대표" : +i === 0;
   // 비율은 그대로(네이버와 같은 그림): 대표는 가로 1200px, 본문은 긴 변 1600px 이하(키우지 않음)
   const sw = r.canvas.width, sh = r.canvas.height, k = Math.min(1, lead ? 1200 / sw : 1600 / Math.max(sw, sh));
   const W = Math.round(sw * k), H = Math.round(sh * k);
@@ -3194,6 +3266,11 @@ async function drawWpImg(i, r) {
   for (; q >= 0.5; q -= 0.05) { blob = await new Promise(ok => cv.toBlob(ok, "image/webp", q)); if (!blob || !lead || blob.size <= 300 * 1024) break; }
   if (!blob || blob.type !== "image/webp") blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", 0.85));
   const name = (it.file || `image-${+i + 1}.webp`).replace(/\.(webp|jpe?g)$/i, "") + (blob.type === "image/webp" ? ".webp" : ".jpg");
+  return { blob, name, cv, W, H, lead, it };
+}
+async function drawWpImg(i, r) {
+  const box = document.getElementById("ipRemat" + i);
+  const { blob, name, cv, W, H, lead, it } = await wpImgBlob(DRAFT.text, i, r);
   const url = URL.createObjectURL(blob); WMFIX[i].wp = { blob, name, cv };
   box.hidden = false;
   box.innerHTML = `<img alt="${esc(it.alt || "")}" src="${url}" data-wpimgcopy="${i}" title="누르면 그림 파일이 복사돼요 — 워드프레스 편집기에서 Ctrl+V" style="cursor:copy">
