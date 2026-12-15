@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-320"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-321"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -4227,6 +4227,9 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/genimg/([\w\-]{4,100})", path)
         if m:
             try:
+                if isinstance(body.get("redo_one"), int):  # 워터마크 자리를 자르지 못한 그림 한 장만 다시(자동 올리기)
+                    for f in genimg_dir(m.group(1)).glob(f"{body['redo_one'] + 1:02d}.*"):
+                        f.unlink()
                 start_genimg(m.group(1), redo=bool(body.get("redo")))
                 return self._send(200, genimg_state(m.group(1)))
             except Exception as e:

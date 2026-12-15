@@ -2719,12 +2719,36 @@ async function wpAutoRun(did) {
     let g = ps.length ? await api("/api/genimg/" + did, {}) : { files: {}, total: 0 };
     while (g.running) { await new Promise(r => setTimeout(r, 4000)); g = await api("/api/genimg/" + did); wpRunSay(did, { stage: `그림 만드는 중 ${Object.keys(g.files).length}/${g.total} · ${g.seconds}초` }); }
     if (Object.keys(g.files).length < ps.length) throw new Error("그림을 다 만들지 못했어요" + (g.error ? ": " + g.error : ""));
+    // 손으로 붙여 넣을 때와 같은 다듬기를 거쳐 워터마크가 보이지 않는 그림만 올림(호규상 12/15 "잘라서 붙여서 올릴 때 처럼 안보이는 방식으로 처리하는 프로세스를 거쳐서")
+    // 여행·맛집 = 흰 테두리 다시 맞추기(사진만 잘라 매트를 새로 그림), 그 밖 = 맨 아래 흰 띠(워터마크 자리)를 통째로 잘라 냄.
+    // 흰 띠를 안 그렸거나 얇아 워터마크 자리가 남으면 그 그림만 다시 만들고(2번까지), 그래도 남으면 글을 올리지 않고 멈춤.
+    const matOn = (d.img_format || guessImg(d.keyword || "", d.style || "")) === "travel";
+    const shape = async (i) => {
+      const img = await loadImg(`/api/genimg/${encodeURIComponent(did)}/${g.files[i]}?t=${Date.now()}`);
+      if (matOn) return { r: await rematImage(img, captionOf(ps[i].prompt)), clean: true };
+      const fin = wmFinal(ps[i].prompt);
+      if (!fin) throw new Error(`그림 #${i + 1} 지시문에 맨 아래 흰 띠 문장이 없어 워터마크를 자를 수 없어요 · 초안 '전체 수정 → 이미지 프롬프트 전체 새로 쓰기' 뒤 다시 눌러 주세요`);
+      const r = wmCropLead(img, fin, i === 0);
+      return { r, clean: r.wmOk && !r.busy };
+    };
+    const shaped = [];  // 모든 그림을 먼저 다듬어 확인한 뒤에 올림(중간에 멈추면 사이트 미디어에 반쪽만 남지 않게)
+    for (let i = 0; i < ps.length; i++) {
+      wpRunSay(did, { stage: `그림 다듬는 중 ${i + 1}/${ps.length}` });
+      let s = await shape(i);
+      for (let k = 0; !s.clean && k < 2; k++) {
+        wpRunSay(did, { stage: `그림 #${i + 1} 워터마크 자리가 남아 다시 만드는 중(${k + 1}/2)` });
+        g = await api("/api/genimg/" + did, { redo_one: i });
+        while (g.running) { await new Promise(r => setTimeout(r, 4000)); g = await api("/api/genimg/" + did); }
+        if (!g.files[i]) throw new Error(`그림 #${i + 1}을 다시 만들지 못했어요` + (g.error ? ": " + g.error : ""));
+        s = await shape(i);
+      }
+      if (!s.clean) throw new Error(`그림 #${i + 1}의 워터마크 자리를 자르지 못해 글을 올리지 않았어요(흰 띠 ${s.r.src?.band ?? 0}px) · 다시 누르면 그 그림을 새로 만들어 봐요`);
+      shaped.push(s.r);
+    }
     const media = {}; let featured = 0;
     for (let i = 0; i < ps.length; i++) {
       wpRunSay(did, { stage: `그림 올리는 중 ${i + 1}/${ps.length}` });
-      const img = await loadImg(`/api/genimg/${encodeURIComponent(did)}/${g.files[i]}?t=${Date.now()}`);
-      const r = wmCropLead(img, wmFinal(ps[i].prompt), i === 0);  // 카드에 붙여 넣을 때와 같은 다듬기
-      const { blob, name, lead, it } = await wpImgBlob(d.text, i, r);
+      const { blob, name, lead, it } = await wpImgBlob(d.text, i, shaped[i]);
       const up = await api("/api/wp/media", { data: await blobUrl(blob), name, alt: it.alt || "" });
       media[it.file || name] = up; if (lead && !featured) featured = up.id;
     }
