@@ -1321,7 +1321,9 @@ def agy_image_test(exe="", model="", work_dir=None):
     prompt = ("Use your image generation tool to create ONE image and save it in the current folder as kp_test.png. "
               "Image: a clean flat illustration of a white coffee cup on a wooden table, square 1:1, no text. "
               "Do not write any code to draw it; use the image generation capability. "
-              "When the file is saved, reply with only the file name. "
+              "If you use an image-generator subagent, wait until it has finished and the image file really exists, "
+              "then copy that file into the current folder as kp_test.png before you answer. "
+              "When kp_test.png is saved, reply with only the file name and the original path of the generated image. "
               "If you cannot generate images in this environment, reply only 'NO_IMAGE_TOOL: <short reason>'.")
     env = dict(os.environ)
     for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_USE_VERTEXAI", "GOOGLE_APPLICATION_CREDENTIALS"):
@@ -1342,9 +1344,31 @@ def agy_image_test(exe="", model="", work_dir=None):
                 break
             except Exception:
                 pass
-    imgs = [f for f in work.rglob("*") if f.is_file() and f.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")]
-    return {"ok": bool(imgs), "files": [str(f) for f in imgs], "reply": (reply or out)[-600:], "error": err[-600:],
-            "seconds": round(_t.time() - t0), "folder": str(work)}
+    exts = (".png", ".jpg", ".jpeg", ".webp")
+    imgs = [f for f in work.rglob("*") if f.is_file() and f.suffix.lower() in exts]
+    # v318 PC 시험: "Generating the image via the image-generator subagent..."만 답하고 시험 폴더엔 파일 없음
+    # → 보조 도구가 Antigravity 자체 작업 폴더에 저장했을 수 있어, 실행 뒤 새로 생긴 그림을 그 폴더들에서도 찾음
+    elsewhere = []
+    if not imgs:
+        home = Path.home()
+        roots = [home / ".gemini", home / ".antigravity", home / ".agy"]  # 임시 폴더 전체는 너무 커서 뺌
+        la = os.environ.get("LOCALAPPDATA")
+        if la:
+            roots += [Path(la) / "agy", Path(la) / "Antigravity"]
+        for _ in range(12):  # 실행이 끝난 뒤에도 보조 도구가 늦게 저장할 수 있어 최대 1분 더 봄
+            for r in roots:
+                try:
+                    for f in r.rglob("*"):
+                        if f.suffix.lower() in exts and f.is_file() and f.stat().st_mtime >= t0 - 2 and "keywordplanner_agy_imgtest" not in str(f):
+                            elsewhere.append(f)
+                except Exception:
+                    pass
+            if elsewhere:
+                break
+            _t.sleep(5)
+    found = imgs or list(dict.fromkeys(elsewhere))[:3]
+    return {"ok": bool(found), "files": [str(f) for f in found], "elsewhere": bool(elsewhere and not imgs),
+            "reply": (reply or out)[-600:], "error": err[-600:], "seconds": round(_t.time() - t0), "folder": str(work)}
 
 
 def find_gemini_cli(custom=""):

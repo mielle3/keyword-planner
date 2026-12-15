@@ -2773,9 +2773,9 @@ if ($("#agyInstall")) {
         if (j.error) { s2("시험하지 못했어요: " + j.error); break; }
         const r = j.result || {};
         if (r.ok) {
-          s2(`성공 ✓ ${r.seconds}초 만에 그림 파일을 만들었어요 · 이 화면을 캡처해 Claude에게 보내 주세요`);
+          s2(`성공 ✓ ${r.seconds}초 만에 그림 파일을 만들었어요${r.elsewhere ? " (시험 폴더가 아니라 Antigravity 작업 폴더에 저장됨)" : ""} · 이 화면을 캡처해 Claude에게 보내 주세요`);
           out.innerHTML = `<img alt="시험 그림" style="max-width:240px;border:1px solid var(--line,#ddd)"><p class="muted" style="font-size:12px"></p>`;
-          out.querySelector("img").src = r.preview || ""; out.querySelector("p").textContent = r.files.join(", ");
+          out.querySelector("img").src = r.preview || ""; out.querySelector("p").textContent = r.files.join(", ") + (r.reply ? "\nAntigravity 답: " + r.reply : "");
         } else {
           s2("그림 파일이 만들어지지 않았어요 · 아래 답을 캡처해 Claude에게 보내 주세요");
           out.innerHTML = `<pre style="white-space:pre-wrap;font-size:12px;max-height:220px;overflow:auto"></pre>`;
