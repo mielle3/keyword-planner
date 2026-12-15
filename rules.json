@@ -25,10 +25,10 @@
   "text": "#2B2B2B"
  },
  "guides": {
-  "writer_guide.md": "fd45321a2afdf28faf0ba46ba78593b99f39a9c888c6db45eb7b7d8a92f965ac",
-  "writer_guide_deal.md": "123e398506e943e33b44c99af93d73f76dc19cbcfb278f7e4f20c43b1c1edf22",
-  "writer_guide_essay.md": "741ab1013d2e70b673ae699670337fddbee2e33aaf7c1158c6171ca0f40ba691",
-  "writer_guide_wp.md": "eac119b3596f35f6b9b0cef61c06635400398828d8ec23515027b7b2542b78b3"
+  "writer_guide.md": "720829cc9765b3162aebbcf8f252dcdc6435e94a8502ce5c0ca256c0821ea743",
+  "writer_guide_deal.md": "ec12aae220e5bd043dad1802969b97d7c524450c1de77023e6c932961f731f5e",
+  "writer_guide_essay.md": "972d2d4ae2039492af776af5cf971ac1d22a6085979c83ba23f0d42980d05558",
+  "writer_guide_wp.md": "4c42fe027ad3b2432d39c448df81fc52b587db7fc8c083630a1f64fa128a3489"
  },
- "rules_ver": "2026-12-14-02"
+ "rules_ver": "2026-12-15-01"
 }
