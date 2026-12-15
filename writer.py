@@ -5,7 +5,9 @@ Claude를 쓸 때만 공식 SDK(anthropic)가 필요하다(실행 파일이 처�
 """
 import io
 import json
+import os
 import re
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -389,6 +391,8 @@ def run_proc(cmd, input_bytes=None, cwd=None, env=None, timeout=900):
 
 # ------------------------------------------------------------------ 저장 위치
 
+_STORE_LOCK = threading.RLock()  # 초안 목록 읽기·쓰기(여러 일꾼 스레드)
+
 class Store:
     def __init__(self, data_dir):
         self.data = Path(data_dir)
@@ -465,12 +469,109 @@ class Store:
         self.mem_dir.mkdir(parents=True, exist_ok=True)
         self.guide_file(style).write_text(text.strip() + "\n", encoding="utf-8")
 
-    # 초안 보관함
-    def index(self):
+    # 초안 보관함 — 목록은 초안마다 따로 둔 정보 파일(drafts/<id>.json)을 모아 만든다(v324).
+    # 예전에는 목록 전체가 index.json 한 파일이라, 집·회사 PC가 함께 켜져 있으면 늦게 쓴 PC가 앞 PC의 새 초안 줄을
+    # 덮어 지웠다(호규상 12/15 "초안 목록이 최근 것이 아니잖아"). 이제는 바뀐 초안 파일만 쓰므로 서로 지우지 않는다.
+    # index.json(예전 판·아직 업데이트 안 한 PC가 씀)과 정보 파일 없는 초안(.md)도 읽어 목록에 되살린다.
+    _META_SKIP = re.compile(r"^index( \(\d+\))?$")
+
+    def _scan(self):
+        """drafts 폴더의 정보 파일·초안 파일. 바뀐 파일만 다시 읽음(구글 드라이브 폴더가 느려서)."""
+        cache = self.__dict__.setdefault("_meta_cache", {})  # 파일 이름 → (mtime, size, 문자열)
+        metas, mds, legacy, conflicts = {}, {}, [], []
         try:
-            idx = json.loads(self.index_path.read_text(encoding="utf-8"))
-        except Exception:
-            return []
+            entries = list(os.scandir(self.drafts_dir))
+        except OSError:
+            return metas, mds, legacy
+        seen = set()
+        for e in entries:
+            name = e.name
+            if name.endswith(".md"):
+                stem = name[:-3]
+                if not re.search(r"\.v\d+$|\(\d+\)$", stem):
+                    try:
+                        mds[stem] = e.stat().st_mtime
+                    except OSError:
+                        pass
+                continue
+            if not name.endswith(".json") or name.endswith(".tmp.json"):
+                continue
+            stem = name[:-5]
+            try:
+                st = e.stat()
+            except OSError:
+                continue
+            seen.add(name)
+            c = cache.get(name)
+            if not c or c[0] != st.st_mtime or c[1] != st.st_size:
+                try:
+                    c = (st.st_mtime, st.st_size, open(e.path, encoding="utf-8").read())
+                except OSError:
+                    continue
+                cache[name] = c
+            try:
+                data = json.loads(c[2])
+            except Exception:
+                continue
+            if self._META_SKIP.match(stem):
+                if isinstance(data, list):
+                    legacy.append(data)
+            elif isinstance(data, dict) and data.get("id"):
+                if re.search(r" \(\d+\)$", stem):  # 드라이브 충돌 사본: 본 파일이 없을 때만 씀
+                    conflicts.append((data, c[2]))
+                else:
+                    metas[data["id"]] = (data, c[2])
+        for data, raw in conflicts:
+            metas.setdefault(data["id"], (data, raw))
+        for k in [k for k in cache if k not in seen]:
+            cache.pop(k, None)
+        return metas, mds, legacy
+
+    def _meta_path(self, did):
+        return self.drafts_dir / f"{did}.json"
+
+    def _save_meta(self, rec):
+        self.drafts_dir.mkdir(parents=True, exist_ok=True)
+        s = json.dumps(rec, ensure_ascii=False, indent=1)
+        p = self._meta_path(rec["id"])
+        tmp = p.with_name(p.stem + ".tmp.json")
+        tmp.write_text(s, encoding="utf-8")
+        os.replace(tmp, p)
+        try:
+            st = p.stat()
+            self.__dict__.setdefault("_meta_cache", {})[p.name] = (st.st_mtime, st.st_size, s)
+        except OSError:
+            pass
+
+    def _orphan_rec(self, did, mtime):
+        """정보 파일이 없는 초안(.md)으로 목록 줄을 다시 만듦."""
+        try:
+            text = (self.drafts_dir / f"{did}.md").read_text(encoding="utf-8")
+        except OSError:
+            return None
+        m = re.search(r"메인 키워드\s*[:：]\s*(.+)", text)
+        style = "wp" if is_wp_text(text) else "info"
+        title = parse_title(text)
+        return {"id": did, "keyword": (m.group(1).strip() if m else title or did), "topic": "", "title": title,
+                "status": "초안", "created_at": datetime.fromtimestamp(mtime, KST).isoformat(timespec="seconds"),
+                "chars": body_chars(text), "style": style, "check": check_draft(text, style), "recovered": True}
+
+    def index(self):
+        with _STORE_LOCK:
+            metas, mds, legacy = self._scan()
+            out = {did: d for did, (d, _) in metas.items()}
+            for lst in legacy:  # 예전 목록: 정보 파일이 아직 없고 초안 파일은 있는 줄만(지운 초안은 되살리지 않음)
+                for r in lst:
+                    if isinstance(r, dict) and r.get("id") and r["id"] not in out and r["id"] in mds:
+                        out[r["id"]] = r
+                        self._save_meta(r)
+            for did, mt in mds.items():
+                if did not in out:
+                    r = self._orphan_rec(did, mt)
+                    if r:
+                        out[did] = r
+                        self._save_meta(r)
+            idx = sorted(out.values(), key=lambda r: str(r.get("created_at") or ""), reverse=True)
         for r in idx:  # v197~v199에 저장된 양식 검사의 '그림 지시문' 줄은 화면에 보이지 않게(허브 2026-11-30)
             c = r.get("check")
             if isinstance(c, dict) and any(str(x.get("name", "")).startswith("그림 지시문") for x in c.get("items") or []):
@@ -479,8 +580,16 @@ class Store:
         return idx
 
     def _write_index(self, idx):
-        self.drafts_dir.mkdir(parents=True, exist_ok=True)
-        self.index_path.write_text(json.dumps(idx, ensure_ascii=False, indent=1), encoding="utf-8")
+        """바뀐 초안의 정보 파일만 씀(다른 PC가 같은 때 고친 다른 초안을 덮지 않게)."""
+        with _STORE_LOCK:
+            cache = self.__dict__.setdefault("_meta_cache", {})
+            for r in idx:
+                if not isinstance(r, dict) or not r.get("id"):
+                    continue
+                s = json.dumps(r, ensure_ascii=False, indent=1)
+                c = cache.get(f"{r['id']}.json")
+                if not c or c[2] != s:
+                    self._save_meta(r)
 
     def get(self, did):
         rec = next((r for r in self.index() if r["id"] == did), None)
@@ -559,8 +668,7 @@ class Store:
         return rec
 
     def delete(self, did):
-        self._write_index([r for r in self.index() if r["id"] != did])
-        for p in [self.drafts_dir / f"{did}.md"] + list(self.drafts_dir.glob(f"{did}.v*.md")):
+        for p in [self.drafts_dir / f"{did}.md", self._meta_path(did)] + list(self.drafts_dir.glob(f"{did}.v*.md")):
             try:
                 p.unlink()
             except Exception:
