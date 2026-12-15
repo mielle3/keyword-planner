@@ -1639,7 +1639,7 @@ function renderDrafts() {
           <select id="dvStatus" aria-label="상태">${DRAFT_STATUSES.map(s => `<option ${s === d.status ? "selected" : ""}>${s}</option>`).join("")}</select>
         </div>
         <div class="dv-group">
-          ${d.style === "wp" ? `<button class="btn copy-main" id="dvCopyBody" title="소제목·표·목록·출처 링크·이미지 자리까지 → 워드프레스 블록 편집기 본문에 그대로 붙여 넣기">📋 워드프레스에 붙일 본문 복사</button>` : `<button class="btn copy-main" id="dvCopyBody" title="글자 크기·굵게·표까지 서식째 복사 → 네이버 글쓰기 화면에 그대로 붙여 넣기">📋 블로그에 붙일 본문 복사</button>`}
+          ${d.style === "wp" ? `<button class="btn copy-main" id="dvCopyBody" title="소제목·표·목록·출처 링크·이미지 자리까지 → 워드프레스 블록 편집기 본문에 그대로 붙여 넣기">📋 워드프레스에 붙일 본문 복사</button><button class="btn" type="button" data-tonaver="${esc(d.id)}" title="이 워드프레스 초안의 글감·사실로 네이버 블로그 지침에 맞춘 새 초안을 따로 씀(이 초안은 그대로 둠)">네이버용으로 바꾸기</button>` : `<button class="btn copy-main" id="dvCopyBody" title="글자 크기·굵게·표까지 서식째 복사 → 네이버 글쓰기 화면에 그대로 붙여 넣기">📋 블로그에 붙일 본문 복사</button>`}
           <a class="btn" href="/api/drafts/${encodeURIComponent(d.id)}/docx" download="${esc((d.created_at || "").slice(0, 10) + "_" + (d.keyword || "초안").replace(/[\\/:*?"<>|]+/g, " ").slice(0, 40) + ".docx")}">docx 저장</a>
         </div>
         <div class="dv-group dv-right">
@@ -2762,6 +2762,14 @@ async function wpAutoRun(did) {
   } catch (err) { WPRUN[did] = { error: "올리지 못했어요: " + err.message, tries: (WPRUN[did]?.tries || 0) + 1 }; wpRunSay(did, {}); }
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-wpauto]"); if (b) wpAutoRun(b.dataset.wpauto); });
+// 워드프레스 초안 → 네이버 블로그 초안(새 초안으로 따로, 원래 초안은 그대로 · 호규상 12/15 "워드프레스용으로 제작된 글을 다시 네이버 블로그용으로 전환하는 옵션")
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-tonaver]"); if (!b) return;
+  const d = DRAFT && DRAFT.id === b.dataset.tonaver ? DRAFT : await api("/api/drafts/" + b.dataset.tonaver);
+  const kw = d.keyword || d.title || "워드프레스 글";
+  await writeDraft({ id: "tn-" + Date.now(), keyword: kw, topic: d.topic || "", brief: { titles: [wpInfo(d.text).title || d.title || kw] }, metrics: {}, src: {},
+                     rewrite_source: String(d.text || "").slice(0, 20000), from_wp: d.id, style: guessStyle(kw, d.topic || ""), img_format: d.img_format || "" }, b);
+});
 // 자동: 비밀번호를 넣은 뒤 새로 쓴 워드프레스 초안(24시간 안)을 차례로 — 집·회사 둘 다 켜져 있으면 AI 맡은 PC 한 대만, 같은 슬러그 글이 사이트에 있으면 서버가 다시 올리지 않음
 let WP_TICKING = false;
 async function wpAutoTick() {
