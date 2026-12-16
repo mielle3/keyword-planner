@@ -340,6 +340,29 @@ class WriterError(Exception):
     """사용자에게 그대로 보여 줄 수 있는 오류."""
 
 
+class ImageQuotaError(WriterError):
+    """Antigravity 그림 한도(429)에 걸림. wait = 풀릴 때까지 남은 초(오류 문구의 'resets in 3h30m24s', 없으면 30분)."""
+    def __init__(self, msg, wait):
+        super().__init__(msg)
+        self.wait = wait
+
+
+_IMG_QUOTA_RE = re.compile(r"RESOURCE_EXHAUSTED|quota exhausted|exhausted your capacity|\b429\b", re.I)
+
+
+def image_quota_wait(text):
+    """그림 한도 오류면 풀릴 때까지 남은 초, 아니면 None(호규상 12/16 추가 요금 없이 한도가 풀리면 이어서 만들기)."""
+    if not text or not _IMG_QUOTA_RE.search(text):
+        return None
+    m = re.search(r"resets?\s+in\s*((?:\d+\s*[dhms]?\s*)+)", text, re.I)
+    if not m:
+        return 1800
+    sec = 0
+    for n, u in re.findall(r"(\d+)\s*([dhms]?)", m.group(1), re.I):
+        sec += int(n) * {"d": 86400, "h": 3600, "m": 60}.get(u.lower(), 1)
+    return sec or 1800
+
+
 class DraftCancelled(WriterError):
     """사용자가 취소 버튼을 누름."""
 
@@ -1505,7 +1528,11 @@ def agy_make_image(prompt, out_path, exe="", model="", work_dir=None):
     r = _agy_image_run("Draw exactly this image, following every detail of the prompt below:\n\n" + prompt.strip(), exe, model, work_dir,
                        sub="keywordplanner_agy_img")
     if not r["ok"]:
-        raise WriterError("그림을 만들지 못했어요: " + (r["reply"] or r["error"] or "Antigravity 답 없음")[:200])
+        why = r["reply"] or r["error"] or "Antigravity 답 없음"
+        wait = image_quota_wait(why)
+        if wait is not None:
+            raise ImageQuotaError("Antigravity 그림 한도에 걸렸어요: " + why[:200], wait)
+        raise WriterError("그림을 만들지 못했어요: " + why[:200])
     src = Path(r["files"][0])
     dst = Path(out_path).with_suffix(src.suffix.lower())
     dst.parent.mkdir(parents=True, exist_ok=True)

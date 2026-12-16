@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-325"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-326"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -2506,8 +2506,34 @@ def genimg_files(did):
     return out
 
 
+GENIMG_QUOTA = {"until": 0}  # Antigravity 그림 한도가 풀리는 시각(모든 초안 공통, 그 전에는 agy를 부르지 않음)
+GENIMG_WAIT = {}  # 초안 id → 한도가 풀리면 이어서 만들 타이머(초안마다 하나)
+GENIMG_MARGIN = 120  # 풀리는 시각 뒤 여유(초)
+
+
+def _genimg_wait(did, st):
+    """한도에 걸린 초안: 풀리는 시각에 남은 그림을 이어서 만듦(추가 요금 없음 · 호규상 12/16 "저 방식은 추가로 돈이 나가는거잖아" → ③)."""
+    until = GENIMG_QUOTA["until"]
+    st["wait_until"] = until
+    old = GENIMG_WAIT.pop(did, None)
+    if old:
+        old.cancel()
+
+    def resume():
+        GENIMG_WAIT.pop(did, None)
+        try:
+            start_genimg(did)
+        except Exception as e:
+            st["error"], st["wait_until"] = str(e), 0
+    t = threading.Timer(max(1.0, until - time.time()), resume)
+    t.daemon = True
+    GENIMG_WAIT[did] = t
+    t.start()
+
+
 def start_genimg(did, redo=False):
-    """초안의 그림 지시문마다 Antigravity로 그림 1장씩(지시문 그대로 · 호규상 12/15 "글과 그림을 자동으로 제작해야지"). 이미 만든 번호는 건너뜀."""
+    """초안의 그림 지시문마다 Antigravity로 그림 1장씩(지시문 그대로 · 호규상 12/15 "글과 그림을 자동으로 제작해야지"). 이미 만든 번호는 건너뜀.
+    그림 한도(429)에 걸리면 실패로 끝내지 않고, 풀리는 시각까지 기다렸다가 남은 그림을 이어서 만듦(호규상 12/16)."""
     rec = WRITER.get(did) or {}
     prompts = _writer.prompt_blocks(rec.get("text", ""))
     if not prompts:
@@ -2518,7 +2544,11 @@ def start_genimg(did, redo=False):
     if redo:
         for f in genimg_dir(did).glob("*"):
             f.unlink()
-    st = GENIMG[did] = {"running": True, "total": len(prompts), "error": "", "started": time.time(), "at": 0}
+    st = GENIMG[did] = {"running": True, "total": len(prompts), "error": "", "started": time.time(), "at": 0, "wait_until": 0}
+    if time.time() < GENIMG_QUOTA["until"]:  # 다른 초안이 이미 한도에 걸림 → 부르지 않고 같이 기다림
+        st["running"] = False
+        _genimg_wait(did, st)
+        return st
 
     def go():
         try:
@@ -2527,8 +2557,14 @@ def start_genimg(did, redo=False):
                 for i, pr in enumerate(prompts):
                     if i in genimg_files(did):
                         continue
+                    if time.time() < GENIMG_QUOTA["until"]:  # 줄 서 있는 사이 다른 초안이 한도에 걸림
+                        _genimg_wait(did, st)
+                        return
                     st["at"] = i
                     _writer.agy_make_image(pr, genimg_dir(did) / f"{i + 1:02d}.png", cfg.get("agy_path", ""), cfg.get("agy_model", ""))
+        except _writer.ImageQuotaError as e:
+            GENIMG_QUOTA["until"] = max(GENIMG_QUOTA["until"], time.time() + e.wait + GENIMG_MARGIN)
+            _genimg_wait(did, st)
         except Exception as e:
             st["error"] = str(e)
         finally:
@@ -2539,8 +2575,9 @@ def start_genimg(did, redo=False):
 
 def genimg_state(did):
     st = GENIMG.get(did) or {}
+    wait = st.get("wait_until", 0) if st.get("wait_until", 0) > time.time() and did in GENIMG_WAIT else 0
     return {"running": bool(st.get("running")), "total": st.get("total") or len(_writer.prompt_blocks((WRITER.get(did) or {}).get("text", ""))),
-            "files": genimg_files(did), "error": st.get("error", ""), "at": st.get("at", 0),
+            "files": genimg_files(did), "error": st.get("error", ""), "at": st.get("at", 0), "wait_until": wait,
             "seconds": round(time.time() - st["started"]) if st.get("running") else 0, "wp_post": (WRITER.get(did) or {}).get("wp_post")}
 
 

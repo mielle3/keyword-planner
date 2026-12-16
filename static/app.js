@@ -2709,6 +2709,17 @@ function wpAutoBoxHTML(d) {
 }
 const blobUrl = b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); });
 const loadImg = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error("그림을 열지 못했어요")); im.src = src; });
+// 그림이 다 될 때까지 기다림. Antigravity 그림 한도(429)에 걸리면 서버가 풀리는 시각에 이어서 만들므로 그때까지 기다림(추가 요금 없음 · 호규상 12/16)
+async function genimgWait(did, g, say) {
+  while (g.running || g.wait_until) {
+    const t = g.wait_until ? new Date(g.wait_until * 1000) : null;
+    if (t) wpRunSay(did, { stage: `Antigravity 그림 한도에 걸려 ${t.getHours()}:${String(t.getMinutes()).padStart(2, "0")}에 이어서 만들어요 · ${Object.keys(g.files).length}/${g.total}장 완료` });
+    else if (say) wpRunSay(did, { stage: `그림 만드는 중 ${Object.keys(g.files).length}/${g.total} · ${g.seconds}초` });
+    await new Promise(r => setTimeout(r, t ? 30000 : 4000));
+    g = await api("/api/genimg/" + did);
+  }
+  return g;
+}
 async function wpAutoRun(did) {
   if (WPRUN[did]?.stage) return;
   try {
@@ -2717,7 +2728,7 @@ async function wpAutoRun(did) {
     const ps = imagePrompts(d.text);
     wpRunSay(did, { stage: `그림 만드는 중 0/${ps.length}`, error: "" });
     let g = ps.length ? await api("/api/genimg/" + did, {}) : { files: {}, total: 0 };
-    while (g.running) { await new Promise(r => setTimeout(r, 4000)); g = await api("/api/genimg/" + did); wpRunSay(did, { stage: `그림 만드는 중 ${Object.keys(g.files).length}/${g.total} · ${g.seconds}초` }); }
+    g = await genimgWait(did, g, true);
     if (Object.keys(g.files).length < ps.length) throw new Error("그림을 다 만들지 못했어요" + (g.error ? ": " + g.error : ""));
     // 손으로 붙여 넣을 때와 같은 다듬기를 거쳐 워터마크가 보이지 않는 그림만 올림(호규상 12/15 "잘라서 붙여서 올릴 때 처럼 안보이는 방식으로 처리하는 프로세스를 거쳐서")
     // 여행·맛집 = 흰 테두리 다시 맞추기(사진만 잘라 매트를 새로 그림), 그 밖 = 맨 아래 흰 띠(워터마크 자리)를 통째로 잘라 냄.
@@ -2737,8 +2748,7 @@ async function wpAutoRun(did) {
       let s = await shape(i);
       for (let k = 0; !s.clean && k < 2; k++) {
         wpRunSay(did, { stage: `그림 #${i + 1} 워터마크 자리가 남아 다시 만드는 중(${k + 1}/2)` });
-        g = await api("/api/genimg/" + did, { redo_one: i });
-        while (g.running) { await new Promise(r => setTimeout(r, 4000)); g = await api("/api/genimg/" + did); }
+        g = await genimgWait(did, await api("/api/genimg/" + did, { redo_one: i }), false);
         if (!g.files[i]) throw new Error(`그림 #${i + 1}을 다시 만들지 못했어요` + (g.error ? ": " + g.error : ""));
         s = await shape(i);
       }
