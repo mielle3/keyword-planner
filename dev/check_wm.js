@@ -154,18 +154,18 @@ const PORT = 8898;
     const line = `${ok ? "✓" : "✗"} 비율이 달라도 자료 줄 글자 크기 같음: 너비 대비 ${blocks.map(v => (v * 100).toFixed(2) + "%").join(" · ")} (차이 ${(spread * 100).toFixed(2)}%p)`;
     rep.push(line); console.log(line);
   }
-  // 호규상 12/17 "가로, 세로 포맷 여부와 상관 없이 상단의 겨자색 띠는 동일한 두께", "글씨크기도 틀리지": 띠 두께 = 너비의 11%, 띠 글자 = 너비의 3.4%
+  // 호규상 12/17 "가로, 세로 포맷 여부와 상관 없이 상단의 겨자색 띠는 동일한 두께", "글씨크기도 틀리지", "상단 띠 두께 축소": 띠 두께 = 너비의 6.5%, 띠 글자 = 너비의 3.4%
   const BANDC = [{ name: "띠_1x1_1024x1024_원래3x2", W: 1024, H: 1024, fin: "3:2" }, { name: "띠_3x2_1264x848_원래2x1", W: 1264, H: 848, fin: "2:1" },
-                 { name: "띠_2x3_832x1248_원래4x5", W: 832, H: 1248, fin: "4:5" }, { name: "띠_워드프레스청록_1x1_1024x1024_원래1x1", W: 1024, H: 1024, fin: "1:1", teal: true }];
+                 { name: "띠_2x3_832x1248_원래4x5", W: 832, H: 1248, fin: "4:5" }, { name: "띠_워드프레스겨자_1x1_1024x1024_원래1x1", W: 1024, H: 1024, fin: "1:1", teal: true }];
   const bandRel = [];
   for (const c of BANDC) {
     const r = await pg.evaluate(async (c) => {
       const S = { "1:1": [1080, 1080], "3:2": [1620, 1080], "2:1": [2160, 1080], "4:5": [1080, 1350] }[c.fin];
-      const keep = Math.round(c.W * S[1] / S[0]), bh = Math.round(keep * 0.11);
+      const keep = Math.round(c.W * S[1] / S[0]), bh = Math.round(keep * 0.065);
       const cv = document.createElement("canvas"); cv.width = c.W; cv.height = c.H; const g = cv.getContext("2d");
       g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, c.W, c.H);
-      const BC = c.teal ? "#1F7A8C" : "#E2A72A"; g.fillStyle = BC; g.fillRect(0, 0, c.W, bh);
-      g.fillStyle = c.teal ? "#FFFFFF" : "#2B2B2B"; g.font = `bold ${Math.round(bh * 0.4)}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Loan · Compare", c.W / 2, bh / 2);
+      const BC = c.teal ? "#F4C430" : "#E2A72A"; g.fillStyle = BC; g.fillRect(0, 0, c.W, bh);
+      g.fillStyle = c.teal ? "#1F1A0E" : "#2B2B2B"; g.font = `bold ${Math.round(bh * 0.4)}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Loan · Compare", c.W / 2, bh / 2);
       g.fillStyle = "#1F4E79"; g.fillRect(c.W * 0.06, keep * 0.3, c.W * 0.88, keep * 0.5);
       const img = new Image(); await new Promise(o => { img.onload = o; img.src = cv.toDataURL("image/png"); });
       const texts = { band: "Loan · Compare" }; await window.figFonts(texts);
@@ -178,7 +178,7 @@ const PORT = 8898;
       return { W, H, band, th: t1 - t0 + 1, cx: (x0 + x1) / 2, navy, meas: out.meas };
     }, c);
     const bRel = r.band / r.W, tRel = r.th / r.W; bandRel.push([bRel, tRel]);
-    const ck = [["띠 두께 = 너비의 11%(±0.5)", Math.abs(bRel - 0.11) <= 0.005, `${(bRel * 100).toFixed(2)}%`], ["띠 글자 높이 = 너비의 3.4%(±0.4)", Math.abs(tRel - 0.034) <= 0.004, `${(tRel * 100).toFixed(2)}%`],
+    const ck = [["띠 두께 = 너비의 6.5%(±0.5)", Math.abs(bRel - 0.065) <= 0.005, `${(bRel * 100).toFixed(2)}%`], ["띠 글자 높이 = 너비의 3.4%(±0.4)", Math.abs(tRel - 0.034) <= 0.004, `${(tRel * 100).toFixed(2)}%`],
                 ["띠 글자 가운데", Math.abs(r.cx - r.W / 2) <= r.W * 0.01, `${Math.round(r.cx)}/${r.W / 2}`], ["띠 아래 내용(카드) 그대로", r.navy > 10, `${r.navy}`]];
     const bad = ck.filter(x => !x[1]); fail += bad.length;
     const line = `${bad.length ? "✗" : "✓"} ${c.name}: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");

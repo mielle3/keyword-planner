@@ -1385,7 +1385,7 @@ async function loadDrafts(openId) {
   if (id) DRAFT = await api("/api/drafts/" + id); else DRAFT = null;
   renderDrafts();
 }
-/* 표 그림(PNG): 배색 4번 밝은 판 · Noto Sans KR(굵기 Bold까지) · 맨 위 겨자 띠 약 11% (허브 rules/IMAGE_FRAME.md e2ca4f6) */
+/* 표 그림(PNG): 배색 4번 밝은 판 · Noto Sans KR(굵기 Bold까지) · 맨 위 겨자 띠는 표 높이의 약 11%(프로그램이 그리는 표 그림 자체 규격 · AI 그림 틀은 6~7% · 허브 rules/IMAGE_FRAME.md e2ca4f6) */
 async function tablePng(t) {  // 표 그림은 static/table_png.js 하나로 그림(naver-blog make_mobile과 같은 원천 · 허브 2026-12-01 8b09d40)
   return KPTable.png({ ...t, title: DRAFT?.title || "" });
 }
@@ -3289,9 +3289,9 @@ function wmCropLead(img, fin, lead, opts) {
 // Gemini가 그린 글자를 그대로 키우거나 줄임(글꼴·색 그대로) · 자료 줄이 아닌 것(띠·카드·막대)은 건드리지 않음 · 자르지 않음.
 const SRC_H = 0.02;
 // 맨 위 띠 두께·띠 글자 크기 맞추기(호규상 12/17 "가로, 세로 포맷 여부와 상관 없이 상단의 겨자색 띠는 동일한 두께가 되어야 함", "글씨크기도 틀리지"):
-// 지시문은 '그림 높이의 약 11%'라 가로로 긴 그림일수록 블로그(같은 너비)에서 띠·글자가 얇고 작게 보였음 → 띠 = 그림 너비의 BAND_H(정사각 1080에서 119px, 원래 1:1 기준과 같음),
-// 띠 글자 높이 = 너비의 BAND_TXT. 띠 색(겨자·워드프레스 청록)·글자는 Gemini가 그린 그대로 키우거나 줄이고 정렬 그대로. 띠 아래 내용은 한 줄도 자르지 않음.
-const BAND_H = 0.11, BAND_TXT = 0.034;
+// 지시문은 '그림 높이의 약 6~7%'라 가로로 긴 그림일수록 블로그(같은 너비)에서 띠·글자가 얇고 작게 보였음 → 띠 = 그림 너비의 BAND_H(6.5%: 2026-12-17 호규상 "상단 띠 두께 축소"로 11%에서 줄임),
+// 띠 글자 높이 = 너비의 BAND_TXT. 띠 색(겨자·워드프레스 겨자 #F4C430)·글자는 Gemini가 그린 그대로 키우거나 줄이고 정렬 그대로. 띠 아래 내용은 한 줄도 자르지 않음.
+const BAND_H = 0.065, BAND_TXT = 0.034;
 /* 띠 글자·자료 줄을 그림째 키우면 흐려짐(호규상 12/17 "하단의 설명글자들도 흐리고") → 지시문 '그림 글자' 줄의 같은 문구를 Noto Sans KR로 정해진 크기에 새로 씀.
    문구가 없으면 예전처럼 옮기되 키우는 것은 10%까지만(줄이는 것은 그대로). */
 const FIT_UP = 1.1;

@@ -18,6 +18,8 @@ if os.path.exists(nb):
     sys.dont_write_bytecode = True  # naver-blog 저장소에 .pyc를 남기지 않음(그 저장소가 __pycache__를 추적함 → pull이 막혔음)
     _s = importlib.util.spec_from_file_location("prompt_base", nb); _m = importlib.util.module_from_spec(_s); _s.loader.exec_module(_m)
     _want = _m.BASE.strip().replace(*writer.NB_BASE_BAND)
+    for a, b in writer.BASE_OWN_EDITS:  # 우리가 정한 차이(2026-12-17 슬림 띠·겨자 띠·하단 여백)만 적용해 대조
+        _want = _want.replace(a, b)
     if _want not in writer.IMAGE_CONCEPT:
         print("✗ naver-blog scripts/prompt_base.py BASE가 바뀜 — writer.IMAGE_CONCEPT의 BASE 사본을 새로 옮기고 RULES_VER를 올릴 것")
         sys.exit(1)

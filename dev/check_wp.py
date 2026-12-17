@@ -69,14 +69,14 @@ ok(len(bl) == 3 and all(writer.WHITE in b for b in bl), "저장 때 네이버와
 _tf = lambda b: b[b.index("Style:"):b.index("Keep the text minimal")] if "Style:" in b and "Keep the text minimal" in b else ""
 body_fr = {_tf(b) for b in bl[1:]}
 ok(len(body_fr) == 1 and "" not in body_fr, "한 글의 본문 그림이 모두 같은 틀 문장(글꼴·배색·띠)")
-ok(all("full-width teal #1F7A8C band" in b and "mustard band" not in b for b in bl[1:]), "워드프레스 본문 그림: 맨 위 띠는 청록·흰 글자, 겨자 띠 없음")
+ok(all("bright mustard #F4C430 band" in b and "dark charcoal #1F1A0E label" in b and "teal #1F7A8C band" not in b for b in bl[1:]), "워드프레스 본문 그림: 맨 위 띠는 밝은 겨자 #F4C430·어두운 차콜 #1F1A0E 글자(청록 없음 · 호규상 12/17)")
 _nv_src = sn
 for a, b in writer.WP_BAND_SWAP:
     _nv_src = _nv_src.replace(b, a)
 _nrec = {"style": "info", "keyword": "벡터와 스칼라 차이", "img_format": "info"}
 ok(writer.snap_frames(_nv_src, _nrec) == _nv_src and _nv_src != sn, "네이버 틀과 다른 곳은 띠 색 문장뿐(띠 색을 되돌리면 네이버 틀 그대로)")
 ok(writer.snap_frames(sn, {"style": "wp", "keyword": "벡터와 스칼라 차이"}) == sn, "두 번 맞춰도 같음")
-ok(all(a not in writer.image_rules("wp") for a, _ in writer.WP_BAND_SWAP) and all(b in writer.image_rules("wp") for _, b in writer.WP_BAND_SWAP), "워드프레스 요청문의 그림 규칙: 띠 색만 청록으로")
+ok(all(a not in writer.image_rules("wp") for a, _ in writer.WP_BAND_SWAP) and all(b in writer.image_rules("wp") for _, b in writer.WP_BAND_SWAP), "워드프레스 요청문의 그림 규칙: 띠 색만 밝은 겨자 #F4C430으로")
 
 nop = t[:t.find("■ Gemini 이미지")]
 ok(any(not x["ok"] and "Gemini 이미지 프롬프트" in x["name"] for x in writer.check_draft(nop, "wp", img=False)["items"]), "Gemini 지시문이 없으면 걸림(호규상 12/7 \"AI로 만들거야\")")
