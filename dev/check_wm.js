@@ -83,12 +83,13 @@ const PORT = 8898;
       const px = (x, y) => { const i = (Math.round(y) * W + Math.round(x)) * 4; return [d[i], d[i + 1], d[i + 2]]; };
       const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 8);
       const sq = c.lead && !c.wide && keep < c.W, sc = out.src.keepH / H, ox = (c.W - (sq ? keep : c.W)) / 2;
-      const at = (x, y) => px((x - ox) / ((sq ? keep : c.W) / W), y / sc);
+      const bm = out.src.bandMap;  // 맨 위 띠 두께를 너비 기준으로 맞춘 만큼 아래 내용이 내려감(호규상 12/17)
+      const at = (x, y) => { if (!bm) return px((x - ox) / ((sq ? keep : c.W) / W), y / sc); const yc = y * bm.k; return px(x * bm.k, yc >= bm.bh ? yc - bm.bh + bm.th : yc * bm.th / bm.bh); };
       const keepOk = near(at(c.W / 2, keep * 0.05), [0xE2, 0xA7, 0x2A]) && near(at(c.W / 2, keep * 0.29), [0x1F, 0x4E, 0x79]) && near(at(c.W / 2, keep * 0.6), [0xD6, 0xE7, 0xF5]) && (!c.keep || near(at(c.W * 0.3, keep - 7), [0x2B, 0x2B, 0x2B]));
       let dark = 0; for (let y = Math.floor(H * 0.9); y < H; y++) for (let x = 0; x < W; x += 2) { const i = (y * W + x) * 4; if (d[i] < 70 && d[i + 1] < 70 && d[i + 2] < 70) dark++; }  // 맨 아래 내용 줄(진한 막대)이 결과 아래 10% 안에 남았나
       let bright = 0; for (let y = H - 3; y < H; y++) for (let x = Math.round(W * 0.2); x < W * 0.8; x += 2) { const i = (y * W + x) * 4; if (d[i] > 120) bright++; }  // 진한 바탕(#123F6E) 맨 아래 가운데에 밝은 줄(번짐 줄)이 남았나
       let fline = 0; for (let y = 0; y < H; y += 3) for (const x of [0, 1, 2, 3, W - 4, W - 3, W - 2, W - 1]) { const i = (y * W + x) * 4; if (d[i] < 120 && Math.abs(d[i] - d[i + 2]) < 30) fline++; } for (let x = Math.round(W * 0.2); x < W * 0.8; x += 3) for (let y = H - 5; y < H; y++) { const i = (y * W + x) * 4; if (d[i] < 120) fline++; }
-      return { fline, bright, inUrl: img.src, outUrl: out.canvas.toDataURL("image/png"), m: { W, H, spark, wmOk: out.wmOk, busy: out.busy, cut: out.src.cut, meas: out.meas, keepOk, dark, padX: out.src.padX } };
+      return { fline, bright, inUrl: img.src, outUrl: out.canvas.toDataURL("image/png"), m: { W, H, spark, wmOk: out.wmOk, busy: out.busy, cut: out.src.cut, meas: out.meas, keepOk, dark, padX: out.src.padX, bdh: out.src.bandMap ? out.src.bandMap.th - out.src.bandMap.bh : 0 } };
     }, c);
     const kp = c.keep || Math.round(c.W * SIZE[c.fin][1] / SIZE[c.fin][0]);
     if (c.down) {  // 내려온 그림: 크기·위쪽 비교 대신 '맨 아래 내용 줄 남음'과 반짝이·흰 띠만 봄
@@ -101,7 +102,7 @@ const PORT = 8898;
     }
     const m = r.m, [fw, fh] = c.wide ? [1920, 1080] : c.lead || (c.fin === "1:1" && kp >= c.W) ? [1080, 1080] : [1080, Math.round(1080 * kp / c.W)];
     const checks = [["반짝이 색 점 0개", m.spark === 0, `${m.spark}개`], ["도구 워터마크 검사", m.wmOk, m.wmOk ? "가려짐" : "확인 필요"],
-      ["크기(흰 띠 위 전부·대표는 정사각)", Math.abs(m.W - fw) <= 1 && Math.abs(m.H - fh) <= 1, `${m.W}×${m.H}`], ["위쪽 내용(띠·카드 맨 아래까지) 그대로", m.keepOk, m.keepOk ? "그대로" : "달라짐"],
+      ["크기(흰 띠 위 전부·대표는 정사각, 띠 두께 맞춘 만큼 더함)", Math.abs(m.W - fw) <= 1 && Math.abs(m.H - fh - m.bdh) <= 1, `${m.W}×${m.H}`], ["위쪽 내용(띠·카드 맨 아래까지) 그대로", m.keepOk, m.keepOk ? "그대로" : "달라짐"],
       ["잘라 낸 흰 띠 ≥ 워터마크 상자(140px) · 흰 띠 없으면 안 자름", c.nospark ? m.cut === 0 : m.cut >= 140, `${m.cut}px`]];
     if (c.cframe) checks.push(["좌·우·아래 테두리 선 없음", r.fline === 0, `진한 점 ${r.fline}개`]);
     if (c.blur) checks.push(["맨 아래 가운데 흰 선 없음", r.bright === 0, `밝은 점 ${r.bright}개`]);
@@ -110,6 +111,99 @@ const PORT = 8898;
     rep.push(line); console.log(line);
     fs.writeFileSync(path.join(OUT, `${c.name}_전.png`), Buffer.from(r.inUrl.split(",")[1], "base64"));
     fs.writeFileSync(path.join(OUT, `${c.name}_후.png`), Buffer.from(r.outUrl.split(",")[1], "base64"));
+  }
+  // 호규상 12/17: ① 자료 줄이 흰 띠 바로 위에 있으면 글자 아랫부분(잉크가 적은 줄)까지 흰 줄로 잘렸음 ② 비율이 달라도 블로그에서 자료 줄 글자가 같은 크기(그림 너비의 2%)
+  // ③ 대표가 16:9보다 조금 세로로 길면 좌우 단색 띠 대신 살짝 늘림
+  const SRC = [
+    { name: "자료줄_1x1_1024x1024_원래3x2_글자18", W: 1024, H: 1024, fin: "3:2", px: 18, gap: 40 },
+    { name: "자료줄_3x2_1264x848_원래2x1_글자40", W: 1264, H: 848, fin: "2:1", px: 40, gap: 40 },
+    { name: "자료줄_2x3_832x1248_원래4x5_글자13", W: 832, H: 1248, fin: "4:5", px: 13, gap: 40 },
+    { name: "자료줄_띠바로위_1x1_1024x1024_원래3x2", W: 1024, H: 1024, fin: "3:2", px: 22, gap: 2 },
+  ];
+  const blocks = [];
+  for (const c of SRC) {
+    const r = await pg.evaluate(async (c) => {
+      const S = { "1:1": [1080, 1080], "3:2": [1620, 1080], "2:1": [2160, 1080], "4:5": [1080, 1350] }[c.fin];
+      const keep = Math.round(c.W * S[1] / S[0]);
+      const cv = document.createElement("canvas"); cv.width = c.W; cv.height = c.H; const g = cv.getContext("2d");
+      g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, c.W, c.H);
+      g.fillStyle = "#E2A72A"; g.fillRect(0, 0, c.W, Math.round(keep * 0.11));
+      g.fillStyle = "#1F4E79"; g.fillRect(c.W * 0.06, keep * 0.2, c.W * 0.88, keep * 0.5);
+      g.fillStyle = "#555555"; g.font = `${c.px}px sans-serif`; g.textBaseline = "alphabetic";
+      const base = keep - c.gap; g.fillText("Source: Oak Valley (2026. 12. 17.) gjpqy", c.W * 0.06, base);
+      const ink = cvs => { const W = cvs.width, H = cvs.height, d = cvs.getContext("2d").getImageData(0, 0, W, H).data; let b1 = -1, b0 = -1, x0 = W, x1 = -1;
+        for (let y = H - 1; y >= 0; y--) { let n = 0; for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.max(d[i], d[i + 1], d[i + 2]) < 170 && Math.abs(d[i] - d[i + 2]) < 20) { n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); } } if (n) { if (b1 < 0) b1 = y; b0 = y; } else if (b1 >= 0) break; }
+        return { h: b1 - b0 + 1, w: x1 - x0 + 1, bottom: H - 1 - b1, W }; };
+      const before = ink(cv);
+      const sx = c.W - 100, sy = c.H - 100; g.fillStyle = "#D2B4F0"; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? 6 : 17; g.lineTo(sx + rr * Math.cos(a), sy + rr * Math.sin(a)); } g.closePath(); g.fill();
+      const img = new Image(); await new Promise(o => { img.onload = o; img.src = cv.toDataURL("image/png"); });
+      const out = window.wmCropLead(img, c.fin, false);
+      return { before, after: ink(out.canvas), meas: out.meas, outUrl: out.canvas.toDataURL("image/png") };
+    }, c);
+    const a = r.after, b = r.before, asp = (a.w / a.h) / (b.w / b.h), rel = a.h / a.W;
+    const ck = [["글자 아랫부분 안 잘림(가로세로 비 그대로)", Math.abs(asp - 1) < 0.08, `비 ${asp.toFixed(3)}`], ["자료 줄 아래 여백 있음", a.bottom >= 4, `${a.bottom}px`],
+                ["자료 줄 글자 높이 = 너비의 2%(±0.2)", Math.abs(rel - 0.02) <= 0.002, `${(rel * 100).toFixed(2)}%`]];
+    const bad = ck.filter(x => !x[1]); fail += bad.length; blocks.push(rel);
+    const line = `${bad.length ? "✗" : "✓"} ${c.name}: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
+    rep.push(line); console.log(line);
+    fs.writeFileSync(path.join(OUT, `${c.name}_후.png`), Buffer.from(r.outUrl.split(",")[1], "base64"));
+  }
+  {
+    const spread = Math.max(...blocks) - Math.min(...blocks), ok = spread <= 0.003; if (!ok) fail++;
+    const line = `${ok ? "✓" : "✗"} 비율이 달라도 자료 줄 글자 크기 같음: 너비 대비 ${blocks.map(v => (v * 100).toFixed(2) + "%").join(" · ")} (차이 ${(spread * 100).toFixed(2)}%p)`;
+    rep.push(line); console.log(line);
+  }
+  // 호규상 12/17 "가로, 세로 포맷 여부와 상관 없이 상단의 겨자색 띠는 동일한 두께", "글씨크기도 틀리지": 띠 두께 = 너비의 11%, 띠 글자 = 너비의 3.4%
+  const BANDC = [{ name: "띠_1x1_1024x1024_원래3x2", W: 1024, H: 1024, fin: "3:2" }, { name: "띠_3x2_1264x848_원래2x1", W: 1264, H: 848, fin: "2:1" },
+                 { name: "띠_2x3_832x1248_원래4x5", W: 832, H: 1248, fin: "4:5" }, { name: "띠_워드프레스청록_1x1_1024x1024_원래1x1", W: 1024, H: 1024, fin: "1:1", teal: true }];
+  const bandRel = [];
+  for (const c of BANDC) {
+    const r = await pg.evaluate(async (c) => {
+      const S = { "1:1": [1080, 1080], "3:2": [1620, 1080], "2:1": [2160, 1080], "4:5": [1080, 1350] }[c.fin];
+      const keep = Math.round(c.W * S[1] / S[0]), bh = Math.round(keep * 0.11);
+      const cv = document.createElement("canvas"); cv.width = c.W; cv.height = c.H; const g = cv.getContext("2d");
+      g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, c.W, c.H);
+      const BC = c.teal ? "#1F7A8C" : "#E2A72A"; g.fillStyle = BC; g.fillRect(0, 0, c.W, bh);
+      g.fillStyle = c.teal ? "#FFFFFF" : "#2B2B2B"; g.font = `bold ${Math.round(bh * 0.4)}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Loan · Compare", c.W / 2, bh / 2);
+      g.fillStyle = "#1F4E79"; g.fillRect(c.W * 0.06, keep * 0.3, c.W * 0.88, keep * 0.5);
+      const img = new Image(); await new Promise(o => { img.onload = o; img.src = cv.toDataURL("image/png"); });
+      const out = window.wmCropLead(img, c.fin, false), W = out.canvas.width, H = out.canvas.height, d = out.canvas.getContext("2d").getImageData(0, 0, W, H).data;
+      const bc = [parseInt(BC.slice(1, 3), 16), parseInt(BC.slice(3, 5), 16), parseInt(BC.slice(5, 7), 16)];
+      const isB = i => Math.max(Math.abs(d[i] - bc[0]), Math.abs(d[i + 1] - bc[1]), Math.abs(d[i + 2] - bc[2])) <= 30;
+      let band = 0; while (band < H && isB((band * W + 5) * 4)) band++;  // 왼쪽 가장자리 열에서 띠 두께
+      let t0 = -1, t1 = -1, x0 = W, x1 = -1; for (let y = 0; y < band; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (!isB(i) && Math.max(Math.abs(d[i] - bc[0]), Math.abs(d[i + 1] - bc[1]), Math.abs(d[i + 2] - bc[2])) > 70) { if (t0 < 0) t0 = y; t1 = y; x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
+      let navy = 0; for (let y = band; y < H; y += 4) { const i = (y * W + Math.round(W / 2)) * 4; if (Math.abs(d[i] - 0x1F) < 12 && Math.abs(d[i + 2] - 0x79) < 12) navy++; }
+      return { W, H, band, th: t1 - t0 + 1, cx: (x0 + x1) / 2, navy, meas: out.meas };
+    }, c);
+    const bRel = r.band / r.W, tRel = r.th / r.W; bandRel.push([bRel, tRel]);
+    const ck = [["띠 두께 = 너비의 11%(±0.5)", Math.abs(bRel - 0.11) <= 0.005, `${(bRel * 100).toFixed(2)}%`], ["띠 글자 높이 = 너비의 3.4%(±0.4)", Math.abs(tRel - 0.034) <= 0.004, `${(tRel * 100).toFixed(2)}%`],
+                ["띠 글자 가운데", Math.abs(r.cx - r.W / 2) <= r.W * 0.01, `${Math.round(r.cx)}/${r.W / 2}`], ["띠 아래 내용(카드) 그대로", r.navy > 10, `${r.navy}`]];
+    const bad = ck.filter(x => !x[1]); fail += bad.length;
+    const line = `${bad.length ? "✗" : "✓"} ${c.name}: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
+    rep.push(line); console.log(line);
+  }
+  {
+    const sb = Math.max(...bandRel.map(v => v[0])) - Math.min(...bandRel.map(v => v[0])), st = Math.max(...bandRel.map(v => v[1])) - Math.min(...bandRel.map(v => v[1]));
+    const ok = sb <= 0.004 && st <= 0.004; if (!ok) fail++;
+    const line = `${ok ? "✓" : "✗"} 비율이 달라도 띠 두께·띠 글자 같음: 띠 ${bandRel.map(v => (v[0] * 100).toFixed(1) + "%").join(" · ")} / 글자 ${bandRel.map(v => (v[1] * 100).toFixed(1) + "%").join(" · ")}`;
+    rep.push(line); console.log(line);
+  }
+  {
+    const r = await pg.evaluate(async () => {
+      const W = 1440, H = 1080, keep = 870, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+      g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, H);
+      const gr = g.createLinearGradient(0, 0, W, keep); gr.addColorStop(0, "#C7DCF0"); gr.addColorStop(1, "#8DB2DD"); g.fillStyle = gr; g.fillRect(0, 0, W, keep);
+      g.fillStyle = "#2E5E3A"; for (let x = 0; x < W; x += 40) g.fillRect(x, keep * 0.6 + (x % 120), 30, keep * 0.4 - (x % 120));
+      const img = new Image(); await new Promise(o => { img.onload = o; img.src = cv.toDataURL("image/png"); });
+      const out = window.wmCropLead(img, "16:9", true), d = out.canvas.getContext("2d").getImageData(0, 0, out.canvas.width, out.canvas.height).data, OW = out.canvas.width;
+      const px = (x, y) => { const i = (y * OW + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+      const flat = x => { const p = px(x, 100); return [200, 400, 700].every(y => px(x, y).every((v, k) => Math.abs(v - p[k]) <= 2)) && px(x, 1000).every((v, k) => Math.abs(v - p[k]) <= 2); };
+      return { W: OW, H: out.canvas.height, padX: out.src.padX, flatL: flat(2), flatR: flat(OW - 3), meas: out.meas };
+    });
+    const ck = [["16:9 크기", r.W === 1920 && r.H === 1080, `${r.W}×${r.H}`], ["좌우 단색 띠 없음", !r.padX && !r.flatL && !r.flatR, `여백 ${r.padX}px · 왼쪽 단색 ${r.flatL} · 오른쪽 단색 ${r.flatR}`]];
+    const bad = ck.filter(x => !x[1]); fail += bad.length;
+    const line = `${bad.length ? "✗" : "✓"} 대표_16x9보다5%세로로긴_1440x1080_내용870: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
+    rep.push(line); console.log(line);
   }
   fs.writeFileSync(path.join(OUT, "측정.txt"), rep.join("\n") + "\n");
   await br.close(); srv.kill();

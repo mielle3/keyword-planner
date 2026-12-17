@@ -1582,7 +1582,7 @@ const GPT_RATIO = { "Tall 4:5 image (1080×1350)": "Square 1:1 image (1080×1080
 const WM_WHITE_FULL = "The bottom part of the image below all content is left completely empty plain white #FFFFFF across the full width — nothing drawn there.";
 function gptPrompt(p) {  // Gemini용 지시문 → 하단 여백 작업 이전 꼴(원래 비율·흰 띠 문장 없음). 그 밖의 글자는 그대로(writer._unwhite와 같은 규칙)
   let t = String(p || ""); if (!t.includes(WM_WHITE_FULL)) return t;
-  t = t.replace(/^(\s*(?:Square|Wide|Tall) \d+:\d+ image \([^)]*\))(?:: its lower (?:fifth|third|quarter|sixth) is completely empty plain white #FFFFFF across the full width with nothing drawn there, and all content sits above it|\. Layout rule: the bottom \d+% of the image height is pure white #FFFFFF across the full width with nothing drawn in it \(no background, shadow, line or object\), and everything else fits in the top \d+%(?:; anything described below as at the bottom \(a bottom strip, a conclusion bar or the source line\) sits at the bottom of that top part, directly above the white space)?)(; no border, no white frame around the edges, no printed-photo frame\.|\.)/,
+  t = t.replace(/^(\s*(?:Square|Wide|Tall) \d+:\d+ image \([^)]*\))(?:: its lower (?:fifth|third|quarter|sixth) is completely empty plain white #FFFFFF across the full width with nothing drawn there, and all content sits above it|\. Layout rule: the bottom \d+% of the image height is pure white #FFFFFF across the full width with nothing drawn in it \(no background, shadow, line or object\), and everything else fits in the top \d+%(?:; anything described below as at the bottom \(a bottom strip, a conclusion bar or the source line\) sits at the bottom of that top part, directly above the white space(?:, drawn completely above it with a small gap and never cut off by it)?)?)(; no border, no white frame around the edges, no printed-photo frame\.|\.)/,
                 (m, a, b) => a + (b.startsWith(";") ? ", no border, no white band, no printed-photo frame." : "."));
   t = t.replace("no border, no white frame around the edges, no printed-photo frame.", "no border, no white band, no printed-photo frame.")
        .replace(/\s*Its lower (?:fifth|third|quarter|sixth) is completely empty plain white #FFFFFF across the full width with nothing drawn there; all content sits above it\./, "")
@@ -3179,7 +3179,10 @@ function wmCropLead(img, fin, lead) {
   // 흰 줄 판정: 좌우 가장자리 3%(그림 둘레 테두리 선)와 워터마크 상자는 빼고, 나머지 점의 98.5% 이상이 거의 흰색(248 이상 · 내용 바탕 옅은 회색 #F3F4F6=243은 흰 줄 아님)이면 흰 줄.
   // 예전엔 한 줄의 모든 점이 245 이상이어야 해서, Gemini가 그림 둘레에 옅은 테두리 선을 두르거나 아래를 살짝 회색으로 칠하면 맨 아래 줄부터 실패 → 흰 띠 0px로 잘리지 않았음(호규상 12/3 "계속 저런 경고가 떠. 하단에 공간은 충분한데")
   const mx = Math.round(W * 0.03);
-  const white = y => { let n = 0, ok = 0; for (let x = mx; x < W - mx; x += 2) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; const i = (y * W + x) * 4; n++; if (Math.min(d[i], d[i + 1], d[i + 2]) >= 248) ok++; } return !n || ok / n >= 0.985; };
+  // 글자 점: 흰 띠 위 자료 줄의 아랫부분(꼬리·받침 끝)은 줄마다 잉크가 1~2%뿐이라 '98.5% 흰색'에 걸려 흰 줄로 잘렸음(호규상 12/17 "여전히 아래 살짝 잘리고" — 자료 줄 아래 절반이 잘림)
+  // → 진한 점(가장 밝은 채널 170 미만)이 둘 넘게 있는 줄은 흰 줄·띠 줄·빈 줄이 아님. 1줄씩 모든 점을 봄
+  const inkRow = y => { let k = 0; for (let x = mx; x < W - mx; x++) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; const i = (y * W + x) * 4; if (Math.max(d[i], d[i + 1], d[i + 2]) < 170 && ++k > 2) return true; } return false; };
+  const white = y => { if (inkRow(y)) return false; let n = 0, ok = 0; for (let x = mx; x < W - mx; x += 2) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; const i = (y * W + x) * 4; n++; if (Math.min(d[i], d[i + 1], d[i + 2]) >= 248) ok++; } return !n || ok / n >= 0.985; };
   // 맨 아래 3%는 테두리 선이 지나갈 수 있어 줄마다 따지지 않고, 그 칸의 60% 이상이 흰 줄이고 바로 위 줄도 흰 줄이면 흰 띠가 이어지는 것으로 봄
   const edge = Math.max(1, Math.round(H * 0.03)); let wn = 0; for (let y = H - edge; y < H; y++) if (white(y)) wn++;
   let top = H;
@@ -3192,7 +3195,7 @@ function wmCropLead(img, fin, lead) {
     const keepR = Math.round(W * (WM_LEAD[fin] || [0, 1, 1])[2] / (WM_LEAD[fin] || [0, 1, 1])[1]), pts = [];
     for (let y = H - edge; y < H; y++) for (let x = mx; x < W - mx; x += 4) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; pts.push((y * W + x) * 4); }
     const ref = pts.length ? [0, 1, 2].map(k => pts.map(i => d[i + k]).sort((p, q) => p - q)[pts.length >> 1]) : [0, 0, 0];
-    const likeBand = y => { let n = 0, ok = 0; for (let x = mx; x < W - mx; x += 2) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; const i = (y * W + x) * 4; n++; if (Math.abs(d[i] - ref[0]) <= 10 && Math.abs(d[i + 1] - ref[1]) <= 10 && Math.abs(d[i + 2] - ref[2]) <= 10) ok++; } return !n || ok / n >= 0.985; };
+    const likeBand = y => { if (inkRow(y)) return false; let n = 0, ok = 0; for (let x = mx; x < W - mx; x += 2) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; const i = (y * W + x) * 4; n++; if (Math.abs(d[i] - ref[0]) <= 10 && Math.abs(d[i + 1] - ref[1]) <= 10 && Math.abs(d[i + 2] - ref[2]) <= 10) ok++; } return !n || ok / n >= 0.985; };
     if (WM_LEAD[fin] && H - edge > keepR && Math.min(...ref) >= 225 && likeBand(H - edge - 1)) { if (top === H) top = H - edge; while (top > keepR && top > 8 && likeBand(top - 1)) top--; }
   }
   // 흰 띠와 내용 사이 번짐 줄(흰색으로 섞여 밝아진 몇 줄)도 함께 잘라 냄: 바로 위 줄보다 밝은 줄(아래로 갈수록 점점 밝아지는 줄)은 1% 안에서 띠 쪽으로 넘김 · 고른 바탕 줄은 그대로
@@ -3209,7 +3212,7 @@ function wmCropLead(img, fin, lead) {
   } else if (top < H && top > 8) { const lim = Math.max(3, Math.round(H * 0.01)); for (let k = 0; k < lim && top > 2 && rowMean(top - 1) > rowMean(top - 2) + 4; k++) top--; }
   // 흰 띠가 약속보다 얇고 그 위가 아무것도 없는 밝은 한 가지 색 줄(Gemini가 띠 일부를 바탕색으로 칠함, 호규상 12/4 #5 "928×1152 · 흰 띠 111px")이면 원래 비율 높이까지는 그 빈 줄도 잘라 냄 — 글자·선이 있는 줄에서 멈춤
   const keep0 = Math.round(W * (WM_LEAD[fin] || [0, 1, 1])[2] / (WM_LEAD[fin] || [0, 1, 1])[1]);
-  const blank = y => { const a = []; for (let x = mx; x < W - mx; x += 2) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; a.push((y * W + x) * 4); } if (!a.length) return true; const m = [0, 1, 2].map(k => a.map(i => d[i + k]).sort((p, q) => p - q)[a.length >> 1]); if (Math.min(...m) < 225) return false; let ok = 0; for (const i of a) if (Math.abs(d[i] - m[0]) <= 8 && Math.abs(d[i + 1] - m[1]) <= 8 && Math.abs(d[i + 2] - m[2]) <= 8) ok++; return ok / a.length >= 0.985; };
+  const blank = y => { if (inkRow(y)) return false; const a = []; for (let x = mx; x < W - mx; x += 2) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; a.push((y * W + x) * 4); } if (!a.length) return true; const m = [0, 1, 2].map(k => a.map(i => d[i + k]).sort((p, q) => p - q)[a.length >> 1]); if (Math.min(...m) < 225) return false; let ok = 0; for (const i of a) if (Math.abs(d[i] - m[0]) <= 8 && Math.abs(d[i + 1] - m[1]) <= 8 && Math.abs(d[i + 2] - m[2]) <= 8) ok++; return ok / a.length >= 0.985; };
   if (WM_LEAD[fin] && strad === top) while (top > keep0 && top > 8 && blank(top - 1)) top--;
   const band = H - top;
   if (band < 24) top = H;
@@ -3230,27 +3233,110 @@ function wmCropLead(img, fin, lead) {
   const colPts = x => { const a = []; for (let y = 0; y < top; y += 3) a.push((y * W + x) * 4); return a; };
   const rowPts = y => { const a = []; for (let x = 0; x < W; x += 3) a.push((y * W + x) * 4); return a; };
   const [, fw0, fh0] = WM_LEAD[fin] || [0, 1080, 1080], fixed = lead || fin === "16:9";
-  let sx = 0, sw = W, padX = 0, padY = 0, mode = "";
+  let sx = 0, sw = W, padX = 0, padY = 0, mode = "", sy = 0, sh = top, dw = W, dh = top;
+  // 비율이 조금 어긋나면(Gemini가 정한 비율대로 그리지 않음) 한 가지 색 여백 띠 대신 그림을 6%까지 살짝 늘려 맞춤(위아래·좌우 내용은 한 줄도 자르지 않음, 띠 높이 등 정해진 짜임 그대로)
+  // → 여백 띠는 6%를 넘게 어긋날 때 그 나머지만(호규상 12/17 "테두리 좀 어떻게 해봐 저게 매번 뭐야", "왜 크기 비율을 못 맞추지?" — 강원도 스키장 대표 좌우 단색 띠 3.5%)
+  const STRETCH = 0.06;
   if (fixed) {
     const A = fw0 / fh0, r = W / top;
-    if (r < A - 0.005) { padX = Math.round((top * A - W) / 2); mode = `좌우에 바탕색 여백 ${padX}px씩`; }  // 세로로 김: 위아래를 자르지 않고 좌우를 채움
+    if (r < A - 0.005) {  // 세로로 김: 내용은 자르지 않고 가로로 살짝 늘림
+      const lack = top * A - W; dw = W + (lack <= W * (STRETCH + 0.01) ? lack : W * STRETCH);  // 남는 여백이 1% 안이면 마저 늘림(1~2px 띠 방지) padX = Math.max(0, Math.round((top * A - dw) / 2));
+      mode = [`가로로 ${((dw / W - 1) * 100).toFixed(1)}% 늘림`, padX ? `좌우에 바탕색 여백 ${padX}px씩` : ""].filter(Boolean).join(" · ");
+    }
     else if (r > A + 0.005) {  // 가로로 김: 좌우를 덜되, 덜 열에 글자·그림이 있으면 대신 위아래를 채움
       const cutW = Math.round((W - top * A) / 2), edgeL = med(colPts(0)), edgeR = med(colPts(W - 1));
       const busy = (x0, x1, edge) => { const e = edge.match(/\d+/g).map(Number); let n = 0, all = 0; for (let x = x0; x < x1; x += 2) for (let y = 0; y < top; y += 3) { const i = (y * W + x) * 4; all++; if (Math.max(Math.abs(d[i] - e[0]), Math.abs(d[i + 1] - e[1]), Math.abs(d[i + 2] - e[2])) > 40) n++; } return all && n / all > 0.01; };
-      if (busy(0, cutW, edgeL) || busy(W - cutW, W, edgeR)) { padY = Math.round((W / A - top) / 2); mode = `위아래에 바탕색 여백 ${padY}px씩(좌우에 내용이 있어 덜지 않음)`; }
-      else { sx = cutW; sw = W - 2 * cutW; mode = `좌우 ${cutW}px씩 덜어 냄(빈 바탕)`; }
+      if (busy(0, cutW, edgeL) || busy(W - cutW, W, edgeR)) { const lack = W / A - top; dh = top + (lack <= top * (STRETCH + 0.01) ? lack : top * STRETCH); padY = Math.max(0, Math.round((W / A - dh) / 2)); mode = [dh > top ? `세로로 ${((dh / top - 1) * 100).toFixed(1)}% 늘림` : "", padY ? `위아래에 바탕색 여백 ${padY}px씩` : ""].filter(Boolean).join(" · ") + "(좌우에 내용이 있어 덜지 않음)"; }
+      else { sx = cutW; sw = W - 2 * cutW; dw = sw; mode = `좌우 ${cutW}px씩 덜어 냄(빈 바탕)`; }
     }
   }
-  const cw = sw + 2 * padX, chh = top + 2 * padY;  // 원본 픽셀 기준 바탕 크기
+  const cw = dw + 2 * padX;  // 원본 픽셀 기준 바탕 너비(늘린 그림 + 여백)
   const ow = fixed ? fw0 : 1080, oh = fixed ? fh0 : Math.round(ow * top / W), k = ow / cw;
   const c = document.createElement("canvas"); c.width = ow; c.height = oh; const g = c.getContext("2d");
   if (padX) { g.fillStyle = med(colPts(0)); g.fillRect(0, 0, Math.ceil(padX * k) + 1, oh); g.fillStyle = med(colPts(W - 1)); g.fillRect(ow - Math.ceil(padX * k) - 1, 0, Math.ceil(padX * k) + 1, oh); }
   if (padY) { g.fillStyle = med(rowPts(0)); g.fillRect(0, 0, ow, Math.ceil(padY * k) + 1); g.fillStyle = med(rowPts(Math.max(0, top - 1))); g.fillRect(0, oh - Math.ceil(padY * k) - 1, ow, Math.ceil(padY * k) + 1); }
-  g.imageSmoothingQuality = "high"; g.drawImage(src, sx, 0, sw, top, padX * k, padY * k, sw * k, top * k);  // src = 걸친 줄의 흰 점을 칠한 원본
+  g.imageSmoothingQuality = "high"; g.drawImage(src, sx, sy, sw, sh, padX * k, padY * k, dw * k, (fixed ? oh - 2 * padY * k : dh * k));  // src = 걸친 줄의 흰 점을 칠한 원본
   const cut = H - top;
-  return { canvas: c, mode: "lead", W: ow, H: oh, src: { W, H, keepH: top, cut, band, padX, padY }, wmOk: band < 24 || box.y0 >= top, busy: band < 24 ? 1 : band < WM.far ? 2 : 0,
-           meas: `넣은 그림 ${W}×${H} · 맨 아래 흰 띠 ${band}px만 잘라 냄(위 ${top}px 내용은 모두 남김)${mode ? " · " + mode : ""} → ${ow}×${oh}` };
+  const bf = fixed ? null : bandFit(c);  // 본문 그림: 맨 위 띠 두께·띠 글자를 그림 너비에 맞춘 같은 크기로(호규상 12/17)
+  const c2 = bf ? bf.canvas : c;
+  const sl = fixed ? null : srcLineFit(c2);  // 본문 그림: 맨 아래 자료 줄을 그림 너비에 맞춘 같은 크기로(호규상 12/17)
+  const out = sl ? sl.canvas : c2;
+  if (bf) mode = [mode, bf.meas].filter(Boolean).join(" · ");
+  return { canvas: out, mode: "lead", W: out.width, H: out.height, src: { W, H, keepH: top, cut, band, padX, padY, srcLine: sl ? sl.info : null, bandMap: bf ? { k: ow / W, bh: bf.bh, th: bf.th } : null }, wmOk: band < 24 || box.y0 >= top, busy: band < 24 ? 1 : band < WM.far ? 2 : 0,
+           meas: `넣은 그림 ${W}×${H} · 맨 아래 흰 띠 ${band}px만 잘라 냄(위 ${top}px 내용은 모두 남김)${mode ? " · " + mode : ""}${sl ? " · " + sl.meas : ""} → ${out.width}×${out.height}` };
 }
+// 자료 줄 글자 크기 맞추기(호규상 12/17 "이미지 하단의 크기가 이미지의 가로 세로 포맷 여부와 상관없이 블로그 상에서 동일한 크기의 폰트로 보여져야 함"):
+// 블로그는 그림을 같은 너비로 보여 주므로, 맨 아래 자료 줄(위가 빈 바탕으로 떨어진 짧은 글자 한 줄)의 글자 높이를 그림 너비의 SRC_H(1080 너비에서 약 22px)로 다시 그림.
+// Gemini가 그린 글자를 그대로 키우거나 줄임(글꼴·색 그대로) · 자료 줄이 아닌 것(띠·카드·막대)은 건드리지 않음 · 자르지 않음.
+const SRC_H = 0.02;
+// 맨 위 띠 두께·띠 글자 크기 맞추기(호규상 12/17 "가로, 세로 포맷 여부와 상관 없이 상단의 겨자색 띠는 동일한 두께가 되어야 함", "글씨크기도 틀리지"):
+// 지시문은 '그림 높이의 약 11%'라 가로로 긴 그림일수록 블로그(같은 너비)에서 띠·글자가 얇고 작게 보였음 → 띠 = 그림 너비의 BAND_H(정사각 1080에서 119px, 원래 1:1 기준과 같음),
+// 띠 글자 높이 = 너비의 BAND_TXT. 띠 색(겨자·워드프레스 청록)·글자는 Gemini가 그린 그대로 키우거나 줄이고 정렬 그대로. 띠 아래 내용은 한 줄도 자르지 않음.
+const BAND_H = 0.11, BAND_TXT = 0.034;
+function bandFit(c) {
+  const W = c.width, H = c.height, g = c.getContext("2d", { willReadFrequently: true }), d = g.getImageData(0, 0, W, H).data;
+  const med = y => { const a = []; for (let x = Math.round(W * 0.02); x < W * 0.98; x += 3) a.push((y * W + x) * 4); return [0, 1, 2].map(k => a.map(i => d[i + k]).sort((p, q) => p - q)[a.length >> 1]); };
+  const col = med(1);
+  const sat = Math.max(...col) - Math.min(...col);
+  if (sat < 60) return null;  // 맨 위가 색 띠(겨자·청록)가 아니면 그대로
+  const near = i => Math.max(Math.abs(d[i] - col[0]), Math.abs(d[i + 1] - col[1]), Math.abs(d[i + 2] - col[2])) <= 30;
+  const share = y => { let n = 0, k = 0; for (let x = 0; x < W; x += 2) { n++; if (near((y * W + x) * 4)) k++; } return k / n; };
+  // 띠 = 맨 위에서부터 띠 색이 줄의 55% 넘는 줄(가운데 글자 줄 포함) · 띠 아래 첫 다른 줄에서 멈춤
+  let bh = 0; while (bh < H && share(bh) > 0.55) bh++;
+  if (bh < W * 0.03 || bh > W * 0.25 || bh > H * 0.4) return null;
+  let tx0 = W, tx1 = -1, ty0 = bh, ty1 = -1;
+  for (let y = 0; y < bh; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.max(Math.abs(d[i] - col[0]), Math.abs(d[i + 1] - col[1]), Math.abs(d[i + 2] - col[2])) > 70) { if (x < tx0) tx0 = x; if (x > tx1) tx1 = x; if (y < ty0) ty0 = y; if (y > ty1) ty1 = y; } }
+  const th = Math.round(W * BAND_H);
+  const hasTxt = tx1 >= tx0 && ty1 >= ty0;
+  let ts = 1, tw = 0, tH = 0;
+  if (hasTxt) { tw = tx1 - tx0 + 1; tH = ty1 - ty0 + 1; ts = W * BAND_TXT / tH; if (tw * ts > W * 0.9) ts = W * 0.9 / tw; if (tH * ts > th * 0.7) ts = th * 0.7 / tH; }
+  if (Math.abs(th - bh) <= Math.max(2, W * 0.004) && (!hasTxt || Math.abs(ts - 1) < 0.06)) return null;  // 이미 맞음
+  const o = document.createElement("canvas"); o.width = W; o.height = H - bh + th; const og = o.getContext("2d");
+  og.fillStyle = `rgb(${col.join(",")})`; og.fillRect(0, 0, W, th);
+  og.imageSmoothingQuality = "high";
+  og.drawImage(c, 0, bh, W, H - bh, 0, th, W, H - bh);
+  if (hasTxt) {
+    const nw = tw * ts, nh = tH * ts, cx = (tx0 + tx1) / 2;
+    const nx = Math.abs(cx - W / 2) < W * 0.04 ? (W - nw) / 2 : tx0;  // 가운데 정렬이면 가운데, 아니면 왼쪽 자리 그대로
+    og.drawImage(c, tx0, ty0, tw, tH, nx, (th - nh) / 2, nw, nh);
+  }
+  return { canvas: o, bh, th, meas: `맨 위 띠 ${bh}px → ${th}px${hasTxt ? ` · 띠 글자 ${tH}px → ${Math.round(tH * ts)}px` : ""}` };
+}
+window.bandFit = bandFit;
+function srcLineFit(c) {
+  const W = c.width, H = c.height, g = c.getContext("2d", { willReadFrequently: true }), d = g.getImageData(0, 0, W, H).data;
+  const bgAt = y => { const a = []; for (let x = 0; x < W; x += 3) a.push((y * W + x) * 4); return [0, 1, 2].map(k => a.map(i => d[i + k]).sort((p, q) => p - q)[a.length >> 1]); };
+  const bg = bgAt(H - 1);
+  if (Math.min(...bg) < 200) return null;  // 맨 아래가 밝은 바탕이 아니면(진한 띠 안 자료 줄 등) 그대로
+  const off = (i) => Math.max(Math.abs(d[i] - bg[0]), Math.abs(d[i + 1] - bg[1]), Math.abs(d[i + 2] - bg[2])) > 60;
+  const rowInfo = y => { let n = 0, x0 = W, x1 = -1; for (let x = 0; x < W; x++) if (off((y * W + x) * 4)) { n++; if (x < x0) x0 = x; x1 = x; } return { n, x0, x1 }; };
+  let y = H - 1; while (y >= 0 && rowInfo(y).n <= 2) y--;
+  if (y < 0) return null;
+  const b1 = y; let x0 = W, x1 = -1, maxN = 0;
+  while (y >= 0) { const r = rowInfo(y); if (r.n <= 2) break; x0 = Math.min(x0, r.x0); x1 = Math.max(x1, r.x1); maxN = Math.max(maxN, r.n); y--; }
+  const b0 = y + 1, hb = b1 - b0 + 1;
+  let gap = 0; while (y >= 0 && rowInfo(y).n <= 2 && gap < W) { gap++; y--; }
+  // 자료 줄로 볼 조건: 높이가 너비의 0.8~5%, 위로 빈 줄이 0.6% 넘게 떨어짐, 글자 폭이 너비의 80% 이하, 한 줄 안 글자 점이 줄 폭의 60% 이하(막대·띠가 아님)
+  if (hb < W * 0.008 || hb > W * 0.05 || gap < Math.max(4, W * 0.006) || y < 0 || x1 - x0 > W * 0.8 || maxN > (x1 - x0 + 1) * 0.6) return null;
+  // 한 줄로 이어진 글자인지: 글자 사이 빈 열이 너비의 5%를 넘으면 칸마다 따로 쓴 이름표(아래 3칸 띠 등)라 건드리지 않음
+  let run = 0, maxRun = 0; for (let x = x0; x <= x1; x++) { let ink = false; for (let yy = b0; yy <= b1 && !ink; yy++) ink = off((yy * W + x) * 4); run = ink ? 0 : run + 1; maxRun = Math.max(maxRun, run); }
+  if (maxRun > W * 0.05) return null;
+  const tgt = Math.round(W * SRC_H); let sc = tgt / hb;
+  const tw = (x1 - x0 + 1) * sc; if (tw > W * 0.92) sc = W * 0.92 / (x1 - x0 + 1);
+  const padB = Math.round(W * 0.015);
+  if (Math.abs(sc - 1) < 0.06) { sc = 1; if (H - 1 - b1 >= padB * 0.6) return { canvas: c, info: { hb, tgt, sc: 1 }, meas: `자료 줄 글자 ${hb}px 그대로(너비의 ${(hb / W * 100).toFixed(1)}%)` }; }  // 크기는 맞는데 맨 아래에 붙었으면 아래 여백만 더함
+  const gapK = gap, nh = Math.round(hb * sc);
+  const keepH = b0 - gap;  // 자료 줄 위 내용(빈 줄 앞까지)
+  const NH = keepH + gapK + nh + padB;
+  const o = document.createElement("canvas"); o.width = W; o.height = NH; const og = o.getContext("2d");
+  og.fillStyle = `rgb(${bg.join(",")})`; og.fillRect(0, 0, W, NH);
+  og.drawImage(c, 0, 0, W, keepH, 0, 0, W, keepH);
+  const cx = (x0 + x1) / 2, nw = (x1 - x0 + 1) * sc;
+  const nx = Math.abs(cx - W / 2) < W * 0.03 ? (W - nw) / 2 : x1 > W * 0.7 && x0 > W * 0.4 ? x1 + 1 - nw : x0;  // 가운데·오른쪽 정렬이면 그 정렬 그대로
+  og.imageSmoothingQuality = "high"; og.drawImage(c, x0, b0, x1 - x0 + 1, hb, nx, keepH + gapK, nw, nh);
+  return { canvas: o, info: { hb, tgt: nh, sc }, meas: sc === 1 ? `자료 줄 아래 여백 ${padB}px 더함` : `자료 줄 글자 ${hb}px → ${nh}px(너비의 ${(nh / W * 100).toFixed(1)}%)` };
+}
+window.srcLineFit = srcLineFit;
 window.wmCropLead = wmCropLead; window.wmBox = wmBox;  // 시험(dev/check_wm.js)에서 부름
 const WMFIX = {};
 document.addEventListener("click", e => {
