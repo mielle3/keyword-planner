@@ -2726,10 +2726,13 @@ async function wpAutoRun(did) {
     let d = await api("/api/drafts/" + did);
     if (d.wp_post) return;
     const ps = imagePrompts(d.text);
-    wpRunSay(did, { stage: `그림 만드는 중 0/${ps.length}`, error: "" });
-    let g = ps.length ? await api("/api/genimg/" + did, {}) : { files: {}, total: 0 };
+    // 그림 카드에 직접 넣어 이미 사이트에 올린 그림(wp_media)은 다시 만들거나 올리지 않음(서버 genimg도 그 번호를 건너뜀)
+    const had = {}; for (const [n, m] of Object.entries(d.wp_media || {})) if (m && Number.isInteger(m.i)) had[m.i] = { ...m, name: n };
+    const need = ps.map((_, i) => i).filter(i => !had[i]);
+    wpRunSay(did, { stage: `그림 만드는 중 0/${need.length}`, error: "" });
+    let g = need.length ? await api("/api/genimg/" + did, {}) : { files: {}, total: 0 };
     g = await genimgWait(did, g, true);
-    if (Object.keys(g.files).length < ps.length) throw new Error("그림을 다 만들지 못했어요" + (g.error ? ": " + g.error : ""));
+    if (need.some(i => !g.files[i])) throw new Error("그림을 다 만들지 못했어요" + (g.error ? ": " + g.error : ""));
     // 손으로 붙여 넣을 때와 같은 다듬기를 거쳐 워터마크가 보이지 않는 그림만 올림(호규상 12/15 "잘라서 붙여서 올릴 때 처럼 안보이는 방식으로 처리하는 프로세스를 거쳐서")
     // 여행·맛집 = 흰 테두리 다시 맞추기(사진만 잘라 매트를 새로 그림), 그 밖 = 맨 아래 흰 띠(워터마크 자리)를 통째로 잘라 냄.
     // 흰 띠를 안 그렸거나 얇아 워터마크 자리가 남으면 그 그림만 다시 만들고(2번까지), 그래도 남으면 글을 올리지 않고 멈춤.
@@ -2744,6 +2747,7 @@ async function wpAutoRun(did) {
     };
     const shaped = [];  // 모든 그림을 먼저 다듬어 확인한 뒤에 올림(중간에 멈추면 사이트 미디어에 반쪽만 남지 않게)
     for (let i = 0; i < ps.length; i++) {
+      if (had[i]) { shaped.push(null); continue; }
       wpRunSay(did, { stage: `그림 다듬는 중 ${i + 1}/${ps.length}` });
       let s = await shape(i);
       for (let k = 0; !s.clean && k < 2; k++) {
@@ -2757,6 +2761,7 @@ async function wpAutoRun(did) {
     }
     const media = {}; let featured = 0;
     for (let i = 0; i < ps.length; i++) {
+      if (had[i]) { const it = wpInfo(d.text).imgs[i] || {}; media[it.file || had[i].name] = had[i]; if ((it.kind ? it.kind === "대표" : i === 0) && !featured) featured = had[i].id; continue; }
       wpRunSay(did, { stage: `그림 올리는 중 ${i + 1}/${ps.length}` });
       const { blob, name, lead, it } = await wpImgBlob(d.text, i, shaped[i]);
       const up = await api("/api/wp/media", { data: await blobUrl(blob), name, alt: it.alt || "" });
@@ -2789,7 +2794,8 @@ async function wpAutoTick() {
   try {
     const list = await api("/api/drafts"), now = Date.now();
     for (const d of list) {
-      if (d.style !== "wp" || d.wp_post || d.img_state === "pending" || (WPRUN[d.id]?.tries || 0) >= 2) continue;
+      // 그림 카드로 손수 올리는 중인 초안(wp_media 있음)은 자동이 건드리지 않음 — 다 모이면 그 카드가 바로 발행함
+      if (d.style !== "wp" || d.wp_post || d.wp_media || d.img_state === "pending" || (WPRUN[d.id]?.tries || 0) >= 2) continue;
       const t = Date.parse(d.created_at || ""); if (!(t >= Date.parse(w.since)) || now - t > 864e5) continue;
       await wpAutoRun(d.id);
     }
@@ -3170,7 +3176,9 @@ function wmTool(x, i) {
   return fin ? `<button class="btn sm" type="button" data-wmfix="${i}" data-final="${fin}" title="Gemini가 ${WM_LEAD[fin][0]}로 만든 그림을 넣으면 맨 아래 흰 띠(워터마크 자리)를 통째로 잘라 ${fin}(${WM_LEAD[fin][1]}×${WM_LEAD[fin][2]})로 맞춰요">그림 넣기</button>` : "";  // 카드에 끌어다 놓기·붙여 넣기도 됨
 }
 function wmBox(W, H) { return { x0: W - WM.far, y0: H - WM.far, x1: W - WM.near, y1: H - WM.near }; }
-function wmCropLead(img, fin, lead) {
+// Gemini 웹에서 흰 띠 없이 받은 그림: 맨 아래 워터마크 자리를 이 비율만큼 잘라 냄(워드프레스 그림 카드에 넣을 때만 · 호규상 12/17 요청 6~8% 중 기본 7%)
+const WEB_WM_CUT = 0.07;
+function wmCropLead(img, fin, lead, opts) {
   // 아래 흰 띠만 잘라 냄 — 흰 띠 위 내용은 한 줄도 자르지 않음(허브 12/2 당뇨약 대표: 16:9 높이로 위에서 잘라 아래로 내려 그린 표 카드 셋째 줄이 잘림).
   // 대표처럼 비율이 정해진 그림은 남은 부분이 세로로 길면 좌우에 가장자리 바탕색 여백, 가로로 길면 좌우를 덜되 글자·그림이 있는 열이면 위아래 바탕색 여백으로 맞춤.
   const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
@@ -3215,7 +3223,9 @@ function wmCropLead(img, fin, lead) {
   const blank = y => { if (inkRow(y)) return false; const a = []; for (let x = mx; x < W - mx; x += 2) { if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) continue; a.push((y * W + x) * 4); } if (!a.length) return true; const m = [0, 1, 2].map(k => a.map(i => d[i + k]).sort((p, q) => p - q)[a.length >> 1]); if (Math.min(...m) < 225) return false; let ok = 0; for (const i of a) if (Math.abs(d[i] - m[0]) <= 8 && Math.abs(d[i + 1] - m[1]) <= 8 && Math.abs(d[i + 2] - m[2]) <= 8) ok++; return ok / a.length >= 0.985; };
   if (WM_LEAD[fin] && strad === top) while (top > keep0 && top > 8 && blank(top - 1)) top--;
   const band = H - top;
+  let webCut = 0;
   if (band < 24) top = H;
+  if (band < 24 && opts && opts.web) { webCut = Math.round(H * WEB_WM_CUT); top = H - webCut; }  // 흰 띠가 없으면 맨 아래 7%를 워터마크 자리로 잘라 냄
   // Gemini가 내용 둘레에 그린 얇은 테두리 선(호규상 12/6 "위에만 줄이 없고 좌 우 밑에만 프레임 선" — 흰 띠와 내용 사이 가로 선 + 양옆 세로 선이 남음, 그림 틀은 '테두리 없음'):
   // 가장자리 0.8% 안에서 줄 전체(85% 이상)가 바탕보다 어두운 얇은 선이면 바로 안쪽 점의 색으로 덮음. 그보다 굵게 이어지면(위 띠·진한 표지 바탕) 선이 아니라 내용이라 그대로 둠
   {
@@ -3239,14 +3249,19 @@ function wmCropLead(img, fin, lead) {
   const STRETCH = 0.06;
   if (fixed) {
     const A = fw0 / fh0, r = W / top;
-    if (r < A - 0.005) {  // 세로로 김: 내용은 자르지 않고 가로로 살짝 늘림
-      const lack = top * A - W; dw = W + (lack <= W * (STRETCH + 0.01) ? lack : W * STRETCH);  // 남는 여백이 1% 안이면 마저 늘림(1~2px 띠 방지) padX = Math.max(0, Math.round((top * A - dw) / 2));
+    if (r < A - 0.005 && webCut) {  // 워드프레스 웹 그림(흰 띠 없음)이 세로로 김: 좌우 단색 띠 대신 가운데 기준 위아래를 덜어 16:9(1200×675)
+      sh = Math.round(W / A); sy = Math.round((top - sh) / 2); dh = sh;
+      mode = `위아래 ${sy}px·${top - sy - sh}px 덜어 ${fw0}:${fh0} 비율로`;
+    }
+    else if (r < A - 0.005) {  // 세로로 김: 내용은 자르지 않고 가로로 살짝 늘림
+      const lack = top * A - W; dw = W + (lack <= W * (STRETCH + 0.03) ? lack : W * STRETCH);  // 6%를 넘어 남는 여백이 너비 3% 안이면 마저 늘림(최대 9% · 양옆 가는 띠 방지)
+      padX = Math.max(0, Math.round((top * A - dw) / 2));
       mode = [`가로로 ${((dw / W - 1) * 100).toFixed(1)}% 늘림`, padX ? `좌우에 바탕색 여백 ${padX}px씩` : ""].filter(Boolean).join(" · ");
     }
     else if (r > A + 0.005) {  // 가로로 김: 좌우를 덜되, 덜 열에 글자·그림이 있으면 대신 위아래를 채움
       const cutW = Math.round((W - top * A) / 2), edgeL = med(colPts(0)), edgeR = med(colPts(W - 1));
       const busy = (x0, x1, edge) => { const e = edge.match(/\d+/g).map(Number); let n = 0, all = 0; for (let x = x0; x < x1; x += 2) for (let y = 0; y < top; y += 3) { const i = (y * W + x) * 4; all++; if (Math.max(Math.abs(d[i] - e[0]), Math.abs(d[i + 1] - e[1]), Math.abs(d[i + 2] - e[2])) > 40) n++; } return all && n / all > 0.01; };
-      if (busy(0, cutW, edgeL) || busy(W - cutW, W, edgeR)) { const lack = W / A - top; dh = top + (lack <= top * (STRETCH + 0.01) ? lack : top * STRETCH); padY = Math.max(0, Math.round((W / A - dh) / 2)); mode = [dh > top ? `세로로 ${((dh / top - 1) * 100).toFixed(1)}% 늘림` : "", padY ? `위아래에 바탕색 여백 ${padY}px씩` : ""].filter(Boolean).join(" · ") + "(좌우에 내용이 있어 덜지 않음)"; }
+      if (busy(0, cutW, edgeL) || busy(W - cutW, W, edgeR)) { const lack = W / A - top; dh = top + (lack <= top * (STRETCH + 0.03) ? lack : top * STRETCH); padY = Math.max(0, Math.round((W / A - dh) / 2)); mode = [dh > top ? `세로로 ${((dh / top - 1) * 100).toFixed(1)}% 늘림` : "", padY ? `위아래에 바탕색 여백 ${padY}px씩` : ""].filter(Boolean).join(" · ") + "(좌우에 내용이 있어 덜지 않음)"; }
       else { sx = cutW; sw = W - 2 * cutW; dw = sw; mode = `좌우 ${cutW}px씩 덜어 냄(빈 바탕)`; }
     }
   }
@@ -3262,8 +3277,9 @@ function wmCropLead(img, fin, lead) {
   const sl = fixed ? null : srcLineFit(c2);  // 본문 그림: 맨 아래 자료 줄을 그림 너비에 맞춘 같은 크기로(호규상 12/17)
   const out = sl ? sl.canvas : c2;
   if (bf) mode = [mode, bf.meas].filter(Boolean).join(" · ");
-  return { canvas: out, mode: "lead", W: out.width, H: out.height, src: { W, H, keepH: top, cut, band, padX, padY, srcLine: sl ? sl.info : null, bandMap: bf ? { k: ow / W, bh: bf.bh, th: bf.th } : null }, wmOk: band < 24 || box.y0 >= top, busy: band < 24 ? 1 : band < WM.far ? 2 : 0,
-           meas: `넣은 그림 ${W}×${H} · 맨 아래 흰 띠 ${band}px만 잘라 냄(위 ${top}px 내용은 모두 남김)${mode ? " · " + mode : ""}${sl ? " · " + sl.meas : ""} → ${out.width}×${out.height}` };
+  return { canvas: out, mode: "lead", W: out.width, H: out.height, src: { W, H, keepH: top, cut, band, webCut, padX, padY, srcLine: sl ? sl.info : null, bandMap: bf ? { k: ow / W, bh: bf.bh, th: bf.th } : null },
+           wmOk: webCut ? box.y0 >= sy + sh : band < 24 || box.y0 >= top, busy: webCut ? (box.y0 >= sy + sh ? 0 : 3) : band < 24 ? 1 : band < WM.far ? 2 : 0,
+           meas: `넣은 그림 ${W}×${H} · ${webCut ? `흰 띠가 없어 맨 아래 ${webCut}px(${Math.round(WEB_WM_CUT * 100)}%)를 워터마크 자리로 잘라 냄` : `맨 아래 흰 띠 ${band}px만 잘라 냄`}(위 ${top}px 내용은 모두 남김)${mode ? " · " + mode : ""}${sl ? " · " + sl.meas : ""} → ${out.width}×${out.height}` };
 }
 // 자료 줄 글자 크기 맞추기(호규상 12/17 "이미지 하단의 크기가 이미지의 가로 세로 포맷 여부와 상관없이 블로그 상에서 동일한 크기의 폰트로 보여져야 함"):
 // 블로그는 그림을 같은 너비로 보여 주므로, 맨 아래 자료 줄(위가 빈 바탕으로 떨어진 짧은 글자 한 줄)의 글자 높이를 그림 너비의 SRC_H(1080 너비에서 약 22px)로 다시 그림.
@@ -3366,8 +3382,10 @@ document.addEventListener("paste", e => {
 async function drawWmFix(i) {
   const box = document.getElementById("ipRemat" + i), st = WMFIX[i]; if (!box || !st) return;
   try {
-    const r = wmCropLead(st.img, st.fin, +i === 0); st.r = r;
-    if (DRAFT && DRAFT.style === "wp") return drawWpImg(i, r);  // 워드프레스: 1200×675(대표)·1600×900(본문) WebP, 이미지 목록의 파일명으로
+    const wp = DRAFT && DRAFT.style === "wp";
+    // 워드프레스: 흰 띠 없이 온 Gemini 웹 그림도 맨 아래 7%를 잘라 냄, 대표는 지시문에 흰 띠 문장이 없어도 16:9(호규상 12/17)
+    const r = wmCropLead(st.img, wp && +i === 0 && !WM_LEAD[st.fin] ? "16:9" : st.fin, +i === 0, wp ? { web: true } : null); st.r = r;
+    if (wp) return drawWpImg(i, r, st);  // 워드프레스: 대표 1200×675·본문 긴 변 1600px WebP, 이미지 목록의 파일명으로 → 사이트에 올림
     const url = r.canvas.toDataURL("image/png");
     const warn = !r.wmOk ? `<p class="ip-warn">워터마크 자리(오른쪽 아래 가장자리에서 ${WM.near}~${WM.far}px)가 다 가려지지 않았을 수 있어요 — 그림을 확인해 주세요</p>` : r.busy === 1 ? `<p class="ip-warn">Gemini가 맨 아래 흰 띠를 그리지 않아 자르지 못했어요 — 오른쪽 아래에 워터마크가 남아 있어요. Gemini에서 같은 프롬프트로 한 번 더 받아 주세요.</p>` : r.busy === 2 ? `<p class="ip-warn">맨 아래 흰 띠가 얇아(${r.src.band}px) 그만큼만 잘랐어요 — 워터마크 일부가 남았을 수 있어요. 오른쪽 아래를 확인하고, 남았으면 Gemini에서 한 번 더 받아 주세요.</p>` : "";
     box.hidden = false;
@@ -3396,15 +3414,54 @@ async function wpImgBlob(md, i, r) {  // 카드에 붙여 넣을 때와 자동 �
   const name = (it.file || `image-${+i + 1}.webp`).replace(/\.(webp|jpe?g)$/i, "") + (blob.type === "image/webp" ? ".webp" : ".jpg");
   return { blob, name, cv, W, H, lead, it };
 }
-async function drawWpImg(i, r) {
+async function drawWpImg(i, r, st) {
   const box = document.getElementById("ipRemat" + i);
   const { blob, name, cv, W, H, lead, it } = await wpImgBlob(DRAFT.text, i, r);
-  const url = URL.createObjectURL(blob); WMFIX[i].wp = { blob, name, cv };
+  const url = URL.createObjectURL(blob); st.wp = { blob, name, cv, W, H, alt: it.alt || "", ok: r.wmOk };
+  WPIMG[i] = st;
   box.hidden = false;
   box.innerHTML = `<img alt="${esc(it.alt || "")}" src="${url}" data-wpimgcopy="${i}" title="누르면 그림 파일이 복사돼요 — 워드프레스 편집기에서 Ctrl+V" style="cursor:copy">
     <p class="ip-meas">${W}×${H} · ${Math.round(blob.size / 1024)}KB · ${esc(name)}${lead && blob.size > 300 * 1024 ? " · 300KB 넘음" : ""} · 워터마크 자리 ${r.wmOk ? "잘림" : "확인 필요"}</p>
-    ${!r.wmOk ? `<p class="ip-warn">워터마크가 남았을 수 있어요 — 그림 오른쪽 아래를 확인해 주세요</p>` : ""}
-    <div class="ip-btns"><a class="btn dark sm" download="${esc(name)}" href="${url}" title="${esc(name)}">WebP 받기</a><button class="btn sm" type="button" data-wpimgcopy="${i}">그림 복사</button>${it.alt ? `<button class="btn sm wide" type="button" data-wpcopy="${esc(it.alt)}" title="워드프레스 미디어의 '대체 텍스트' 칸에 붙여 넣을 그림 설명">대체 텍스트(alt) 복사</button>` : ""}</div>`;
+    ${!r.wmOk ? `<p class="ip-warn">워터마크가 남았을 수 있어요(${esc(r.meas)}) — 오른쪽 아래를 확인하고, 괜찮으면 '워드프레스에 올리기'를 눌러 주세요</p>` : ""}
+    <p class="ip-meas" id="wpUp${i}"></p>
+    <div class="ip-btns"><a class="btn dark sm" download="${esc(name)}" href="${url}" title="${esc(name)}">WebP 받기</a><button class="btn sm" type="button" data-wpimgcopy="${i}">그림 복사</button>${it.alt ? `<button class="btn sm wide" type="button" data-wpcopy="${esc(it.alt)}" title="워드프레스 미디어의 '대체 텍스트' 칸에 붙여 넣을 그림 설명">대체 텍스트(alt) 복사</button>` : ""}${!r.wmOk ? `<button class="btn sm" type="button" data-wpup="${i}">워드프레스에 올리기</button>` : ""}</div>`;
+  if (r.wmOk) await wpManualUp(i);  // 워터마크 자리를 잘랐으면 바로 사이트에 올림
+}
+/* 그림 카드에 끌어다 놓은 그림 → 사이트에 올리고(초안에 wp_media로 기록) → 이미지 목록의 그림이 다 모이면 바로 발행(호규상 12/17 Gemini 웹 그림 → 워드프레스 한 번에)
+   글 짜임·이미지 블록·대표 이미지·중복 방지는 자동 올리기와 같은 wpHtml·/api/wp/post */
+const WPIMG = {};
+const WPPUB = {};
+async function wpManualUp(i) {
+  const st = WPIMG[i], el = document.getElementById("wpUp" + i), did = DRAFT && DRAFT.id; if (!st?.wp || !did) return;
+  const w = STATE.wp || {};
+  if (!(w.site && w.user && w.has_pw)) { if (el) el.textContent = "워드프레스 설정(사이트·사용자 이름·애플리케이션 비밀번호)이 없어 올리지 않았어요 — 'WebP 받기'로 받아 주세요"; return; }
+  try {
+    if (el) el.textContent = "워드프레스에 올리는 중…";
+    const up = await api("/api/wp/image", { draft_id: did, index: +i, name: st.wp.name, alt: st.wp.alt, data: await blobUrl(st.wp.blob) });
+    if (el) el.innerHTML = `<b>워드프레스에 올림 ✓</b> · ${st.wp.W}×${st.wp.H} · ${Math.round(st.wp.blob.size / 1024)}KB`;
+    await wpManualPublish(did, up.media);
+  } catch (err) { if (el) el.innerHTML = `<em class="wp-warn">워드프레스에 올리지 못했어요: ${esc(err.message)}</em>`; }
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-wpup]"); if (b) wpManualUp(b.dataset.wpup); });
+async function wpManualPublish(did, media) {
+  let d = await api("/api/drafts/" + did); if (DRAFT && DRAFT.id === did) DRAFT = d;
+  if (d.wp_post || WPPUB[did]) return;
+  const info = wpInfo(d.text), all = info.imgs.length ? info.imgs : imagePrompts(d.text).map((_, k) => ({ file: `image-${k + 1}.webp` }));
+  const have = all.filter(x => media[x.file] || media[String(x.file).replace(/\.webp$/i, ".jpg")]);
+  const left = all.length - have.length;
+  if (left > 0) { wpRunSay(did, { stage: `그림 카드로 올린 그림 ${have.length}/${all.length} · 남은 그림 ${left}장` }); return; }
+  WPPUB[did] = true;
+  try {
+    const m = {}; for (const x of all) m[x.file] = media[x.file] || media[String(x.file).replace(/\.webp$/i, ".jpg")];
+    const leadIt = all.find(x => x.kind === "대표") || all[0], featured = leadIt && m[leadIt.file] ? m[leadIt.file].id : 0;
+    wpRunSay(did, { stage: "글 올리는 중" });
+    await api("/api/wp/post", { draft_id: did, title: info.title || d.title || d.keyword, content: wpHtml(d.text, m), slug: info.slug, excerpt: info.summary, cat: info.cat, tags: info.tags, featured });
+    WPRUN[did] = {};
+    d = await api("/api/drafts/" + did); if (DRAFT && DRAFT.id === did) DRAFT = d;
+    DRAFTS = await api("/api/drafts");
+    wpRunSay(did, {}); toast(`‘${d.title || d.keyword}’ 워드프레스에 ${d.wp_post?.status === "publish" ? "발행" : "저장"}했어요`);
+  } catch (err) { WPRUN[did] = { error: "글을 올리지 못했어요: " + err.message }; wpRunSay(did, {}); }
+  finally { WPPUB[did] = false; }
 }
 
 const REMAT = {};
@@ -3419,6 +3476,7 @@ async function drawRemat(i) {
   const box = document.getElementById("ipRemat" + i), st = REMAT[i]; if (!box || !st) return;
   try {
     const r = await rematImage(st.img, st.cap); st.r = r;
+    if (DRAFT && DRAFT.style === "wp") return drawWpImg(i, { ...r, wmOk: true }, st);  // 워드프레스 여행·맛집: 흰 매트를 다시 맞춘 그림을 그대로 올림
     const url = r.canvas.toDataURL("image/png");
     box.hidden = false;
     box.innerHTML = `<img alt="테두리를 맞춘 그림 #${+i + 1}" src="${url}"><label>설명 <input type="text" value="${esc(st.cap || "")}" data-rematcap="${i}" maxlength="40"></label>
@@ -3430,7 +3488,7 @@ let REMAT_T = 0;
 document.addEventListener("input", e => { const t = e.target.closest("[data-rematcap]"); if (!t) return; const i = t.dataset.rematcap; REMAT[i].cap = t.value; clearTimeout(REMAT_T); REMAT_T = setTimeout(async () => { await drawRemat(i); const n = document.querySelector(`[data-rematcap="${i}"]`); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 350); });
 // 워드프레스 그림 복사: 클립보드는 PNG만 받으므로 같은 크기 PNG로 — 붙여 넣으면 편집기가 바로 올림(파일명·WebP를 지키려면 'WebP 받기')
 document.addEventListener("click", async e => {
-  const b = e.target.closest("[data-wpimgcopy]"); if (!b) return; e.preventDefault(); const w = WMFIX[b.dataset.wpimgcopy]?.wp; if (!w?.cv) return;
+  const b = e.target.closest("[data-wpimgcopy]"); if (!b) return; e.preventDefault(); const w = WPIMG[b.dataset.wpimgcopy]?.wp; if (!w?.cv) return;
   try { const blob = await new Promise(ok => w.cv.toBlob(ok, "image/png")); await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("그림을 복사했어요 — 워드프레스 이미지 블록에 붙여 넣으세요(PNG로 올라감)"); }
   catch (err) { toast("이 브라우저에서는 그림 복사가 안 돼요 — ‘WebP 받기’로 받아 주세요"); }
 });

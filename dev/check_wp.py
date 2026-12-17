@@ -21,6 +21,17 @@ bad = [x for x in r["items"] if not x["ok"]]
 ok(bad == [], f"견본 wp 검사 전부 통과 (실패 {[x["name"] for x in bad]})")
 nv = t.replace("■ 슬러그", "■ 주소").replace("## 정리", "## 마무리") + "\n[📸 이미지 #1 삽입 위치: a · b (1:1)]\n■ Gemini 이미지 프롬프트\n"
 r2 = writer.check_draft(nv, "wp", img=False)
+# 그림 장수(호규상 12/17 그림 한도 아끼기): 대표 1 + 본문 1~2(합계 2~3) 안내 · 예전(12/7 본문 3~5) 초안도 검사 통과 · 대표만 있으면 걸림
+_iname = lambda tx: [x for x in writer.check_draft(tx, "wp", img=False)["items"] if x["name"].startswith("이미지 목록")][0]
+ok("본문 1~2장" in _iname(t)["name"] and _iname(t)["ok"], "이미지 목록 검사 이름 = 대표 1장 + 본문 1~2장, 견본(본문 2장) 통과")
+_old = t.replace("3. 본문 | 파일명: vector-components.webp", "3. 본문 | 파일명: distance-displacement.webp | alt: 경로 그림 | 위치: 벡터 스칼라 예시: 헷갈리는 짝 아래\n4. 본문 | 파일명: vector-components.webp")
+ok(_iname(_old)["ok"], "예전 초안(본문 3장)도 이미지 목록 검사 통과(지우거나 줄이지 않음)")
+_one = "\n".join(l for l in t.split("\n") if not l.startswith(("2. 본문", "3. 본문")))
+ok(not _iname(_one)["ok"], "본문 그림 0장은 걸림")
+_rw = writer.image_rules("wp")
+ok("대표 1장 + 본문 1~2장(합계 2~3장" in _rw and "대표 1장 + 본문 1~2장(합계 2~3장" not in writer.image_rules(), "그림 규칙: 워드프레스만 2~3장 줄, 네이버(3~6장)는 그대로")
+ok("본문 1~2장" in rd("writer_guide_wp.md") and "본문 3~5장(H2마다" not in rd("writer_guide_wp.md").replace("12/7의 본문 3~5장", ""), "wp 지침: 그림 장수 2~3장")
+
 ok(sum(1 for x in r2["items"] if not x["ok"]) >= 3, "네이버식·틀 어긋난 글은 3곳 이상 걸림")
 sp = writer.system_prompt(writer.Store(tempfile.mkdtemp()).guide("wp"), "", True, "wp")
 ok(all(x in sp for x in ("#E2A72A", "그림 틀 (고정", "그림 내용 (고정")), "wp 요청문에 네이버와 같은 그림 규칙(그림 틀·그림 내용·배색) — 호규상 12/7 \"이미지 조건은 똑같잖아\"")
@@ -50,7 +61,7 @@ ok(writer.wp_site_context(force=True) == "", "사이트를 못 읽으면 빈 글
 _u.urlopen = _real
 sn = writer.snap_frames(t, {"style": "wp", "keyword": "벡터와 스칼라 차이"})
 bl = writer.prompt_blocks(sn)
-ok(len(bl) == 4 and all(writer.WHITE in b for b in bl), "저장 때 네이버와 같은 틀 맞춤: 지시문마다 흰 띠 문장(Gemini 워터마크 자리)")
+ok(len(bl) == 3 and all(writer.WHITE in b for b in bl), "저장 때 네이버와 같은 틀 맞춤: 지시문마다 흰 띠 문장(Gemini 워터마크 자리)")
 # 통일·차별 기준(호규상 12/7 "블로그의 양식을 그대로 갖다 쓰되, 상단 띠의 차콜 색상을 변경" → 청록 띠 + 흰 글자, "양식의 일관성이 없음")
 _tf = lambda b: b[b.index("Style:"):b.index("Keep the text minimal")] if "Style:" in b and "Keep the text minimal" in b else ""
 body_fr = {_tf(b) for b in bl[1:]}
@@ -76,13 +87,13 @@ import tempfile
 _t = rd("dev/fixed_wp/wp_sample.md")
 _md, _info = writer.import_pipeline(_t)
 _n = len([b for b in writer.prompt_blocks(_md) if not b.startswith("(지시문 없음")])
-ok(_info["prompts"] == 4 and _n == 4 and "삽입 위치" not in writer.body_part(_md), f"가져오기 기본값: 워드프레스 지시문 4개 그대로·본문 그림 자리 안 만듦 (지금 {_n}개)")
+ok(_info["prompts"] == 3 and _n == 3 and "삽입 위치" not in writer.body_part(_md), f"가져오기 기본값: 워드프레스 지시문 3개 그대로·본문 그림 자리 안 만듦 (지금 {_n}개)")
 ok(writer.style_from_text(_md) == "wp" and writer.import_preview(_t)["auto"]["style"] == "wp", "가져온 워드프레스 글은 워드프레스 종류로 판정")
 _st = writer.Store(tempfile.mkdtemp())
 _r = writer.save_draft(_st, {}, {"keyword": "벡터와 스칼라 차이", "style": writer.style_from_text(_md)}, [], writer.local_fix(_md), "manual", "원고 가져오기", None)
 writer.conform_img_format(_st, _r["id"])
 _saved = (_st.get(_r["id"]) or _r).get("text", "")
-ok(len([b for b in writer.prompt_blocks(_saved) if not b.startswith("(지시문 없음")]) == 4, "가져와 저장한 뒤에도 지시문 4개")
+ok(len([b for b in writer.prompt_blocks(_saved) if not b.startswith("(지시문 없음")]) == 3, "가져와 저장한 뒤에도 지시문 3개")
 ok(writer.reformat_name({"style": "wp", "text": "공주 겨울 여행 가볼만한곳"}) == "워드프레스", "여행 주제 워드프레스 글도 네이버 여행 포맷으로 다시 짜지 않음")
 
 print("✗ 워드프레스 시험 %d곳 실패" % len(FAIL) if FAIL else "✓ 워드프레스 시험 모두 통과")

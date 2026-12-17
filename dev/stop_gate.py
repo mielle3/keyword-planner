@@ -23,6 +23,7 @@ TESTS = [([sys.executable, "dev/check_images.py"], "그림·글 검사 시험"),
          ([sys.executable, "dev/check_worker.py"], "글 쓰는 일꾼: 아침 글이 뒤 작업보다 먼저·오류 나도 다시 돎(호규상 12/12)"),
          ([sys.executable, "dev/check_store.py"], "초안 목록: 두 PC가 함께 켜져 있어도 서로 지우지 않음(호규상 12/15)"),
          ([sys.executable, "dev/check_genimg.py"], "그림 한도(429): 추가 요금 없이 풀리면 이어서 만들기(호규상 12/16)"),
+         ([sys.executable, "dev/check_wp_image.py"], "워드프레스 그림 카드: 넣은 그림 바로 올리기·다 모이면 발행(호규상 12/17)"),
          ([sys.executable, "-m", "py_compile", "writer.py", "app.py"], "파이썬 문법"),
          (["node", "--check", "static/app.js"], "app.js 문법"),
          (["node", "dev/check_paste.js"], "서식 복사에 인용 상자 없음·번호 소제목 모두 19(호규상 12/3)")]

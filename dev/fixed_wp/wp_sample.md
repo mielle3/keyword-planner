@@ -111,8 +111,7 @@
 ■ 이미지 목록
 1. 대표 | 파일명: vector-and-scalar-cover.webp | alt: 방향이 있는 화살표와 크기만 있는 눈금을 나란히 둔 벡터와 스칼라 대표 그림 | 위치: 맨 위 대표
 2. 본문 | 파일명: vector-scalar-criteria.webp | alt: 크기만 있는 스칼라와 크기·방향이 있는 벡터를 두 카드로 나눈 도식 | 위치: 벡터와 스칼라 차이를 가르는 기준 아래
-3. 본문 | 파일명: distance-displacement.webp | alt: 같은 출발점과 도착점에서 거리와 변위가 다르게 재지는 경로 그림 | 위치: 벡터 스칼라 예시: 헷갈리는 짝 아래
-4. 본문 | 파일명: vector-components.webp | alt: 가로 3, 세로 4인 벡터와 크기 5를 보여 주는 직각삼각형 도식 | 위치: 벡터 크기 구하는 법 아래
+3. 본문 | 파일명: vector-components.webp | alt: 가로 3, 세로 4인 벡터와 크기 5를 보여 주는 직각삼각형 도식 | 위치: 벡터 크기 구하는 법 아래
 
 ■ Gemini 이미지 프롬프트
 [📸 이미지 #1: 대표 이미지 · A (16:9) · vector-and-scalar-cover.webp]
@@ -127,13 +126,7 @@ Wide 16:9 image (1920×1080). A magazine-cover style title card: large bold Kore
 Wide 3:2 image (1620×1080). Two cards of exactly the same size side by side: the left card titled '스칼라' shows a 3D thermometer and the words '크기만', the right card titled '벡터' shows a 3D arrow and the words '크기+방향'.
 ~~~
 
-[📸 이미지 #3: 섹션 벡터 스칼라 예시: 헷갈리는 짝 · 경로 그림 (1:1) · distance-displacement.webp]
-- 그림 글자: 분류 띠 "물리 · 벡터와 스칼라" / 제목 "거리와 변위" / 작은 칸 "거리", "변위"
-~~~
-Square 1:1 image (1080×1080). A top-down map: a curved walking path from point A to point B labeled '거리', and a straight arrow from A to B labeled '변위'.
-~~~
-
-[📸 이미지 #4: 섹션 벡터 크기 구하는 법 · 도식 (1:1) · vector-components.webp]
+[📸 이미지 #3: 섹션 벡터 크기 구하는 법 · 도식 (1:1) · vector-components.webp]
 - 그림 글자: 분류 띠 "물리 · 벡터와 스칼라" / 제목 "벡터의 크기" / 주인공 "5"
 ~~~
 Square 1:1 image (1080×1080). A clean diagram of a right triangle: horizontal side labeled '3', vertical side labeled '4', and the hypotenuse drawn as an arrow labeled '5', with a small right-angle mark.

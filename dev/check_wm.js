@@ -205,6 +205,48 @@ const PORT = 8898;
     const line = `${bad.length ? "✗" : "✓"} 대표_16x9보다5%세로로긴_1440x1080_내용870: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
     rep.push(line); console.log(line);
   }
+  // 워드프레스 그림 카드(호규상 12/17): 흰 띠 없이 온 Gemini 웹 그림 → 맨 아래 7%를 워터마크 자리로 잘라 냄, 대표는 16:9.
+  // 깨끗(wmOk) = 워터마크 검사 상자(가장자리 70~140px)가 잘린 7% 안에 다 들어감 → 바로 올림. 아니면 '확인 필요'(wmOk=false, 사람이 보고 올리기).
+  // 1024px 본문 그림은 7% = 72px라 상자(140px)를 다 덮지 못해 '확인 필요', 2000px 이상이면 깨끗. 정사각 대표는 16:9로 위아래를 덜면서 워터마크 자리도 빠짐.
+  // 네이버 경로(web 아님)는 예전처럼 안 자름.
+  for (const c of [{ name: "웹그림_대표_2400x2400_워터마크100px", W: 2400, H: 2400, off: 100, lead: true, want: true },
+                   { name: "웹그림_본문_3000x2000_워터마크100px", W: 3000, H: 2000, off: 100, lead: false, want: true },
+                   { name: "웹그림_대표_1024x1024_워터마크110px_위아래덜어16x9", W: 1024, H: 1024, off: 110, lead: true, want: true },
+                   { name: "웹그림_본문_1024x1024_워터마크110px", W: 1024, H: 1024, off: 110, lead: false, want: false }]) {
+    const r = await pg.evaluate(async c => {
+      const cv = document.createElement("canvas"); cv.width = c.W; cv.height = c.H; const g = cv.getContext("2d");
+      const gr = g.createLinearGradient(0, 0, c.W, c.H); gr.addColorStop(0, "#C7DCF0"); gr.addColorStop(1, "#5A86B8"); g.fillStyle = gr; g.fillRect(0, 0, c.W, c.H);
+      g.fillStyle = "#D2B4F0"; g.beginPath(); g.arc(c.W - c.off, c.H - c.off, 17, 0, 7); g.fill();
+      const img = new Image(); await new Promise(o => { img.onload = o; img.src = cv.toDataURL("image/png"); });
+      const web = window.wmCropLead(img, c.lead ? "16:9" : "", c.lead, { web: true }), nav = window.wmCropLead(img, "", false);
+      const d = web.canvas.getContext("2d").getImageData(0, 0, web.canvas.width, web.canvas.height).data;
+      let spark = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 0xD2) < 14 && Math.abs(d[i + 1] - 0xB4) < 14 && Math.abs(d[i + 2] - 0xF0) < 14) spark++;
+      return { W: web.canvas.width, H: web.canvas.height, cut: web.src.webCut, ok: web.wmOk, spark, navCut: nav.src.webCut || 0, navH: nav.src.keepH, meas: web.meas };
+    }, c);
+    const want7 = Math.round(c.H * 0.07);
+    const ck = [["맨 아래 7% 잘라 냄", r.cut === want7, `${r.cut}px`], ["대표 16:9", !c.lead || Math.abs(r.W / r.H - 16 / 9) < 0.01, `${r.W}×${r.H}`],
+                [c.want ? "워터마크 없음·깨끗 → 바로 올림" : "검사 상자가 남음 → 확인 필요", c.want ? r.ok && r.spark === 0 : !r.ok, `wmOk ${r.ok} · 반짝이 점 ${r.spark}`],
+                ["네이버 경로는 그대로(안 자름)", r.navCut === 0 && r.navH === c.H, `${r.navH}px`]];
+    const bad = ck.filter(x => !x[1]); fail += bad.length;
+    const line = `${bad.length ? "✗" : "✓"} ${c.name}: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
+    rep.push(line); console.log(line);
+  }
+  // v327 버그 막기(12/17): 16:9보다 7% 넘게 세로로 긴 대표 → 가로로 6%만 늘리고 나머지는 좌우 여백(그림이 찌그러지지 않음)
+  {
+    const r = await pg.evaluate(async () => {
+      const W = 1024, H = 1024, keep = 900, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+      g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, H); g.fillStyle = "#C7DCF0"; g.fillRect(0, 0, W, keep);
+      g.fillStyle = "#1F3A79"; g.fillRect(412, 350, 200, 200);  // 가운데 정사각형
+      const img = new Image(); await new Promise(o => { img.onload = o; img.src = cv.toDataURL("image/png"); });
+      const out = window.wmCropLead(img, "16:9", true), OW = out.canvas.width, OH = out.canvas.height, d = out.canvas.getContext("2d").getImageData(0, 0, OW, OH).data;
+      let x0 = OW, x1 = -1, y0 = OH, y1 = -1; for (let y = 0; y < OH; y++) for (let x = 0; x < OW; x++) { const i = (y * OW + x) * 4; if (d[i] < 60 && d[i + 2] > 90 && d[i + 2] < 150) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
+      return { W: OW, H: OH, padX: out.src.padX, ratio: (x1 - x0 + 1) / (y1 - y0 + 1), meas: out.meas };
+    });
+    const ck = [["16:9 크기", r.W === 1920 && r.H === 1080, `${r.W}×${r.H}`], ["가로로 6%까지만 늘림(정사각형 가로:세로 1.06 안)", r.ratio <= 1.07, r.ratio.toFixed(3)], ["나머지는 좌우 여백", r.padX > 0, `${r.padX}px`]];
+    const bad = ck.filter(x => !x[1]); fail += bad.length;
+    const line = `${bad.length ? "✗" : "✓"} 대표_세로로많이긴_1024x1024_내용900: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
+    rep.push(line); console.log(line);
+  }
   fs.writeFileSync(path.join(OUT, "측정.txt"), rep.join("\n") + "\n");
   await br.close(); srv.kill();
   console.log(fail ? `✗ 워터마크 가리기 시험 ${fail}곳 실패` : `✓ 워터마크 가리기 시험 모두 통과 (결과: ${OUT})`);

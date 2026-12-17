@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-327"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-328"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -2554,8 +2554,9 @@ def start_genimg(did, redo=False):
         try:
             with _genimg_lock:  # 그림은 한 번에 한 장씩(구독 한도·PC 부담)
                 cfg = load_config()
+                skip = genimg_skip(did)  # 그림 카드에 직접 넣어 이미 사이트에 올린 그림은 만들지 않음(한도 아낌)
                 for i, pr in enumerate(prompts):
-                    if i in genimg_files(did):
+                    if i in genimg_files(did) or i in skip:
                         continue
                     if time.time() < GENIMG_QUOTA["until"]:  # 줄 서 있는 사이 다른 초안이 한도에 걸림
                         _genimg_wait(did, st)
@@ -2573,11 +2574,16 @@ def start_genimg(did, redo=False):
     return st
 
 
+def genimg_skip(did):
+    """이미 워드프레스에 올린 그림 번호(그림 카드에 직접 넣은 것, wp_media의 i)."""
+    return {int(v.get("i", -1)) for v in ((WRITER.get(did) or {}).get("wp_media") or {}).values()}
+
+
 def genimg_state(did):
     st = GENIMG.get(did) or {}
     wait = st.get("wait_until", 0) if st.get("wait_until", 0) > time.time() and did in GENIMG_WAIT else 0
     return {"running": bool(st.get("running")), "total": st.get("total") or len(_writer.prompt_blocks((WRITER.get(did) or {}).get("text", ""))),
-            "files": genimg_files(did), "error": st.get("error", ""), "at": st.get("at", 0), "wait_until": wait,
+            "files": genimg_files(did), "skip": sorted(genimg_skip(did)), "error": st.get("error", ""), "at": st.get("at", 0), "wait_until": wait,
             "seconds": round(time.time() - st["started"]) if st.get("running") else 0, "wp_post": (WRITER.get(did) or {}).get("wp_post")}
 
 
@@ -2635,6 +2641,24 @@ def wp_upload_media(cfg, data_url, name, alt=""):
         except WPError:
             pass
     return {"id": m["id"], "url": m.get("source_url", "")}
+
+
+def wp_image_upload(cfg, did, b):
+    """그림 카드에 끌어다 놓은 그림 한 장(브라우저가 wmCropLead로 자르고 wpImgBlob로 만든 WebP)을 사이트에 올리고 초안에 기록.
+    기록: wp_media = {파일명: {id, url, i}} — 다시 열어도 다시 올리지 않음, 다 모이면 화면이 바로 발행(호규상 12/17 Gemini 웹 그림 → 워드프레스 한 번에)."""
+    rec = WRITER.get(did)
+    if not rec:
+        raise WPError("초안을 찾지 못했어요")
+    if rec.get("wp_post"):
+        raise WPError("이 글은 이미 워드프레스에 올라가 있어요")
+    name = re.sub(r"[^\w.\-]", "-", str(b.get("name") or ""))[:100]
+    if not name:
+        raise WPError("그림 파일명이 없어요")
+    m = wp_upload_media(cfg, b.get("data", ""), name, str(b.get("alt", "")))
+    media = dict(rec.get("wp_media") or {})
+    media[name] = {"id": m["id"], "url": m["url"], "i": int(b.get("index") or 0)}
+    WRITER.set_meta(did, wp_media=media)
+    return {**m, "name": name, "media": media}
 
 
 def wp_term_ids(cfg, kind, names, create):
@@ -4271,7 +4295,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, genimg_state(m.group(1)))
             except Exception as e:
                 return self._send(400, {"error": str(e)})
-        if path in ("/api/wp/test", "/api/wp/media", "/api/wp/post"):
+        if path in ("/api/wp/test", "/api/wp/media", "/api/wp/post", "/api/wp/image"):
             cfg = load_config()
             try:
                 if path == "/api/wp/test":
@@ -4281,6 +4305,8 @@ class Handler(BaseHTTPRequestHandler):
                                             "categories": [strip_tags(c.get("name", "")) for c in cats]})
                 if path == "/api/wp/media":
                     return self._send(200, wp_upload_media(cfg, body.get("data", ""), str(body.get("name", "")), str(body.get("alt", ""))))
+                if path == "/api/wp/image":
+                    return self._send(200, wp_image_upload(cfg, str(body.get("draft_id", "")), body))
                 did = str(body.get("draft_id", ""))
                 if not WRITER.get(did):
                     return self._send(400, {"error": "초안을 찾지 못했어요"})

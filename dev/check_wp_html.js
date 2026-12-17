@@ -19,7 +19,7 @@ ok(/^<!-- wp:group [^\n]*"background":"#16233B"[\s\S]*?>한눈에 보기<\/p>[\s
 ok(cnt(/<!-- wp:table \{"hasFixedLayout":false/g) === 3 && !/has-fixed-layout/.test(h), "표 칸 너비는 내용에 맞춤(고정 너비 아님)");
 ok(cnt(/<!-- wp:(paragraph|list) [^>]*"margin":\{"top":"0","bottom":"(30px|8px|12px|0)"\}/g) === cnt(/<!-- wp:(paragraph|list) /g) && cnt(/<!-- wp:(paragraph|list) /g) >= 15, "모든 문단·목록 간격을 블록에 직접(테마에 맡기지 않음)");
 const im = h.indexOf("<!-- wp:image"), hh = h.indexOf(">벡터 크기 구하는 법</h3>");
-ok(cnt(/<!-- wp:image/g) === 3 && im > -1 && h.indexOf("<!-- wp:image", h.indexOf(">벡터 크기 구하는 법</h3>")) > hh && (() => { const i3 = h.indexOf("<!-- wp:image", hh); return h.slice(hh, i3).split("<p ").length === 2; })() && /<img alt="가로 3, 세로 4인/.test(h), "본문 이미지 빈 블록 3개(alt 포함), 마지막은 '벡터 크기 구하는 법' 소제목 아래 첫 문단 다음");
+ok(cnt(/<!-- wp:image/g) === 2 && im > -1 && h.indexOf("<!-- wp:image", h.indexOf(">벡터 크기 구하는 법</h3>")) > hh && (() => { const i3 = h.indexOf("<!-- wp:image", hh); return h.slice(hh, i3).split("<p ").length === 2; })() && /<img alt="가로 3, 세로 4인/.test(h), "본문 이미지 빈 블록 2개(alt 포함 · 호규상 12/17 대표 1 + 본문 1~2), 마지막은 '벡터 크기 구하는 법' 소제목 아래 첫 문단 다음");
 ok(!/cover\.webp/.test(h), "대표 이미지는 본문에 넣지 않음(글 정보 칸으로)");
 ok(/<a href="https:\/\/www\.moe\.go\.kr\/"[^>]*>교육부 「2015 개정 교육과정 과학과 교육과정」/.test(h), "출처는 기관·자료 이름에 링크");
 ok(!/함께 보면 좋은 글/.test(h), "주소 없는 관련 글은 본문에 넣지 않음");
