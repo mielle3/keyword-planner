@@ -24,7 +24,7 @@ NAVY = ("Aspect ratio 4:5. Present the whole image as a single instant-film prin
 # 호규상 승인 본보기(에너지캐시백 대표)를 지금 규칙(배색 4번·밝은 겨자는 면·그 위 글자 차콜·서명 없음)으로 쓴 대표 지시문
 GOOD = ("정사각형 그림, 테두리·흰 띠 없음. 배색 4번 — 바탕 밝은 크림 #FFFFFF, 글자 차콜 #2B2B2B, 강조 밝은 겨자 #E2A72A(띠·막대·도형 같은 면으로만 쓰고 그 위 글자는 차콜), 보조 #F3F4F6. "
         "잡지 수준의 에디토리얼 편집·조판, 넉넉한 여백, 같은 성격의 덩어리는 끝선·열을 맞춤, 한글은 Noto Sans KR(제목 SemiBold·주인공 숫자 Bold·본문 Regular까지). "
-        "맨 위에 그림 높이 약 6~7%의 겨자 띠, 그 가운데에 차콜 글씨 '일상 정보 · 에너지캐시백'. 가운데 정렬 큰 SemiBold 차콜 제목 '1%만 줄여도 에너지캐시백'. "
+        "맨 위에 그림 너비 약 10%의 겨자 띠, 그 가운데에 차콜 글씨 '일상 정보 · 에너지캐시백'. 가운데 정렬 큰 SemiBold 차콜 제목 '1%만 줄여도 에너지캐시백'. "
         "그 아래 같은 좌우 끝선의 보조색 둥근 카드 하나 안 가운데에 밝은 톤의 사실적인 전기 계량기 숫자판 그림과, 겨자 둥근 면 위 Bold 차콜 '−1% 절감'을 그림에서 가장 크게 둡니다. "
         "그 아래 한 줄 'kWh당 최대 120원 · 12월 검침분까지'. 달력·만년필·계산기 같은 소품은 그리지 않음. 아래 왼쪽 작은 차콜 Light 글씨 '자료: 기후에너지환경부(2026. 6. 28.)'. "
         "서명·로고·워터마크 글자, 실존 인물, 본문에 없는 숫자는 넣지 않음.")
@@ -37,11 +37,12 @@ def sec(blocks, fmt="fence", wm=True):
     out = []
     for i, b in enumerate(blocks, 1):
         if i == 1:  # 대표(#1)는 모든 포맷에서 맨 위 띠 없음(호규상 12/1) — 견본의 띠 구절을 대표용 꼬리표로
-            b = re.sub(r"At the top, a slim full-width mustard band about 6–7% of the image height with the charcoal label '([^']*)' centered; below it a large", r"Cover image: no full-width band at the top in any color. Render the full title text exactly, on one or two lines, never cut off or truncated. A large", b)
-            b = re.sub(r"At the top, a slim full-width mustard band about 6–7% of the image height with the charcoal label '([^']*)' centered in it\.", r"Cover image: no full-width band at the top in any color. Render the full title text exactly, on one or two lines, never cut off or truncated.", b)
+            b = re.sub(r"At the top, a slim full-width mustard band in bright mustard #F4C430, about 10% of the image width, with the dark charcoal #1F1A0E label '([^']*)' centered; below it a large", r"Cover image: no full-width band at the top in any color. Render the full title text exactly, on one or two lines, never cut off or truncated. A large", b)
+            b = re.sub(r"At the top, a slim full-width mustard band in bright mustard #F4C430, about 10% of the image width, with the dark charcoal #1F1A0E label '([^']*)' centered in it\.", r"Cover image: no full-width band at the top in any color. Render the full title text exactly, on one or two lines, never cut off or truncated.", b)
             if "Cover image:" in b:  # 띠 구절을 바꾼 대표 앞 문장에서만 배색 구절도(공통 앞(모든 그림)은 그대로 두어야 틀 문장으로 알아봄)
                 b = b.replace("for the full-width top band plus at most one or two small key highlights", "only for one or two small key highlights")
-            b = re.sub(r"맨 위에 그림 높이 약 6~7%의 겨자 띠, 그 가운데에 차콜 글씨 '([^']*)'\.", "", b)
+                b = b.replace("bright mustard #F4C430 for the full-width top band with dark charcoal #1F1A0E text in it, plus mustard accent #E2A72A for at most one or two small key highlights", "mustard accent #E2A72A only for one or two small key highlights")
+            b = re.sub(r"맨 위에 그림 너비 약 10%의 겨자 띠, 그 가운데에 차콜 글씨 '([^']*)'\.", "", b)
             # 대표는 본문 구체 내용(금액·카드·출처 줄) 없이 제목 문구 + 실사 사진 큰 몫(호규상 12/1, 허브 38f811e) — 본보기의 본문 그림 구절을 대표용으로
             b = re.sub(r"그 아래 같은 좌우 끝선의 보조색 둥근 카드 하나 안 가운데에 .*?그림에서 가장 크게 둡니다\. ", "그 아래 지면의 큰 몫을 차지하는 밝은 실사 사진: 거실 벽의 전기 계량기와 따뜻한 조명. ", b)
             b = re.sub(r"그 아래 한 줄 '[^']*'\. |아래 왼쪽 작은 차콜 Light 글씨 '자료:[^']*'\. ", "", b)
@@ -293,17 +294,17 @@ for style in ("info", "essay", "deal", "culture"):
     ok(not re.search(r'"cat people"\(|글자 "cat people"', sp), f"요청문 {style}: cat people 넣으라는 문장 없음")
 
 # 틀/내용 나눔: 허브 rules/IMAGE_FRAME.md(틀)·IMAGE_CONCEPT.md(내용)과 같은 핵심 값(허브 rulecheck 대조 낱말)
-ok(all(x in writer.image_frame() for x in ("#FFFFFF", "#2B2B2B", "#E2A72A", "#F3F4F6", "정사각 1080×1080", "3:2(1620×1080)", "4:5(1080×1350)", "Noto Sans KR", "약 6~7%", "자료:", "차콜")) and not re.search(r"#C98A12|#F4EFE0|#CFC6AA|Pretendard", writer.image_frame()), "IMAGE_FRAME: 고정 규격(밝은 판 배색·Noto Sans KR·슬림 띠 6~7%·출처)")
+ok(all(x in writer.image_frame() for x in ("#FFFFFF", "#2B2B2B", "#E2A72A", "#F3F4F6", "정사각 1080×1080", "3:2(1620×1080)", "4:5(1080×1350)", "Noto Sans KR", "너비의 약 10%", "자료:", "차콜")) and not re.search(r"#C98A12|#F4EFE0|#CFC6AA|Pretendard", writer.image_frame()), "IMAGE_FRAME: 고정 규격(밝은 판 배색·Noto Sans KR·슬림 띠 너비 10%·출처)")
 ok(all(x in writer.image_concept() for x in ("대표 이미지", "후속 이미지", "썸네일", "확인한 값만", "강제하지 않", "PPT")) and "#FFFFFF" not in re.sub(r"(?m)^  BASE: `.*`$", "", writer.image_concept()), "IMAGE_CONCEPT: 구성·내용(배색 값 없음 · naver blog BASE 사본 줄만 예외, 값은 그림 틀과 같음)")
 _bl = [l for l in writer.image_concept().splitlines() if l.startswith("  BASE: `")]
-# 2026-12-17 호규상 지적 넷: ① 맨 위 띠 색(워드프레스 청록 제거 → 밝은 겨자 #F4C430 + 어두운 차콜 #1F1A0E) ② 띠 두께 슬림 6~7%(px 없이 비율로) ③ 3~4행은 콤팩트 가로 3:2 ④ 자료 줄 아래 6~8% 여백·초선명 글자
+# 2026-12-17 호규상 지적 넷: ① 맨 위 띠 색(워드프레스 청록 제거 → 밝은 겨자 #F4C430 + 어두운 차콜 #1F1A0E) ② 띠 두께 슬림, 너비의 약 10%(px 없이 비율로) ③ 3~4행은 콤팩트 가로 3:2 ④ 자료 줄 아래 6~8% 여백·초선명 글자
 _wp = writer.image_rules("wp")
 ok("#F4C430" in _wp and "#1F1A0E" in _wp and "teal #1F7A8C for the full-width top band" not in _wp, "워드프레스 본문 띠 = 밝은 겨자 #F4C430 바탕 + 어두운 차콜 #1F1A0E 글자(청록 띠 없음)")
-ok("bright mustard #F4C430" not in writer.image_rules() and "bright mustard accent #E2A72A for the full-width top band" in writer.image_rules(), "네이버 본문 띠 = 정해진 강조 겨자 #E2A72A 그대로(12/17은 워드프레스만 바꿈)")
-ok(all(x in writer.image_frame() for x in ("약 6~7%", "6~8%", "3~4행", "고대비", "초선명")), "그림 틀: 슬림 띠 6~7%·자료 줄 아래 6~8%·3~4행 콤팩트·초선명 글자")
+ok("bright mustard #F4C430" in writer.image_rules() and "#E2A72A for the full-width top band" not in writer.image_rules() and "teal #1F7A8C for the full-width top band" not in writer.image_rules("wp"), "네이버·워드프레스 본문 띠 = 같은 밝은 겨자 #F4C430·#1F1A0E 글자(호규상 12/17 \"네이버 블로그 글에도 반영\")")
+ok(all(x in writer.image_frame() for x in ("너비의 약 10%", "6~8%", "3~4행", "고대비", "초선명")), "그림 틀: 슬림 띠 너비 10%·자료 줄 아래 6~8%·3~4행 콤팩트·초선명 글자")
 for _b in ("A 공통 앞", "G 공통 앞"):
     _p = writer._frame_piece(_b)
-    ok(all(x in _p for x in ("slim full-width mustard band about 6–7% of the image height", "at least 6–8% of the image height completely empty below the source line", "crisp, flat and razor-sharp")), f"{_b}: 띠 6~7%·하단 여백 6~8%·초선명 문장")
+    ok(all(x in _p for x in ("slim full-width mustard band in bright mustard #F4C430, about 10% of the image width", "at least 6–8% of the image width completely empty below the source line", "crisp, flat and razor-sharp")), f"{_b}: 띠 너비 6.5%·하단 여백 6~8%·초선명 문장")
 ok("wide 3:2 layout" in writer._frame_piece("A 공통 앞"), "A 공통 앞: 3~4행은 가로 3:2 콤팩트")
 # 여행·맛집 흰 매트(2026-12-17 호규상 "좌, 우, 상 테두리는 너무 두꺼워"): 위좌우 얇고 균일 2%(3% 넘지 않게)·사진 96%·아래 8%(10% 넘지 않게)·아래 설명 한 줄
 for _n in ("T2 공통 앞", "T2 대표 앞"):
@@ -313,9 +314,9 @@ for _n in ("T2 공통 앞", "T2 대표 앞"):
 ok(writer.NEW_T2_BORDER in writer._frame_piece("T2 공통 앞"), "NEW_T2_BORDER = 새 흰 테두리 문장")
 _js = open(os.path.join(ROOT, "static", "app.js"), encoding="utf-8").read()
 ok("photo: 0.96, side: 0.02, bottom: 0.08" in _js, "app.js 흰 테두리 다시 붙이기 = 사진 96%·위좌우 2%·아래 8%")
-ok("약 6~7%의 슬림 띠" in writer.image_frame() and "120px" not in writer.image_frame() and "6~8% 이상 빈 여백" in writer.image_frame(), "띠·여백 지시는 px가 아니라 비율(%)로 적음")
+ok("너비의 약 10%의 슬림 띠" in writer.image_frame() and "120px" not in writer.image_frame() and "6~8% 이상 빈 여백" in writer.image_frame(), "띠·여백 지시는 px가 아니라 비율(%)로 적음")
 
-ok(len(_bl) == 1 and all(h in _bl[0] for h in ("#FFFFFF", "#2B2B2B", "#E2A72A", "#1F4E79", "#1F7A8C", "#FFF4D6", "#C8C8C8", "about 6–7% of the image height")) and "about 11%" not in _bl[0], "BASE 사본: 배색이 그림 틀과 같고 띠는 슬림 6~7%(호규상 12/17)")
+ok(len(_bl) == 1 and all(h in _bl[0] for h in ("#FFFFFF", "#2B2B2B", "#E2A72A", "#1F4E79", "#1F7A8C", "#FFF4D6", "#C8C8C8", "about 10% of the image width")) and "about 11%" not in _bl[0], "BASE 사본: 배색이 그림 틀과 같고 띠는 슬림, 너비의 약 10%(호규상 12/17)")
 
 # 붙여넣기 창은 '직접 붙여넣기' 방식에서만(자동 작성 모드에서 실패·미설치로 빠지지 않게 · 허브 2026-11-30)
 js = open(os.path.join(ROOT, "static", "app.js"), encoding="utf-8").read()

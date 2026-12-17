@@ -1,6 +1,6 @@
 // 흰 테두리 다시 맞추기 시험(허브 05f3ee4 · 호규상 12/1): Gemini 꼴 그림(두꺼운 매트·아래로 치우친 설명)을 넣고
 // 결과 PNG의 여백·설명 위아래 빈칸을 픽셀로 잰다. 실행: node dev/check_remat.js [결과 폴더]
-// 기준: 사진 폭 97%(±0.5%p) · 위·좌·우 여백 = 폭의 1.5%(±1px, 세 변 차이 1px 안) · 아래 = 높이의 8%(±1px) (호규상 12/1 "위 좌, 우 1.5% 그대로 두고 아래만 8%로", 허브 d95ac9c) · 설명 위·아래 빈칸 차이 2px 안
+// 기준: 사진 폭 96%(±0.5%p) · 위·좌·우 여백 = 폭의 2%(호규상 12/17)(±1px, 세 변 차이 1px 안) · 아래 = 높이의 8%(±1px) (호규상 12/1 "위 좌, 우 1.5% 그대로 두고 아래만 8%로", 허브 d95ac9c) · 설명 위·아래 빈칸 차이 2px 안
 const { chromium } = require("playwright");
 const { spawn } = require("child_process");
 const fs = require("fs"), os = require("os"), path = require("path");
@@ -59,10 +59,10 @@ const PORT = 8899;
         m: { top: y0, left: x0, right: W - 1 - x1, bottom: H - 1 - y1, photoW: x1 - x0 + 1, capAbove: t0 - (y1 + 1), capBelow: H - 1 - t1, capH: t1 - t0 + 1,
           edge: Math.min(...[[0, 0], [W >> 1, 0], [0, H >> 1], [W - 1, H - 1], [W >> 1, H - 1], [W - 1, H >> 1]].map(([x, y]) => { const i = (y * W + x) * 4; return Math.min(d[i], d[i + 1], d[i + 2]); })) } };
     }, c);
-    const { W, H, m } = r, side = W * 0.015, bot = W * 0.08;
+    const { W, H, m } = r, side = W * 0.02, bot = W * 0.08;
     const checks = [
-      ["사진 폭 97%", Math.abs(m.photoW / W - 0.97) <= 0.005, `${(m.photoW / W * 100).toFixed(2)}%`],
-      ["위·좌·우 1.5%", [m.top, m.left, m.right].every(v => Math.abs(v - side) <= 1) && Math.max(m.top, m.left, m.right) - Math.min(m.top, m.left, m.right) <= 1, `위 ${m.top} 좌 ${m.left} 우 ${m.right}px (기준 ${side.toFixed(1)}px)`],
+      ["사진 폭 96%", Math.abs(m.photoW / W - 0.96) <= 0.005, `${(m.photoW / W * 100).toFixed(2)}%`],
+      ["위·좌·우 2%", [m.top, m.left, m.right].every(v => Math.abs(v - side) <= 1) && Math.max(m.top, m.left, m.right) - Math.min(m.top, m.left, m.right) <= 1, `위 ${m.top} 좌 ${m.left} 우 ${m.right}px (기준 ${side.toFixed(1)}px)`],
       ["아래 8%", Math.abs(m.bottom - bot) <= 1, `아래 ${m.bottom}px (기준 ${bot.toFixed(1)}px)`],
       ["설명 정가운데", Math.abs(m.capAbove - m.capBelow) <= 2, `설명 위 ${m.capAbove}px / 아래 ${m.capBelow}px`],
       ["매트 바깥 그림자 없음", m.edge >= 254, `매트 가장자리 가장 어두운 값 ${m.edge}(255 = 순백 · 허브 e6f0f56)`],
@@ -74,7 +74,7 @@ const PORT = 8899;
     fs.writeFileSync(path.join(OUT, `${c.name}_전.png`), Buffer.from(r.inUrl.split(",")[1], "base64"));
     fs.writeFileSync(path.join(OUT, `${c.name}_후.png`), Buffer.from(r.outUrl.split(",")[1], "base64"));
   }
-  // 내 사진 흰 테두리(호규상 12/9 "사진은 테두리만 원칙대로 줘서 최소한의 가공만"): 찍은 사진 전체를 자르지 않고 같은 원칙(사진 97%·위좌우 1.5%·아래 8%·설명 정가운데)
+  // 내 사진 흰 테두리(호규상 12/9 "사진은 테두리만 원칙대로 줘서 최소한의 가공만"): 찍은 사진 전체를 자르지 않고 같은 원칙(사진 96%·위좌우 2%·아래 8%·설명 정가운데)
   //   찍은 사진 꼴 = 위가 밝고 고른 하늘(예전 findPhoto라면 깎일 줄)·네 모서리에 서로 다른 색 표식 → 네 표식이 모두 사진 칸 모서리에 남아야 함(잘린 줄 0)
   for (const c of [{ name: "내사진_가로_1600x1200", W: 1600, H: 1200, cap: "낙산사 의상대 앞 바다" }, { name: "내사진_세로_1200x1600", W: 1200, H: 1600, cap: "" }]) {
     const r = await pg.evaluate(async (c) => {
@@ -93,8 +93,8 @@ const PORT = 8899;
     }, c);
     const near = (a, hex) => { const b = [1, 3, 5].map(j => parseInt(hex.slice(j, j + 2), 16)); return a.every((v, j) => Math.abs(v - b[j]) <= 12); };
     const checks = [
-      ["사진 폭 97%", Math.abs(r.pw / r.W - 0.97) <= 0.005, `${(r.pw / r.W * 100).toFixed(2)}%`],
-      ["위·좌·우 1.5%", Math.abs(r.side - r.W * 0.015) <= 1, `${r.side}px (기준 ${(r.W * 0.015).toFixed(1)}px)`],
+      ["사진 폭 96%", Math.abs(r.pw / r.W - 0.96) <= 0.005, `${(r.pw / r.W * 100).toFixed(2)}%`],
+      ["위·좌·우 2%", Math.abs(r.side - r.W * 0.02) <= 1, `${r.side}px (기준 ${(r.W * 0.02).toFixed(1)}px)`],
       ["아래 8%(폭 기준)", Math.abs(r.bottom - r.W * 0.08) <= 1, `${r.bottom}px (기준 ${(r.W * 0.08).toFixed(1)}px)`],
       ["사진 비율 그대로", Math.abs(r.pw / r.ph - c.W / c.H) < 0.01, `${r.pw}×${r.ph}`],
       ["자른 곳 없음(네 모서리 표식·밝은 하늘 남음)", near(r.corners[0], "#E53935") && near(r.corners[1], "#43A047") && near(r.corners[2], "#1E88E5") && near(r.corners[3], "#FDD835") && near(r.sky, "#F4F7FA"), r.corners.map(x => x.join(",")).join(" / ")],

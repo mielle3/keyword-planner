@@ -3289,9 +3289,9 @@ function wmCropLead(img, fin, lead, opts) {
 // Gemini가 그린 글자를 그대로 키우거나 줄임(글꼴·색 그대로) · 자료 줄이 아닌 것(띠·카드·막대)은 건드리지 않음 · 자르지 않음.
 const SRC_H = 0.02;
 // 맨 위 띠 두께·띠 글자 크기 맞추기(호규상 12/17 "가로, 세로 포맷 여부와 상관 없이 상단의 겨자색 띠는 동일한 두께가 되어야 함", "글씨크기도 틀리지"):
-// 지시문은 '그림 높이의 약 6~7%'라 가로로 긴 그림일수록 블로그(같은 너비)에서 띠·글자가 얇고 작게 보였음 → 띠 = 그림 너비의 BAND_H(6.5%: 2026-12-17 호규상 "상단 띠 두께 축소"로 11%에서 줄임),
-// 띠 글자 높이 = 너비의 BAND_TXT. 띠 색(겨자·워드프레스 겨자 #F4C430)·글자는 Gemini가 그린 그대로 키우거나 줄이고 정렬 그대로. 띠 아래 내용은 한 줄도 자르지 않음.
-const BAND_H = 0.065, BAND_TXT = 0.034;
+// 옛 지시문은 띠를 '그림 높이의 %'로 적어 가로로 긴 그림일수록 블로그(같은 너비)에서 띠·글자가 얇고 작게 보였음 → 띠 = 그림 너비의 BAND_H(10%: 호규상 12/17 "11%가 아니라 10%로 줄여. 너무 두꺼우니까"), 지시문도 너비 10%.
+// 띠 글자 높이 = 너비의 BAND_TXT. 문구를 알면 정해진 밝은 겨자 BAND_BG·차콜 BAND_INK로 새로 칠하고 Noto Sans KR로 새로 씀, 모르면 Gemini 띠를 옮기고 정렬 그대로. 띠 아래 내용은 한 줄도 자르지 않음.
+const BAND_H = 0.10, BAND_TXT = 0.034, BAND_BG = "#F4C430", BAND_INK = "#1F1A0E";
 /* 띠 글자·자료 줄을 그림째 키우면 흐려짐(호규상 12/17 "하단의 설명글자들도 흐리고") → 지시문 '그림 글자' 줄의 같은 문구를 Noto Sans KR로 정해진 크기에 새로 씀.
    문구가 없으면 예전처럼 옮기되 키우는 것은 10%까지만(줄이는 것은 그대로). */
 const FIT_UP = 1.1;
@@ -3300,14 +3300,19 @@ function figTexts(glyph) {
   return { band: q(/(?:^|[\/·]\s*)(?:분류\s*)?띠\s*["“]([^"”]+)["”]/), src: q(/출처\s*["“]([^"”]+)["”]/) };
 }
 async function figFonts(t) {  // 글꼴을 먼저 불러 둠(그리기는 동기)
-  try { await Promise.all([t?.band && document.fonts.load(`600 40px "Noto Sans KR"`, t.band), t?.src && document.fonts.load(`400 40px "Noto Sans KR"`, t.src)].filter(Boolean)); } catch {}
+  // 한글 글꼴은 글자 묶음별로 따로 받으므로 크기를 정하는 기준 글자 '가나다'도 함께 불러 둠(안 불러 두면 기준을 대체 글꼴로 재서 그림마다 글자 크기가 달라짐 · 12/17 시험에서 발견)
+  try { await Promise.all([t?.band && document.fonts.load(`600 40px "Noto Sans KR"`, t.band + "가나다"), t?.src && document.fonts.load(`400 40px "Noto Sans KR"`, t.src + "가나다")].filter(Boolean)); } catch {}
 }
 // 글자 잉크 높이(위아래 실제 획)가 inkH가 되는 글꼴 크기
 function fitFont(g, text, weight, inkH, maxW) {
-  g.font = `${weight} 100px "Noto Sans KR"`; const m = g.measureText(text);
-  const ih = (m.actualBoundingBoxAscent || 72) + (m.actualBoundingBoxDescent || 8);
-  let px = 100 * inkH / ih; if (m.width * px / 100 > maxW) px = 100 * maxW / m.width;
-  g.font = `${weight} ${px.toFixed(2)}px "Noto Sans KR"`; return { px, m: g.measureText(text) };
+  // 글자 크기는 문구마다 재지 않고 한글 높이('가나다' 획 높이)로 하나로 정함 — 예전엔 그 문구의 획 상자(g·p·괄호 꼬리 포함)로 맞춰
+  // 꼬리 있는 문구는 글꼴이 작아짐(호규상 12/17 "글자 크기는 일관적인지" — 같은 너비 그림에서 자료 줄 1.67~2.04%로 달랐음). 너무 길 때만 줄임.
+  g.font = `${weight} 100px "Noto Sans KR"`; const r = g.measureText("가나다"), m0 = g.measureText(text);
+  const ih = (r.actualBoundingBoxAscent || 80) + (r.actualBoundingBoxDescent || 8);
+  let px = 100 * inkH / ih; if (m0.width * px / 100 > maxW) px = 100 * maxW / m0.width;
+  g.font = `${weight} ${px.toFixed(2)}px "Noto Sans KR"`;
+  const m = g.measureText(text), rr = g.measureText("가나다");
+  return { px, m, a: rr.actualBoundingBoxAscent, dd: rr.actualBoundingBoxDescent };  // a·dd = 한글 기준 위아래(자리 잡기도 한글 기준이라 문구가 달라도 같은 높이)
 }
 function inkColor(d, W, x0, y0, x1, y1, bg) {  // 원래 글자 색(획 가운데 점들의 중간값)
   const a = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = (y * W + x) * 4, k = Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]); if (k > 180) a.push([d[i], d[i + 1], d[i + 2]]); }
@@ -3319,31 +3324,40 @@ function inkColor(d, W, x0, y0, x1, y1, bg) {  // 원래 글자 색(획 가운�
 function bandFit(c, label) {
   const W = c.width, H = c.height, g = c.getContext("2d", { willReadFrequently: true }), d = g.getImageData(0, 0, W, H).data;
   const med = y => { const a = []; for (let x = Math.round(W * 0.02); x < W * 0.98; x += 3) a.push((y * W + x) * 4); return [0, 1, 2].map(k => a.map(i => d[i + k]).sort((p, q) => p - q)[a.length >> 1]); };
-  const col = med(1);
-  const sat = Math.max(...col) - Math.min(...col);
-  if (sat < 60) return null;  // 맨 위가 색 띠(겨자·청록)가 아니면 그대로
+  // 띠가 맨 위에서 조금 내려와 위에 흰 여백이 있는 그림(호규상 12/17 어학 AI '구조 비교': 위 72px 흰 여백 → 띠가 안 맞춰져 9.3%로 남음)도 띠를 찾아 위 여백째 맨 위로 붙임 · 그림 높이 12% 안에서만 찾음
+  const satOf = c_ => Math.max(...c_) - Math.min(...c_);
+  let f = 0; while (f < H * 0.12 && satOf(med(f)) < 60) f++;  // 색이 나오는 첫 줄
+  if (satOf(med(f)) < 60) return null;  // 맨 위가 색 띠(겨자·청록)가 아니면 그대로
+  const col = med(Math.min(H - 1, f + 4)); if (satOf(col) < 60) return null;  // 띠 색은 가장자리 번진 줄(옅은 노랑) 말고 몇 줄 안에서
+  const nr0 = i => Math.max(Math.abs(d[i] - col[0]), Math.abs(d[i + 1] - col[1]), Math.abs(d[i + 2] - col[2])) <= 30;
+  const sh0 = y => { let n = 0, k = 0; for (let x = 0; x < W; x += 2) { n++; if (nr0((y * W + x) * 4)) k++; } return k / n; };
+  let t0 = f; while (t0 < f + 6 && sh0(t0) <= 0.55) t0++;  // 띠 첫 줄(번진 줄은 위 여백과 같이 없앰)
+  if (f > 0) { let k = 0; for (let y = 0; y < f; y++) { const m_ = med(y); if (satOf(m_) < 25 && Math.min(...m_) > 200) k++; } if (k < f * 0.9) return null; }  // 띠 위는 밝은 무늬 없는 여백일 때만
   const near = i => Math.max(Math.abs(d[i] - col[0]), Math.abs(d[i + 1] - col[1]), Math.abs(d[i + 2] - col[2])) <= 30;
   const share = y => { let n = 0, k = 0; for (let x = 0; x < W; x += 2) { n++; if (near((y * W + x) * 4)) k++; } return k / n; };
   // 띠 = 맨 위에서부터 띠 색이 줄의 55% 넘는 줄(가운데 글자 줄 포함) · 띠 아래 첫 다른 줄에서 멈춤
-  let bh = 0; while (bh < H && share(bh) > 0.55) bh++;
+  let bh = t0; while (bh < H && share(bh) > 0.55) bh++; bh -= t0;
   if (bh < W * 0.03 || bh > W * 0.25 || bh > H * 0.4) return null;
   let tx0 = W, tx1 = -1, ty0 = bh, ty1 = -1;
-  for (let y = 0; y < bh; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.max(Math.abs(d[i] - col[0]), Math.abs(d[i + 1] - col[1]), Math.abs(d[i + 2] - col[2])) > 70) { if (x < tx0) tx0 = x; if (x > tx1) tx1 = x; if (y < ty0) ty0 = y; if (y > ty1) ty1 = y; } }
+  for (let y = t0; y < t0 + bh; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.max(Math.abs(d[i] - col[0]), Math.abs(d[i + 1] - col[1]), Math.abs(d[i + 2] - col[2])) > 70) { if (x < tx0) tx0 = x; if (x > tx1) tx1 = x; if (y < ty0) ty0 = y; if (y > ty1) ty1 = y; } }
+  ty0 -= t0; ty1 -= t0;  // 띠 안 자리로
   const th = Math.round(W * BAND_H);
   const hasTxt = tx1 >= tx0 && ty1 >= ty0;
   let ts = 1, tw = 0, tH = 0;
   if (hasTxt) { tw = tx1 - tx0 + 1; tH = ty1 - ty0 + 1; ts = W * BAND_TXT / tH; if (tw * ts > W * 0.9) ts = W * 0.9 / tw; if (tH * ts > th * 0.7) ts = th * 0.7 / tH; }
-  const redraw = hasTxt && !!label && Math.abs(ts - 1) >= 0.06;  // 크기가 다르면 문구를 새로 씀(키우면 흐려짐)
+  const redraw = hasTxt && !!label;  // 문구를 알면 늘 같은 글꼴·크기로 새로 씀(6% 안 차이도 그대로 두면 그림마다 글자 크기가 달라짐 · 호규상 12/17)
   if (hasTxt && !redraw) ts = Math.min(ts, FIT_UP);
-  if (Math.abs(th - bh) <= Math.max(2, W * 0.004) && (!hasTxt || Math.abs(ts - 1) < 0.06)) return null;  // 이미 맞음
-  const o = document.createElement("canvas"); o.width = W; o.height = H - bh + th; const og = o.getContext("2d");
-  og.fillStyle = `rgb(${col.join(",")})`; og.fillRect(0, 0, W, th);
+  if (!t0 && !redraw && Math.abs(th - bh) <= Math.max(2, W * 0.004) && (!hasTxt || Math.abs(ts - 1) < 0.06)) return null;  // 이미 맞음
+  const e = t0 + bh;  // 띠 끝 줄(띠 위 여백 포함해 여기까지 바꿈)
+  const o = document.createElement("canvas"); o.width = W; o.height = H - e + th; const og = o.getContext("2d");
+  // 겨자 띠를 새로 쓸 때는 Gemini가 칠한 칙칙한 겨자(실측 #E1AA2F 꼴) 대신 정해진 밝은 겨자 #F4C430·어두운 차콜 #1F1A0E 글자로 칠함(호규상 12/17 "좀 더 밝은 겨자색 … 너무 칙칙하니까")
+  const mustard = col[0] > col[1] && col[1] > col[2] && col[0] - col[2] > 100, paint = redraw && mustard;
+  og.fillStyle = paint ? BAND_BG : `rgb(${col.join(",")})`; og.fillRect(0, 0, W, th);
   og.imageSmoothingQuality = "high";
-  og.drawImage(c, 0, bh, W, H - bh, 0, th, W, H - bh);
+  og.drawImage(c, 0, e, W, H - e, 0, th, W, H - e);
   if (redraw) {
-    const ink = inkColor(d, W, tx0, ty0, tx1, ty1, col), cx = (tx0 + tx1) / 2;
-    const { m } = fitFont(og, label, 600, W * BAND_TXT, W * 0.9);
-    const a = m.actualBoundingBoxAscent, dd = m.actualBoundingBoxDescent, nw = m.width;
+    const ink = paint ? BAND_INK : inkColor(d, W, tx0, ty0 + t0, tx1, ty1 + t0, col), cx = (tx0 + tx1) / 2;
+    const { m, a, dd } = fitFont(og, label, 600, W * BAND_TXT, W * 0.9), nw = m.width;
     og.fillStyle = ink; og.textBaseline = "alphabetic";
     og.fillText(label, Math.abs(cx - W / 2) < W * 0.04 ? (W - nw) / 2 : tx0, (th - (a + dd)) / 2 + a);
     tH = Math.round(a + dd); ts = 1;
@@ -3351,11 +3365,11 @@ function bandFit(c, label) {
   else if (hasTxt) {
     const nw = tw * ts, nh = tH * ts, cx = (tx0 + tx1) / 2;
     const nx = Math.abs(cx - W / 2) < W * 0.04 ? (W - nw) / 2 : tx0;  // 가운데 정렬이면 가운데, 아니면 왼쪽 자리 그대로
-    og.drawImage(c, tx0, ty0, tw, tH, nx, (th - nh) / 2, nw, nh);
+    og.drawImage(c, tx0, ty0 + t0, tw, tH, nx, (th - nh) / 2, nw, nh);
   }
-  return { canvas: o, bh, th, redraw, meas: `맨 위 띠 ${bh}px → ${th}px${redraw ? ` · 띠 글자 '${label}' ${tH}px로 새로 씀` : hasTxt ? ` · 띠 글자 ${tH}px → ${Math.round(tH * ts)}px` : ""}` };
+  return { canvas: o, bh, th, redraw, meas: `${t0 ? `띠 위 흰 여백 ${t0}px 없앰 · ` : ""}맨 위 띠 ${bh}px → ${th}px${redraw ? ` · 띠 글자 '${label}' ${tH}px로 새로 씀` : hasTxt ? ` · 띠 글자 ${tH}px → ${Math.round(tH * ts)}px` : ""}` };
 }
-window.bandFit = bandFit; window.figTexts = figTexts; window.figFonts = figFonts;
+window.bandFit = bandFit; window.figTexts = figTexts; window.figFonts = figFonts; window.fitFont = fitFont;
 function srcLineFit(c, text) {
   const W = c.width, H = c.height, g = c.getContext("2d", { willReadFrequently: true }), d = g.getImageData(0, 0, W, H).data;
   const bgAt = y => { const a = []; for (let x = 0; x < W; x += 3) a.push((y * W + x) * 4); return [0, 1, 2].map(k => a.map(i => d[i + k]).sort((p, q) => p - q)[a.length >> 1]); };
@@ -3376,12 +3390,14 @@ function srcLineFit(c, text) {
   if (maxRun > W * 0.05) return null;
   const tgt = Math.round(W * SRC_H); let sc = tgt / hb;
   const tw = (x1 - x0 + 1) * sc; if (tw > W * 0.92) sc = W * 0.92 / (x1 - x0 + 1);
-  const redraw = !!text && Math.abs(sc - 1) >= 0.06;  // 크기가 다르면 문구를 새로 씀(키우면 흐려짐 · 호규상 12/17)
+  const redraw = !!text;  // 문구를 알면 늘 같은 글꼴·크기로 새로 씀(키우면 흐려지고, 6% 안 차이도 두면 그림마다 크기가 달라짐 · 호규상 12/17)
   if (!redraw) sc = Math.min(sc, FIT_UP);
   const padB = Math.round(W * 0.015);
-  if (Math.abs(sc - 1) < 0.06) { sc = 1; if (H - 1 - b1 >= padB * 0.6) return { canvas: c, info: { hb, tgt, sc: 1 }, meas: `자료 줄 글자 ${hb}px 그대로(너비의 ${(hb / W * 100).toFixed(1)}%)` }; }  // 크기는 맞는데 맨 아래에 붙었으면 아래 여백만 더함
-  const gapK = gap, nh = Math.round(hb * sc);
-  const keepH = b0 - gap;  // 자료 줄 위 내용(빈 줄 앞까지)
+  if (!redraw && Math.abs(sc - 1) < 0.06) { sc = 1; if (H - 1 - b1 >= padB * 0.6) return { canvas: c, info: { hb, tgt, sc: 1 }, meas: `자료 줄 글자 ${hb}px 그대로(너비의 ${(hb / W * 100).toFixed(1)}%)` }; }  // 크기는 맞는데 맨 아래에 붙었으면 아래 여백만 더함
+  // 자료 줄 위는 글자 바로 위 2줄만 빼고 모두 그대로 둠(빈 줄 판정은 바탕과 60 넘게 다른 점만 봐서, 회색 바탕 위 흰 카드 아랫부분·옅은 그림자도 '빈 줄'로 셌음
+  // → 예전엔 빈 줄째 바탕색으로 덮어 카드 아랫부분이 지워짐 · 호규상 12/17 어학 AI 그림, 위 빈 줄은 원래 간격 그대로 남음)
+  const nh = Math.round(hb * sc), gapK = Math.min(2, gap);
+  const keepH = b0 - gapK;
   const NH = keepH + gapK + nh + padB;
   const o = document.createElement("canvas"); o.width = W; o.height = NH; const og = o.getContext("2d");
   og.fillStyle = `rgb(${bg.join(",")})`; og.fillRect(0, 0, W, NH);
@@ -3390,8 +3406,7 @@ function srcLineFit(c, text) {
   const place = w => Math.abs(cx - W / 2) < W * 0.03 ? (W - w) / 2 : x1 > W * 0.7 && x0 > W * 0.4 ? x1 + 1 - w : x0;  // 가운데·오른쪽 정렬이면 그 정렬 그대로
   if (redraw) {
     const ink = inkColor(d, W, x0, b0, x1, b1, bg);
-    const { m } = fitFont(og, text, 400, tgt, W * 0.92);
-    const a = m.actualBoundingBoxAscent, dd = m.actualBoundingBoxDescent;
+    const { m, a, dd } = fitFont(og, text, 400, tgt, W * 0.92);
     og.fillStyle = ink; og.textBaseline = "alphabetic"; og.fillText(text, place(m.width), keepH + gapK + (nh - (a + dd)) / 2 + a);
     return { canvas: o, info: { hb, tgt: Math.round(a + dd), sc, redraw: true }, meas: `자료 줄 '${text}' 너비의 ${((a + dd) / W * 100).toFixed(1)}% 높이로 새로 씀(원래 ${hb}px)` };
   }

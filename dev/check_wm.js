@@ -139,11 +139,15 @@ const PORT = 8898;
       const img = new Image(); await new Promise(o => { img.onload = o; img.src = cv.toDataURL("image/png"); });
       const texts = { src: "Source: Oak Valley (2026. 12. 17.) gjpqy" }; await window.figFonts(texts);  // 실제 초안처럼 '그림 글자' 줄의 출처 문구를 넘김
       const out = window.wmCropLead(img, c.fin, false, { texts });
-      return { before, after: ink(out.canvas), meas: out.meas, redraw: !!out.src.srcLine?.redraw, outUrl: out.canvas.toDataURL("image/png") };
+      // 새로 쓴 글자는 한글 높이로 정한 하나의 글꼴 크기(호규상 12/17 "글자 크기는 일관적인지") → 이 문구를 그 크기로 썼을 때의 획 높이를 기대값으로(꼬리 g·p·괄호는 2%보다 큼)
+      const W_ = out.canvas.width, tg = document.createElement("canvas").getContext("2d"), f_ = window.fitFont(tg, texts.src, 400, W_ * 0.02, W_ * 0.92);
+      const expH = (f_.m.actualBoundingBoxAscent + f_.m.actualBoundingBoxDescent) / W_, hangul = (f_.a + f_.dd) / W_;
+      return { before, after: ink(out.canvas), meas: out.meas, redraw: !!out.src.srcLine?.redraw, expH, hangul, outUrl: out.canvas.toDataURL("image/png") };
     }, c);
     const a = r.after, b = r.before, asp = (a.w / a.h) / (b.w / b.h), rel = a.h / a.W;
     const ck = [r.redraw ? ["글자를 키우지 않고 새로 씀(선명)", /새로 씀/.test(r.meas), "새로 씀"] : ["글자 아랫부분 안 잘림(가로세로 비 그대로)", Math.abs(asp - 1) < 0.08, `비 ${asp.toFixed(3)}`], ["자료 줄 아래 여백 있음", a.bottom >= 4, `${a.bottom}px`],
-                ["자료 줄 글자 높이 = 너비의 2%(±0.2)", Math.abs(rel - 0.02) <= 0.002, `${(rel * 100).toFixed(2)}%`]];
+                r.redraw ? ["자료 줄 글꼴 = 한글 높이 너비의 2%(±0.1), 쓴 획 높이 = 그 글꼴 기대값(±0.2)", Math.abs(r.hangul - 0.02) <= 0.001 && Math.abs(rel - r.expH) <= 0.002, `한글 ${(r.hangul * 100).toFixed(2)}% · 획 ${(rel * 100).toFixed(2)}%(기대 ${(r.expH * 100).toFixed(2)}%)`]
+                         : ["자료 줄 글자 높이 = 너비의 2%(±0.2)", Math.abs(rel - 0.02) <= 0.002, `${(rel * 100).toFixed(2)}%`]];
     const bad = ck.filter(x => !x[1]); fail += bad.length; blocks.push(rel);
     const line = `${bad.length ? "✗" : "✓"} ${c.name}: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
     rep.push(line); console.log(line);
@@ -154,7 +158,7 @@ const PORT = 8898;
     const line = `${ok ? "✓" : "✗"} 비율이 달라도 자료 줄 글자 크기 같음: 너비 대비 ${blocks.map(v => (v * 100).toFixed(2) + "%").join(" · ")} (차이 ${(spread * 100).toFixed(2)}%p)`;
     rep.push(line); console.log(line);
   }
-  // 호규상 12/17 "가로, 세로 포맷 여부와 상관 없이 상단의 겨자색 띠는 동일한 두께", "글씨크기도 틀리지", "상단 띠 두께 축소": 띠 두께 = 너비의 6.5%, 띠 글자 = 너비의 3.4%
+  // 호규상 12/17 "가로, 세로 포맷 여부와 상관 없이 상단의 겨자색 띠는 동일한 두께", "글씨크기도 틀리지", "상단 띠 두께 축소": 띠 두께 = 너비의 10%(호규상 12/17 "11%가 아니라 10%로"), 띠 글자 = 너비의 3.4%
   const BANDC = [{ name: "띠_1x1_1024x1024_원래3x2", W: 1024, H: 1024, fin: "3:2" }, { name: "띠_3x2_1264x848_원래2x1", W: 1264, H: 848, fin: "2:1" },
                  { name: "띠_2x3_832x1248_원래4x5", W: 832, H: 1248, fin: "4:5" }, { name: "띠_워드프레스겨자_1x1_1024x1024_원래1x1", W: 1024, H: 1024, fin: "1:1", teal: true }];
   const bandRel = [];
@@ -178,7 +182,7 @@ const PORT = 8898;
       return { W, H, band, th: t1 - t0 + 1, cx: (x0 + x1) / 2, navy, meas: out.meas };
     }, c);
     const bRel = r.band / r.W, tRel = r.th / r.W; bandRel.push([bRel, tRel]);
-    const ck = [["띠 두께 = 너비의 6.5%(±0.5)", Math.abs(bRel - 0.065) <= 0.005, `${(bRel * 100).toFixed(2)}%`], ["띠 글자 높이 = 너비의 3.4%(±0.4)", Math.abs(tRel - 0.034) <= 0.004, `${(tRel * 100).toFixed(2)}%`],
+    const ck = [["띠 두께 = 너비의 10%(±0.5)", Math.abs(bRel - 0.10) <= 0.005, `${(bRel * 100).toFixed(2)}%`], ["띠 글자 높이 = 너비의 3.4%(±0.4)", Math.abs(tRel - 0.034) <= 0.004, `${(tRel * 100).toFixed(2)}%`],
                 ["띠 글자 가운데", Math.abs(r.cx - r.W / 2) <= r.W * 0.01, `${Math.round(r.cx)}/${r.W / 2}`], ["띠 아래 내용(카드) 그대로", r.navy > 10, `${r.navy}`]];
     const bad = ck.filter(x => !x[1]); fail += bad.length;
     const line = `${bad.length ? "✗" : "✓"} ${c.name}: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
