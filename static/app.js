@@ -1505,7 +1505,7 @@ function visitBarHTML(d) {
   return `<section class="visit-bar ${!seen.length || miss ? "warn" : "ok"}">
     <div class="vb-head"><b>내 사진 ${v.photos.length}장</b><span>글 속 '사진 N' 자리 = 아래 N번 사진 · 사진마다 '복사' → 네이버 편집기의 그 자리에 붙여 넣기</span><button class="btn sm" type="button" data-vopen="${esc(v.vid)}">사진 폴더 열기</button></div>
     <details><summary>${esc(state)}</summary><ul>${seen.map(x => `<li>사진 ${x.n}: ${esc(x.s)}</li>`).join("") || "<li>확인 칸 없음</li>"}</ul></details>
-    <div class="vb-mat-head"><b>테두리 넣은 사진</b><span>흰 테두리 위·좌우 1.5% · 아래 8%(폭 기준) + 설명 한 줄 · 자르기·꾸밈 없음 · 설명을 비우면 설명 없이</span><button class="btn sm" type="button" data-vmatall>모두 PNG 받기</button></div>
+    <div class="vb-mat-head"><b>테두리 넣은 사진</b><span>흰 테두리 위·좌우 2% · 아래 8%(폭 기준) + 설명 한 줄 · 자르기·꾸밈 없음 · 설명을 비우면 설명 없이</span><button class="btn sm" type="button" data-vmatall>모두 PNG 받기</button></div>
     <div class="vb-mats">${v.photos.map((p, i) => `<figure class="vb-mat" data-vmat="${i}">
       <div class="vb-mat-img"><img data-vmatimg="${i}" alt="사진 ${i + 1} 테두리 미리보기"><b class="v-no">${i + 1}</b></div>
       <input data-vcap="${i}" value="${esc(capOf(p, i))}" maxlength="60" placeholder="설명 한 줄 (비워도 됨)" aria-label="사진 ${i + 1} 설명 줄">
@@ -1610,7 +1610,7 @@ function promptCardsHTML(md, state, wait) {
   return `<section class="img-prompts"><div class="ip-head"><b>${gpt ? "GPT" : "Gemini"} 이미지 프롬프트</b><span>${gpt ? "프롬프트 복사 → ChatGPT에 붙여 넣으면 그림이 원래 비율로 만들어져요" : "① 프롬프트 복사 → Gemini에 붙여 넣기 ② 받은 그림을 그 카드에 붙여 넣기(Ctrl+V)·끌어다 놓기 → 플래너가 아래 흰 띠·워터마크를 잘라 줌 ③ PNG 받기"}</span>${gpt ? `<a class="btn sm" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기 ↗</a>` : `<a class="btn sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini 열기 ↗</a>`}</div>${failNote}${fmtSeg}
 
     <div class="ip-grid">${ps.map((x, i) => `<article class="ip-card"><div class="ip-no">#${i + 1}</div><h4>${esc(x.head)}</h4>${x.what ? `<p class="ip-what">${esc(x.what)}</p>` : ""}${x.ko ? `<p class="ip-ko">${esc(x.ko)}</p>` : ""}
-      <pre class="ip-pre">${esc(x.prompt)}</pre>${matOn ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-remat="${i}" data-cap="${esc(captionOf(x.prompt))}" title="Gemini가 만든 그림을 넣으면 사진만 잘라 흰 테두리(사진 폭 97%·위좌우 1.5%·아래 8%)와 설명 줄(아래 흰 띠 정가운데)을 정확히 다시 붙여요">그림 넣고 테두리 맞추기</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : wmTool(x, i) ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>${wmTool(x, i)}</div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : DRAFT?.style === "wp" ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-wmfix="${i}" data-final="" title="받은 그림을 넣으면 이미지 목록의 파일명으로 WebP 저장">그림 넣고 WebP 저장</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : `<button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>`}</article>`).join("")}</div></section>`;
+      <pre class="ip-pre">${esc(x.prompt)}</pre>${matOn ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-remat="${i}" data-cap="${esc(captionOf(x.prompt))}" title="Gemini가 만든 그림을 넣으면 사진만 잘라 흰 테두리(사진 폭 96%·위좌우 2%·아래 8%)와 설명 줄(아래 흰 띠 정가운데)을 정확히 다시 붙여요">그림 넣고 테두리 맞추기</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : wmTool(x, i) ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>${wmTool(x, i)}</div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : DRAFT?.style === "wp" ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-wmfix="${i}" data-final="" title="받은 그림을 넣으면 이미지 목록의 파일명으로 WebP 저장">그림 넣고 WebP 저장</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : `<button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>`}</article>`).join("")}</div></section>`;
 }
 function dduPart(md) { const m = (md || "").match(/■\s*떠나셈 안내[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 떠나셈 안내\n" + m[1].trim()) : ""; }  // 초안에 저장된 떠나셈 안내(국내 여행·맛집 · 허브 12/2)
 function refsPart(md) { const m = (md || "").match(/■\s*참고한 공식 자료[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 참고한 공식 자료\n" + m[1].trim()) : ""; }
@@ -3099,9 +3099,9 @@ async function goIndex() {
 }
 
 /* ===== 흰 테두리 다시 맞추기(여행·맛집, 호규상 12/1 "아래 텍스트가 … 정중앙이 아니라 바깥 테두리쪽에 더 붙어 있다" · 허브 05f3ee4)
-   Gemini 그림에서 사진(흰 바탕이 아닌 영역)만 잘라 새 캔버스에 붙인다: 사진 폭 약 97%, 위·좌·우 흰 여백 같게 약 1.5%(폭 기준), 아래 약 8%(폭 기준),
+   Gemini 그림에서 사진(흰 바탕이 아닌 영역)만 잘라 새 캔버스에 붙인다: 사진 폭 약 96%, 위·좌·우 흰 여백 같게 약 2%(폭 기준·3% 넘지 않게), 아래 약 8%(폭 기준·10% 넘지 않게),
    설명 줄은 Noto Sans KR Regular 차콜 작은 글자로 아래 흰 띠 좌우·위아래 정가운데(픽셀로 잰 글자 윗끝·아랫끝 기준), 사진 네 변에만 아주 얇은 그림자(매트 바깥 그림자 없음 · 허브 e6f0f56), 선 없음. */
-const MAT = { photo: 0.97, side: 0.015, bottom: 0.08, ink: "#2B2B2B" };  // 사진 폭 97%·위좌우 1.5%·아래 8%(호규상 12/1 "위 좌, 우 1.5% 그대로 두고 아래만 8%로", 허브 d95ac9c)
+const MAT = { photo: 0.96, side: 0.02, bottom: 0.08, ink: "#2B2B2B" };  // 사진 폭 96%·위좌우 2%·아래 8%(2026-12-17 호규상 "좌, 우, 상 테두리는 너무 두꺼워" → 위좌우를 얇고 균일하게 2%(3% 넘지 않게), 아래만 설명 줄 때문에 8%(10% 넘지 않게) · 12/1 "아래만 8%로"는 그대로, 허브 d95ac9c)
 function captionOf(prompt) { const m = String(prompt || "").match(/caption\s*['‘]([^'‘’]+)['’]/i); return m ? m[1].trim() : ""; }
 function findPhoto(img) {  // 흰 바탕이 아닌 가장 큰 덩어리(사진)의 상자: 행·열마다 흰색 아닌 점의 비율로 이어진 가장 긴 구간
   const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
@@ -3131,7 +3131,7 @@ async function rematImage(img, caption) {
   if (p.w < 40 || p.h < 40) throw new Error("그림에서 사진 영역을 찾지 못했어요");
   return matCanvas(img, p, caption);
 }
-// 내가 찍은 사진(호규상 12/9 "사진은 테두리만 원칙대로 줘서 최소한의 가공만"): 사진 영역을 찾지 않고 사진 전체를 그대로 같은 흰 테두리 원칙(사진 97%·위좌우 1.5%·아래 8%·설명 줄)에 얹음 — 자르기·보정 없음
+// 내가 찍은 사진(호규상 12/9 "사진은 테두리만 원칙대로 줘서 최소한의 가공만"): 사진 영역을 찾지 않고 사진 전체를 그대로 같은 흰 테두리 원칙(사진 96%·위좌우 2%·아래 8%·설명 줄)에 얹음 — 자르기·보정 없음
 async function matPhoto(img, caption) {
   const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
   return matCanvas(img, { x: 0, y: 0, w: W, h: H, W, H }, caption);

@@ -98,15 +98,15 @@ ok(any("사진만" in x for x in issues(TRAVB + sec([LEADT, tp3, tp3]) + TAGS, "
 # 옛 판(v220) 여행 문장은 켤 때 승인 본보기 비율 문장으로(내용 그대로)
 t4 = TRAVB + sec([writer.OLD_T2_V220 + " The photograph: a steaming bowl of Korean knife-cut noodle soup. " + writer._frame_piece("공통 뒤(모든 꼴)")] * 3) + TAGS
 s4 = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛집"}, t4) or ""
-ok("thin (about 1.5% of the width)" in s4 and "noodle soup" in s4 and issues(t4[:writer.img_section_span(t4)[0]] + s4 + TAGS, "essay") == [], "옛 v220 여행 문장 → 지금 흰 매트 문장(사진 폭 약 97%·안쪽 선 없음)으로, 내용 그대로")
+ok("thin and even on the top, left and right (about 2% of the width, never more than 3%)" in s4 and "noodle soup" in s4 and issues(t4[:writer.img_section_span(t4)[0]] + s4 + TAGS, "essay") == [], "옛 v220 여행 문장 → 지금 흰 매트 문장(사진 폭 약 97%·안쪽 선 없음)으로, 내용 그대로")
 # 흰 매트 안쪽 선·사진 크기(호규상 12/1 "테두리가 왜 2개야?", "왜 저렇게 넓어??", 허브 715e2e7)
 ok(any("안쪽 선" in x for x in issues(TRAVB + sec([LEADT, tp + " A hairline light-gray line runs about 1.8% inside the canvas edge.", tp]) + TAGS, "essay")), "흰 매트: 1.8% 안쪽 선·hairline → 실패")
-ok(any("얇은 테두리" in x for x in issues(TRAVB + sec([LEADT, tp.replace("very thin (about 1.5% of the width) on the top, left and right, and thicker at the bottom (about 8% of the width), ", ""), tp]) + TAGS, "essay")), "흰 매트: 사진 크기 문구 없음 → 실패")
+ok(any("얇은 테두리" in x for x in issues(TRAVB + sec([LEADT, tp.replace("thin and even on the top, left and right (about 2% of the width, never more than 3%), and thicker at the bottom (about 8% of the width, never more than 10%), ", ""), tp]) + TAGS, "essay")), "흰 매트: 사진 크기 문구 없음 → 실패")
 ok(writer.NEW_T2_BORDER in writer._frame_piece("T2 공통 앞") and "line" not in writer.NEW_T2_BORDER and "1.8%" not in writer._frame_piece("T2 공통 앞") and "hairline" not in writer._frame_piece("T2 공통 앞"), "T2 공통 앞: 바깥 선·테두리 선 없음, 안쪽 선 구절 0곳")
 t9 = TRAVB + sec([LEADT] + [writer.OLD_T2_V219 + " The photograph: a steaming bowl of Korean knife-cut noodle soup. " + writer._frame_piece("공통 뒤(모든 꼴)")] * 2) + TAGS
 ok(any("안쪽 선" in x for x in issues(t9, "essay")), "가평 본보기 판(1.8% 선) 초안 → 바꿀 대상")
 s9 = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛집"}, t9) or ""
-ok("thin (about 1.5% of the width)" in s9 and "1.8%" not in s9 and "noodle soup" in s9 and issues(t9[:writer.img_section_span(t9)[0]] + s9 + TAGS, "essay") == [], "가평 본보기 판 → AI 없이 새 흰 매트 문장, 내용 그대로")
+ok("thin and even on the top, left and right (about 2% of the width, never more than 3%)" in s9 and "1.8%" not in s9 and "noodle soup" in s9 and issues(t9[:writer.img_section_span(t9)[0]] + s9 + TAGS, "essay") == [], "가평 본보기 판 → AI 없이 새 흰 매트 문장, 내용 그대로")
 # 대표(#1)는 모든 포맷에서 맨 위 띠 없음 · 흰 매트는 얇은 테두리 97%·1.5%(호규상 12/1 "대표이미지의 포맷이 언제 위에 차콜 띠를…", "언제부터 … 테두리가 저렇게 두꺼웠어???")
 _bandlead = writer._frame_piece("A 공통 앞") + " Title '12월 세금' with a bar chart. Source '자료: 국세청(2026. 12. 1.)'. " + writer._frame_piece("공통 뒤(모든 꼴)")
 _bl1 = H + "[📸 이미지 #1: 대표]\n~~~\n" + _bandlead + "\n~~~\n\n" + "".join(f"[📸 이미지 #{k}: 섹션]\n~~~\n{GOOD}\n~~~\n\n" for k in (2, 3))
@@ -117,11 +117,13 @@ ok(_s1 and "full-width mustard band" not in writer.prompt_blocks(_s1)[0], "옛 �
 t10 = TRAVB + sec([LEADT] + [writer.OLD_T2_V233 + " The photograph: a steaming bowl of Korean knife-cut noodle soup. " + writer._frame_piece("공통 뒤(모든 꼴)")] * 2) + TAGS
 ok(any("92%" in x or "얇은 테두리" in x for x in issues(t10, "essay")), "v233 판(사진 92%) 초안 → 바꿀 대상")
 s10 = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛집"}, t10) or ""
-ok("thin (about 1.5% of the width)" in s10 and "about 1.5% of the width" in s10 and "thicker at the bottom" in s10 and "92%" not in s10 and "noodle soup" in s10, "v233 판 → 얇은 테두리 문장(97%·1.5%·아래 8%), 내용 그대로")
+ok("thin and even on the top, left and right (about 2% of the width, never more than 3%)" in s10 and "about 2% of the width" in s10 and "never more than 3%" in s10
+   and "thicker at the bottom" in s10 and "92%" not in s10 and "noodle soup" in s10, "v233 판 → 얇은 테두리 문장(96%·위좌우 2%·아래 8%), 내용 그대로")
 t11 = TRAVB + sec([LEADT] + [writer.OLD_T2_V244 + " The photograph: a steaming bowl of Korean knife-cut noodle soup. " + writer._frame_piece("공통 뒤(모든 꼴)")] * 2) + TAGS
 ok(any("옛 여백" in x or "얇은 테두리" in x for x in issues(t11, "essay")), "v244 판(아래 6%) 초안 → 바꿀 대상(호규상 12/1 \"아래만 8%로\")")
 s11 = writer.reframe_prompts_offline({"style": "essay", "keyword": "성수동 맛집"}, t11) or ""
-ok("thin (about 1.5% of the width)" in s11 and "about 1.5% of the width" in s11 and "thicker at the bottom" in s11 and "about 6% of the height" not in s11 and "noodle soup" in s11, "v244 판 → 아래 8% 문장(위좌우 1.5%·97% 그대로), 내용 그대로")
+ok("thin and even on the top, left and right (about 2% of the width, never more than 3%)" in s11 and "about 2% of the width" in s11 and "never more than 3%" in s11
+   and "thicker at the bottom" in s11 and "about 6% of the height" not in s11 and "noodle soup" in s11, "v244 판 → 아래 8% 문장(위좌우 2%·96% 그대로), 내용 그대로")
 # 대표 문구·칩(호규상 12/1 "제목이 저게 뭐야": 남이 쓴 잘린 제목 '…동해의'·순번 '01'이 대표에 들어감)
 _cut = LEADT.replace("The chip reads '3곳'. The title reads '성수동 칼국수 맛집'.", "The chip reads '01'. The title reads '북적임은 두고 떠나는 동해의'.")
 _ci = issues(TRAVB + sec([_cut, tp, tp]) + TAGS, "essay")
@@ -303,6 +305,14 @@ for _b in ("A 공통 앞", "G 공통 앞"):
     _p = writer._frame_piece(_b)
     ok(all(x in _p for x in ("slim full-width mustard band about 6–7% of the image height", "at least 6–8% of the image height completely empty below the source line", "crisp, flat and razor-sharp")), f"{_b}: 띠 6~7%·하단 여백 6~8%·초선명 문장")
 ok("wide 3:2 layout" in writer._frame_piece("A 공통 앞"), "A 공통 앞: 3~4행은 가로 3:2 콤팩트")
+# 여행·맛집 흰 매트(2026-12-17 호규상 "좌, 우, 상 테두리는 너무 두꺼워"): 위좌우 얇고 균일 2%(3% 넘지 않게)·사진 96%·아래 8%(10% 넘지 않게)·아래 설명 한 줄
+for _n in ("T2 공통 앞", "T2 대표 앞"):
+    _t2 = writer._frame_piece(_n)
+    ok(all(x in _t2 for x in ("about 96% of the image width", "thin and even on the top, left and right (about 2% of the width, never more than 3%)",
+                             "thicker at the bottom (about 8% of the width, never more than 10%)")), f"{_n}: 흰 테두리 위좌우 2%·아래 8%·사진 96%")
+ok(writer.NEW_T2_BORDER in writer._frame_piece("T2 공통 앞"), "NEW_T2_BORDER = 새 흰 테두리 문장")
+_js = open(os.path.join(ROOT, "static", "app.js"), encoding="utf-8").read()
+ok("photo: 0.96, side: 0.02, bottom: 0.08" in _js, "app.js 흰 테두리 다시 붙이기 = 사진 96%·위좌우 2%·아래 8%")
 ok("약 6~7%의 슬림 띠" in writer.image_frame() and "120px" not in writer.image_frame() and "6~8% 이상 빈 여백" in writer.image_frame(), "띠·여백 지시는 px가 아니라 비율(%)로 적음")
 
 ok(len(_bl) == 1 and all(h in _bl[0] for h in ("#FFFFFF", "#2B2B2B", "#E2A72A", "#1F4E79", "#1F7A8C", "#FFF4D6", "#C8C8C8", "about 6–7% of the image height")) and "about 11%" not in _bl[0], "BASE 사본: 배색이 그림 틀과 같고 띠는 슬림 6~7%(호규상 12/17)")
@@ -497,8 +507,8 @@ _FP = writer._frame_piece
 FORMAT_TABLE = [
     ("정보·읽을거리·할인", _FP("A 대표 앞"), ["Wide 16:9 image", "Tone:", "attention-grabbing phrase", "contemporary editorial cover", "Place the type freely", "do not default to a text block in the upper-left corner", "Flat, clean letters", "never cut off", "exactly as written in the body", "central square"], ["small tag", "full-width mustard band about", "small mustard badge", "scene frame", "Square 1:1", "clean outline", "dense and energetic", "video thumbnail"],
                           _FP("A 공통 앞"), ["full-width mustard band", "#FFFFFF"], ["small tag"]),
-    ("여행·맛집", _FP("T2 대표 앞"), ["white border reaches the edges", "thin (about 1.5% of the width)", "thicker at the bottom", "contemporary editorial cover", "Place the type freely", "do not default to a text block in the upper-left corner", "Regular", "not handwriting", "never cut off or truncated", "condenses the whole post title", "central square"], ["small tag", "full-width mustard band about", "hairline", "1.8%", "92%", "deep navy pill", "Left-aligned magazine layout", "starting about 7% of the image width"],
-                 _FP("T2 공통 앞"), ["white border reaches the edges", "only the photograph", "thin (about 1.5% of the width)", "thicker at the bottom", "caption sits centered", "about 8% of the width"], ["four outer edges", "shadow", "hairline", "1.8%", "92%", "small tag", "98%", "about 1% of the width", "about 6% of the height"]),
+    ("여행·맛집", _FP("T2 대표 앞"), ["white border reaches the edges", "thin and even on the top, left and right (about 2% of the width, never more than 3%)", "thicker at the bottom", "contemporary editorial cover", "Place the type freely", "do not default to a text block in the upper-left corner", "Regular", "not handwriting", "never cut off or truncated", "condenses the whole post title", "central square"], ["small tag", "full-width mustard band about", "hairline", "1.8%", "92%", "deep navy pill", "Left-aligned magazine layout", "starting about 7% of the image width"],
+                 _FP("T2 공통 앞"), ["white border reaches the edges", "only the photograph", "thin and even on the top, left and right (about 2% of the width, never more than 3%)", "thicker at the bottom", "caption sits centered", "about 8% of the width"], ["four outer edges", "shadow", "hairline", "1.8%", "92%", "small tag", "98%", "about 1% of the width", "about 6% of the height"]),
     ("문화·컨셉", _FP("G 대표 앞"), ["Wide 16:9 image", "Tone:", "attention-grabbing phrase", "contemporary editorial cover", "Place the type freely", "never cut off"], ["small tag", "full-width mustard band about", "small mustard badge", "Square 1:1", "clean outline", "dense and energetic"],
                  _FP("G 공통 앞"), ["full-width mustard band", "scene frame"], ["small tag"]),
     ("그림만", writer.IMG_FORMAT_NOTE["pure"], ["No text, no letters, no numbers, no logos, no watermark"], ["Noto Sans KR(", "띠를 넣"], writer.IMG_FORMAT_NOTE["pure"], ["No text, no letters"], []),
