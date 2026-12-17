@@ -424,6 +424,12 @@ ok(not any("시각 요소" in x for x in writer.image_prompt_issues(sec([_g] * 3
 _c = writer._frame_piece("A 공통 앞").replace("[분류] · [주제]", "일상 정보 · 세금") + " Below the band, three equal rounded white cards in one row, each with a deep blue #1F4E79 header strip with white text and a white line icon, a small bar chart and a box in #FFF4D6; source '자료: 한국거래소(2026. 11. 30.)'. " + writer._frame_piece("공통 뒤(모든 꼴)")
 ok(not writer.image_prompt_issues(sec([_c] * 3), "info", None, lang=True), "진한 파랑 머리띠 흰 글자 → 통과 " + str(writer.image_prompt_issues(sec([_c] * 3), "info", None, lang=True)[:1]))
 ok(any("흰 글자" in x for x in writer.image_prompt_issues(sec([_c.replace("deep blue #1F4E79 header strip with white text", "mustard header strip with white text")] * 3), "info", None, lang=True) or []), "겨자 머리띠 흰 글자 → 여전히 실패")
+# 흐림 낱말(호규상 12/17 Gemini 글 참고 "필요한 것만 취해"): 장면에 cinematic·bokeh·얕은 심도 → 걸림, 'no blur, no bokeh'처럼 막는 말·틀 문장은 안 걸림
+_bl = writer.image_prompt_issues(sec([_c.replace("Below the band,", "Below the band, a cinematic misty photo with shallow depth of field and soft bokeh;")] * 3), "info", None, lang=True) or []
+ok(any("흐림 낱말" in x and "cinematic" in x and "bokeh" in x for x in _bl), "장면에 흐림 낱말(cinematic·misty·shallow depth·bokeh) → 걸림 " + str([x for x in _bl if "흐림" in x][:1]))
+ok(not any("흐림 낱말" in x for x in writer.image_prompt_issues(sec([_c.replace("Below the band,", "Below the band, a sharp photo with no blur, no bokeh, no blurred background and no soft focus or glow;")] * 3), "info", None, lang=True) or []), "막는 말(no blur·no bokeh·no soft focus) → 안 걸림")
+ok(all(not writer.BLUR_WORDS.findall(writer.BLUR_NEG.sub(" ", writer._frame_piece(k))) for k in ("공통 앞", "A 공통 앞", "G 공통 앞", "A 대표 앞", "G 대표 앞", "T2 공통 앞", "T2 대표 앞")), "틀 문장에는 흐림 낱말 0곳")
+ok(all("sharp focus from front to back" in writer._frame_piece(k) and "soft background" not in writer._frame_piece(k) and "real depth" not in writer._frame_piece(k) for k in ("A 대표 앞", "G 대표 앞", "T2 공통 앞", "T2 대표 앞")), "사진 문장 = 앞뒤 선명한 초점·배경 흐림 없음(real depth·soft background 0곳)")
 
 # 남색: 카드 머리띠 같은 부분 면은 통과, 그림 바탕 전체만 실패(허브 a3a12e2)
 _KO = GOOD + " 카드 머리띠는 남색 면에 흰 그림 기호."
