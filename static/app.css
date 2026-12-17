@@ -1509,7 +1509,7 @@ dialog .mine-body > * { min-width: 0; }  /* 격자 칸이 긴 글자 때문에 �
 /* v64: 집·회사 같이 쓰기 */
 .sync-box { margin: 10px 0 12px; border: var(--bw) solid var(--ink); background: #F3F8FF; padding: 12px 14px; }
 .sync-box input { border: var(--bw) solid var(--rule); padding: 8px 10px; font: 13px/1.4 var(--sans); box-sizing: border-box; }
-.other-pc { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 65; background: #1F2937; color: #fff; padding: 8px 14px; font-size: 12.5px; max-width: calc(100vw - 32px); }
+.other-pc { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 65; background: #1F2937; color: #fff; padding: 8px 14px; font-size: 12.5px; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }  /* width: max-content — 예전엔 휴대폰에서 화면 절반 폭으로 접혀 5줄이 됐음 */
 
 /* ================= v65 리모델링: 한 가지 규칙으로 정리 ================= */
 :root { --w: 1440px; }

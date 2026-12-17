@@ -2423,7 +2423,10 @@ function renderSync() {
   let bar = $("#otherPcBar");
   if (s.others?.length) {
     if (!bar) { bar = document.createElement("div"); bar.id = "otherPcBar"; bar.className = "other-pc"; document.body.appendChild(bar); }
-    bar.textContent = `다른 PC(${s.others.join(", ")})에서도 키워드 플래너가 켜져 있어요 · 자동 분석·자동 초안은 그 PC에서만 돌아요`;
+    // 예전엔 늘 "그 PC에서만 돌아요"라고 써서 이 PC가 맡고 있어도 다른 PC가 맡는 것처럼 보였음(호규상 12/17 "둘 중에 뭐가 우선인데?") → 실제로 맡은 PC 이름을 씀
+    const nm = h => h === s.host ? `이 PC(${h})` : h;
+    const job = !s.lead_ai || s.lead_ai === s.lead ? `자동 분석·아침 글 담당: ${nm(s.lead)}` : `자동 분석 담당: ${nm(s.lead)} · 아침 글·자동 초안 담당: ${nm(s.lead_ai)}`;
+    bar.textContent = `다른 PC(${s.others.join(", ")})도 켜져 있어요 · 두 PC 모두 그대로 쓰면 돼요 · ${job}`;
   } else if (bar) bar.remove();
 }
 async function syncGo(body) {

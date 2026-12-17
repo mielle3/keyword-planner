@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-332"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-333"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3671,7 +3671,7 @@ def app_state():
             "update": {k: _update[k] for k in ("latest", "notes", "available", "error")},
             "editor_fs": cfg.get("editor_fs") or {"body": 16, "heading": 19, "small": 13},
             "sync": {"data_dir": str(DATA), "local": str(DATA) == str(local_data_dir()), "gdrive": str(gdrive_dir() or ""), "missing": SHARED_MISSING,
-                     "host": HOST, "others": other_hosts()},
+                     "host": HOST, "others": other_hosts(), "lead": lead_host(), "lead_ai": lead_host(need_ai=True)},  # 자동 작업을 실제로 맡은 PC(호규상 12/17 "문구 고쳐")
             "auto": {"startup": bool(startup_shortcut_path() and startup_shortcut_path().exists()),
                      "windows": os.name == "nt", "hours": cfg.get("auto_refresh_hours", 4),
                      "drafts_per_day": cfg.get("auto_draft_per_day", 0),
@@ -5344,24 +5344,24 @@ def heartbeat_loop():
         time.sleep(60)
 
 
-def i_lead(need_ai=False):
-    """집·회사 PC가 같은 폴더를 쓸 때 자동 작업을 맡을 PC 한 대 고르기.
-    켜져 있는 PC 중(AI 작업이면 AI가 연결된 PC 중) 이름순 첫 PC가 맡음 → 둘 다 켜져 있어도 한 대는 반드시 실행."""
-    alive = []
+def lead_host(need_ai=False):
+    """집·회사 PC가 같은 폴더를 쓸 때 자동 작업을 맡을 PC 이름.
+    켜져 있는 PC 중(AI 작업이면 AI가 연결된 PC 중) 이름순 첫 PC가 맡음 → 둘 다 켜져 있어도 한 대는 반드시 실행. 맡을 PC가 없으면 ""."""
+    hosts = {}
     try:
         for f in (DATA / "running").glob("*.json"):
             d = json.loads(f.read_text(encoding="utf-8"))
             if time.time() - float(d.get("at", 0)) < 180 and d.get("host"):
-                alive.append((d["host"], bool(d.get("ai"))))
+                hosts[d["host"]] = bool(d.get("ai"))
     except Exception:
         pass
-    me_ai = bool(ai_ready(load_config())) if need_ai else True
-    if need_ai and not me_ai:
-        return False
-    cands = sorted(h for h, ai in alive if (ai or not need_ai)) or [HOST]
-    if HOST not in cands:
-        cands = sorted(cands + [HOST])
-    return cands[0] == HOST
+    hosts[HOST] = bool(ai_ready(load_config())) if need_ai else True  # 이 PC는 지금 상태로
+    cands = sorted(h for h, ai in hosts.items() if ai or not need_ai)
+    return cands[0] if cands else ""
+
+
+def i_lead(need_ai=False):
+    return lead_host(need_ai) == HOST
 
 
 def other_hosts():
