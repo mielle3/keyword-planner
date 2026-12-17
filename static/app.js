@@ -3118,15 +3118,33 @@ function findPhoto(img) {  // 흰 바탕이 아닌 가장 큰 덩어리(사진)�
   let [y0, y1] = run(rows, 0.3);
   const cols = new Float32Array(W); for (let x = 0; x < W; x++) { let n = 0; for (let y = y0; y <= y1; y++) n += off((y * W + x) * 4); cols[x] = n / Math.max(1, y1 - y0 + 1); }
   let [x0, x1] = run(cols, 0.3);
-  // 가장자리의 그림자·선(한 줄 전체가 고른 회색)은 사진이 아니므로 안쪽으로 깎음(각 변 최대 2%)
-  const flat = (pts) => { let s = 0, s2 = 0; for (const i of pts) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; s += v; s2 += v * v; } const n = pts.length, m = s / n; return Math.sqrt(Math.max(0, s2 / n - m * m)) < 7; };
   const rowPts = (y) => { const a = []; for (let x = x0; x <= x1; x += 2) a.push((y * W + x) * 4); return a; };
   const colPts = (x) => { const a = []; for (let y = y0; y <= y1; y += 2) a.push((y * W + x) * 4); return a; };
+  // 사진 바탕이 흰색에 가까운 그림(지도 육지 247·246·242 등)은 위 '흰색 아닌 점' 판정에서 흰 매트로 잘못 빠져, 색이 있는 일부(바다)만 사진으로 남았음
+  // (호규상 12/17 속초 위치 개념도 "왜 위 아래로 잘리는거야? … 서울만 나오면 되는거야?" — 2000×2000 지도가 875×1816 바다 띠로 잘림)
+  // → 찾은 상자를 바깥으로 넓혀, 순백 매트(250 이상 · 97% 넘게)가 나오는 줄에서 멈춤. 사진 둘레 그림자·흰 카드(3겹)도 순백 매트에서 멈춤
+  const pure = (pts) => { let n = 0; for (const i of pts) if (Math.min(d[i], d[i + 1], d[i + 2]) >= 250) n++; return n / pts.length >= 0.97; };
+  const b0 = [y0, y1, x0, x1];
+  for (let grow = true; grow;) {
+    grow = false;
+    while (y0 > 0 && !pure(rowPts(y0 - 1))) { y0--; grow = true; }
+    while (y1 < H - 1 && !pure(rowPts(y1 + 1))) { y1++; grow = true; }
+    while (x0 > 0 && !pure(colPts(x0 - 1))) { x0--; grow = true; }
+    while (x1 < W - 1 && !pure(colPts(x1 + 1))) { x1++; grow = true; }
+  }
+  // 몇 줄만 넓어진 변은 사진이 아니라 사진 둘레 옅은 그림자 → 그 변은 처음 찾은 자리로 되돌림(그림자는 아래에서 깎음). 사진 내용이면 폭의 1.5%보다 훨씬 넓게 이어짐
+  const small = Math.round(W * 0.015), grew = [b0[0] - y0 > small, y1 - b0[1] > small, b0[2] - x0 > small, x1 - b0[3] > small];
+  if (!grew[0]) y0 = b0[0]; if (!grew[1]) y1 = b0[1]; if (!grew[2]) x0 = b0[2]; if (!grew[3]) x1 = b0[3];
+  // 가장자리의 그림자·선(한 줄 전체가 고른 회색)은 사진이 아니므로 안쪽으로 깎음(각 변 최대 2%) — 순백 매트까지 넓힌 변은 이미 매트 바로 안이라 깎지 않음(밝은 지도 바탕을 깎지 않게)
+  const flat = (pts) => { let s = 0, s2 = 0; for (const i of pts) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; s += v; s2 += v * v; } const n = pts.length, m = s / n; return Math.sqrt(Math.max(0, s2 / n - m * m)) < 7; };
   const lim = Math.round(Math.max(W, H) * 0.02);
-  for (let k = 0; k < lim && y1 - y0 > 10 && flat(rowPts(y0)); k++) y0++;
-  for (let k = 0; k < lim && y1 - y0 > 10 && flat(rowPts(y1)); k++) y1--;
-  for (let k = 0; k < lim && x1 - x0 > 10 && flat(colPts(x0)); k++) x0++;
-  for (let k = 0; k < lim && x1 - x0 > 10 && flat(colPts(x1)); k++) x1--;
+  // 바로 안쪽 줄과 밝기가 같은 고른 줄(지도 가장자리 바다·육지처럼 사진 내용)은 깎지 않음 — 그림자·선은 줄마다 밝기가 바뀜
+  const mean = (pts) => { let s = 0; for (const i of pts) s += d[i] + d[i + 1] + d[i + 2]; return s / pts.length / 3; };
+  const edgeRow = (a, b) => flat(a) && Math.abs(mean(a) - mean(b)) > 1;
+  if (!grew[0]) for (let k = 0; k < lim && y1 - y0 > 10 && edgeRow(rowPts(y0), rowPts(y0 + 1)); k++) y0++;
+  if (!grew[1]) for (let k = 0; k < lim && y1 - y0 > 10 && edgeRow(rowPts(y1), rowPts(y1 - 1)); k++) y1--;
+  if (!grew[2]) for (let k = 0; k < lim && x1 - x0 > 10 && edgeRow(colPts(x0), colPts(x0 + 1)); k++) x0++;
+  if (!grew[3]) for (let k = 0; k < lim && x1 - x0 > 10 && edgeRow(colPts(x1), colPts(x1 - 1)); k++) x1--;
   return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, W, H };
 }
 async function rematImage(img, caption) {

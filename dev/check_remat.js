@@ -106,6 +106,22 @@ const PORT = 8899;
     rep.push(line); console.log(line);
     fs.writeFileSync(path.join(OUT, `${c.name}_후.png`), Buffer.from(r.outUrl.split(",")[1], "base64"));
   }
+  // 실제 Gemini 흰 매트 그림(호규상 12/17 속초 글): 육지가 흰색에 가까운 지도(247·246·242)가 바다 띠만 남게 잘렸음 → 사진(지도) 전체가 남는지, 설명 글자 크기가 같은지
+  const REAL = [["1217_sokcho_map.webp", "속초 위치 개념도 · 강원특별자치도", [1798, 1734]], ["1217_sokcho_boat.webp", "아바이마을 갯배와 수로 · 속초 청호동", [1868, 1134]]];
+  for (const [f, cap, [ew, eh]] of REAL) {
+    const b64 = fs.readFileSync(path.join(__dirname, "real_mats", f)).toString("base64");
+    const r = await pg.evaluate(async ([b, cap]) => {
+      const img = new Image(); img.src = "data:image/webp;base64," + b; await img.decode();
+      const out = await window.rematImage(img, cap), W = out.canvas.width, H = out.canvas.height, d = out.canvas.getContext("2d").getImageData(0, 0, W, H).data;
+      let y0 = -1, y1 = -1; for (let y = out.side + out.ph; y < H; y++) { let ink = false; for (let x = 0; x < W && !ink; x++) { const i = (y * W + x) * 4; ink = Math.max(d[i], d[i + 1], d[i + 2]) < 170; } if (ink) { if (y0 < 0) y0 = y; y1 = y; } }
+      return { W, H, src: out.src, capH: y1 - y0 + 1, outUrl: out.canvas.toDataURL("image/png") };
+    }, [b64, cap]);
+    const okW = Math.abs(r.src.w - ew) <= ew * 0.02 && Math.abs(r.src.h - eh) <= eh * 0.02;
+    const line = `${okW ? "✓" : "✗"} 실제_${f}: 찾은 사진 ${r.src.w}×${r.src.h} (실측 ${ew}×${eh}, ±2%)`;
+    if (!okW) fail++; rep.push(line); console.log(line);
+    CAPH["실제_" + f] = r.capH / r.W;
+    fs.writeFileSync(path.join(OUT, `실제_${f}_후.png`), Buffer.from(r.outUrl.split(",")[1], "base64"));
+  }
   // 설명 글자 크기 = 그림 폭 대비 같음(블로그는 폭을 맞춰 보여 줌 · 호규상 12/2): 가로·세로·정사각 그림의 글자 높이/폭 비가 서로 10% 안
   const ratios = Object.entries(CAPH).map(([k, v]) => [k, v]);
   const mx = Math.max(...ratios.map(x => x[1])), mn = Math.min(...ratios.map(x => x[1]));
