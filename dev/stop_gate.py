@@ -26,7 +26,10 @@ TESTS = [([sys.executable, "dev/check_images.py"], "그림·글 검사 시험"),
          ([sys.executable, "dev/check_wp_image.py"], "워드프레스 그림 카드: 넣은 그림 바로 올리기·다 모이면 발행(호규상 12/17)"),
          ([sys.executable, "-m", "py_compile", "writer.py", "app.py"], "파이썬 문법"),
          (["node", "--check", "static/app.js"], "app.js 문법"),
-         (["node", "dev/check_paste.js"], "서식 복사에 인용 상자 없음·번호 소제목 모두 19(호규상 12/3)")]
+         (["node", "dev/check_paste.js"], "서식 복사에 인용 상자 없음·번호 소제목 모두 19(호규상 12/3)"),
+         (["node", "dev/check_wm.js"], "그림 넣기: 흰 띠만 자르기·띠 두께·글자 크기(호규상 12/17)"),
+         (["node", "dev/check_remat.js"], "여행·맛집 흰 테두리 다시 맞추기(호규상 12/17)"),
+         (["node", "dev/check_real.js"], "실제 그림 고정 시험: 호규상이 보낸 그림으로 띠 10%·#F4C430·글자 크기·내용 그대로(호규상 12/17 \"고정 시험 추가\")")]
 
 
 def last_assistant_text(path):
