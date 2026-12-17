@@ -137,11 +137,12 @@ const PORT = 8898;
       const before = ink(cv);
       const sx = c.W - 100, sy = c.H - 100; g.fillStyle = "#D2B4F0"; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? 6 : 17; g.lineTo(sx + rr * Math.cos(a), sy + rr * Math.sin(a)); } g.closePath(); g.fill();
       const img = new Image(); await new Promise(o => { img.onload = o; img.src = cv.toDataURL("image/png"); });
-      const out = window.wmCropLead(img, c.fin, false);
-      return { before, after: ink(out.canvas), meas: out.meas, outUrl: out.canvas.toDataURL("image/png") };
+      const texts = { src: "Source: Oak Valley (2026. 12. 17.) gjpqy" }; await window.figFonts(texts);  // 실제 초안처럼 '그림 글자' 줄의 출처 문구를 넘김
+      const out = window.wmCropLead(img, c.fin, false, { texts });
+      return { before, after: ink(out.canvas), meas: out.meas, redraw: !!out.src.srcLine?.redraw, outUrl: out.canvas.toDataURL("image/png") };
     }, c);
     const a = r.after, b = r.before, asp = (a.w / a.h) / (b.w / b.h), rel = a.h / a.W;
-    const ck = [["글자 아랫부분 안 잘림(가로세로 비 그대로)", Math.abs(asp - 1) < 0.08, `비 ${asp.toFixed(3)}`], ["자료 줄 아래 여백 있음", a.bottom >= 4, `${a.bottom}px`],
+    const ck = [r.redraw ? ["글자를 키우지 않고 새로 씀(선명)", /새로 씀/.test(r.meas), "새로 씀"] : ["글자 아랫부분 안 잘림(가로세로 비 그대로)", Math.abs(asp - 1) < 0.08, `비 ${asp.toFixed(3)}`], ["자료 줄 아래 여백 있음", a.bottom >= 4, `${a.bottom}px`],
                 ["자료 줄 글자 높이 = 너비의 2%(±0.2)", Math.abs(rel - 0.02) <= 0.002, `${(rel * 100).toFixed(2)}%`]];
     const bad = ck.filter(x => !x[1]); fail += bad.length; blocks.push(rel);
     const line = `${bad.length ? "✗" : "✓"} ${c.name}: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
@@ -167,7 +168,8 @@ const PORT = 8898;
       g.fillStyle = c.teal ? "#FFFFFF" : "#2B2B2B"; g.font = `bold ${Math.round(bh * 0.4)}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Loan · Compare", c.W / 2, bh / 2);
       g.fillStyle = "#1F4E79"; g.fillRect(c.W * 0.06, keep * 0.3, c.W * 0.88, keep * 0.5);
       const img = new Image(); await new Promise(o => { img.onload = o; img.src = cv.toDataURL("image/png"); });
-      const out = window.wmCropLead(img, c.fin, false), W = out.canvas.width, H = out.canvas.height, d = out.canvas.getContext("2d").getImageData(0, 0, W, H).data;
+      const texts = { band: "Loan · Compare" }; await window.figFonts(texts);
+      const out = window.wmCropLead(img, c.fin, false, { texts }), W = out.canvas.width, H = out.canvas.height, d = out.canvas.getContext("2d").getImageData(0, 0, W, H).data;
       const bc = [parseInt(BC.slice(1, 3), 16), parseInt(BC.slice(3, 5), 16), parseInt(BC.slice(5, 7), 16)];
       const isB = i => Math.max(Math.abs(d[i] - bc[0]), Math.abs(d[i + 1] - bc[1]), Math.abs(d[i + 2] - bc[2])) <= 30;
       let band = 0; while (band < H && isB((band * W + 5) * 4)) band++;  // 왼쪽 가장자리 열에서 띠 두께
@@ -229,6 +231,26 @@ const PORT = 8898;
                 ["네이버 경로는 그대로(안 자름)", r.navCut === 0 && r.navH === c.H, `${r.navH}px`]];
     const bad = ck.filter(x => !x[1]); fail += bad.length;
     const line = `${bad.length ? "✗" : "✓"} ${c.name}: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
+    rep.push(line); console.log(line);
+  }
+  // 흐림(호규상 12/17 "하단의 설명글자들도 흐리고"): 작게 그린 자료 줄(13px) → 새로 쓴 글자가 그림째 키운 글자보다 선명해야 함 · 문구가 없으면 10%까지만 키움
+  {
+    const r = await pg.evaluate(async () => {
+      const W = 832, H = 1248, keep = 1040, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+      g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, H); g.fillStyle = "#1F4E79"; g.fillRect(50, 150, 730, 600);
+      g.fillStyle = "#555555"; g.font = "13px sans-serif"; g.fillText("자료: 국민연금공단 (2026. 12. 17.)", 50, keep - 40);
+      const t = "자료: 국민연금공단 (2026. 12. 17.)"; await window.figFonts({ src: t });
+      const blur = c => { const w = c.width, h = c.height, d = c.getContext("2d").getImageData(0, 0, w, h).data; let mid = 0, solid = 0;
+        for (let y = h - Math.round(w * 0.06); y < h; y++) for (let x = 0; x < w; x++) { const v = d[(y * w + x) * 4]; if (v < 110) solid++; else if (v < 235) mid++; } return { mid, solid, r: mid / Math.max(1, solid) }; };
+      const cvs = () => { const c = document.createElement("canvas"); c.width = W; c.height = keep; c.getContext("2d").drawImage(cv, 0, 0); return c; };
+      const up = window.srcLineFit(cvs(), ""), nw = window.srcLineFit(cvs(), t);
+      return { upSc: up.info.sc, upH: up.info.tgt, nwH: nw.info.tgt, upB: blur(up.canvas), nwB: blur(nw.canvas), meas: nw.meas };
+    });
+    const ck = [["새로 쓴 글자 높이 = 너비의 2%(±0.2)", Math.abs(r.nwH / 832 - 0.02) <= 0.002, `${(r.nwH / 832 * 100).toFixed(2)}%`],
+                ["새로 쓴 글자가 더 선명(흐린 점 비율이 낮음)", r.nwB.r < r.upB.r * 0.8, `흐린 점/진한 점 ${r.nwB.r.toFixed(2)} (키운 글자 ${r.upB.r.toFixed(2)})`],
+                ["문구가 없으면 10%까지만 키움", r.upSc <= 1.1 + 1e-9, `${r.upSc.toFixed(2)}배`]];
+    const bad = ck.filter(x => !x[1]); fail += bad.length;
+    const line = `${bad.length ? "✗" : "✓"} 자료줄_흐림_832x1248_글자13: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
     rep.push(line); console.log(line);
   }
   // v327 버그 막기(12/17): 16:9보다 7% 넘게 세로로 긴 대표 → 가로로 6%만 늘리고 나머지는 좌우 여백(그림이 찌그러지지 않음)

@@ -1487,7 +1487,8 @@ function imagePrompts(md) {
     const para = p.split("\n").slice(1).filter(x => x.trim() && !/^\s*(?:-\s|▶|\[📸|\*\*\s*\d)/.test(x)).join("\n");
     const what = (p.match(/-\s*담을 내용:\s*(.+)/) || p.match(/-\s*(?:대표할 내용|핵심 메시지):\s*(.+)/) || [, ""])[1].trim();
     const ko = (p.match(/-\s*(?:이미지 속 한글|카드 문구):\s*(.+)/) || [, ""])[1].trim();
-    return { head, what, ko, prompt: (fence ? fence[1] : line ? line[1] : para).trim() };
+    const glyph = (p.match(/-\s*그림 글자:\s*(.+)/) || [, ""])[1].trim();  // 띠·자료 줄을 선명하게 다시 쓸 때 씀(figTexts)
+    return { head, what, ko, glyph, prompt: (fence ? fence[1] : line ? line[1] : para).trim() };
   }).filter(x => x.prompt);
 }
 function visitBarHTML(d) {
@@ -2742,7 +2743,8 @@ async function wpAutoRun(did) {
       if (matOn) return { r: await rematImage(img, captionOf(ps[i].prompt)), clean: true };
       const fin = wmFinal(ps[i].prompt);
       if (!fin) throw new Error(`그림 #${i + 1} 지시문에 맨 아래 흰 띠 문장이 없어 워터마크를 자를 수 없어요 · 초안 '전체 수정 → 이미지 프롬프트 전체 새로 쓰기' 뒤 다시 눌러 주세요`);
-      const r = wmCropLead(img, fin, i === 0);
+      const texts = figTexts(ps[i].glyph); await figFonts(texts);
+      const r = wmCropLead(img, fin, i === 0, { texts });
       return { r, clean: r.wmOk && !r.busy };
     };
     const shaped = [];  // 모든 그림을 먼저 다듬어 확인한 뒤에 올림(중간에 멈추면 사이트 미디어에 반쪽만 남지 않게)
@@ -3272,9 +3274,10 @@ function wmCropLead(img, fin, lead, opts) {
   if (padY) { g.fillStyle = med(rowPts(0)); g.fillRect(0, 0, ow, Math.ceil(padY * k) + 1); g.fillStyle = med(rowPts(Math.max(0, top - 1))); g.fillRect(0, oh - Math.ceil(padY * k) - 1, ow, Math.ceil(padY * k) + 1); }
   g.imageSmoothingQuality = "high"; g.drawImage(src, sx, sy, sw, sh, padX * k, padY * k, dw * k, (fixed ? oh - 2 * padY * k : dh * k));  // src = 걸친 줄의 흰 점을 칠한 원본
   const cut = H - top;
-  const bf = fixed ? null : bandFit(c);  // 본문 그림: 맨 위 띠 두께·띠 글자를 그림 너비에 맞춘 같은 크기로(호규상 12/17)
+  const tx = (opts && opts.texts) || {};
+  const bf = fixed ? null : bandFit(c, tx.band);  // 본문 그림: 맨 위 띠 두께·띠 글자를 그림 너비에 맞춘 같은 크기로(호규상 12/17)
   const c2 = bf ? bf.canvas : c;
-  const sl = fixed ? null : srcLineFit(c2);  // 본문 그림: 맨 아래 자료 줄을 그림 너비에 맞춘 같은 크기로(호규상 12/17)
+  const sl = fixed ? null : srcLineFit(c2, tx.src);  // 본문 그림: 맨 아래 자료 줄을 그림 너비에 맞춘 같은 크기로(호규상 12/17)
   const out = sl ? sl.canvas : c2;
   if (bf) mode = [mode, bf.meas].filter(Boolean).join(" · ");
   return { canvas: out, mode: "lead", W: out.width, H: out.height, src: { W, H, keepH: top, cut, band, webCut, padX, padY, srcLine: sl ? sl.info : null, bandMap: bf ? { k: ow / W, bh: bf.bh, th: bf.th } : null },
@@ -3289,7 +3292,31 @@ const SRC_H = 0.02;
 // 지시문은 '그림 높이의 약 11%'라 가로로 긴 그림일수록 블로그(같은 너비)에서 띠·글자가 얇고 작게 보였음 → 띠 = 그림 너비의 BAND_H(정사각 1080에서 119px, 원래 1:1 기준과 같음),
 // 띠 글자 높이 = 너비의 BAND_TXT. 띠 색(겨자·워드프레스 청록)·글자는 Gemini가 그린 그대로 키우거나 줄이고 정렬 그대로. 띠 아래 내용은 한 줄도 자르지 않음.
 const BAND_H = 0.11, BAND_TXT = 0.034;
-function bandFit(c) {
+/* 띠 글자·자료 줄을 그림째 키우면 흐려짐(호규상 12/17 "하단의 설명글자들도 흐리고") → 지시문 '그림 글자' 줄의 같은 문구를 Noto Sans KR로 정해진 크기에 새로 씀.
+   문구가 없으면 예전처럼 옮기되 키우는 것은 10%까지만(줄이는 것은 그대로). */
+const FIT_UP = 1.1;
+function figTexts(glyph) {
+  const g = String(glyph || ""), q = rx => { const m = g.match(rx); return m ? m[1].trim() : ""; };
+  return { band: q(/(?:^|[\/·]\s*)(?:분류\s*)?띠\s*["“]([^"”]+)["”]/), src: q(/출처\s*["“]([^"”]+)["”]/) };
+}
+async function figFonts(t) {  // 글꼴을 먼저 불러 둠(그리기는 동기)
+  try { await Promise.all([t?.band && document.fonts.load(`600 40px "Noto Sans KR"`, t.band), t?.src && document.fonts.load(`400 40px "Noto Sans KR"`, t.src)].filter(Boolean)); } catch {}
+}
+// 글자 잉크 높이(위아래 실제 획)가 inkH가 되는 글꼴 크기
+function fitFont(g, text, weight, inkH, maxW) {
+  g.font = `${weight} 100px "Noto Sans KR"`; const m = g.measureText(text);
+  const ih = (m.actualBoundingBoxAscent || 72) + (m.actualBoundingBoxDescent || 8);
+  let px = 100 * inkH / ih; if (m.width * px / 100 > maxW) px = 100 * maxW / m.width;
+  g.font = `${weight} ${px.toFixed(2)}px "Noto Sans KR"`; return { px, m: g.measureText(text) };
+}
+function inkColor(d, W, x0, y0, x1, y1, bg) {  // 원래 글자 색(획 가운데 점들의 중간값)
+  const a = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = (y * W + x) * 4, k = Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]); if (k > 180) a.push([d[i], d[i + 1], d[i + 2]]); }
+  if (!a.length) return "#2B2B2B";
+  a.sort((p, q) => Math.abs(q[0] - bg[0]) + Math.abs(q[1] - bg[1]) + Math.abs(q[2] - bg[2]) - Math.abs(p[0] - bg[0]) - Math.abs(p[1] - bg[1]) - Math.abs(p[2] - bg[2]));
+  const top = a.slice(0, Math.max(1, Math.ceil(a.length * 0.15)));  // 바탕과 가장 먼 15%(획 가운데) — 가장자리 중간색이 섞이면 글자가 옅어짐
+  return `rgb(${[0, 1, 2].map(j => top.map(v => v[j]).sort((p, q) => p - q)[top.length >> 1]).join(",")})`;
+}
+function bandFit(c, label) {
   const W = c.width, H = c.height, g = c.getContext("2d", { willReadFrequently: true }), d = g.getImageData(0, 0, W, H).data;
   const med = y => { const a = []; for (let x = Math.round(W * 0.02); x < W * 0.98; x += 3) a.push((y * W + x) * 4); return [0, 1, 2].map(k => a.map(i => d[i + k]).sort((p, q) => p - q)[a.length >> 1]); };
   const col = med(1);
@@ -3306,20 +3333,30 @@ function bandFit(c) {
   const hasTxt = tx1 >= tx0 && ty1 >= ty0;
   let ts = 1, tw = 0, tH = 0;
   if (hasTxt) { tw = tx1 - tx0 + 1; tH = ty1 - ty0 + 1; ts = W * BAND_TXT / tH; if (tw * ts > W * 0.9) ts = W * 0.9 / tw; if (tH * ts > th * 0.7) ts = th * 0.7 / tH; }
+  const redraw = hasTxt && !!label && Math.abs(ts - 1) >= 0.06;  // 크기가 다르면 문구를 새로 씀(키우면 흐려짐)
+  if (hasTxt && !redraw) ts = Math.min(ts, FIT_UP);
   if (Math.abs(th - bh) <= Math.max(2, W * 0.004) && (!hasTxt || Math.abs(ts - 1) < 0.06)) return null;  // 이미 맞음
   const o = document.createElement("canvas"); o.width = W; o.height = H - bh + th; const og = o.getContext("2d");
   og.fillStyle = `rgb(${col.join(",")})`; og.fillRect(0, 0, W, th);
   og.imageSmoothingQuality = "high";
   og.drawImage(c, 0, bh, W, H - bh, 0, th, W, H - bh);
-  if (hasTxt) {
+  if (redraw) {
+    const ink = inkColor(d, W, tx0, ty0, tx1, ty1, col), cx = (tx0 + tx1) / 2;
+    const { m } = fitFont(og, label, 600, W * BAND_TXT, W * 0.9);
+    const a = m.actualBoundingBoxAscent, dd = m.actualBoundingBoxDescent, nw = m.width;
+    og.fillStyle = ink; og.textBaseline = "alphabetic";
+    og.fillText(label, Math.abs(cx - W / 2) < W * 0.04 ? (W - nw) / 2 : tx0, (th - (a + dd)) / 2 + a);
+    tH = Math.round(a + dd); ts = 1;
+  }
+  else if (hasTxt) {
     const nw = tw * ts, nh = tH * ts, cx = (tx0 + tx1) / 2;
     const nx = Math.abs(cx - W / 2) < W * 0.04 ? (W - nw) / 2 : tx0;  // 가운데 정렬이면 가운데, 아니면 왼쪽 자리 그대로
     og.drawImage(c, tx0, ty0, tw, tH, nx, (th - nh) / 2, nw, nh);
   }
-  return { canvas: o, bh, th, meas: `맨 위 띠 ${bh}px → ${th}px${hasTxt ? ` · 띠 글자 ${tH}px → ${Math.round(tH * ts)}px` : ""}` };
+  return { canvas: o, bh, th, redraw, meas: `맨 위 띠 ${bh}px → ${th}px${redraw ? ` · 띠 글자 '${label}' ${tH}px로 새로 씀` : hasTxt ? ` · 띠 글자 ${tH}px → ${Math.round(tH * ts)}px` : ""}` };
 }
-window.bandFit = bandFit;
-function srcLineFit(c) {
+window.bandFit = bandFit; window.figTexts = figTexts; window.figFonts = figFonts;
+function srcLineFit(c, text) {
   const W = c.width, H = c.height, g = c.getContext("2d", { willReadFrequently: true }), d = g.getImageData(0, 0, W, H).data;
   const bgAt = y => { const a = []; for (let x = 0; x < W; x += 3) a.push((y * W + x) * 4); return [0, 1, 2].map(k => a.map(i => d[i + k]).sort((p, q) => p - q)[a.length >> 1]); };
   const bg = bgAt(H - 1);
@@ -3339,6 +3376,8 @@ function srcLineFit(c) {
   if (maxRun > W * 0.05) return null;
   const tgt = Math.round(W * SRC_H); let sc = tgt / hb;
   const tw = (x1 - x0 + 1) * sc; if (tw > W * 0.92) sc = W * 0.92 / (x1 - x0 + 1);
+  const redraw = !!text && Math.abs(sc - 1) >= 0.06;  // 크기가 다르면 문구를 새로 씀(키우면 흐려짐 · 호규상 12/17)
+  if (!redraw) sc = Math.min(sc, FIT_UP);
   const padB = Math.round(W * 0.015);
   if (Math.abs(sc - 1) < 0.06) { sc = 1; if (H - 1 - b1 >= padB * 0.6) return { canvas: c, info: { hb, tgt, sc: 1 }, meas: `자료 줄 글자 ${hb}px 그대로(너비의 ${(hb / W * 100).toFixed(1)}%)` }; }  // 크기는 맞는데 맨 아래에 붙었으면 아래 여백만 더함
   const gapK = gap, nh = Math.round(hb * sc);
@@ -3348,8 +3387,15 @@ function srcLineFit(c) {
   og.fillStyle = `rgb(${bg.join(",")})`; og.fillRect(0, 0, W, NH);
   og.drawImage(c, 0, 0, W, keepH, 0, 0, W, keepH);
   const cx = (x0 + x1) / 2, nw = (x1 - x0 + 1) * sc;
-  const nx = Math.abs(cx - W / 2) < W * 0.03 ? (W - nw) / 2 : x1 > W * 0.7 && x0 > W * 0.4 ? x1 + 1 - nw : x0;  // 가운데·오른쪽 정렬이면 그 정렬 그대로
-  og.imageSmoothingQuality = "high"; og.drawImage(c, x0, b0, x1 - x0 + 1, hb, nx, keepH + gapK, nw, nh);
+  const place = w => Math.abs(cx - W / 2) < W * 0.03 ? (W - w) / 2 : x1 > W * 0.7 && x0 > W * 0.4 ? x1 + 1 - w : x0;  // 가운데·오른쪽 정렬이면 그 정렬 그대로
+  if (redraw) {
+    const ink = inkColor(d, W, x0, b0, x1, b1, bg);
+    const { m } = fitFont(og, text, 400, tgt, W * 0.92);
+    const a = m.actualBoundingBoxAscent, dd = m.actualBoundingBoxDescent;
+    og.fillStyle = ink; og.textBaseline = "alphabetic"; og.fillText(text, place(m.width), keepH + gapK + (nh - (a + dd)) / 2 + a);
+    return { canvas: o, info: { hb, tgt: Math.round(a + dd), sc, redraw: true }, meas: `자료 줄 '${text}' 너비의 ${((a + dd) / W * 100).toFixed(1)}% 높이로 새로 씀(원래 ${hb}px)` };
+  }
+  og.imageSmoothingQuality = "high"; og.drawImage(c, x0, b0, x1 - x0 + 1, hb, place(nw), keepH + gapK, nw, nh);
   return { canvas: o, info: { hb, tgt: nh, sc }, meas: sc === 1 ? `자료 줄 아래 여백 ${padB}px 더함` : `자료 줄 글자 ${hb}px → ${nh}px(너비의 ${(nh / W * 100).toFixed(1)}%)` };
 }
 window.srcLineFit = srcLineFit;
@@ -3384,7 +3430,8 @@ async function drawWmFix(i) {
   try {
     const wp = DRAFT && DRAFT.style === "wp";
     // 워드프레스: 흰 띠 없이 온 Gemini 웹 그림도 맨 아래 7%를 잘라 냄, 대표는 지시문에 흰 띠 문장이 없어도 16:9(호규상 12/17)
-    const r = wmCropLead(st.img, wp && +i === 0 && !WM_LEAD[st.fin] ? "16:9" : st.fin, +i === 0, wp ? { web: true } : null); st.r = r;
+    const texts = figTexts((imagePrompts(DRAFT?.text || "")[+i] || {}).glyph); await figFonts(texts);
+    const r = wmCropLead(st.img, wp && +i === 0 && !WM_LEAD[st.fin] ? "16:9" : st.fin, +i === 0, { web: wp, texts }); st.r = r;
     if (wp) return drawWpImg(i, r, st);  // 워드프레스: 대표 1200×675·본문 긴 변 1600px WebP, 이미지 목록의 파일명으로 → 사이트에 올림
     const url = r.canvas.toDataURL("image/png");
     const warn = !r.wmOk ? `<p class="ip-warn">워터마크 자리(오른쪽 아래 가장자리에서 ${WM.near}~${WM.far}px)가 다 가려지지 않았을 수 있어요 — 그림을 확인해 주세요</p>` : r.busy === 1 ? `<p class="ip-warn">Gemini가 맨 아래 흰 띠를 그리지 않아 자르지 못했어요 — 오른쪽 아래에 워터마크가 남아 있어요. Gemini에서 같은 프롬프트로 한 번 더 받아 주세요.</p>` : r.busy === 2 ? `<p class="ip-warn">맨 아래 흰 띠가 얇아(${r.src.band}px) 그만큼만 잘랐어요 — 워터마크 일부가 남았을 수 있어요. 오른쪽 아래를 확인하고, 남았으면 Gemini에서 한 번 더 받아 주세요.</p>` : "";
