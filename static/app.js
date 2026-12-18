@@ -1552,7 +1552,7 @@ document.addEventListener("click", async e => {
 document.addEventListener("click", async e => {  // 초안 화면 대표 그림 스타일 바꾸기: 그 초안 그림 지시문을 다시 씀
   const f = e.target.closest("[data-dvlead]"); if (!f || !DRAFT) return;
   const lead = f.dataset.dvlead; if (lead === (DRAFT.lead_style || "")) return;
-  if (!confirm(`대표 그림을 '${lead ? "가로 일러스트 지도" : "표지(기본)"}'로 바꾸고 이 초안의 그림 지시문을 다시 쓸까요? (본문은 그대로, 되돌리기 가능)`)) return;
+  if (!confirm(`대표 그림을 '${LEAD_NAME[lead] || "자동"}'로 바꾸고 이 초안의 그림 지시문을 다시 쓸까요? (본문은 그대로, 되돌리기 가능)`)) return;
   try { const r = await api("/api/drafts/" + DRAFT.id, { action: "lead_style", lead }); WAIT_JOBS.add(r.job); DQ = r.status; renderDock(); watchDrafts(); toast("그림 지시문을 새 대표 그림으로 쓰는 중이에요"); } catch (err) { toast(err.message); }
 });
 document.addEventListener("click", async e => {  // 초안 화면 그림 포맷 바꾸기: 그 초안 그림 지시문만 그 포맷으로 다시 씀
@@ -1566,12 +1566,13 @@ document.addEventListener("click", async e => {
   try { const r = await api("/api/visit/open", { vid: b.dataset.vopen }); if (!r.opened) { copy(r.path); toast("이 PC에서는 폴더를 바로 열 수 없어 경로를 복사했어요: " + r.path); } }
   catch (err) { toast(err.message); }
 });
+const LEAD_NAME = { "": "자동", cover: "표지", map: "가로 일러스트 지도", course: "일러스트 코스" };
 const LEAD_LATER = `<span class="seg-later" aria-disabled="true" title="대표 그림 꼴은 나중에 추가할 수 있는 자리">추후 추가</span>`;  // 대표 그림 줄 빈칸 = 나중에 꼴을 넣을 자리임을 적어 둠(호규상 12/1 "(추후) 라고 하던지 추후 추가라고 하던지 명시할 것")
 function imgFmtSeg() {  // 그림 포맷 고르기(초안 화면): 자동이면 판정 결과를 함께 보여 줌
   const cur = DRAFT?.img_format || "", auto = guessImg(DRAFT?.keyword || "", DRAFT?.style || "");
   const lead = DRAFT?.lead_style || "";
   const travel = (cur || auto) === "travel", rec = travel && COURSE_RE.test(DRAFT?.text || "");  // 일러스트 코스: 여행·맛집만, 일차가 있으면 추천 표시(기본은 표지 · 허브 IMAGE_CONCEPT 8절)
-  const opts = [["", "표지(기본)"], ["map", "가로 지도"]].concat(travel || lead === "course" ? [["course", "일러스트 코스"]] : []);
+  const opts = [["", `자동(${travel ? "가로 지도" : "표지"})`], ["cover", "표지"], ["map", "가로 지도"]].concat(travel || lead === "course" ? [["course", "일러스트 코스"]] : []);  // 자동 = 여행·맛집은 가로 지도(장소·동선), 그 밖은 표지(호규상 12/18)
   const leadSeg = `<div class="ip-fmt"><span>대표 그림</span><div class="seg" id="dvLead" role="radiogroup" aria-label="대표 그림">${opts.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === lead}" data-dvlead="${k}"${k === "course" && rec ? ' class="rec" title="일차가 있는 여행 글이라 추천"' : ""}>${l}</button>`).join("")}${LEAD_LATER.repeat(5 - opts.length)}</div></div>`;
   return leadSeg + `<div class="ip-fmt"><span>그림 포맷</span><div class="seg" id="dvImg" role="radiogroup" aria-label="그림 포맷">${[["", `자동(${IMG_NAME[auto]})`], ["info", "정보"], ["travel", "여행·맛집"], ["concept", "문화·컨셉"], ["pure", "그림만"]].map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === cur}" data-dvimg="${k}">${l}</button>`).join("")}</div></div>`
     + `<div class="ip-fmt"><span>그림 AI</span><div class="seg" id="dvAi" role="radiogroup" aria-label="그림 AI">${[["gemini", "Gemini용", "아래 흰 띠까지 받아 플래너가 잘라 냄(워터마크 가림)"], ["gpt", "GPT용", "하단 여백 작업 이전 그대로 — 원래 비율, 흰 띠 없음"]].map(([k, l, t]) => `<button type="button" role="radio" aria-checked="${k === imgAi()}" data-dvai="${k}" title="${t}">${l}</button>`).join("")}${LEAD_LATER.repeat(3)}</div></div>`;
@@ -2189,7 +2190,7 @@ function impRender() {
     impRow("iStyle", "글 종류", [["info", "서술"], ["essay", "정보"], ["deal", "할인·구매"], ["culture", "문화"], ["wp", "워드프레스"]], o.style, "is"),
     impRow("iCat", "카테고리", [["", "자동"], ["지수", "지수"], ["교육", "교육"], ["문화", "문화"]], o.cat, "ic"),
     impRow("iImg", "이미지 포맷", [["info", "정보"], ["travel", "여행·맛집"], ["concept", "문화·컨셉"], ["pure", "그림만"]], o.img_format, "ii"),
-    impRow("iLead", "대표 그림", [["", "표지"], ["map", "가로 지도"]].concat(travel ? [["course", "일러스트 코스", { rec: P.auto.course }]] : []), o.lead_style, "il"),
+    impRow("iLead", "대표 그림", [["", "자동"], ["cover", "표지"], ["map", "가로 지도"]].concat(travel ? [["course", "일러스트 코스", { rec: P.auto.course }]] : []), o.lead_style, "il"),
     impRow("iBody", "본문 처리", [["reformat", "포맷 꼴로 다시 짜기", { off: !P.ai }], ["keep", "원문 유지"]], o.body, "ib"),
     impRow("iPrompt", "그림 지시문", [["conform", "원문 장면 살려 틀 맞추기", { off: !P.prompts }], ["ai", "AI가 새로 쓰기", { off: !P.ai }]], o.prompts, "ip"),
     impRow("iSpots", "그림 자리", [["auto", "소제목마다 자동"], ["keep", "원문 자리 그대로"]], o.spots, "isp"),

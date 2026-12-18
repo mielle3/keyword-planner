@@ -173,7 +173,7 @@ def guide_fingerprint(text):
     return hashlib.sha256(str(text).strip().encode("utf-8")).hexdigest()
 
 
-OLD_DEFAULT_GUIDES = {"f84b3ef464da6384121c2a951ee78ce2e7b0d88b47cccc3a0768805260312733", "0afde9959882dda30621bc6438fdff82653fdbfe1869d8a38774fa9e5afb4fe5",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
+OLD_DEFAULT_GUIDES = {"5cd182f4b8bb3da4d8ca12e16fc8569e80d503f5cc3ca4205aab04ed92cb70c4", "f84b3ef464da6384121c2a951ee78ce2e7b0d88b47cccc3a0768805260312733", "0afde9959882dda30621bc6438fdff82653fdbfe1869d8a38774fa9e5afb4fe5",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
                  "720829cc9765b3162aebbcf8f252dcdc6435e94a8502ce5c0ca256c0821ea743",  # 12/15 v317 기승전결(보여 주기 넣기 전)
     "fd45321a2afdf28faf0ba46ba78593b99f39a9c888c6db45eb7b7d8a92f965ac",  # 12/15 v315 정돈체+감성(기승전결 넣기 전)
                       "1b10e5fb3e3738c7ac4eb3a76648f49a31ff056a64e6cf9d58795a0d4d7ec0c6",  # 12/14 v314 정돈체(감성 섞기 전)
@@ -200,7 +200,7 @@ VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에
 # 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
 # (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
 # rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
-RULES_VER = "2026-12-18-01"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+RULES_VER = "2026-12-18-02"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
 REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE")
 REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md")  # wp: 12/7부터 워드프레스 지침도 판 없이 저장소에서
 NB_BASE_BAND = ("(about 11% of height)", "(about 10% of the image width, the same on every image)")  # naver blog BASE를 옮길 때 바꾸는 곳(띠 높이: 허브 IMAGE_FRAME 3-1) — dev/make_rules.py가 원천과 대조
@@ -304,7 +304,7 @@ def fetch_repo_file(name):
     return False
 
 
-OLD_ESSAY_GUIDES = {"fa21ec89a7c9db67ac550c4b2e3f5e8803dd29449d7ee0a16792399a72f65c9c", "62a5821dae3db952a13c2a9dfbcd379e0c8c04c5081a8531116927bf97fcb93f",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
+OLD_ESSAY_GUIDES = {"95c54e3172a2ceda5fb27960f8fbda3599d585015ea4ff551ac049109abd2400", "fa21ec89a7c9db67ac550c4b2e3f5e8803dd29449d7ee0a16792399a72f65c9c", "62a5821dae3db952a13c2a9dfbcd379e0c8c04c5081a8531116927bf97fcb93f",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
                  "972d2d4ae2039492af776af5cf971ac1d22a6085979c83ba23f0d42980d05558",  # 12/15 v317 기승전결(보여 주기 넣기 전)
     "741ab1013d2e70b673ae699670337fddbee2e33aaf7c1158c6171ca0f40ba691",  # 12/15 v315 정돈체+감성(기승전결 넣기 전)
                       "449b41220fbbbe9474080e7134c89553225c2750229be46191335e0a8bbbc094",  # 12/14 v314 정돈체(감성 섞기 전)
@@ -323,7 +323,7 @@ GUIDE_FILES = {"info": "writer_guide.md", "essay": "writer_guide_essay.md", "dea
 # 문화 섹션(영화·드라마·OTT·책·전시·공연·음악·축제·문화유산): 글은 읽을거리형과 같고 이미지 규칙만 다름
 CULTURE_RE = re.compile(r"영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니메이션|웹툰|(?<![정대산방시])책(?![임정])|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|"
                         r"전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우")
-OLD_WP_GUIDES = {"d186590bfc23900e93a0f34c10ba1aeefac923cd8aaa75b01688fec6173ee68b", "54a13d40ff8d50626282299f397e5c08a1c301d5a9e475b8d1b4f452619aa7da",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
+OLD_WP_GUIDES = {"4a6e9e1a4b366dfd0a17b4b135c04f99150a3ca035e9062145321bb012c729e7", "d186590bfc23900e93a0f34c10ba1aeefac923cd8aaa75b01688fec6173ee68b", "54a13d40ff8d50626282299f397e5c08a1c301d5a9e475b8d1b4f452619aa7da",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
                  "a2af1e64796a775559060921d63b1f275049cb6ae5da474594c60c4bcf1164d5",  # 12/17 띠 두께 높이 6~7% → 너비 기준(바꾸기 전)
                  "3fa45047d728322f8d3f13fdfc83bd5ba5fdc91c7390948d5fe38c47561296f8",  # 12/17 상단 띠 색(청록→밝은 겨자 #F4C430)·슬림 띠·하단 여백(바꾸기 전)
                  "06136baf43d835d78e4df5c7fd22f3ab301376d6a310e99a730082f4e1013e03",  # 12/17 v328 모든 주제 2~3장(여행·맛집 분기 전)
@@ -339,7 +339,7 @@ OLD_WP_GUIDES = {"d186590bfc23900e93a0f34c10ba1aeefac923cd8aaa75b01688fec6173ee6
                  "d330b599c2fafdfc6654fada6f8228ae4764e3546b106712bc3be7cd8ae53240",
                  "4638452acac5cd82ec9dc7b0a1e231fca088b3dffbefb96756c61c3fd4a8a7f8",  # v294(그림 틀 통일·청록 띠 전)
                  }  # v293(워드프레스 전용 그림 디자인 → 12/7 "이미지 조건은 똑같잖아")  # v292(이미지를 사용자가 직접 만든다고 했던 판 → 12/7 "AI로 만들거야")
-OLD_DEAL_GUIDES = {"42e424c92c8e2bff1ea8a95d0d4248d2f269e9733f98a9c53bf3d051856ebeb7", "54ce8d8f76b5f6be3e6aae5d605ca53540b86c4d1498a2cbcec191a41ca499ea",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
+OLD_DEAL_GUIDES = {"cf37edccfb2b9f00e0d0ed87fc39714f62b1a211398b4a784308653a0d85b249", "42e424c92c8e2bff1ea8a95d0d4248d2f269e9733f98a9c53bf3d051856ebeb7", "54ce8d8f76b5f6be3e6aae5d605ca53540b86c4d1498a2cbcec191a41ca499ea",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
                  "ec12aae220e5bd043dad1802969b97d7c524450c1de77023e6c932961f731f5e",  # 12/15 v317 기승전결(보여 주기 넣기 전)
     "123e398506e943e33b44c99af93d73f76dc19cbcfb278f7e4f20c43b1c1edf22",  # 12/15 v315 정돈체+감성(기승전결 넣기 전)
                       "d68cbe429e97421693919fa5d1e29478b2fccbbbc55ab577d6d77a3d79569920",  # 12/14 v314 정돈체(감성 섞기 전)
@@ -875,9 +875,32 @@ def draft_request(item, cfg, today):
     if (item.get("style") or "") == "wp":  # 워드프레스 글: 사이트 글 목록을 붙이고, 그림 포맷 안내는 네이버 정보 글과 같게
         site = wp_site_context()  # 사이트의 실제 카테고리·글 목록 → 관련 글 주소·카테고리를 지어내지 않고 고름(지침 8절)
         out += ("\n\n" + site if site else "")  # 그림 포맷 안내는 아래 네이버 글과 같게(호규상 12/7 "이미지 조건은 똑같잖아")
-    note = img_format_note(item.get("img_format"), f"{item.get('keyword', '')} {' '.join((item.get('brief') or {}).get('titles') or [])}", img_style(item.get("style") or pick_style(item)))
-    lead = LEAD_STYLE_NOTE.get(item.get("lead_style") or "")
+    basis = f"{item.get('keyword', '')} {' '.join((item.get('brief') or {}).get('titles') or [])}"
+    note = img_format_note(item.get("img_format"), basis, img_style(item.get("style") or pick_style(item)))
+    lead = LEAD_STYLE_NOTE.get(eff_lead(item, basis) or "")
     return out + ("\n\n" + note if note else "") + ("\n\n" + lead if lead else "")
+
+
+def eff_lead(item, basis=""):
+    """대표 그림 스타일: 고른 값이 먼저('cover' = 사진 표지), 고르지 않았으면 여행·맛집 글은 가로 일러스트 지도(장소·동선), 그 밖은 표지.
+    (호규상 2026-12-18 "앞으로 대표 이미지는 다른 방식으로 일관되게 만들 것", "전체 지도를 이미지화해서 장소와 동선을 이쁘고 아기자기하게", "여행코스 대표 이미지를 말하는거야" —
+    춘천 글 대표(사진 표지)가 본문 2번 호수 사진과 같은 장면으로 나옴)"""
+    ls = (item or {}).get("lead_style") or ""
+    if ls in LEAD_STYLES:
+        return None if ls == "cover" else ls
+    fmt = (item or {}).get("img_format")
+    if fmt not in IMG_FORMATS:
+        fmt = auto_img_format(basis or (item or {}).get("keyword", ""), img_style((item or {}).get("style") or "info"))
+    return "map" if fmt == "travel" and not (item or {}).get("event") else None
+
+
+def _auto_map_lead(item, text):
+    """고르지 않은 여행·맛집 초안: 요청문대로 #1이 가로 일러스트 지도로 써졌으면 그 초안을 '가로 지도'로 저장(이후 검사·다시 쓰기가 지도 대표로 봄).
+    가져온 원고처럼 #1이 이미 사진 표지면 그대로 둠(원문 장면을 살림)."""
+    if not eff_lead(item, f"{item.get('keyword', '')} {parse_title(text)}"):
+        return False
+    m = re.search(r"\[📸\s*이미지\s*#?1\b[^\]]*\][\s\S]*?~~~\s*\n([\s\S]*?)\n\s*~~~", text or "")
+    return bool(m and re.search(r"16:9", m.group(1)) and re.search(r"illustrat", m.group(1), re.I))
 
 
 def auto_img_format(basis, style):
@@ -1786,7 +1809,7 @@ def save_draft(store, cfg, item, saved, text, provider, model, web, sources=None
            "status": "초안", "created_at": now_iso(), "provider": provider, "model": model,
            "web": web, "sources": (sources or sources_from_text(text))[:12], "chars": body_chars(text),
            "seconds": seconds, "item_id": item.get("id"), "style": style or pick_style(item),
-           "check": check_draft(text, style or pick_style(item)), **({"img_format": item["img_format"]} if item.get("img_format") in IMG_FORMATS else {}), **({"lead_style": item["lead_style"]} if item.get("lead_style") in LEAD_STYLES else {})}
+           "check": check_draft(text, style or pick_style(item)), **({"img_format": item["img_format"]} if item.get("img_format") in IMG_FORMATS else {}), **({"lead_style": item["lead_style"]} if item.get("lead_style") in LEAD_STYLES else {"lead_style": "map"} if _auto_map_lead(item, text) else {})}
     if item.get("event"):
         rec["event"] = True
     if isinstance(item.get("index_topic"), dict) and item["index_topic"].get("id"):
@@ -2568,7 +2591,7 @@ FOREIGN_COLOR = (r"(남색|네이비|감색|군청|주황|오렌지|빨간|붉�
 TRAVEL_RE = re.compile(r"여행|숙소|숙박|가볼만한|가볼만|가볼곳|갈만한|볼거리|핫플|명소|관광|나들이|코스|맛집|카페|식당|음식점|먹거리|빵집|베이커리|노포")  # 띄어쓰기를 지우고 봄('가볼 만한 곳'·'갈 만한')  # 맛집도 여행과 같은 꼴(호규상 11/30 "맛집/여행용")
 IMG_SEC_HEAD = re.compile(r"■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드)")
 IMG_REDO_MAX = 2  # 옛 그림 지시문 자동 새로 쓰기: 한 초안에 두 번까지만(되돌린 초안을 다시 바꾸지 않게)
-IMG_RULES_VER = "2026-12-18a"  # a: 여행·맛집 흰 매트 네 면 같은 2%·그림 속 설명 줄 없음(→ '- 사진 설명:' 줄), 위치 개념도 남한 전체(호규상 12/17)  # z(옛): z: 사진 문장 = 고른 빛·앞뒤 모두 선명한 초점·배경 흐림 없음, 흐림 낱말 검사(호규상 12/17 Gemini 글 참고 "필요한 것만 취해")  # y: 띠 두께 너비의 10%(호규상 12/17 "11%가 아니라 10%로 줄여. 너무 두꺼우니까")  # x: 네이버 띠도 밝은 겨자 #F4C430·#1F1A0E, 띠 두께·자료 줄 아래 여백은 너비 기준(6~8%, 같은 지시문의 너비 기준 문장과 맞춤 · 호규상 12/17)  # w: 여행·맛집 흰 매트 — 위좌우 2%(3% 넘지 않게)·사진 96%·아래 8%(10% 넘지 않게)로 얇게(호규상 12/17 "좌, 우, 상 테두리는 너무 두꺼워")  # v: 상단 띠를 슬림하게(그림 높이의 6~7%)·워드프레스 띠는 밝은 겨자 #F4C430 바탕에 어두운 차콜 #1F1A0E 글자·3~4행 장표는 가로 3:2 콤팩트·자료 줄 아래 6~8% 여백과 초선명 글자(호규상 12/17)  # u: 워드프레스 그림 여행·맛집 5~6장 그대로, 그 밖 2~3장(호규상 12/17)  # t: 워드프레스 그림 대표 1 + 본문 1~2(합계 2~3, 호규상 12/17 그림 한도 아끼기)  # s: s: 띠 두께·띠 글자·자료 줄 크기를 그림 너비 기준으로(비율 상관없이 같은 크기 · 호규상 12/17 "가로, 세로 포맷과 상관 없이 텍스트와 기본 포맷의 일관성")  # r: 모든 대표 = 세련된 잡지 표지, 글자 자리 자유(왼쪽 위 고정·외곽선 큰 제목·빽빽한 썸네일 뺌 · 호규상 12/15 "30년 전 디자인같아")  # q: 여행·맛집 대표 = B안 왼쪽 정렬 잡지(남색 그라데이션·지역 꼬리말·두 줄 큰 제목·부제, 알약 칩 없음 · 호규상 12/10 "B안 왼쪽 정렬 굿")  # p: p: v286에서 넣은 색 코드 금지 문장(Never draw color codes…)·이름표 검사 뺌 — 호규상 12/4 "Never draw.. 이런 거 기존에 없던 거 지워"(저장된 초안에서도 열 때 걷어 냄)  # n: 본문 그림 글자는 핵심만·그림이 대부분·같은 카드 같은 크기(호규상 12/2)  # m: m: 흰 띠 규칙에 '맨 아래 요소(아래 띠·결론 띠·자료 줄)는 흰 띠 위에' 한 마디(호규상 12/2 "하단 여백이 충분치 못한데")  # l: l: 가로 표지 = 슬라이드 아닌 썸네일 꼴(배경 꽉·안쪽 카드 없음·큰 그림·외곽선 큰 제목, 호규상 12/2 "애매하고 허접한 디자인")  # k: k: 정보·서술형·문화 대표 = 16:9 가로 표지(관심 문구+주제 그림+핵심 정보, 주제 톤), Gemini용 4:3+흰 띠(허브 IMAGE_CONCEPT 10절)  # j: j: 대표 표지 = 본보기(핵심 숫자 알약 하나·주제 물건 정물: 달력·저금통·동전·통장·계산기, 호규상 12/2)  # i: i: 흰 띠 맨 끝만 있는 옛 저장분도 열 때 맞춤·행사 예외 없음  # h: h: 흰 띠 규칙을 맨 첫 문장(비율 문장)에 %로(호규상 12/2 "프레임 규칙을 맨 먼저", "영문으로도 의미를 제대로")  # g: g: 흰 띠 지시를 비율 바로 뒤에도·no white band 충돌 풀기·AI가 쓴 워터마크 띠 문장 걷어 냄  # f: f: 대표 표지 = 구체적 대상 가까이·크게, 제목은 사진 위(호규상 12/2 "너무 퀄리티가 낮아")  # e: e: 읽을거리 자동 포맷 = 정보(문화·컨셉 아님, 호규상 12/2)  # d: d: 워터마크 = 비율 한 칸 길게 + 끝 흰 띠 문장(내용 그대로), 정보·문화 장면 지우지 않음(허브 3a940c9)  # c: c: 대표 여분은 장면 묘사로만(제작 과정 말 금지)·모든 포맷 끝에 색 코드·글꼴 이름 금지 문장(허브 12/2 정년연장)  # b: b: Gemini 워터마크 — 정보·읽을거리 본문 오른쪽 아래 빈 구석+그림 설명, 대표 한 칸 길게(허브 b8dc40b)  # a: a: 띠 자리표시 [분류]·[주제] 남은 지시문 다시 맞춤(허브 12/2)  # v: v: 여행·맛집 매트 바깥 그림자 문장 뺌(흰 바탕 위 매트 카드 3겹 원인, 허브 e6f0f56 · v256 사진만 꼴은 취소 3a5946b)  # t: t: 흰 매트 아래만 8%(위좌우 1.5%·사진 97% 그대로, 호규상 12/1, 허브 d95ac9c)  # s: s: 대표 = 제목 문구+핵심 컨셉+실사 큰 몫, 본문 구체 내용 없음(호규상 12/1)  # r: r: 여행·맛집 설명 줄 = 아래 흰 띠 정가운데(위아래 빈칸 같음, 호규상 12/1)  # q: q: 흰 매트 바깥 네 변 얇은 그림자·대표 핵심 표현 가장 크게·끌어들이는 문구(호규상 12/1)  # p: 여행·맛집 대표 = 흰 매트 표지(남색 칩·큰 제목), 대표 꼬리표 없음(호규상 12/1)  # o: 여행 흰 매트 얇은 테두리(97%·1.5%·6%)·대표 위 띠 없음(호규상 12/1)  # n: 여행·맛집 흰 매트 안쪽 선 없앰·사진 폭 약 92%(호규상 12/1 "테두리가 왜 2개야?", 허브 715e2e7)  # m: 품질 문장 3D 렌더 → 프로덕션 수준 보고서 슬라이드(2D·3D는 필요할 때만, 규칙판 04)(호규상 11/30 "괴물 같은 이미지", 허브 IMAGE_CONCEPT 7절)  # l: 바탕 순백 #FFFFFF·칸 #F3F4F6·선 #C8C8C8(호규상 13:45 "배색 화이트로", 허브 f96d81c)  # k: 여행·맛집 대표는 표지(제목·핵심 표현·실사), 후속만 흰 매트  # j: 승인 본보기 비율(여백 네 변 8%·바깥 선 1.8% 안쪽)  # i: 여행·맛집 한 겹(카드·바깥 그림자 금지)  # h: 여행·맛집 흰 테두리(아래만 두껍게·사진만)·포맷 선택  # g: 맛집·여행 구성 고정(호규상 11/30)  # f: 밝은 판 배색·Noto Sans KR(허브 e2ca4f6)  # e: 레이아웃 검사 뺌·시각 요소 필수(허브 4c70f57·8d6a8b0)  # c: 강조 #E2A72A·구성 자유(허브 546799b·4c70f57)  # 그림 규칙 판(허브 927d7e9 가운데 정렬 격자). 바뀌면 이미 바꾼 초안도 새 규칙으로 다시(횟수 새로)
+IMG_RULES_VER = "2026-12-18b"  # b: 여행·맛집 대표 기본 = 가로 일러스트 지도(색연필·크레파스 손그림, 장소·동선 번호), 본문 그림은 대표와 다른 장면(호규상 12/18)  # a: 여행·맛집 흰 매트 네 면 같은 2%·그림 속 설명 줄 없음(→ '- 사진 설명:' 줄), 위치 개념도 남한 전체(호규상 12/17)  # z(옛): z: 사진 문장 = 고른 빛·앞뒤 모두 선명한 초점·배경 흐림 없음, 흐림 낱말 검사(호규상 12/17 Gemini 글 참고 "필요한 것만 취해")  # y: 띠 두께 너비의 10%(호규상 12/17 "11%가 아니라 10%로 줄여. 너무 두꺼우니까")  # x: 네이버 띠도 밝은 겨자 #F4C430·#1F1A0E, 띠 두께·자료 줄 아래 여백은 너비 기준(6~8%, 같은 지시문의 너비 기준 문장과 맞춤 · 호규상 12/17)  # w: 여행·맛집 흰 매트 — 위좌우 2%(3% 넘지 않게)·사진 96%·아래 8%(10% 넘지 않게)로 얇게(호규상 12/17 "좌, 우, 상 테두리는 너무 두꺼워")  # v: 상단 띠를 슬림하게(그림 높이의 6~7%)·워드프레스 띠는 밝은 겨자 #F4C430 바탕에 어두운 차콜 #1F1A0E 글자·3~4행 장표는 가로 3:2 콤팩트·자료 줄 아래 6~8% 여백과 초선명 글자(호규상 12/17)  # u: 워드프레스 그림 여행·맛집 5~6장 그대로, 그 밖 2~3장(호규상 12/17)  # t: 워드프레스 그림 대표 1 + 본문 1~2(합계 2~3, 호규상 12/17 그림 한도 아끼기)  # s: s: 띠 두께·띠 글자·자료 줄 크기를 그림 너비 기준으로(비율 상관없이 같은 크기 · 호규상 12/17 "가로, 세로 포맷과 상관 없이 텍스트와 기본 포맷의 일관성")  # r: 모든 대표 = 세련된 잡지 표지, 글자 자리 자유(왼쪽 위 고정·외곽선 큰 제목·빽빽한 썸네일 뺌 · 호규상 12/15 "30년 전 디자인같아")  # q: 여행·맛집 대표 = B안 왼쪽 정렬 잡지(남색 그라데이션·지역 꼬리말·두 줄 큰 제목·부제, 알약 칩 없음 · 호규상 12/10 "B안 왼쪽 정렬 굿")  # p: p: v286에서 넣은 색 코드 금지 문장(Never draw color codes…)·이름표 검사 뺌 — 호규상 12/4 "Never draw.. 이런 거 기존에 없던 거 지워"(저장된 초안에서도 열 때 걷어 냄)  # n: 본문 그림 글자는 핵심만·그림이 대부분·같은 카드 같은 크기(호규상 12/2)  # m: m: 흰 띠 규칙에 '맨 아래 요소(아래 띠·결론 띠·자료 줄)는 흰 띠 위에' 한 마디(호규상 12/2 "하단 여백이 충분치 못한데")  # l: l: 가로 표지 = 슬라이드 아닌 썸네일 꼴(배경 꽉·안쪽 카드 없음·큰 그림·외곽선 큰 제목, 호규상 12/2 "애매하고 허접한 디자인")  # k: k: 정보·서술형·문화 대표 = 16:9 가로 표지(관심 문구+주제 그림+핵심 정보, 주제 톤), Gemini용 4:3+흰 띠(허브 IMAGE_CONCEPT 10절)  # j: j: 대표 표지 = 본보기(핵심 숫자 알약 하나·주제 물건 정물: 달력·저금통·동전·통장·계산기, 호규상 12/2)  # i: i: 흰 띠 맨 끝만 있는 옛 저장분도 열 때 맞춤·행사 예외 없음  # h: h: 흰 띠 규칙을 맨 첫 문장(비율 문장)에 %로(호규상 12/2 "프레임 규칙을 맨 먼저", "영문으로도 의미를 제대로")  # g: g: 흰 띠 지시를 비율 바로 뒤에도·no white band 충돌 풀기·AI가 쓴 워터마크 띠 문장 걷어 냄  # f: f: 대표 표지 = 구체적 대상 가까이·크게, 제목은 사진 위(호규상 12/2 "너무 퀄리티가 낮아")  # e: e: 읽을거리 자동 포맷 = 정보(문화·컨셉 아님, 호규상 12/2)  # d: d: 워터마크 = 비율 한 칸 길게 + 끝 흰 띠 문장(내용 그대로), 정보·문화 장면 지우지 않음(허브 3a940c9)  # c: c: 대표 여분은 장면 묘사로만(제작 과정 말 금지)·모든 포맷 끝에 색 코드·글꼴 이름 금지 문장(허브 12/2 정년연장)  # b: b: Gemini 워터마크 — 정보·읽을거리 본문 오른쪽 아래 빈 구석+그림 설명, 대표 한 칸 길게(허브 b8dc40b)  # a: a: 띠 자리표시 [분류]·[주제] 남은 지시문 다시 맞춤(허브 12/2)  # v: v: 여행·맛집 매트 바깥 그림자 문장 뺌(흰 바탕 위 매트 카드 3겹 원인, 허브 e6f0f56 · v256 사진만 꼴은 취소 3a5946b)  # t: t: 흰 매트 아래만 8%(위좌우 1.5%·사진 97% 그대로, 호규상 12/1, 허브 d95ac9c)  # s: s: 대표 = 제목 문구+핵심 컨셉+실사 큰 몫, 본문 구체 내용 없음(호규상 12/1)  # r: r: 여행·맛집 설명 줄 = 아래 흰 띠 정가운데(위아래 빈칸 같음, 호규상 12/1)  # q: q: 흰 매트 바깥 네 변 얇은 그림자·대표 핵심 표현 가장 크게·끌어들이는 문구(호규상 12/1)  # p: 여행·맛집 대표 = 흰 매트 표지(남색 칩·큰 제목), 대표 꼬리표 없음(호규상 12/1)  # o: 여행 흰 매트 얇은 테두리(97%·1.5%·6%)·대표 위 띠 없음(호규상 12/1)  # n: 여행·맛집 흰 매트 안쪽 선 없앰·사진 폭 약 92%(호규상 12/1 "테두리가 왜 2개야?", 허브 715e2e7)  # m: 품질 문장 3D 렌더 → 프로덕션 수준 보고서 슬라이드(2D·3D는 필요할 때만, 규칙판 04)(호규상 11/30 "괴물 같은 이미지", 허브 IMAGE_CONCEPT 7절)  # l: 바탕 순백 #FFFFFF·칸 #F3F4F6·선 #C8C8C8(호규상 13:45 "배색 화이트로", 허브 f96d81c)  # k: 여행·맛집 대표는 표지(제목·핵심 표현·실사), 후속만 흰 매트  # j: 승인 본보기 비율(여백 네 변 8%·바깥 선 1.8% 안쪽)  # i: 여행·맛집 한 겹(카드·바깥 그림자 금지)  # h: 여행·맛집 흰 테두리(아래만 두껍게·사진만)·포맷 선택  # g: 맛집·여행 구성 고정(호규상 11/30)  # f: 밝은 판 배색·Noto Sans KR(허브 e2ca4f6)  # e: 레이아웃 검사 뺌·시각 요소 필수(허브 4c70f57·8d6a8b0)  # c: 강조 #E2A72A·구성 자유(허브 546799b·4c70f57)  # 그림 규칙 판(허브 927d7e9 가운데 정렬 격자). 바뀌면 이미 바꾼 초안도 새 규칙으로 다시(횟수 새로)
 
 
 def _img_try(rec):
@@ -3654,12 +3677,12 @@ IMG_FORMAT_NOTE = {
              "- 모든 지시문 끝에 `No text, no letters, no numbers, no logos, no watermark. No glass or chrome pedestals, no glow or lens flare, no cartoon scenes, no clip art, no decorative gimmicks, no real people's faces, no real brands.`를 넣습니다. 그림 속 한글 따옴표 글자·띠·카드·표·출처 줄·테두리는 넣지 않습니다.\n"
              "- 대표(#1)는 네이버 썸네일이 가운데 정사각을 잘라 쓰므로 핵심 대상을 가운데 정사각 안에 둡니다. 아무 글에나 붙는 소품(만년필·계산기·돈 더미)은 쓰지 않습니다. 그림 머리는 `[📸 이미지 #N: 역할 (비율)]`, '- 그림 글자:' 줄은 '없음'."),
     "info": "# 이번 글 그림 포맷 = 정보(사용자가 고름)\n- 모든 그림을 정보 포맷으로: 대표(#1)는 'A 대표 앞'(띠 없음), #2부터는 'A 공통 앞' 문장으로 시작하고, 카드·도표·그래프·입체 3D 사물 같은 시각 요소로 정보를 싣습니다. 흰 테두리는 두르지 않습니다.\n- 대표(#1) = 가로로 긴 세련된 잡지 표지(호규상 12/2 \"관심을 끌 문구와 관련 이미지, 좌우로 길게하여 모바일에서 불필요한 스크롤을 줄이는 것\", \"주제마다 톤 앤 매너는 조금씩 바뀔 것\" · 12/15 \"좀 촌스러워서 사람들이 안 들어오는 것 같아\", \"왼쪽 위에 글자를 붙이라는 조건 없앨 것. 자유롭게 편집할 것\", \"AI 이미지와 텍스트의 조합이 너무 딱딱하고 한 30년 전 디자인같아\"): 'A 대표 앞'(16:9)으로 시작하고, 지시문에 'Tone: …' 한 줄로 그 주제의 톤(그 주제에서 가져온 두세 색과 분위기)을 적습니다. 그림 하나(실사·정돈된 3D·주제 물건 정물)와 관심 문구를 한 구성으로 짜고, 글자 자리는 그 그림의 빈 곳·가운데·아래·오른쪽·주인공과 겹침 가운데 그림에 맞게 고릅니다(왼쪽 위 고정 아님). 예: ① 맑은 겨울 아침 창가의 집 모형 위로 '11월 코픽스 3.74%'(숫자만 강조색)와 작은 한 줄 ② 따뜻한 조명의 통장·달력 정물 아래쪽 여백에 '12월 17일, 근로장려금 들어오는 날' ③ 무대 조명 장면 가운데 주인공 뒤로 큰 제목이 살짝 가려지는 겹침. 외곽선·그림자·스티커·알약·글자 뒤 상자는 쓰지 않습니다. 숫자·날짜는 본문 값만.\n- 본문 그림(#2부터)은 글자를 핵심만(호규상 12/2 \"너무 본문 내용을 과다하게 담아서 아무도 안 읽게 생겼어. 오와 열도 안 맞고 이미지를 좀 더 쓰고 텍스트는 핵심적인 것만 쓰자\"): 짧은 제목 한 줄 + 꼭 필요한 핵심 낱말·숫자 몇 개(문장·긴 목록 금지), 큰 실사·3D 물건·큰 아이콘·도표 하나가 그림의 대부분, 같은 카드는 같은 크기로 한 줄에.",
-    "travel": "# 이번 글 그림 포맷 = 여행·맛집(사용자가 고름)\n- #1 대표 그림은 글의 정체성을 보여 주는 표지입니다: 'T2 대표 앞' 문장으로 시작하는 흰 매트 표지 — 본문 흰 매트와 같은 매트 위 실사 사진 한 장, 사진 위쪽 남색 그라데이션 위에 왼쪽 정렬로 작은 지역 꼬리말·짧은 겨자 선·두 줄 큰 제목(핵심 낱말만 겨자, 나머지 흰 글자)·부제 한 줄(B안, 호규상 12/10), 그림 속 설명 줄 없음(설명은 '- 사진 설명:' 줄 → 네이버 사진 설명 칸), 위 띠·알약 칩 없음.\n- #2부터 후속 그림은 'T2 공통 앞' 문장 그대로: 캔버스 전체가 흰 매트, 그 위 사진 한 장(글자·띠·카드 없음), 네 면 같은 2% 흰 테두리, 그림 속 설명 줄 없음 — 설명은 '- 사진 설명:' 줄(그림자는 지시하지 않음 · 호규상 12/8, 12/17).",
+    "travel": "# 이번 글 그림 포맷 = 여행·맛집(사용자가 고름)\n- #1 대표 그림은 따로 고르지 않으면 아래 '가로 일러스트 지도'(장소·동선)로 씁니다(호규상 12/18). '표지'를 고른 때만: 글의 정체성을 보여 주는 표지 — 'T2 대표 앞' 문장으로 시작하는 흰 매트 표지 — 본문 흰 매트와 같은 매트 위 실사 사진 한 장, 사진 위쪽 남색 그라데이션 위에 왼쪽 정렬로 작은 지역 꼬리말·짧은 겨자 선·두 줄 큰 제목(핵심 낱말만 겨자, 나머지 흰 글자)·부제 한 줄(B안, 호규상 12/10), 그림 속 설명 줄 없음(설명은 '- 사진 설명:' 줄 → 네이버 사진 설명 칸), 위 띠·알약 칩 없음.\n- #2부터 후속 그림은 'T2 공통 앞' 문장 그대로: 캔버스 전체가 흰 매트, 그 위 사진 한 장(글자·띠·카드 없음), 네 면 같은 2% 흰 테두리, 그림 속 설명 줄 없음 — 설명은 '- 사진 설명:' 줄(그림자는 지시하지 않음 · 호규상 12/8, 12/17).",
     "concept": "# 이번 글 그림 포맷 = 문화·컨셉(사용자가 고름)\n- 대표(#1)는 'G 대표 앞'(띠 없음), #2부터는 'G 공통 앞' 문장으로 시작합니다(띠·제목 아래 가로 장면 틀 속 실사·삽화 장면). 흰 테두리는 두르지 않습니다.\n- 대표(#1) = 가로로 긴 세련된 잡지 표지(호규상 12/2 \"관심을 끌 문구와 관련 이미지, 좌우로 길게하여 모바일에서 불필요한 스크롤을 줄이는 것\", \"주제마다 톤 앤 매너는 조금씩 바뀔 것\" · 12/15 \"좀 촌스러워서 사람들이 안 들어오는 것 같아\", \"왼쪽 위에 글자를 붙이라는 조건 없앨 것. 자유롭게 편집할 것\", \"AI 이미지와 텍스트의 조합이 너무 딱딱하고 한 30년 전 디자인같아\"): 'A 대표 앞'(16:9)으로 시작하고, 지시문에 'Tone: …' 한 줄로 그 주제의 톤(그 주제에서 가져온 두세 색과 분위기)을 적습니다. 그림 하나(실사·정돈된 3D·주제 물건 정물)와 관심 문구를 한 구성으로 짜고, 글자 자리는 그 그림의 빈 곳·가운데·아래·오른쪽·주인공과 겹침 가운데 그림에 맞게 고릅니다(왼쪽 위 고정 아님). 예: ① 맑은 겨울 아침 창가의 집 모형 위로 '11월 코픽스 3.74%'(숫자만 강조색)와 작은 한 줄 ② 따뜻한 조명의 통장·달력 정물 아래쪽 여백에 '12월 17일, 근로장려금 들어오는 날' ③ 무대 조명 장면 가운데 주인공 뒤로 큰 제목이 살짝 가려지는 겹침. 외곽선·그림자·스티커·알약·글자 뒤 상자는 쓰지 않습니다. 숫자·날짜는 본문 값만.\n- 본문 그림(#2부터)은 글자를 핵심만(호규상 12/2 \"너무 본문 내용을 과다하게 담아서 아무도 안 읽게 생겼어. 오와 열도 안 맞고 이미지를 좀 더 쓰고 텍스트는 핵심적인 것만 쓰자\"): 짧은 제목 한 줄 + 꼭 필요한 핵심 낱말·숫자 몇 개(문장·긴 목록 금지), 큰 실사·3D 물건·큰 아이콘·도표 하나가 그림의 대부분, 같은 카드는 같은 크기로 한 줄에.",
 }
 
 
-LEAD_STYLES = {"map": "가로 일러스트 지도", "course": "일러스트 코스"}
+LEAD_STYLES = {"map": "가로 일러스트 지도", "course": "일러스트 코스", "cover": "표지"}  # 고르지 않으면 eff_lead: 여행·맛집 = 가로 일러스트 지도, 그 밖 = 표지(호규상 12/18)
 COURSE_RE = re.compile(r"\d\s*일\s*차|첫\s*째\s*날|둘\s*째\s*날|셋\s*째\s*날|\bDay\s*\d|\d\s*박\s*\d\s*일")  # 일차·코스 순서가 있는 글 → '일러스트 코스' 추천 표시만(기본은 표지)
 # 일러스트 코스 이름표로 쓰면 안 되는 말(장소가 아님 · 허브 IMAGE_CONCEPT 8절 "'걷는 사람·등대'처럼 장소가 아닌 이름표는 쓰지 않는다")
 COURSE_GENERIC = {"걷는 사람", "사람", "여행자", "여행객", "등대", "바다", "산", "해변", "숲", "카페", "맛집", "식당", "호텔", "숙소", "공항", "버스", "자동차", "렌터카", "배", "비행기",
@@ -3670,10 +3693,11 @@ def course_recommended(text):
     """본문(또는 키워드·붙여 넣은 글)에 일차·코스 순서가 있는가 → '일러스트 코스' 추천 표시."""
     return bool(COURSE_RE.search(text or ""))
 LEAD_STYLE_NOTE = {"map": (
-    "# 대표 그림 스타일 = 가로 일러스트 지도(사용자가 고름 · 호규상 2026-11-30)\n"
+    "# 대표 그림 스타일 = 가로 일러스트 지도(여행·맛집 글의 기본 대표 · 호규상 2026-11-30 가평 글 참조, 12/18 \"앞으로 대표 이미지는 다른 방식으로 일관되게 만들 것\", \"전체 지도를 이미지화해서 장소와 동선을 이쁘고 아기자기하게\", \"앞으로 모든 여행 대표이미지는 그런 방식으로 쓸 것. 단 그림 풍을 다르게\", \"그 사람이 보면 베꼈다고 할 거니까\" → 그림체는 색연필·크레파스 손그림, 참조 블로그의 수채화·펜 그림체는 쓰지 않음)\n"
     "- #1 대표 그림만 이 그림체로 씁니다(#2부터는 위 그림 규칙 그대로). 정사각형·배색 4번·띠 규칙은 #1에 쓰지 않습니다.\n"
-    "- #1 지시문은 영어 한 단락으로, 다음 꼴을 따릅니다: `Wide horizontal illustration, 16:9 (1920×1080). A cheerful hand-drawn illustrated travel map of [지역], in a soft watercolor-and-ink storybook style with clean outlines, bright natural colors and generous white space at the edges. A bird's-eye view of [지형·강·산] with the places from the post drawn as small detailed illustrations, each with a short Korean label in a clean rounded sans-serif: '[장소1]' ([그 장소의 특징]), '[장소2]' (...), ... At the top center, the large title '[글 제목 줄인 말]' in a friendly bold rounded Korean font, with the key phrase '[핵심 표현, 예: 5곳]' in a round badge beside it. Small decorative touches only along the edges. All Korean text exactly as written in the quotes. No real people, no logos, no watermark, no other text or numbers.`\n"
-    "- 장소는 본문에 나온 곳만, 이름은 본문과 똑같이 씁니다. 본문에 없는 장소·숫자를 더하지 않습니다."),
+    "- #1 지시문은 영어 한 단락으로, 다음 꼴을 따릅니다: `Wide horizontal illustration, 16:9 (1920×1080). A cheerful hand-drawn illustrated travel map of [지역], drawn in colored pencil and crayon on lightly textured white paper — visible pencil and crayon strokes, soft layered shading, warm bright colors and generous white space at the edges, like a page from a hand-drawn travel notebook (not watercolor, not ink outlines). A bird's-eye view of [지형·강·산] with the places from the post drawn as small detailed illustrations, each with a short Korean label in a clean rounded sans-serif: '[장소1]' ([그 장소의 특징]), '[장소2]' (...), ... A dotted route line joins the places in the order of the post, with a small numbered circle (1, 2, 3 …) beside each place, so the whole trip reads at a glance. At the top center, the large title '[글 제목 줄인 말]' in a friendly bold rounded Korean font, with the key phrase '[핵심 표현, 예: 5곳]' in a round badge beside it. Small decorative touches only along the edges. All Korean text exactly as written in the quotes. No real people, no logos, no watermark, no other text or numbers.`\n"
+    "- 장소는 본문에 나온 곳만, 이름은 본문과 똑같이 씁니다. 동선 번호는 본문에 나온 순서대로이고, 본문에 없는 장소·숫자를 더하지 않습니다.\n"
+    "- 본문 그림(#2부터)은 대표와 다른 장면으로 씁니다(같은 호수·같은 구도를 되풀이하지 않음 · 호규상 12/18 춘천 글 대표가 2번 호수 사진과 같은 장면)."),
     "course": (
     "# 대표 그림 스타일 = 일러스트 코스(사용자가 고름 · 호규상 2026-11-30 \"여행 블로그 글 이미지에 가끔씩 참조할 만한 그림체\" · 허브 IMAGE_CONCEPT 8절)\n"
     "- #1 대표 그림만 이 꼴로 씁니다(#2부터는 위 그림 규칙 그대로 — 여행·맛집 흰 매트 사진·정보 그림). 이 꼴에 한해 따뜻한 손그림 일러스트 톤을 쓰며 'no cartoon scenes'의 예외입니다.\n"
