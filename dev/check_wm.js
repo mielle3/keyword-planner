@@ -257,6 +257,22 @@ const PORT = 8898;
     const line = `${bad.length ? "✗" : "✓"} 자료줄_흐림_832x1248_글자13: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
     rep.push(line); console.log(line);
   }
+  // 긴 자료 줄(호규상 12/17 "글자 크기는 일관적인지"): 한 줄에 안 들어가는 문구는 글자를 줄이지 않고 두 줄로 — 짧은 문구와 같은 글자 크기
+  {
+    const r = await pg.evaluate(async () => {
+      const mk = () => { const W = 832, keep = 1040, c = document.createElement("canvas"); c.width = W; c.height = keep; const g = c.getContext("2d");
+        g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, keep); g.fillStyle = "#1F4E79"; g.fillRect(50, 150, 730, 600);
+        g.fillStyle = "#555555"; g.font = "13px sans-serif"; g.fillText("자료: 국민연금공단 (2026. 12. 17.)", 50, keep - 40); return c; };
+      const s1 = "자료: 국민연금공단 (2026. 12. 17.)", s2 = "자료: 국세청 연말정산 간소화 서비스 안내 · 기획재정부 2026년 세법 개정안 · 국민연금공단 (2026. 12. 17.)";
+      await window.figFonts({ src: s1 + s2 });
+      const a = window.srcLineFit(mk(), s1), b = window.srcLineFit(mk(), s2);
+      return { aH: a.info.tgt, bH: b.info.tgt, bL: b.info.lines, meas: b.meas };
+    });
+    const ck = [["긴 문구는 두 줄", r.bL === 2, `${r.bL}줄`], ["두 줄이어도 글자 크기 같음(±1px)", Math.abs(r.aH - r.bH) <= 1, `짧은 문구 ${r.aH}px · 긴 문구 ${r.bH}px`]];
+    const bad = ck.filter(x => !x[1]); fail += bad.length;
+    const line = `${bad.length ? "✗" : "✓"} 긴자료줄_두줄: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
+    rep.push(line); console.log(line);
+  }
   // v327 버그 막기(12/17): 16:9보다 7% 넘게 세로로 긴 대표 → 가로로 6%만 늘리고 나머지는 좌우 여백(그림이 찌그러지지 않음)
   {
     const r = await pg.evaluate(async () => {

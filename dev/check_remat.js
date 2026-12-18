@@ -59,15 +59,13 @@ const PORT = 8899;
         m: { top: y0, left: x0, right: W - 1 - x1, bottom: H - 1 - y1, photoW: x1 - x0 + 1, capAbove: t0 - (y1 + 1), capBelow: H - 1 - t1, capH: t1 - t0 + 1,
           edge: Math.min(...[[0, 0], [W >> 1, 0], [0, H >> 1], [W - 1, H - 1], [W >> 1, H - 1], [W - 1, H >> 1]].map(([x, y]) => { const i = (y * W + x) * 4; return Math.min(d[i], d[i + 1], d[i + 2]); })) } };
     }, c);
-    const { W, H, m } = r, side = W * 0.02, bot = W * 0.08;
+    const { W, H, m } = r, side = W * 0.02, bot = W * 0.02;  // 네 면 같은 2%·그림 속 설명 없음(호규상 12/17)
     const checks = [
       ["사진 폭 96%", Math.abs(m.photoW / W - 0.96) <= 0.005, `${(m.photoW / W * 100).toFixed(2)}%`],
-      ["위·좌·우 2%", [m.top, m.left, m.right].every(v => Math.abs(v - side) <= 1) && Math.max(m.top, m.left, m.right) - Math.min(m.top, m.left, m.right) <= 1, `위 ${m.top} 좌 ${m.left} 우 ${m.right}px (기준 ${side.toFixed(1)}px)`],
-      ["아래 8%", Math.abs(m.bottom - bot) <= 1, `아래 ${m.bottom}px (기준 ${bot.toFixed(1)}px)`],
-      ["설명 정가운데", Math.abs(m.capAbove - m.capBelow) <= 2, `설명 위 ${m.capAbove}px / 아래 ${m.capBelow}px`],
+      ["네 면 2%", [m.top, m.left, m.right, m.bottom].every(v => Math.abs(v - side) <= 1) && Math.max(m.top, m.left, m.right, m.bottom) - Math.min(m.top, m.left, m.right, m.bottom) <= 1, `위 ${m.top} 좌 ${m.left} 우 ${m.right} 아래 ${m.bottom}px (기준 ${side.toFixed(1)}px)`],
+      ["그림 속 설명 줄 없음", m.capH <= 0 || m.capAbove < 0, m.capH > 0 && m.capAbove >= 0 ? `글자 ${m.capH}px 있음` : "없음"],
       ["매트 바깥 그림자 없음", m.edge >= 254, `매트 가장자리 가장 어두운 값 ${m.edge}(255 = 순백 · 허브 e6f0f56)`],
     ];
-    CAPH[c.name] = m.capH / W;  // 블로그에서 같은 폭으로 보일 때의 글자 높이
     const bad = checks.filter(x => !x[1]); fail += bad.length;
     const line = `${bad.length ? "✗" : "✓"} ${c.name}: 넣은 그림 ${c.W}×${c.H} (위 ${r.inM.top} 좌 ${r.inM.left} 우 ${r.inM.right} 아래 ${r.inM.bottom}px, 설명 위 ${r.inM.capAbove} / 아래 ${r.inM.capBelow}px) → 결과 ${W}×${H}: ` + checks.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
     rep.push(line); console.log(line);
@@ -95,11 +93,11 @@ const PORT = 8899;
     const checks = [
       ["사진 폭 96%", Math.abs(r.pw / r.W - 0.96) <= 0.005, `${(r.pw / r.W * 100).toFixed(2)}%`],
       ["위·좌·우 2%", Math.abs(r.side - r.W * 0.02) <= 1, `${r.side}px (기준 ${(r.W * 0.02).toFixed(1)}px)`],
-      ["아래 8%(폭 기준)", Math.abs(r.bottom - r.W * 0.08) <= 1, `${r.bottom}px (기준 ${(r.W * 0.08).toFixed(1)}px)`],
+      ["아래도 2%(네 면 같음)", Math.abs(r.bottom - r.W * 0.02) <= 1, `${r.bottom}px (기준 ${(r.W * 0.02).toFixed(1)}px)`],
       ["사진 비율 그대로", Math.abs(r.pw / r.ph - c.W / c.H) < 0.01, `${r.pw}×${r.ph}`],
       ["자른 곳 없음(네 모서리 표식·밝은 하늘 남음)", near(r.corners[0], "#E53935") && near(r.corners[1], "#43A047") && near(r.corners[2], "#1E88E5") && near(r.corners[3], "#FDD835") && near(r.sky, "#F4F7FA"), r.corners.map(x => x.join(",")).join(" / ")],
       ["바깥 모서리 순백", r.corner0.every(v => v >= 254), r.corner0.join(",")],
-      c.cap ? ["설명 정가운데", r.gap && Math.abs(r.gap.above - r.gap.below) <= 2, r.gap ? `위 ${r.gap.above} / 아래 ${r.gap.below}px` : "없음"] : ["설명 비우면 글자 없음", !r.gap, r.gap ? "글자 있음" : "없음"],
+      ["그림 속 설명 줄 없음", !r.gap, r.gap ? "글자 있음" : "없음"],
     ];
     const bad = checks.filter(x => !x[1]); fail += bad.length;
     const line = `${bad.length ? "✗" : "✓"} ${c.name} → ${r.W}×${r.H}: ` + checks.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
@@ -114,19 +112,14 @@ const PORT = 8899;
       const img = new Image(); img.src = "data:image/webp;base64," + b; await img.decode();
       const out = await window.rematImage(img, cap), W = out.canvas.width, H = out.canvas.height, d = out.canvas.getContext("2d").getImageData(0, 0, W, H).data;
       let y0 = -1, y1 = -1; for (let y = out.side + out.ph; y < H; y++) { let ink = false; for (let x = 0; x < W && !ink; x++) { const i = (y * W + x) * 4; ink = Math.max(d[i], d[i + 1], d[i + 2]) < 170; } if (ink) { if (y0 < 0) y0 = y; y1 = y; } }
-      return { W, H, src: out.src, capH: y1 - y0 + 1, outUrl: out.canvas.toDataURL("image/png") };
+      return { W, H, src: out.src, capH: y0 < 0 ? 0 : y1 - y0 + 1, outUrl: out.canvas.toDataURL("image/png") };
     }, [b64, cap]);
     const okW = Math.abs(r.src.w - ew) <= ew * 0.02 && Math.abs(r.src.h - eh) <= eh * 0.02;
     const line = `${okW ? "✓" : "✗"} 실제_${f}: 찾은 사진 ${r.src.w}×${r.src.h} (실측 ${ew}×${eh}, ±2%)`;
     if (!okW) fail++; rep.push(line); console.log(line);
-    CAPH["실제_" + f] = r.capH / r.W;
+    if (r.capH > 0) { fail++; console.log(`✗ 실제_${f}: 그림 속 설명 줄이 그려짐(${r.capH}px)`); }
     fs.writeFileSync(path.join(OUT, `실제_${f}_후.png`), Buffer.from(r.outUrl.split(",")[1], "base64"));
   }
-  // 설명 글자 크기 = 그림 폭 대비 같음(블로그는 폭을 맞춰 보여 줌 · 호규상 12/2): 가로·세로·정사각 그림의 글자 높이/폭 비가 서로 10% 안
-  const ratios = Object.entries(CAPH).map(([k, v]) => [k, v]);
-  const mx = Math.max(...ratios.map(x => x[1])), mn = Math.min(...ratios.map(x => x[1]));
-  const capLine = `${mx / mn <= 1.1 ? "✓" : "✗"} 설명 글자 크기(글자 높이 ÷ 그림 폭): ` + ratios.map(([k, v]) => `${k} ${(v * 1000).toFixed(1)}‰`).join(" · ");
-  if (mx / mn > 1.1) fail++; rep.push(capLine); console.log(capLine);
   fs.writeFileSync(path.join(OUT, "측정.txt"), rep.join("\n") + "\n");
   await br.close(); srv.kill();
   console.log(fail ? `✗ 흰 테두리 다시 맞추기 시험 ${fail}곳 실패` : `✓ 흰 테두리 다시 맞추기 시험 모두 통과 (결과: ${OUT})`);

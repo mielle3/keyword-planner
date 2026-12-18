@@ -1488,7 +1488,9 @@ function imagePrompts(md) {
     const what = (p.match(/-\s*담을 내용:\s*(.+)/) || p.match(/-\s*(?:대표할 내용|핵심 메시지):\s*(.+)/) || [, ""])[1].trim();
     const ko = (p.match(/-\s*(?:이미지 속 한글|카드 문구):\s*(.+)/) || [, ""])[1].trim();
     const glyph = (p.match(/-\s*그림 글자:\s*(.+)/) || [, ""])[1].trim();  // 띠·자료 줄을 선명하게 다시 쓸 때 씀(figTexts)
-    return { head, what, ko, glyph, prompt: (fence ? fence[1] : line ? line[1] : para).trim() };
+    const prompt = (fence ? fence[1] : line ? line[1] : para).trim();
+    const cap = (p.match(/-\s*사진 설명:\s*(.+)/) || [, ""])[1].trim() || captionOf(prompt);  // 여행·맛집: 네이버 사진 설명 칸에 넣을 한 줄(그림 속에는 글자 없음 · 호규상 12/17)
+    return { head, what, ko, glyph, cap, prompt };
   }).filter(x => x.prompt);
 }
 function visitBarHTML(d) {
@@ -1610,7 +1612,7 @@ function promptCardsHTML(md, state, wait) {
   return `<section class="img-prompts"><div class="ip-head"><b>${gpt ? "GPT" : "Gemini"} 이미지 프롬프트</b><span>${gpt ? "프롬프트 복사 → ChatGPT에 붙여 넣으면 그림이 원래 비율로 만들어져요" : "① 프롬프트 복사 → Gemini에 붙여 넣기 ② 받은 그림을 그 카드에 붙여 넣기(Ctrl+V)·끌어다 놓기 → 플래너가 아래 흰 띠·워터마크를 잘라 줌 ③ PNG 받기"}</span>${gpt ? `<a class="btn sm" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기 ↗</a>` : `<a class="btn sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini 열기 ↗</a>`}</div>${failNote}${fmtSeg}
 
     <div class="ip-grid">${ps.map((x, i) => `<article class="ip-card"><div class="ip-no">#${i + 1}</div><h4>${esc(x.head)}</h4>${x.what ? `<p class="ip-what">${esc(x.what)}</p>` : ""}${x.ko ? `<p class="ip-ko">${esc(x.ko)}</p>` : ""}
-      <pre class="ip-pre">${esc(x.prompt)}</pre>${matOn ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-remat="${i}" data-cap="${esc(captionOf(x.prompt))}" title="Gemini가 만든 그림을 넣으면 사진만 잘라 흰 테두리(사진 폭 96%·위좌우 2%·아래 8%)와 설명 줄(아래 흰 띠 정가운데)을 정확히 다시 붙여요">그림 넣고 테두리 맞추기</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : wmTool(x, i) ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>${wmTool(x, i)}</div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : DRAFT?.style === "wp" ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-wmfix="${i}" data-final="" title="받은 그림을 넣으면 이미지 목록의 파일명으로 WebP 저장">그림 넣고 WebP 저장</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : `<button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>`}</article>`).join("")}</div></section>`;
+      <pre class="ip-pre">${esc(x.prompt)}</pre>${matOn ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-remat="${i}" data-cap="${esc(x.cap)}" title="Gemini가 만든 그림을 넣으면 사진만 잘라 흰 테두리(사진 폭 96%·위좌우 2%·아래 8%)와 설명 줄(아래 흰 띠 정가운데)을 정확히 다시 붙여요">그림 넣고 테두리 맞추기</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : wmTool(x, i) ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>${wmTool(x, i)}</div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : DRAFT?.style === "wp" ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-wmfix="${i}" data-final="" title="받은 그림을 넣으면 이미지 목록의 파일명으로 WebP 저장">그림 넣고 WebP 저장</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : `<button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>`}</article>`).join("")}</div></section>`;
 }
 function dduPart(md) { const m = (md || "").match(/■\s*떠나셈 안내[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 떠나셈 안내\n" + m[1].trim()) : ""; }  // 초안에 저장된 떠나셈 안내(국내 여행·맛집 · 허브 12/2)
 function refsPart(md) { const m = (md || "").match(/■\s*참고한 공식 자료[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 참고한 공식 자료\n" + m[1].trim()) : ""; }
@@ -3104,7 +3106,7 @@ async function goIndex() {
 /* ===== 흰 테두리 다시 맞추기(여행·맛집, 호규상 12/1 "아래 텍스트가 … 정중앙이 아니라 바깥 테두리쪽에 더 붙어 있다" · 허브 05f3ee4)
    Gemini 그림에서 사진(흰 바탕이 아닌 영역)만 잘라 새 캔버스에 붙인다: 사진 폭 약 96%, 위·좌·우 흰 여백 같게 약 2%(폭 기준·3% 넘지 않게), 아래 약 8%(폭 기준·10% 넘지 않게),
    설명 줄은 Noto Sans KR Regular 차콜 작은 글자로 아래 흰 띠 좌우·위아래 정가운데(픽셀로 잰 글자 윗끝·아랫끝 기준), 사진 네 변에만 아주 얇은 그림자(매트 바깥 그림자 없음 · 허브 e6f0f56), 선 없음. */
-const MAT = { photo: 0.96, side: 0.02, bottom: 0.08, ink: "#2B2B2B" };  // 사진 폭 96%·위좌우 2%·아래 8%(2026-12-17 호규상 "좌, 우, 상 테두리는 너무 두꺼워" → 위좌우를 얇고 균일하게 2%(3% 넘지 않게), 아래만 설명 줄 때문에 8%(10% 넘지 않게) · 12/1 "아래만 8%로"는 그대로, 허브 d95ac9c)
+const MAT = { photo: 0.96, side: 0.02, bottom: 0.02, ink: "#2B2B2B" };  // 2026-12-17 호규상 "차라리 그냥 텍스트 넣지 말고 네 면 두께 똑같이 하고 하단에 그냥 이미지 설명을 따로 넣을게"(대표도 같이 "OK") → 네 면 같은 2%, 그림 속 설명 줄 없음(설명은 네이버 사진 설명 칸) · 옛:  // 사진 폭 96%·위좌우 2%·아래 8%(2026-12-17 호규상 "좌, 우, 상 테두리는 너무 두꺼워" → 위좌우를 얇고 균일하게 2%(3% 넘지 않게), 아래만 설명 줄 때문에 8%(10% 넘지 않게) · 12/1 "아래만 8%로"는 그대로, 허브 d95ac9c)
 function captionOf(prompt) { const m = String(prompt || "").match(/caption\s*['‘]([^'‘’]+)['’]/i); return m ? m[1].trim() : ""; }
 function findPhoto(img) {  // 흰 바탕이 아닌 가장 큰 덩어리(사진)의 상자: 행·열마다 흰색 아닌 점의 비율로 이어진 가장 긴 구간
   const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
@@ -3167,18 +3169,7 @@ async function matCanvas(img, p, caption) {
   // 매트 바깥 그림자는 그리지 않음(사진 네 변 그림자만 · 허브 e6f0f56, 호규상 12/1 "매트 바깥 그림자 문장 빼기")
   g.save(); g.shadowColor = "rgba(0,0,0,0.22)"; g.shadowBlur = sh; g.fillStyle = "#FFFFFF"; g.fillRect(side, side, pw, ph); g.restore();  // 사진 네 변 그림자
   g.imageSmoothingQuality = "high"; g.drawImage(img, p.x, p.y, p.w, p.h, side, side, pw, ph);
-  let gap = null;
-  const cap = String(caption || "").trim();
-  if (cap) {
-    let size = Math.round(W * 0.06 * 0.36);  // 설명 글자 크기는 그림 폭 기준(블로그는 폭을 맞춰 보여 줌 — 높이 기준이면 세로 그림 글자가 가로 그림보다 크게 보였음, 호규상 12/2 "가로 이미지와 세로 이미지의 하단 텍스트의 크기가 … 차이가 많이 남") · 정사각은 예전과 같은 크기
-    await document.fonts.load(`400 ${size}px "Noto Sans KR"`, cap);
-    g.font = `400 ${size}px "Noto Sans KR"`;
-    while (g.measureText(cap).width > pw * 0.9 && size > 8) { size--; g.font = `400 ${size}px "Noto Sans KR"`; }
-    const m = g.measureText(cap), asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent;
-    const top = side + ph, base = top + (bottom - (asc + desc)) / 2 + asc;  // 위 빈칸(사진 아래 끝~글자 윗끝) = 아래 빈칸(글자 아랫끝~매트 아래 끝)
-    g.fillStyle = MAT.ink; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(cap, W / 2, base);
-    gap = { above: Math.round(base - asc - top), below: Math.round(H - (base + desc)) };
-  }
+  const gap = null;  // 그림 속 설명 줄은 그리지 않음 — 설명은 네이버 사진 설명 칸(호규상 12/17). caption 인자는 받기만 함
   return { canvas: c, src: p, W, H, side, bottom, pw, ph, gap };
 }
 window.rematImage = rematImage; window.matPhoto = matPhoto;  // 시험(dev/check_remat.js)에서 부름
@@ -3301,7 +3292,8 @@ function wmCropLead(img, fin, lead, opts) {
   const sl = fixed ? null : srcLineFit(c2, tx.src);  // 본문 그림: 맨 아래 자료 줄을 그림 너비에 맞춘 같은 크기로(호규상 12/17)
   const out = sl ? sl.canvas : c2;
   if (bf) mode = [mode, bf.meas].filter(Boolean).join(" · ");
-  return { canvas: out, mode: "lead", W: out.width, H: out.height, src: { W, H, keepH: top, cut, band, webCut, padX, padY, srcLine: sl ? sl.info : null, bandMap: bf ? { k: ow / W, bh: bf.bh, th: bf.th } : null },
+  const srcWarn = fixed ? "" : tx.src && !sl ? `맨 아래 자료 줄('${tx.src}')을 찾지 못해 글자 크기를 맞추지 못했어요 — 그림 아래를 확인해 주세요` : sl && !tx.src ? "지시문에 '그림 글자' 줄이 없어 자료 줄을 새로 쓰지 못했어요(크기만 맞춤)" : "";  // 글자 크기가 그림마다 달라질 수 있는 경우를 숨기지 않음(호규상 12/17)
+  return { canvas: out, mode: "lead", W: out.width, H: out.height, srcWarn, src: { W, H, keepH: top, cut, band, webCut, padX, padY, srcLine: sl ? sl.info : null, bandMap: bf ? { k: ow / W, bh: bf.bh, th: bf.th } : null },
            wmOk: webCut ? box.y0 >= sy + sh : band < 24 || box.y0 >= top, busy: webCut ? (box.y0 >= sy + sh ? 0 : 3) : band < 24 ? 1 : band < WM.far ? 2 : 0,
            meas: `넣은 그림 ${W}×${H} · ${webCut ? `흰 띠가 없어 맨 아래 ${webCut}px(${Math.round(WEB_WM_CUT * 100)}%)를 워터마크 자리로 잘라 냄` : `맨 아래 흰 띠 ${band}px만 잘라 냄`}(위 ${top}px 내용은 모두 남김)${mode ? " · " + mode : ""}${sl ? " · " + sl.meas : ""} → ${out.width}×${out.height}` };
 }
@@ -3417,7 +3409,17 @@ function srcLineFit(c, text) {
   if (!redraw && Math.abs(sc - 1) < 0.06) { sc = 1; if (H - 1 - b1 >= padB * 0.6) return { canvas: c, info: { hb, tgt, sc: 1 }, meas: `자료 줄 글자 ${hb}px 그대로(너비의 ${(hb / W * 100).toFixed(1)}%)` }; }  // 크기는 맞는데 맨 아래에 붙었으면 아래 여백만 더함
   // 자료 줄 위는 글자 바로 위 2줄만 빼고 모두 그대로 둠(빈 줄 판정은 바탕과 60 넘게 다른 점만 봐서, 회색 바탕 위 흰 카드 아랫부분·옅은 그림자도 '빈 줄'로 셌음
   // → 예전엔 빈 줄째 바탕색으로 덮어 카드 아랫부분이 지워짐 · 호규상 12/17 어학 AI 그림, 위 빈 줄은 원래 간격 그대로 남음)
-  const nh = Math.round(hb * sc), gapK = Math.min(2, gap);
+  // 문구를 알면 정해진 한 크기로 씀 — 한 줄에 안 들어가면 글자를 줄이지 않고 두 줄로 나눔(호규상 12/17 "글자 크기는 일관적인지" · 긴 문구만 작아지던 것)
+  let lines = [text], LH = 0;
+  if (redraw) {
+    const f0 = fitFont(g, text, 400, tgt, Infinity);
+    if (f0.m.width > W * 0.92) {
+      const sp = [...text.matchAll(/ · | /g)].map(x => x.index), mid = text.length / 2;
+      if (sp.length) { const k = sp.reduce((p, q) => Math.abs(q - mid) < Math.abs(p - mid) ? q : p); const cut = text.slice(k, k + 3) === " · " ? 3 : 1; lines = [text.slice(0, k).trim(), text.slice(k + cut).trim()]; }
+    }
+    LH = Math.round((f0.a + f0.dd) * 1.6);
+  }
+  const nh = redraw ? Math.round(tgt + (lines.length - 1) * LH) : Math.round(hb * sc), gapK = Math.min(2, gap);
   const keepH = b0 - gapK;
   const NH = keepH + gapK + nh + padB;
   const o = document.createElement("canvas"); o.width = W; o.height = NH; const og = o.getContext("2d");
@@ -3427,9 +3429,9 @@ function srcLineFit(c, text) {
   const place = w => Math.abs(cx - W / 2) < W * 0.03 ? (W - w) / 2 : x1 > W * 0.7 && x0 > W * 0.4 ? x1 + 1 - w : x0;  // 가운데·오른쪽 정렬이면 그 정렬 그대로
   if (redraw) {
     const ink = inkColor(d, W, x0, b0, x1, b1, bg);
-    const { m, a, dd } = fitFont(og, text, 400, tgt, W * 0.92);
-    og.fillStyle = ink; og.textBaseline = "alphabetic"; og.fillText(text, place(m.width), keepH + gapK + (nh - (a + dd)) / 2 + a);
-    return { canvas: o, info: { hb, tgt: Math.round(a + dd), sc, redraw: true }, meas: `자료 줄 '${text}' 너비의 ${((a + dd) / W * 100).toFixed(1)}% 높이로 새로 씀(원래 ${hb}px)` };
+    let a = 0, dd = 0;
+    lines.forEach((ln, k) => { const f = fitFont(og, ln, 400, tgt, W * 0.92); a = f.a; dd = f.dd; og.fillStyle = ink; og.textBaseline = "alphabetic"; og.fillText(ln, place(f.m.width), keepH + gapK + k * LH + (tgt - (a + dd)) / 2 + a); });
+    return { canvas: o, info: { hb, tgt: Math.round(a + dd), sc, redraw: true, lines: lines.length }, meas: `자료 줄 '${text}' 너비의 ${((a + dd) / W * 100).toFixed(1)}% 높이로 새로 씀${lines.length > 1 ? "(두 줄)" : ""}(원래 ${hb}px)` };
   }
   og.imageSmoothingQuality = "high"; og.drawImage(c, x0, b0, x1 - x0 + 1, hb, place(nw), keepH + gapK, nw, nh);
   return { canvas: o, info: { hb, tgt: nh, sc }, meas: sc === 1 ? `자료 줄 아래 여백 ${padB}px 더함` : `자료 줄 글자 ${hb}px → ${nh}px(너비의 ${(nh / W * 100).toFixed(1)}%)` };
@@ -3470,7 +3472,7 @@ async function drawWmFix(i) {
     const r = wmCropLead(st.img, wp && +i === 0 && !WM_LEAD[st.fin] ? "16:9" : st.fin, +i === 0, { web: wp, texts }); st.r = r;
     if (wp) return drawWpImg(i, r, st);  // 워드프레스: 대표 1200×675·본문 긴 변 1600px WebP, 이미지 목록의 파일명으로 → 사이트에 올림
     const url = r.canvas.toDataURL("image/png");
-    const warn = !r.wmOk ? `<p class="ip-warn">워터마크 자리(오른쪽 아래 가장자리에서 ${WM.near}~${WM.far}px)가 다 가려지지 않았을 수 있어요 — 그림을 확인해 주세요</p>` : r.busy === 1 ? `<p class="ip-warn">Gemini가 맨 아래 흰 띠를 그리지 않아 자르지 못했어요 — 오른쪽 아래에 워터마크가 남아 있어요. Gemini에서 같은 프롬프트로 한 번 더 받아 주세요.</p>` : r.busy === 2 ? `<p class="ip-warn">맨 아래 흰 띠가 얇아(${r.src.band}px) 그만큼만 잘랐어요 — 워터마크 일부가 남았을 수 있어요. 오른쪽 아래를 확인하고, 남았으면 Gemini에서 한 번 더 받아 주세요.</p>` : "";
+    const warn = (r.srcWarn ? `<p class="ip-warn">${esc(r.srcWarn)}</p>` : "") + (!r.wmOk ? `<p class="ip-warn">워터마크 자리(오른쪽 아래 가장자리에서 ${WM.near}~${WM.far}px)가 다 가려지지 않았을 수 있어요 — 그림을 확인해 주세요</p>` : r.busy === 1 ? `<p class="ip-warn">Gemini가 맨 아래 흰 띠를 그리지 않아 자르지 못했어요 — 오른쪽 아래에 워터마크가 남아 있어요. Gemini에서 같은 프롬프트로 한 번 더 받아 주세요.</p>` : r.busy === 2 ? `<p class="ip-warn">맨 아래 흰 띠가 얇아(${r.src.band}px) 그만큼만 잘랐어요 — 워터마크 일부가 남았을 수 있어요. 오른쪽 아래를 확인하고, 남았으면 Gemini에서 한 번 더 받아 주세요.</p>` : "");
     box.hidden = false;
     box.innerHTML = `<img alt="워터마크를 가린 그림 #${+i + 1}" src="${url}">
       <p class="ip-meas">${esc(r.meas)} · 워터마크 자리 ${r.wmOk ? "가려짐" : "확인 필요"}</p>${warn}
@@ -3562,13 +3564,12 @@ async function drawRemat(i) {
     if (DRAFT && DRAFT.style === "wp") return drawWpImg(i, { ...r, wmOk: true }, st);  // 워드프레스 여행·맛집: 흰 매트를 다시 맞춘 그림을 그대로 올림
     const url = r.canvas.toDataURL("image/png");
     box.hidden = false;
-    box.innerHTML = `<img alt="테두리를 맞춘 그림 #${+i + 1}" src="${url}"><label>설명 <input type="text" value="${esc(st.cap || "")}" data-rematcap="${i}" maxlength="40"></label>
-      <p class="ip-meas">${r.W}×${r.H}px · 사진 폭 ${(r.pw / r.W * 100).toFixed(1)}% · 위·좌·우 ${r.side}px · 아래 ${r.bottom}px${r.gap ? ` · 설명 위 ${r.gap.above}px / 아래 ${r.gap.below}px` : ""}</p>
-      <div class="ip-btns"><a class="btn dark sm" download="그림${+i + 1}_테두리.png" href="${url}">PNG 받기</a><button class="btn sm" type="button" data-rematcopy="${i}">그림 복사</button></div>`;
+    box.innerHTML = `<img alt="테두리를 맞춘 그림 #${+i + 1}" src="${url}">
+      <p class="ip-meas">${r.W}×${r.H}px · 사진 폭 ${(r.pw / r.W * 100).toFixed(1)}% · 네 면 ${r.side}px</p>
+      ${st.cap ? `<p class="ip-meas">사진 설명: ${esc(st.cap)} — 네이버에서 그림을 누르고 '사진 설명' 칸에 붙여 넣으세요</p>` : ""}
+      <div class="ip-btns"><a class="btn dark sm" download="그림${+i + 1}_테두리.png" href="${url}">PNG 받기</a><button class="btn sm" type="button" data-rematcopy="${i}">그림 복사</button>${st.cap ? `<button class="btn sm" type="button" data-copy="${esc(st.cap)}">사진 설명 복사</button>` : ""}</div>`;
   } catch (err) { toast(err.message); }
 }
-let REMAT_T = 0;
-document.addEventListener("input", e => { const t = e.target.closest("[data-rematcap]"); if (!t) return; const i = t.dataset.rematcap; REMAT[i].cap = t.value; clearTimeout(REMAT_T); REMAT_T = setTimeout(async () => { await drawRemat(i); const n = document.querySelector(`[data-rematcap="${i}"]`); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 350); });
 // 워드프레스 그림 복사: 클립보드는 PNG만 받으므로 같은 크기 PNG로 — 붙여 넣으면 편집기가 바로 올림(파일명·WebP를 지키려면 'WebP 받기')
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-wpimgcopy]"); if (!b) return; e.preventDefault(); const w = WPIMG[b.dataset.wpimgcopy]?.wp; if (!w?.cv) return;
