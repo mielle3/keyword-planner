@@ -30,8 +30,13 @@ picks, miss = app.pick_morning(res, idx, rows, today, egs, ["여권 재발급 �
 got = [(p["cat"], p["channel"], p["keyword"]) for p in picks]
 for g in got:
     print("   ", *g)
-cnt = {(c, ch): sum(1 for p in picks if (p["cat"], p["channel"]) == (c, ch)) for c, _ in app.MORNING_CATS for ch, _ in app.MORNING_CHANNELS}
-say(len(picks) == 6 and set(cnt.values()) == {1} and not miss, f"분야 3 × (네이버 1 · 워드프레스 1) = 6편: {len(picks)}편, 빈칸 {miss}")
+slots = sorted((p["cat"], p["channel"]) for p in picks)
+want = sorted([("travel", "naver"), ("travel", "wp"), ("evergreen", "naver"), ("evergreen", "naver"), ("econ", "naver"), ("econ", "wp")])
+say(slots == want and not miss, f"네이버 4(여행·상시 2·경제) + 워드프레스 2(여행·경제) = 6편(호규상 12/20): {slots}, 빈칸 {miss}")
+wp = [p for p in picks if p["channel"] == "wp"]
+say(len(wp) == 2 and all(app.wp_topic_ok(p["item"]) for p in wp), f"워드프레스 2편은 전기·문학·책·경제·여행만: {[(p['keyword'], p['item'].get('topic')) for p in wp]}")
+say(not app.wp_topic_ok({"keyword": "태교 방법", "topic": "육아·결혼"}) and not app.wp_topic_ok({"keyword": "실업급여 신청", "topic": "사회·정치"})
+    and app.wp_topic_ok({"keyword": "전기요금 누진제", "topic": ""}) and app.wp_topic_ok({"keyword": "12월 신간 소설", "topic": "문학·책"}), "워드프레스 주제 판정: 육아·사회 막음, 전기·문학 허용")
 kws = [p["keyword"] for p in picks]
 say(len(set(map(app.norm, kws))) == 6, "6편 키워드가 모두 다름")
 bad = [k for k in ("강릉 겨울 가볼만한곳", "청년도약계좌 신청", "여권 재발급", "12월 개봉 영화", "혈압 정상 수치") if k in kws]
@@ -62,7 +67,7 @@ app.overlap_rows = lambda cfg: []
 app.load_eg_check = lambda: {"results": {}}
 out = app.run_morning()
 say(len(q) == 6 and all(a for _, a in q), f"run_morning이 자동 작업 6개를 넣음: {len(q)}개")
-say(sorted(i.get("style") or "" for i, _ in q) == ["", "", "", "wp", "wp", "wp"], "워드프레스 3편만 style=wp(네이버 3편은 글 종류 자동)")
+say(sorted(i.get("style") or "" for i, _ in q) == ["", "", "", "", "wp", "wp"], "워드프레스 2편만 style=wp(네이버 4편은 글 종류 자동)")
 say(all(i["user_note"].startswith("[아침 자동 · ") for i, _ in q), "작가에게 분야·채널 안내를 붙임")
 say(len(out.get("picks") or []) == 6 and json.loads(app.MORNING_PATH.read_text(encoding="utf-8")).get("picks"), "morning.json에 고른 6편 기록")
 # 오늘 이미 돈(옛 판) 아침 글은 이 판으로 한 번 더(호규상 12/10 "글 다시 작성해 6개") — 오늘 아침 6편은 '이미 쓴 글'로 세지 않음

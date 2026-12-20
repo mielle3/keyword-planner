@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-335"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-336"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -4943,7 +4943,7 @@ def pick_auto_drafts(result, per_day, idx, queued, morning):
     return picks
 
 
-# ---------- 매일 아침 글 6편: 여행 2 · 상시 2 · 경제/사회/혜택 2 (분야마다 네이버 1 + 워드프레스 1 · 기본 07:30 · PC가 꺼져 있었으면 켜진 뒤 그날 한 번) ----------
+# ---------- 매일 아침 글 6편: 네이버 4(여행·상시 2·경제/사회/혜택) + 워드프레스 2(여행·경제, 12/20) · 기본 07:30 · PC가 꺼져 있었으면 켜진 뒤 그날 한 번) ----------
 MORNING_PATH = DATA / "morning.json"
 MORNING = {"running": False, "last": {}}
 # 고르는 법을 바꾼 판: 오늘 이미 돌았어도 이 판으로 한 번 더 씀(호규상 2026-12-10 "고쳐. 그리고 글 다시 작성해 6개." — v308이 고른 이미 쓴 주제를 다시 고름)
@@ -4991,6 +4991,17 @@ TRAVEL_REGIONS = ["강릉", "속초", "양양", "춘천", "가평", "양평", "�
 EG_TOPIC_OF = {norm(k): t for t, ks in EVERGREEN.items() for k in ks}
 MORNING_BAN = ("법률", "소송", "이혼", "파산", "회생", "변호사")  # 법률 주제는 글로 쓰지 않음(naver-blog 글 원칙 '법률·의료 주제 제외')
 MORNING_EG_SKIP = ("건강·의학",)  # 의료 주제는 글로 쓰지 않음(naver-blog 글 원칙 '법률·의료 주제 제외')
+# 워드프레스는 하루 2편, 전기·문학·책·경제·여행 글만(호규상 2026-12-20 "앞으로 워드프레스에는 전기, 문학, 책, 경제, 여행 관련 얘기 이외의 블로그 글은 생성하지 말 것",
+# "그리고 2개만 생성할 것. 워드프레스용으로는.", "왜냐면 이미 다른 주제로 많이 글을 올리고 있음", "네이버 블로그 글을 위주로 생성할 것. 네이버 4개, 워드프레스 2개", "내일부터.")
+# → 하루 6편 = 네이버 4(여행 1 · 상시 2 · 경제/사회/혜택 1) + 워드프레스 2(여행 1 · 경제 1)
+MORNING_SLOTS = (("travel", ("naver", "wp")), ("evergreen", ("naver", "naver")), ("econ", ("naver", "wp")))
+WP_TOPICS = TRAVEL_TOPICS + ("비즈니스·경제", news_topic("경제"), "문학·책")
+
+
+def wp_topic_ok(c):
+    """워드프레스에 써도 되는 글감: 여행·경제·문학·책 분야이거나 전기(전기차 제외) 낱말이 든 키워드."""
+    kw = c.get("keyword", "")
+    return c.get("topic") in WP_TOPICS or _is_travel(c) or ("전기" in kw and "전기차" not in kw)
 
 
 def _is_travel(c):
@@ -5080,12 +5091,15 @@ def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=()):
                    "evergreen": [],  # 상시는 상시 사전·검증 결과에서만
                    "econ": [c for c in ranked if c.get("topic") in ECON_TOPICS and not _is_travel(c)]}
     picks, missing = [], []
-    for cat, cat_name in MORNING_CATS:
-        pool = from_result[cat] + fallback[cat]
-        for ch, ch_name in MORNING_CHANNELS:
+    cat_names, ch_names = dict(MORNING_CATS), dict(MORNING_CHANNELS)
+    for cat, chs in MORNING_SLOTS:
+        cat_name, pool = cat_names[cat], from_result[cat] + fallback[cat]
+        for ch in chs:
+            ch_name = ch_names[ch]
+            ok_c = (lambda c, cat=cat: ok(c.get("keyword", ""), cat) and wp_topic_ok(c)) if ch == "wp" else (lambda c, cat=cat: ok(c.get("keyword", ""), cat))
             prev = picks[-1]["item"].get("topic") if cat == "evergreen" and picks and picks[-1]["cat"] == cat else None
-            c = next((c for c in pool if ok(c.get("keyword", ""), cat) and (not prev or c.get("topic") != prev)), None) \
-                or next((c for c in pool if ok(c.get("keyword", ""), cat)), None)  # 상시 2편은 서로 다른 분야 먼저
+            c = next((c for c in pool if ok_c(c) and (not prev or c.get("topic") != prev)), None) \
+                or next((c for c in pool if ok_c(c)), None)  # 상시 2편은 서로 다른 분야 먼저
             if not c:
                 missing.append(f"{cat_name}·{ch_name}")
                 continue
@@ -5163,7 +5177,7 @@ def morning_loop():
             st = _morning_state()
             if (cfg.get("morning_drafts", False) and now >= due and now.hour < 23 and (st.get("date") != now.date().isoformat() or (st.get("rev") or 1) < MORNING_REV)
                     and i_lead(need_ai=True) and ai_ready(cfg)):
-                print("  → 아침 글 6편 시작 (여행 2 · 상시 2 · 경제/사회/혜택 2 · 네이버 3 + 워드프레스 3)")
+                print("  → 아침 글 6편 시작 (네이버 4: 여행·상시 2·경제/사회/혜택 + 워드프레스 2: 여행·경제)")
                 run_morning()
         except Exception:
             traceback.print_exc()
