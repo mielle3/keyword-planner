@@ -59,6 +59,18 @@ say(not miss_d and not wrong_n, f"줄임말·다른 표현·같은 주제 2편 �
 p3, _ = app.pick_morning({}, [], [], today, egs, T, [])
 say(not [p["keyword"] for p in p3 if app.already_written(p["keyword"], T, travel=p["cat"] == "travel")], f"블로그에 있는 주제는 6편에 없음: {[p['keyword'] for p in p3]}")
 say(all(not any(w in p["keyword"] for w in app.MORNING_BAN) for p in p3) and "생활 법률" not in [p["keyword"] for p in app.pick_morning({}, [], [], today, [], [], [])[0]], "법률 주제(생활 법률 등)는 고르지 않음")
+# 상시 2편 = 허브 지속형 지식 주제 목록(호규상 12/15·12/21 "매일 2개씩 그런 주제를 섞도록 할 것")
+hub = [{"id": "E9001", "cat": "절기·세시풍속", "title": "정월대보름 풍속", "kw": "정월대보름", "season": "02-15", "score": 100},
+       {"id": "E9002", "cat": "한국어·어원", "title": "결재 결제 차이", "kw": "결재 결제", "season": "", "score": 100, "outline": ["뜻", "예문"], "src": ["국립국어원"]},
+       {"id": "E9003", "cat": "한국어·어원", "title": "띄어쓰기 원칙", "kw": "띄어쓰기 원칙", "season": "", "score": 99},
+       {"id": "E9004", "cat": "제도 상식", "title": "기본권 종류", "kw": "기본권 종류", "season": "", "score": 98}]
+ph, _ = app.pick_morning({}, [], [], today, egs, [], [], hub)
+egk = [p["keyword"] for p in ph if p["cat"] == "evergreen"]
+say(egk == ["결재 결제", "기본권 종류"], f"상시 2편은 허브 목록 점수 순·서로 다른 분야·철 지난 절기(정월대보름) 건너뜀: {egk}")
+say(all(p["channel"] == "naver" for p in ph if p["cat"] == "evergreen"), "상시 2편은 네이버")
+say("E9002" in app.eg_hub_note(hub[1]) and "국립국어원" in app.eg_hub_note(hub[1]), "작가 안내에 허브 주제 번호·소제목·출처를 붙임")
+say(len(app.load_eg_hub()) > 1000, f"저장소 사본 data/evergreen_naver.json을 읽음: {len(app.load_eg_hub())}개")
+app.load_eg_hub = lambda: hub
 q = []
 app.ai_ready = lambda c: True
 app.enqueue_draft = lambda item, auto=False: q.append((item, auto))

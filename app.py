@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-336"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-337"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -5058,7 +5058,7 @@ def already_written(kw, titles, travel=False):
     return same_first[0] if len(same_first) >= 2 else None  # 같은 주제 이름으로 이미 2편 넘게 썼으면(예: 연말정산 3편) 그 주제는 쉼
 
 
-def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=()):
+def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=(), hub=()):
     """아침 6편 고르기(시험할 수 있게 따로). result=오늘 분석 기록(없으면 {}), idx=초안 목록, rows=겹침 장부(overlap_rows),
     egs=상시 키워드 후보 [(키워드, 검증)] 순서대로. 돌려줌: [{cat, channel, keyword, item}] 6개까지 + 못 고른 칸 목록."""
     written = {norm(r.get("keyword", "")) for r in idx}
@@ -5081,7 +5081,7 @@ def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=()):
     regions = TRAVEL_REGIONS[start:] + TRAVEL_REGIONS[:start]
     fallback = {
         "travel": [{"keyword": f"{r} {s} 가볼만한곳", "topic": "국내여행"} for r in regions],
-        "evergreen": [{"keyword": k, "topic": EG_TOPIC_OF.get(norm(k), ""), "src": {"evergreen": r}} for k, r in egs
+        "evergreen": eg_hub_pool(hub, today) + [{"keyword": k, "topic": EG_TOPIC_OF.get(norm(k), ""), "src": {"evergreen": r}} for k, r in egs
                       if EG_TOPIC_OF.get(norm(k)) not in MORNING_EG_SKIP],
         "econ": [{"keyword": sd.format(m=m, s=s, y=today.year, y2=today.year + (1 if m >= 10 else 0)), "topic": c.get("topic", "")} for c in civic_active(today) if c.get("topic") in ("비즈니스·경제", "사회·정치") for sd in c.get("seeds", [])[:1]]  # 제도마다 한 개(네이버·워드프레스가 같은 제도를 쓰지 않게)
                 + [{"keyword": k, "topic": t, "src": {"evergreen": {}}} for t in ("비즈니스·경제", "사회·정치") for k in EVERGREEN.get(t, [])]
@@ -5107,6 +5107,45 @@ def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=()):
             used_titles.append(c["keyword"] + (" 여행" if cat == "travel" else ""))  # 같은 날 두 편이 같은 주제가 되지 않게
             picks.append({"cat": cat, "cat_name": cat_name, "channel": ch, "channel_name": ch_name, "keyword": c["keyword"], "item": c})
     return picks, missing
+
+
+# 상시 2편은 허브 지속형 지식 주제 목록에서(호규상 2026-12-15 "지속 가능한 … 지식과 정보 들에 대한 블로그 글 리스트업을 수천가지 해서 우선순위를 두되",
+# 2026-12-21 "확인 후 리스트업해서 매일 2개씩 그런 주제를 섞도록 할 것", "컨셉을 그렇게 가기로 한거잖아") — 사본 data/evergreen_naver.json(dev/make_evergreen.py), 저장소 최신을 먼저 읽음
+EG_HUB_FILE = "data/evergreen_naver.json"
+
+
+def load_eg_hub():
+    raw = None
+    try:
+        raw = _writer._fetch_repo_bytes(EG_HUB_FILE)
+    except Exception:
+        raw = None
+    try:
+        return json.loads((raw or (Path(__file__).parent / EG_HUB_FILE).read_bytes()).decode("utf-8")).get("topics", [])
+    except Exception:
+        return []
+
+
+def eg_hub_pool(topics, today):
+    """점수 순 그대로, 절기·기념일 주제(season MM-DD)는 그날 3일 뒤 ~ 30일 앞일 때만."""
+    def season_ok(sv):
+        if not sv:
+            return True
+        try:
+            m, d = map(int, sv.split("-"))
+            return any(-3 <= (date(y, m, d) - today).days <= 30 for y in (today.year, today.year + 1))
+        except Exception:
+            return False
+    return [{"keyword": t["kw"], "topic": t.get("cat", ""), "eg_hub": t} for t in topics
+            if t.get("kw") and season_ok(t.get("season") or "") and not any(w in (t.get("title") or "") for w in MORNING_BAN)]
+
+
+def eg_hub_note(t):
+    return (f" 이 글은 허브 지속형 지식 주제 {t.get('id', '')}입니다 — 제목 방향: {t.get('title', '')}"
+            + (f" / 소제목 흐름: {' → '.join(t.get('outline') or [])}" if t.get("outline") else "")
+            + (f" / 확인할 출처: {', '.join(t.get('src') or [])}" if t.get("src") else "")
+            + (f" / 보조 검색어: {', '.join(t.get('kws') or [])}" if t.get("kws") else "")
+            + ". 시간이 지나도 읽히는 기초 지식 글로, 연도·뉴스에 묶인 말 없이 쓰세요.")
 
 
 MORNING_NOTES = {
@@ -5142,13 +5181,13 @@ def run_morning(force=False):
         idx = [r for r in WRITER.index()  # 오늘 아침에 먼저 쓴 6편은 다시 쓰는 대상이라 '이미 쓴 글'로 세지 않음
                if not (str(r.get("item_id") or "").startswith("am-") and (r.get("created_at") or "").startswith(today_s))]
         picks, missing = pick_morning(result, idx, overlap_rows(cfg), now.date(), egs,
-                                      [p.get("title", "") for p in (cfg.get("_my_posts") or [])], cfg.get("dislikes", []))
+                                      [p.get("title", "") for p in (cfg.get("_my_posts") or [])], cfg.get("dislikes", []), load_eg_hub())
         stamp = int(time.time())
         for n, p in enumerate(picks):
             c = p["item"]
             item = {**{k: c[k] for k in ("topic", "brief", "metrics", "src", "kind", "score", "intent", "event") if k in c},
                     "id": f"am-{p['cat']}-{p['channel']}-{stamp}-{n}", "keyword": p["keyword"],
-                    "user_note": f"[아침 자동 · {p['cat_name']} · {p['channel_name']}용] " + MORNING_NOTES[p["cat"]]}
+                    "user_note": f"[아침 자동 · {p['cat_name']} · {p['channel_name']}용] " + MORNING_NOTES[p["cat"]] + (eg_hub_note(c["eg_hub"]) if c.get("eg_hub") else "")}
             item.setdefault("brief", {}); item.setdefault("metrics", {}); item.setdefault("src", {})
             if p["channel"] == "wp":
                 item["style"] = "wp"
