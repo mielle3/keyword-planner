@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-346"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-347"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -862,7 +862,10 @@ NEWS_STOP = set("""뉴스 기자 오늘 내일 어제 올해 내년 지난해 �
 최고 최저 대표 회장 사장 CEO 출시 공식 발견 연구 개발 성공 실패 주의 경고 효과 방법 이유 비결 화제 인기 반응 근황 고백 공개해 깜짝 결국 드디어
 개최 열려 열린 진행 운영 행사 참여 참가 모집 선정 수상 기념 대부분 토요일 일요일 주말 평일 오전 오후 밤부터 집에 냄새 문자 보낸 강화해야 제각각
 멀티미디어 카드 한컷 수첩 단독 속보 종합 50대 60대 40대 30대 20대 10대
-제자리 딴사람 경고 비교 역설 몰락 눈물 냉기 불똥 우려 실험 글쎄 파격가 원정""".split())
+제자리 딴사람 경고 비교 역설 몰락 눈물 냉기 불똥 우려 실험 글쎄 파격가 원정
+월요일 화요일 수요일 목요일 금요일 조건 직후 직전 관계 시기 신청 기간 대상 의학 치료 건강 예방 습관 우승 경기 승리 패배 불투명 임직원 직원 직장 수비 공격
+사무총장 정상 이슈 신뢰 편지 탄식 생산국 위기 존립 재원 결정 보조금 전액 삭감 수장 체제 합의 준수 촉구 보충제 확대 협력 연계 이색 곳곳 연휴 제작사
+기준 자격 일정 가격 비용 금액 혜택 할인 후기 추천 순위 선택 준비 변화 성장 미래 시대 세계 전국 지역 현장 무대 축하 경사 우울함 인상 마지막""".split())
 JOSA = ("에서는", "으로는", "에게서", "에서", "으로", "에게", "까지", "부터", "보다", "처럼", "은", "는", "을", "를", "의", "에", "와", "과")
 
 
@@ -935,6 +938,83 @@ def news_cached(refresh=False):
         _news_cache["data"] = fetch_news_sections()
         _news_cache["at"] = time.time()
     return _news_cache["data"]
+
+
+# ===== 뉴스 블로그 제안: 기사와 맞는 검색어만(호규상 2026-12-22 "자진퇴사, 실업급여가 연예분야 블로그 제안이니?", "뉴스 제안 고쳐") =====
+# 원인: 제목 속 흔한 낱말 하나("조건 따져"의 '조건')를 네이버 자동완성으로 늘린 뒤 기사와 대조하지 않아 '실업급여조건'이 연예 1위로 나옴.
+# 검색어의 모든 낱말이 ① 그 기사 제목에 있거나 ② 검색 의도 낱말(신청·방법·일정…)이어야 하고, 흔한 낱말(NEWS_STOP) 말고 제목의 고유한 낱말이 하나는 있어야 함.
+NEWS_INTENT = sorted(set("""신청 신청방법 신청하기 방법 받는방법 받는법 하는법 기간 대상 대상자 자격 조건 기준 금액 가격 비용 요금 할인 혜택 조회 잔액 잔액조회 사용 사용처 사용법 사용방법
+이용 이용방법 이용시간 일정 날짜 시간 언제 언제부터 마감 마감일 지급 지급일 지급시기 뜻 의미 정리 총정리 비교 추천 순위 후기 예매 예매하기 예매방법 예약 예약방법 입장료 관람료 관람 관람시간 전시
+위치 주차 주차장 주차요금 가는법 출시 출시일 개봉 개봉일 공개 공개일 출연 회차 서류 필요서류 준비물 계산 계산기 환급 수수료 증상 초기증상 원인 효과 부작용 전망 이유 영향 결과 발표 홈페이지 중복 여부
+및 의 는 은 이 가 을 를 도 과 와""".split()), key=lambda w: -len(w))
+
+
+def _news_tokens(title):
+    """기사 제목 낱말(조사 뗀 꼴도 함께, 소문자)."""
+    out = set()
+    for w in re.findall(r"[가-힣A-Za-z0-9]+", title.lower()):
+        out.add(w)
+        for j in JOSA:
+            if len(w) > len(j) + 1 and w.endswith(j):
+                out.add(w[: -len(j)])
+                break
+    return out
+
+
+NEWS_WIDE = set("공연 전시 전시회 미술관 박물관 축제 콘서트 트레이드 이적 발생률 바우처 주식 직장인 청년 소상공인".split())  # 이 말만으로는 어느 기사인지 알 수 없는 넓은 낱말
+
+
+def news_match(kw, titles, section="", today=None):
+    """검색어가 다루는 기사 제목. 맞는 기사가 없으면 '' (제안에서 뺌)."""
+    this_year = (today or datetime.now(KST).date()).year
+    if any(int(y) < this_year - 1 for y in re.findall(r"(?<!\d)((?:19|20)\d\d)(?!\d)", kw or "")):  # '2010년 비트코인 가격' 같은 지난 해 검색어
+        return ""
+    if re.fullmatch(r"\d+\s*[가-힣]{1,2}", (kw or "").strip()):  # '39세'
+        return ""
+    k = re.sub(r"20\d\d년?|(?<!\d)\d{1,2}월", " ", (kw or "").lower())
+    words = re.findall(r"[가-힣A-Za-z0-9]+", k)
+    stop = {w.lower() for w in NEWS_STOP | NEWS_WIDE}
+    if not words or (len(words) == 1 and len(words[0]) <= 3):  # '이란'·'호랑이'·'내가' 같은 짧은 낱말 하나는 글감이 아님
+        return ""
+    intents = [w for w in NEWS_INTENT if not (section == "국제" and w in ("시간", "위치", "일정"))]
+    for title in titles or []:
+        if not title or (section == "연예" and _writer.ENT_NEWS_SKIP.search(title)):  # 열애·운세·사생활 기사에서는 글감을 뽑지 않음(07:00 '연예 소식'과 같은 기준)
+            continue
+        toks = _news_tokens(title)
+
+        def split(w, seen=False):
+            """낱말을 제목 낱말·의도 낱말로 남김없이 나눔 → 고유한 제목 낱말이 들었으면 2, 의도·흔한 낱말뿐이면 1, 못 나누면 0."""
+            if not w:
+                return 2 if seen else 1
+            best = 0
+            for t in toks:
+                if w.startswith(t) and (len(t) >= 2 or t == w):
+                    best = max(best, split(w[len(t):], seen or (len(t) >= 2 and t not in stop and t not in NEWS_INTENT and not t.isdigit())))
+            for t in intents:
+                if w.startswith(t):
+                    best = max(best, split(w[len(t):], seen))
+            return best
+        got = [split(w) for w in words]
+        names = [norm(x) for x in re.findall(r"[‘'「《<]([^’'」》>]{2,24})[’'」》>]", title)]
+        cut = len(words) == 1 and any(words[0] in n and words[0] != n and " " in q for n, q in zip(names, re.findall(r"[‘'「《<]([^’'」》>]{2,24})[’'」》>]", title)))  # 작품 이름의 한 조각('천천히 강렬하게' → '천천히')
+        if all(got) and max(got) == 2 and not cut:
+            return title
+    return ""
+
+
+def news_src_for(src, kw):
+    """맞는 기사를 근거 기사로 앞세운 src. 맞는 기사가 없으면 None. 기사 정보가 없는 옛 기록·직접 입력은 그대로."""
+    rows = src.get("news_list") or []
+    titles = list(dict.fromkeys([src.get("news") or ""] + [r.get("title", "") for r in rows]))
+    if not any(titles):
+        return src
+    t = news_match(kw, titles, src.get("section", ""))
+    if not t:
+        return None
+    if t == src.get("news"):
+        return src
+    row = next((r for r in rows if r.get("title") == t), {})
+    return {**src, "news": t, "news_source": row.get("source", ""), "news_list": [row] + [r for r in rows if r is not row]}
 
 
 def title_terms(title, limit=3):
@@ -1415,6 +1495,8 @@ def build_seed_plan(cfg, today, trends, news=None):
                          {"traffic": t.get("traffic"), "news": t["news"][0]["title"] if t.get("news") else "",
                           "news_source": t["news"][0].get("source") if t.get("news") else ""}))
         for label, rows in (news or {}).items():
+            if label == "연예":  # 열애·운세·사생활 기사는 글감 씨앗에서 뺌
+                rows = [r for r in rows if not _writer.ENT_NEWS_SKIP.search(r["title"])]
             hts = headline_terms(rows, 40)
             df = {t: c for t, c, _ in hts}
             seeds = []  # (씨앗, 건수, 대표 기사, 관련 기사들)
@@ -1463,6 +1545,8 @@ def collect_candidates(plan, scale, rng, avoid):
     expand = []
 
     def add(cat, sub, seed, kind, src, q, pos, depth, parent):
+        if kind == "news":
+            src = news_src_for(src, q) or src
         k = norm(q)
         c = cands.get(k)
         echo = k == norm(parent)  # 검색어 자기 자신이 1순위로 나오는 건 수요 근거가 아님
@@ -1483,10 +1567,13 @@ def collect_candidates(plan, scale, rng, avoid):
         return ((head in x or head in x.replace(" ", "")) and not is_blocked(x) and not is_sentence(x)
                 and not looks_like_name(x, head) and len(x) <= 30)
 
+    def fits(kind, src, x):  # 뉴스에서 나온 검색어는 그 기사와 맞는 것만
+        return kind != "news" or news_src_for(src, x) is not None
+
     for cat, sub, seed, kind, src in plan:
         res = cache.get(seed) or []
         head = seed.split()[0]
-        sugg = [x for x in res if valid(x, head)]
+        sugg = [x for x in res if valid(x, head) and fits(kind, src, x)]
         if kind == "trend" and norm(seed) not in {norm(x) for x in sugg}:
             sugg = [seed] + sugg
         for pos, x in enumerate(sugg):
@@ -1504,7 +1591,7 @@ def collect_candidates(plan, scale, rng, avoid):
         for cat, sub, seed, kind, src, parent in expand:
             res = cache.get(parent) or []
             head = parent.split()[0]
-            sugg = [x for x in res if valid(x, head) and norm(x) != norm(parent)]
+            sugg = [x for x in res if valid(x, head) and norm(x) != norm(parent) and fits(kind, src, x)]
             for pos, x in enumerate(sugg):
                 add(cat, sub, seed, kind, src, x, pos, 2, parent)
                 c = cands[norm(x)]
@@ -2298,6 +2385,7 @@ def clean_terms(terms):
         x = re.sub(r"(?<=..)(으로|로|만이|이란|라는|에도)$", "", x)
         x = re.sub(r"(?<=[시군구])(서|선)$", "", x)
         x = re.sub(r"(?<=..)들$", "", x)
+        x = re.sub(r"(?<=...)엔$", "", x)  # '크리스마스엔'
         if (len(x) < 2 or re.match(r"\d", x) or re.search(r"(?<=.)(한|된|던|운|는|진|친|할|될)$", x)
                 or x in ("글쎄", "전문가", "관계자", "업계", "정부", "당국", "시민", "주민", "객석", "무대", "발언자", "작품")
                 or x in NEWS_STOP):
@@ -3060,6 +3148,8 @@ def freshen(result, today=None):
 
     def ok(it):
         kw = it.get("keyword", "")
+        if it.get("kind") == "news" and news_src_for(it.get("src") or {}, kw) is None:  # 예전 판이 저장한 기사와 안 맞는 제안도 화면에서 뺌
+            return False
         return not past_month(kw, td) and not past_event(kw, td) and (it.get("event") or {}).get("status") != "past"
     if isinstance(result.get("items"), list):
         result["items"] = [it for it in result["items"] if not isinstance(it, dict) or ok(it)]
