@@ -3259,24 +3259,40 @@ function wmCropLead(img, fin, lead, opts) {
   const rowPts = y => { const a = []; for (let x = 0; x < W; x += 3) a.push((y * W + x) * 4); return a; };
   const [, fw0, fh0] = WM_LEAD[fin] || [0, 1080, 1080], fixed = lead || fin === "16:9";
   let sx = 0, sw = W, padX = 0, padY = 0, mode = "", sy = 0, sh = top, dw = W, dh = top;
-  // 비율이 조금 어긋나면(Gemini가 정한 비율대로 그리지 않음) 한 가지 색 여백 띠 대신 그림을 6%까지 살짝 늘려 맞춤(위아래·좌우 내용은 한 줄도 자르지 않음, 띠 높이 등 정해진 짜임 그대로)
-  // → 여백 띠는 6%를 넘게 어긋날 때 그 나머지만(호규상 12/17 "테두리 좀 어떻게 해봐 저게 매번 뭐야", "왜 크기 비율을 못 맞추지?" — 강원도 스키장 대표 좌우 단색 띠 3.5%)
+  // 비율이 어긋나면(Gemini가 정한 비율대로 그리지 않음) 그림을 6%(+3%)까지 살짝 늘려 맞추고, 그래도 남으면 빈 쪽 가장자리를 덜어 냄 — 대표에 단색 여백 띠는 붙이지 않음
+  // (호규상 12/17 "테두리 좀 어떻게 해봐 저게 매번 뭐야", "왜 크기 비율을 못 맞추지?" · 12/22 "고쳐")
   const STRETCH = 0.06;
   if (fixed) {
     const A = fw0 / fh0, r = W / top;
+    // 6%(+3%)까지 늘려도 모자라면 단색 여백 띠를 붙이지 않고, 남는 만큼은 글자·물건이 가장 적은 가장자리를 덜어 채움(호규상 12/22 "고쳐" — 12/17 고친 뒤에도
+    // Gemini가 비율을 크게 틀린 대표에서 오른쪽 회청색 띠가 남음: 9%를 넘는 나머지를 여백으로 채우던 길을 없앰). 대표 그림에는 단색 띠가 생기지 않음
+    const lum = i => d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+    const bestCut = (total, keep, busyAt) => {  // 덜어 낼 양 끝(앞 off개 + 뒤 나머지)의 '내용 점' 합이 가장 적은 시작점 · 같으면 가운데 쪽
+      const b = new Float64Array(total + 1); for (let t = 0; t < total; t++) b[t + 1] = b[t] + busyAt(t);
+      let best = Math.round((total - keep) / 2), bv = Infinity;
+      for (let off = 0; off <= total - keep; off++) { const v = b[off] + (b[total] - b[off + keep]) + Math.abs(off - (total - keep) / 2) * 1e-6; if (v < bv) { bv = v; best = off; } }
+      return best;
+    };
+    const rowBusy = y => { let n = 0; for (let x = 3; x < W - 3; x += 3) { const i = (y * W + x) * 4; if (Math.abs(lum(i) - lum(i - 12)) > 24 || (y > 0 && Math.abs(lum(i) - lum(i - W * 4)) > 24)) n++; } return n; };
+    const colBusy = x => { let n = 0; for (let y = 3; y < top - 3; y += 3) { const i = (y * W + x) * 4; if (Math.abs(lum(i) - lum(i - W * 12)) > 24 || (x > 0 && Math.abs(lum(i) - lum(i - 4)) > 24)) n++; } return n; };
     if (r < A - 0.005 && webCut) {  // 워드프레스 웹 그림(흰 띠 없음)이 세로로 김: 좌우 단색 띠 대신 가운데 기준 위아래를 덜어 16:9(1200×675)
       sh = Math.round(W / A); sy = Math.round((top - sh) / 2); dh = sh;
       mode = `위아래 ${sy}px·${top - sy - sh}px 덜어 ${fw0}:${fh0} 비율로`;
     }
-    else if (r < A - 0.005) {  // 세로로 김: 내용은 자르지 않고 가로로 살짝 늘림
-      const lack = top * A - W; dw = W + (lack <= W * (STRETCH + 0.03) ? lack : W * STRETCH);  // 6%를 넘어 남는 여백이 너비 3% 안이면 마저 늘림(최대 9% · 양옆 가는 띠 방지)
-      padX = Math.max(0, Math.round((top * A - dw) / 2));
-      mode = [`가로로 ${((dw / W - 1) * 100).toFixed(1)}% 늘림`, padX ? `좌우에 바탕색 여백 ${padX}px씩` : ""].filter(Boolean).join(" · ");
+    else if (r < A - 0.005) {  // 세로로 김: 가로로 살짝 늘리고, 그래도 모자라면 위아래 중 빈 쪽을 덜어 냄
+      const lack = top * A - W; dw = W + (lack <= W * (STRETCH + 0.03) ? lack : W * STRETCH);
+      sh = Math.min(top, Math.round(dw / A));
+      if (sh < top) sy = bestCut(top, sh, rowBusy);
+      mode = [`가로로 ${((dw / W - 1) * 100).toFixed(1)}% 늘림`, sh < top ? `위 ${sy}px·아래 ${top - sy - sh}px 덜어 냄(단색 띠 없음)` : ""].filter(Boolean).join(" · ");
     }
-    else if (r > A + 0.005) {  // 가로로 김: 좌우를 덜되, 덜 열에 글자·그림이 있으면 대신 위아래를 채움
+    else if (r > A + 0.005) {  // 가로로 김: 좌우가 빈 바탕이면 그대로 덜고, 내용이 있으면 세로로 살짝 늘린 뒤 남는 만큼 좌우 중 빈 쪽을 덜어 냄
       const cutW = Math.round((W - top * A) / 2), edgeL = med(colPts(0)), edgeR = med(colPts(W - 1));
       const busy = (x0, x1, edge) => { const e = edge.match(/\d+/g).map(Number); let n = 0, all = 0; for (let x = x0; x < x1; x += 2) for (let y = 0; y < top; y += 3) { const i = (y * W + x) * 4; all++; if (Math.max(Math.abs(d[i] - e[0]), Math.abs(d[i + 1] - e[1]), Math.abs(d[i + 2] - e[2])) > 40) n++; } return all && n / all > 0.01; };
-      if (busy(0, cutW, edgeL) || busy(W - cutW, W, edgeR)) { const lack = W / A - top; dh = top + (lack <= top * (STRETCH + 0.03) ? lack : top * STRETCH); padY = Math.max(0, Math.round((W / A - dh) / 2)); mode = [dh > top ? `세로로 ${((dh / top - 1) * 100).toFixed(1)}% 늘림` : "", padY ? `위아래에 바탕색 여백 ${padY}px씩` : ""].filter(Boolean).join(" · ") + "(좌우에 내용이 있어 덜지 않음)"; }
+      if (busy(0, cutW, edgeL) || busy(W - cutW, W, edgeR)) {
+        const lack = W / A - top, dh2 = top + (lack <= top * (STRETCH + 0.03) ? lack : top * STRETCH);
+        sw = Math.min(W, Math.round(dh2 * A)); if (sw < W) sx = bestCut(W, sw, colBusy); dw = sw; dh = dh2;
+        mode = [dh2 > top ? `세로로 ${((dh2 / top - 1) * 100).toFixed(1)}% 늘림` : "", sw < W ? `왼쪽 ${sx}px·오른쪽 ${W - sx - sw}px 덜어 냄(단색 띠 없음)` : ""].filter(Boolean).join(" · ");
+      }
       else { sx = cutW; sw = W - 2 * cutW; dw = sw; mode = `좌우 ${cutW}px씩 덜어 냄(빈 바탕)`; }
     }
   }

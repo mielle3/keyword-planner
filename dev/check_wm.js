@@ -273,20 +273,27 @@ const PORT = 8898;
     const line = `${bad.length ? "✗" : "✓"} 긴자료줄_두줄: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
     rep.push(line); console.log(line);
   }
-  // v327 버그 막기(12/17): 16:9보다 7% 넘게 세로로 긴 대표 → 가로로 6%만 늘리고 나머지는 좌우 여백(그림이 찌그러지지 않음)
-  {
-    const r = await pg.evaluate(async () => {
-      const W = 1024, H = 1024, keep = 900, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
-      g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, H); g.fillStyle = "#C7DCF0"; g.fillRect(0, 0, W, keep);
-      g.fillStyle = "#1F3A79"; g.fillRect(412, 350, 200, 200);  // 가운데 정사각형
+  // 대표에 단색 띠 없음(호규상 12/22 "고쳐" — 12/17 뒤에도 비율이 크게 어긋난 대표에 오른쪽 회청색 띠): 세로로 많이 긴 그림·가로로 많이 긴 그림 둘 다
+  // 바탕을 가로·세로 그라데이션으로 칠해, 단색 띠가 붙으면 가장자리 열·줄이 한 가지 색이 되어 걸림. 가운데 남색 정사각형은 온전히 남고 찌그러짐 7% 안
+  for (const [name, W, H, keep] of [["대표_세로로많이긴_1024x1024_내용900", 1024, 1024, 900], ["대표_가로로많이긴_1920x700_양옆내용", 1920, 700, 700]]) {
+    const r = await pg.evaluate(async ([W, H, keep]) => {
+      const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+      g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, H);
+      for (let y = 0; y < keep; y++) for (let x = 0; x < W; x += 4) { g.fillStyle = `rgb(${120 + Math.round(100 * x / W)},${150 + Math.round(60 * y / keep)},200)`; g.fillRect(x, y, 4, 1); }
+      if (W > keep * 2) { g.fillStyle = "#6B4F2A"; for (let y = 40; y < keep - 40; y += 30) { g.fillRect(20, y, 260, 8); g.fillRect(W - 280, y, 260, 8); } }  // 양옆 끝까지 내용(나무·글자 같은 줄무늬)
+      g.fillStyle = "#1F3A79"; const q = Math.round(keep * 0.22); g.fillRect(Math.round(W / 2 - q / 2), Math.round(keep / 2 - q / 2), q, q);  // 가운데 정사각형
       const img = new Image(); await new Promise(o => { img.onload = o; img.src = cv.toDataURL("image/png"); });
       const out = window.wmCropLead(img, "16:9", true), OW = out.canvas.width, OH = out.canvas.height, d = out.canvas.getContext("2d").getImageData(0, 0, OW, OH).data;
       let x0 = OW, x1 = -1, y0 = OH, y1 = -1; for (let y = 0; y < OH; y++) for (let x = 0; x < OW; x++) { const i = (y * OW + x) * 4; if (d[i] < 60 && d[i + 2] > 90 && d[i + 2] < 150) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
-      return { W: OW, H: OH, padX: out.src.padX, ratio: (x1 - x0 + 1) / (y1 - y0 + 1), meas: out.meas };
-    });
-    const ck = [["16:9 크기", r.W === 1920 && r.H === 1080, `${r.W}×${r.H}`], ["가로로 6%까지만 늘림(정사각형 가로:세로 1.06 안)", r.ratio <= 1.07, r.ratio.toFixed(3)], ["나머지는 좌우 여백", r.padX > 0, `${r.padX}px`]];
+      const flat = (pts) => { const v = pts.map(i => d[i]); return Math.max(...v) - Math.min(...v) <= 2; };  // 그라데이션이면 가장자리 줄·열 안에서 색이 달라야 함
+      const col = x => { const a = []; for (let y = 0; y < OH; y += 4) a.push((y * OW + x) * 4 + 1); return a; }, row = y => { const a = []; for (let x = 0; x < OW; x += 4) a.push((y * OW + x) * 4); return a; };
+      return { W: OW, H: OH, pad: out.src.padX + out.src.padY, ratio: (x1 - x0 + 1) / (y1 - y0 + 1), whole: x0 > 0 && y0 > 0 && x1 < OW - 1 && y1 < OH - 1,
+               band: [flat(col(1)), flat(col(OW - 2)), flat(row(1)), flat(row(OH - 2))].some(Boolean), meas: out.meas };
+    }, [W, H, keep]);
+    const ck = [["16:9 크기", r.W === 1920 && r.H === 1080, `${r.W}×${r.H}`], ["단색 여백 띠 없음", r.pad === 0 && !r.band, `여백 ${r.pad}px · 가장자리 한 색 ${r.band}`],
+                ["가운데 내용 온전", r.whole, String(r.whole)], ["찌그러짐 9% 안(정사각형 가로:세로)", r.ratio >= 0.91 && r.ratio <= 1.1, r.ratio.toFixed(3)]];
     const bad = ck.filter(x => !x[1]); fail += bad.length;
-    const line = `${bad.length ? "✗" : "✓"} 대표_세로로많이긴_1024x1024_내용900: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
+    const line = `${bad.length ? "✗" : "✓"} ${name}: ${r.meas} · ` + ck.map(x => `${x[0]} ${x[2]}${x[1] ? "" : " ✗"}`).join(" · ");
     rep.push(line); console.log(line);
   }
   fs.writeFileSync(path.join(OUT, "측정.txt"), rep.join("\n") + "\n");
