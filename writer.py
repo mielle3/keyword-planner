@@ -201,7 +201,7 @@ VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에
 # 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
 # (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
 # rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
-RULES_VER = "2026-12-22-04"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+RULES_VER = "2026-12-22-05"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
 REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE")
 REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md", "writer_guide_ent.md")  # wp: 12/7부터 워드프레스 지침도 판 없이 저장소에서
 NB_BASE_BAND = ("(about 11% of height)", "(about 10% of the image width, the same on every image)")  # naver blog BASE를 옮길 때 바꾸는 곳(띠 높이: 허브 IMAGE_FRAME 3-1) — dev/make_rules.py가 원천과 대조
@@ -305,7 +305,8 @@ def fetch_repo_file(name):
     return False
 
 
-OLD_ENT_GUIDES = {"b500487309977b6ce92eca81f540034ab899e7a9ea03a1a3bf572933b9a05ff3", "4ebb84e838a649f2b834f73fe4371b59046594eb3427dd027dc1aa25efbae7b0"}  # 연예형 지침 예전 판(12/22 처음 만듦) — 고치면 dev/check_guides.py가 넣을 지문을 알려 줌
+OLD_ENT_GUIDES = {"74960a3beb612f8c57cf967e64a9a9938ad69457652c5b6ebd18b153ed7a5e60",  # 12/22 v345 보도문 말투(연예 글 다시 씀 전)
+                  "b500487309977b6ce92eca81f540034ab899e7a9ea03a1a3bf572933b9a05ff3", "4ebb84e838a649f2b834f73fe4371b59046594eb3427dd027dc1aa25efbae7b0"}  # 연예형 지침 예전 판(12/22 처음 만듦) — 고치면 dev/check_guides.py가 넣을 지문을 알려 줌
 OLD_ESSAY_GUIDES = {"cd070eb9015c6a74d2a29125da0c47c714052a9459945531df0b5a7f46231c97",  # 12/22 v345 서론(왜 알아야 하는지) 넣기 전
     "95c54e3172a2ceda5fb27960f8fbda3599d585015ea4ff551ac049109abd2400", "fa21ec89a7c9db67ac550c4b2e3f5e8803dd29449d7ee0a16792399a72f65c9c", "62a5821dae3db952a13c2a9dfbcd379e0c8c04c5081a8531116927bf97fcb93f",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
                  "972d2d4ae2039492af776af5cf971ac1d22a6085979c83ba23f0d42980d05558",  # 12/15 v317 기승전결(보여 주기 넣기 전)
@@ -1189,10 +1190,22 @@ def _system_prompt_wp(guide, memory, web):
     return guide.strip() + "\n\n---\n\n" + (memory or "").strip() + "\n" + "\n".join(tail)
 
 
+def _system_prompt_ent(guide, memory, web):
+    tail = ["", "---", "", "# 실행 환경 안내 (키워드 플래너 · 연예 글)",
+            "- 결과물은 위 연예형 지침의 출력 양식 그대로, 마크다운 텍스트로만 답합니다. 앞뒤 인사나 설명을 붙이지 않습니다.",
+            "- 이 글에는 정보 글의 규칙(기승전결 서론·정돈체·▪ 줄·표·목차·요약·자주 묻는 질문·해요체 금지·그림 지시문)을 쓰지 않습니다. 아래 블로그 기억의 문체 메모가 정보 글 말투라면 이 글에는 따르지 않습니다.",
+            ("- 웹 검색 도구로 소속사·방송사·제작사 공지와 언론 보도를 확인하고, 확인한 자료만 '■ 관련 기사'·'■ 참고한 공식 자료'에 적습니다." if web or web is None else
+             "- 이번에는 웹 검색을 쓸 수 없습니다. 확인하지 못한 날짜·숫자는 쓰지 말고, 참고 자료 칸에 '웹 검색 없이 작성됨 · 게시 전 공식 자료 확인 필요'라고 적습니다."),
+            "", "---", "", ENT_RULES]
+    return guide.strip() + "\n\n---\n\n" + (memory or "").strip() + "\n" + "\n".join(tail)
+
+
 def system_prompt(guide, memory, web, style="info"):
     if style == "wp":
         return _system_prompt_wp(guide, memory, web)
     guide = fill_palette(guide)
+    if style == "ent":  # 연예 글은 정보 글의 말투·흐름 규칙(해요체 금지·기승전결 서론·정돈체·그림)을 받지 않음(호규상 12/22 "기존의 글들과 같이 생각하면 안되지")
+        return _system_prompt_ent(guide, memory, web)
     tail = ["", "---", "", "# 실행 환경 안내 (키워드 플래너)",
             "- 결과물은 위 지침의 출력 양식 그대로, 마크다운 텍스트로만 답합니다. 앞뒤 인사나 설명을 붙이지 않습니다.",
             "- 이미지는 사용자가 직접 만듭니다. 당신은 이미지를 만들지 않고, 참고 자료 아래·태그 바로 위의 '■ Gemini 이미지 프롬프트'에 대표 1장 + 보여 줄 내용이 있는 소제목마다 1장(합계 3~6장, 본문 그림 자리와 번호·개수를 같게)을 ~~~ 블록 하나씩 씁니다. 그림 규칙은 이 요청문 맨 끝 '그림 틀(고정)'(비율·배색 4번·서체·정렬·출처)과 '그림 내용(고정)'(대표 기준·장면·장수·지시문 쓰는 법) 두 칸만 따릅니다.",
@@ -1210,8 +1223,6 @@ def system_prompt(guide, memory, web, style="info"):
         tail.append("- 이번에는 웹 검색을 쓸 수 없습니다. 바뀔 수 있는 수치·날짜·조건은 단정하지 말고 '공식 공지 확인'을 안내하며, 참고 자료 칸에는 '이번 초안은 웹 검색 없이 작성됨 · 게시 전 공식 자료 확인 필요'라고 적습니다.")
     if style not in ("visit", "ent"):  # 연예: AI 그림 없음(아래 연예 섹션 사진 규칙)
         tail += ["", "---", "", image_rules().rstrip()]
-    if style == "ent":
-        tail += ["", "---", "", ENT_RULES]
     if style == "culture":
         tail += ["", "---", "", "# 이번 글 = 문화 섹션 (글은 읽을거리형 그대로 · 이미지만 아래 규칙이 위 이미지 규칙보다 우선)",
                  "- **영화·드라마·OTT 시리즈**: Gemini 이미지 프롬프트를 쓰지 않습니다. 대신 참고 자료 아래·태그 위에 '■ 스틸컷 목록'을 쓰고, 공식 보도 스틸(배급사·제작사 보도자료, KMDb, 포털 영화 정보의 공식 스틸)만 3~5장 고릅니다. 장마다 한 줄씩: '스틸 N | 넣을 위치(소제목) | 장면 설명 | 출처 이름 | 출처 URL'. 확인하지 못한 URL은 지어내지 말고 '출처 URL 확인 필요'라고 적습니다.",
@@ -2387,8 +2398,10 @@ def check_visit(text):
 
 ENT_RULES = "\n".join([
     "# 이번 글 = 연예 섹션 (호규상 2026-12-22 · 연예형 지침을 따름 · 정보형·읽을거리형 틀과 그림 규칙은 쓰지 않음)",
-    "- 지금 가장 화제인 연예 소식 하나를 짧고 재미있게 전합니다. 설명조(목차·번호 소제목·개념 설명·요약 상자·자주 묻는 질문)를 쓰지 않습니다. 본문 800~1,500자, 짧은 소제목 2~3개, 맺음 1~2문장.",
-    "- 공식 발표나 두 곳 이상 보도로 확인된 사실만, 사실마다 매체·날짜. 외모 평가·조롱·추측·자극 낱말 없음. 루머·의혹·열애설·사생활·수사·소송·사건사고는 쓰지 않음.",
+    "- 연예 글은 정보 글과 다른 글입니다(호규상 12/22 \"연예 기사는 말투나 기사의 분위기나 틀려야 한다고 생각해\", \"기존의 글들과 같이 생각하면 안되지\"). 보도문(날짜·매체로 시작, '보도에 따르면' 반복, 방송 안내 목록)도 설명조(목차·번호 소제목·개념 설명·요약)도 아니라, 친구에게 들려주듯 가볍게 이야기합니다. '~죠·~네요·~거든요'를 섞어도 됩니다.",
+    "- 소제목 2~3개, 하나에 이야기 거리 하나: 사연(여기까지 온 흐름)·의외의 연결·처음 있는 일·숫자 하나의 무게·본인이 공식적으로 한 말·현장의 한 장면. '일정·진행자·라인업·출연진·방송 시간' 같은 안내 소제목과 글머리표 목록은 쓰지 않습니다. 본문 800~1,500자.",
+    "- 첫 줄은 장면이나 의외의 한 마디(날짜·매체 이름으로 시작하지 않음). 한 사실은 한 번만, 방송 날짜·시간은 끝에 한 문장까지. 맺음은 지켜볼 장면 하나로 가볍게(안내·당부 없이).",
+    "- 공식 발표나 두 곳 이상 보도로 확인된 사실만 씁니다. 매체·날짜는 본문에 붙이지 않고('보도에 따르면'은 한 번까지) '■ 관련 기사'·'■ 참고한 공식 자료'에 모읍니다. 외모 평가·조롱·추측·자극 낱말 없음. 루머·의혹·열애설·사생활·가족사·임신·수사·소송·사건사고는 쓰지 않음.",
     "- AI 그림을 쓰지 않습니다('■ Gemini 이미지 프롬프트'·[📸] 없음). 본문 '[🖼 사진 N]' + 바로 아래 '사진: …' 출처 줄, '■ 사진 목록'에 '사진 N | 넣을 위치 | 위키미디어 검색어(영문) | 무엇이 찍힌 사진'. 최대 3장. 플래너가 위키미디어 공용에서 이용 허락(CC0·CC BY·CC BY-SA·퍼블릭 도메인) 사진을 찾아 내려받고 자른 뒤 출처를 채웁니다.",
     "- 기사 사진·TV 화면 캡처·크롭·SNS·팬 사진·포스터·홍보 이미지·로고·엠블럼은 사진 목록에 적지 않고(사람·그룹·장소가 찍힌 사진만), 기사는 '■ 관련 기사' 링크로만 소개합니다.",
 ])
@@ -2500,6 +2513,21 @@ def check_ent(text):
     no_credit = [n for k, ln in enumerate(lines) for n in re.findall(r"\[🖼\s*사진\s*(\d+)", ln)
                  if not any(re.match(r"\s*\(?\s*사진\s*[:：]", x) for x in lines[k + 1:k + 3])]
     ban = sorted(set(ENT_BAN.findall(body)))
+    prose = [ln for ln in lines if ln.strip() and not re.match(r"\s*(#|\[|\(?\s*사진\s*[:：]|■)", ln)]
+    n_said = sum(len(re.findall(r"(?:보도|발표|공지|안내|설명|전언|기사)(?:에|와|과)?\s*따르면|(?:보도|기사)에서|(?:이|가)\s*(?:보도했|전했)", ln)) for ln in prose)
+    first = prose[0].strip() if prose else ""
+    guide_heads = [h for h in heads if re.search(r"일정|진행자|라인업|출연진|방송\s*시간|편성|정리|안내|총정리", h)]
+    bullets = sum(1 for ln in lines if re.match(r"\s*(?:[•·▪◦\-*]|\d+[.)])\s+\S", ln) and not re.match(r"\s*-\s*https?://", ln))
+    sents = [re.sub(r"[^가-힣A-Za-z0-9]", "", x) for ln in prose for x in re.split(r"(?<=[.!?。])\s+", ln)]
+    seen, repeats = {}, []
+    for i, x in enumerate(sents):  # 같은 14자 이상 조각이 다른 문장에 또 나오면 되풀이
+        for k in range(0, max(0, len(x) - 13)):
+            frag = x[k:k + 14]
+            if frag in seen and seen[frag] != i:
+                if frag not in repeats and not any(frag[:10] in r for r in repeats):
+                    repeats.append(frag)
+                break
+            seen.setdefault(frag, i)
     chars = body_chars(t)
     i = t.rfind("■ 네이버 블로그")
     n_tags = len(re.findall(r"#[^\s#]+", t[i:] if i >= 0 else ""))
@@ -2518,6 +2546,10 @@ def check_ent(text):
          ", ".join(f"사진 {r['n']}" for r in rows if ENT_NOT_PHOTO.search(r["query"] + " " + r["want"]) or re.search(r"홍보\s*이미지|공식\s*이미지", r["query"] + " " + r["want"]))),
         ("사진 바로 아래 출처 한 줄", not no_credit, ", ".join(f"사진 {n}" for n in no_credit)),
         ("추측·자극·사생활 낱말 없음", not ban, "·".join(ban)),
+        ("보도문 아님: 본문 속 '보도에 따르면'류 한 번까지", n_said <= 1, f"{n_said}번" if n_said > 1 else ""),
+        ("보도문 아님: 첫 줄이 날짜·매체로 시작하지 않음", not re.match(r"\s*(?:\d{1,4}\s*[년월일]|[가-힣A-Za-z]{1,12}(?:일보|신문|뉴스|방송|스포츠|엔터)\b|\S+\s+보도)", first), first[:20]),
+        ("안내 소제목·목록 없음(일정·진행자·라인업·출연진·방송 시간)", not guide_heads and not bullets, " · ".join(guide_heads + ([f"목록 {bullets}줄"] if bullets else []))),
+        ("같은 사실 되풀이 없음", not repeats, " · ".join(repeats[:2])),
         ("참고한 공식 자료(주소)", bool(re.search(r"https?://", refs)), ""),
         ("본문에 URL 없음", not re.search(r"https?://", body), ""),
         ("네이버 태그 8~12개", 8 <= n_tags <= 12, f"{n_tags}개"),
@@ -4221,7 +4253,7 @@ def local_fix(text):
 
 
 # AI에게 다시 쓰게 할 만큼 큰 문제 (나머지는 프로그램이 고치거나 화면에 표시만)
-MAJOR = ("서론: 바로 본론 아님", "기획", "슬러그", "요약문", "도입 2~3줄 뒤 H2", "메인 키워드: 도입", "보조 키워드가 소제목", "마지막 H2", "이미지 목록: 대표", "제목 1개", "핵심만 먼저", "한눈에 보기", "소제목 5~6개", "소제목 3~6개", "소제목 1~5", "표 3개", "대표 제품 실가격", "이미지 삽입", "Gemini 카드뉴스", "Gemini 이미지 프롬프트", "자주 묻는", "섹션마다 핵심", "그림 지시문")
+MAJOR = ("서론: 바로 본론 아님", "보도문 아님", "안내 소제목·목록 없음", "같은 사실 되풀이 없음", "기획", "슬러그", "요약문", "도입 2~3줄 뒤 H2", "메인 키워드: 도입", "보조 키워드가 소제목", "마지막 H2", "이미지 목록: 대표", "제목 1개", "핵심만 먼저", "한눈에 보기", "소제목 5~6개", "소제목 3~6개", "소제목 1~5", "표 3개", "대표 제품 실가격", "이미지 삽입", "Gemini 카드뉴스", "Gemini 이미지 프롬프트", "자주 묻는", "섹션마다 핵심", "그림 지시문")
 
 
 def _needs_rewrite(chk):

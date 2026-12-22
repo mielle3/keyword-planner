@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-347"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-348"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -5510,7 +5510,8 @@ def collect_ent_news():
     ENT_NEWS.update(running=True, error="")
     try:
         rows, kept, seen = _ent_news_raw(), [], []
-        for r in sorted(rows, key=lambda x: x["rank"]):
+        thin = re.compile(r"출연 확정|합류|축하 무대|MC 발탁|MC 확정|진행 확정|라인업|출격|캐스팅 확정|참석")  # 한 줄로 끝나는 소식은 뒤로(호규상 12/22 허경환 초안 "글이 너무 재미없어")
+        for r in sorted(rows, key=lambda x: (bool(thin.search(x["title"])), x["rank"])):
             if _writer.ENT_NEWS_SKIP.search(r["title"]) or _writer.ENT_BAN.search(r["title"]):
                 continue
             key = set(_writer.ent_news_subjects(r["title"])[:2])

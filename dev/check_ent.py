@@ -24,12 +24,13 @@ ok("연예형" in g0 and "설명하지 말고" in g0 and "읽을거리형" not i
    "연예 전용 작가 지침(writer_guide_ent.md)을 쓰고 읽을거리형 틀을 빌리지 않음")
 
 HEAD = "[블로그 포스팅 기획]\n■ 메인 키워드: 아이돌 컴백\n■ 추천 제목\n1. 가\n2. 나\n3. 다\n\n[본문 시작]\n# 제목\n\n"
-PARA = "막이 오르자 첫 소절부터 객석이 일어났습니다. 새 앨범은 1월 8일 오후 6시에 나옵니다. 소속사는 12월 21일 공지로 일정을 알렸죠. 수록곡은 여섯 곡입니다. "
-def doc(photos, rows, extra="", heads=("숫자가 말해 주는 것", "무대 위 그 장면", "다음 일정은")):
-    body = "".join(f"[🖼 사진 {n}]\n사진: 홍길동, CC BY-SA 4.0, 위키미디어 공용\n\n" for n in photos[:1]) + PARA + "\n\n"
+PARAS = ['막이 오르자 첫 소절부터 객석이 일어났습니다. 아이유가 새 앨범으로 돌아옵니다. 공연장 앞에는 이른 아침부터 굿즈 줄이 길게 늘어섰다고 하네요.', '데뷔곡이 나온 지 열일곱 해째입니다. 열다섯 살 소녀가 부르던 노래는 이제 공연장 전체가 따라 부르는 곡이 됐죠. 그 시절 영상을 다시 찾아보는 팬들도 늘었습니다.', "이번 앨범은 여섯 곡짜리입니다. 그중 네 곡은 본인이 직접 노랫말을 썼다고 소속사가 밝혔네요. 앨범 소개 글에는 '지금의 나에게 쓰는 편지'라는 한 줄이 붙었습니다.", '표는 공지 하루 만에 모두 팔렸습니다. 사흘 공연, 좌석 수만 3만 석이 넘습니다. 매진 속도만 보면 지난 투어보다 빨랐죠.', '무대 위 그는 늘 맨발로 섭니다. 첫 단독 공연 때부터 이어 온 습관이라고 인터뷰에서 웃으며 말한 적이 있죠. 무대 바닥에 깐 천도 그래서 늘 같은 색을 쓴다고 합니다.', '이번에도 맨발일지가 팬들의 작은 내기거리입니다. 작은 습관 하나가 공연의 상징이 된 셈이죠.', '공연 마지막 곡을 무엇으로 고를지도 관심입니다. 지난 투어에서는 데뷔곡을 편곡해 불렀거든요. 그때 객석에서 울음이 터졌다는 후기가 많았습니다.', '새 수록곡 가운데 하나가 그 자리를 차지할지 지켜볼 만합니다. 공연이 끝나면 답이 나옵니다.']
+PARA = PARAS[0]
+def doc(photos, rows, extra="", heads=("열일곱 해 걸린 노래", "맨발의 무대", "마지막 곡은")):
+    body = "".join(f"[🖼 사진 {n}]\n사진: 홍길동, CC BY-SA 4.0, 위키미디어 공용\n\n" for n in photos[:1]) + PARAS[0] + "\n\n"
     for k, h in enumerate(heads, 1):
-        body += f"## {h}\n" + PARA + "\n\n" + PARA + "\n\n" + "".join(f"[🖼 사진 {n}]\n사진: 홍길동, CC BY-SA 4.0, 위키미디어 공용\n\n" for n in photos[k:k + 1])
-    body += "다음 무대는 1월 9일 첫 방송입니다." + extra + "\n\n■ 관련 기사\n- 매체 · 12월 21일 · 제목 · https://n.example/a\n\n■ 참고한 공식 자료\n- 소속사 공지 https://a.example/notice\n\n■ 사진 목록\n" + "\n".join(rows)
+        body += f"## {h}\n" + PARAS[(2 * k - 1) % 8] + "\n\n" + PARAS[(2 * k) % 8] + "\n\n" + "".join(f"[🖼 사진 {n}]\n사진: 홍길동, CC BY-SA 4.0, 위키미디어 공용\n\n" for n in photos[k:k + 1])
+    body += "첫 공연은 1월 9일입니다." + extra + "\n\n■ 관련 기사\n- 매체 · 12월 21일 · 제목 · https://n.example/a\n\n■ 참고한 공식 자료\n- 소속사 공지 https://a.example/notice\n\n■ 사진 목록\n" + "\n".join(rows)
     return HEAD + body + "\n\n■ 네이버 블로그 태그\n" + " ".join(f"#태그{i}" for i in range(10)) + "\n"
 good_rows = [f"사진 {n} | 도입 | IU singer | 무대 위 가수" for n in (1, 2, 3)]
 g = writer.check_ent(doc([1, 2, 3], good_rows))
@@ -45,6 +46,15 @@ ok(any(x["name"].startswith("AI 그림 없음") and not x["ok"] for x in e["item
 f = writer.check_ent(doc([1, 2, 3], good_rows, heads=("1. 개요", "2. 일정", "3. 정리", "## 마무리")))
 ok(any(x["name"].startswith("짧은 소제목") and not x["ok"] for x in f["items"]), "번호 소제목·네 개 이상(설명조 틀) → 실패")
 ok(writer.style_from_text(doc([1], good_rows[:1]), "아이돌 컴백") == "ent" and writer.draft_img_issues({"style": "ent"}, doc([1], good_rows[:1])) is None, "사진 목록 원고 → 연예로 판정 · 그림 지시문 검사 대상 아님")
+
+# 보도문·안내문 꼴은 걸림(호규상 12/22 허경환 초안 "글이 너무 재미없어", "연예 기사는 말투나 기사의 분위기나 틀려야")
+hk = writer.check_ent(open(os.path.join(ROOT, "dev/ent_bad_1222.md"), encoding="utf-8").read())
+bad_names = {x["name"].split(":")[0].split("(")[0] for x in hk["items"] if not x["ok"]}
+ok({"보도문 아님", "안내 소제목·목록 없음", "같은 사실 되풀이 없음"} <= {n.strip() for n in bad_names} and not hk["ok"], f"12/22 허경환 초안(보도문·방송 안내 목록·같은 사실 반복) → 실패 {sorted(bad_names)}")
+ok(sum(1 for x in hk["items"] if not x["ok"] and any(x["name"].startswith(m) for m in writer.MAJOR)) >= 3, "그 실패는 고쳐 쓰기 대상(MAJOR)")
+ent_full = writer.manual_prompt(writer.Store(tempfile.mkdtemp()), {}, {"keyword": "허경환 연예대상", "style": "ent", "topic": "연예", "id": "e", "brief": {}, "metrics": {}, "src": {}}, [], datetime.date(2026, 12, 22))["full"]
+ok(not any(w in ent_full for w in ("해요체(~해요·~예요·~거든요·~죠) 금지", "글의 흐름 — 기승전결'대로", "'■ Gemini 이미지 프롬프트'에 대표 1장", "# 내 문체 프로필"))
+   and all(w in ent_full for w in ("친구에게 들려주듯", "이야기 거리", "보도문", "정보 글의 규칙")), "연예 요청문: 정보 글 규칙(해요체 금지·기승전결 서론·그림 지시문·문체 프로필) 없이 연예 전용 말투만")
 
 # 사진 찾기 결과를 원고에 적기(목록 줄 · 본문 출처 줄)
 t0 = doc([1, 2], good_rows[:2]).replace("사진: 홍길동, CC BY-SA 4.0, 위키미디어 공용", "사진: (플래너가 채움)")
