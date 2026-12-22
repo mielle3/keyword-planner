@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-343"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-344"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -2499,6 +2499,7 @@ def genimg_dir(did):
 # 원고의 출처 줄·목록 줄을 그 사진의 저작자·이용 조건으로 채움. 자르기(가로 3:2 · 세로 4:5)는 화면(static/app.js entCrop)이 함.
 # 기사 사진·TV 캡처는 찾지 않음(저작권·초상권). 바깥 요청에는 이 PC·사용자 정보를 넣지 않음(일반 이름의 User-Agent).
 ENT_UA = "BlogPhotoFinder/1.0 (personal blog helper)"
+ENT_PHOTO_REV = 2  # 사진 고르는 규칙을 바꾸면 올림 → 예전 규칙으로 찾은 사진은 초안을 열 때 다시 찾음(static/app.js ENT_PHOTO_REV와 같게 · 12/22 롯데 엠블럼·소방서가 v342 뒤에도 남음)
 ENT_JOBS = {}
 
 
@@ -2555,6 +2556,8 @@ def ent_find_photos(did):
         raise ValueError("초안에 '■ 사진 목록' 줄이 없어요")
     d = entphoto_dir(did)
     d.mkdir(parents=True, exist_ok=True)
+    for old in d.glob("*.*"):  # 예전에 받은 사진은 지우고 새로 고름
+        old.unlink()
     found, meta, used = {}, [], set()
     for r in rows:
         q = r["query"] or rec.get("keyword", "")
@@ -2595,13 +2598,13 @@ def ent_find_photos(did):
             note = ("연예 섹션: 가장 화제인 연예 소식 하나를 새로 고르되, 앞에서 고른 주제(" + ", ".join(tried) + ")는 위키미디어 공용(commons.wikimedia.org)에 "
                     "쓸 수 있는 관련 사진이 없어 쓰지 않습니다. 위키미디어 공용에 그 사람·그룹·작품·장소 이름으로 이용 허락 사진이 있는 주제를 고르고, "
                     "'■ 사진 목록'의 위키미디어 검색어는 그 사진 제목에 들어갈 영문 이름 그대로(예: 'IU', 'NewJeans', 'KSPO Dome') 적으세요.")
-            WRITER.set_meta(did, ent_photos=[], ent_tried=tried, ent_state=f"관련 사진이 없어 다른 주제로 다시 쓰는 중({len(tried)}번째)")
+            WRITER.set_meta(did, ent_photos=[], ent_tried=tried, ent_rev=ENT_PHOTO_REV, ent_state=f"관련 사진이 없어 다른 주제로 다시 쓰는 중({len(tried)}번째)")
             enqueue_draft({"keyword": rec.get("keyword", ""), "topic": "연예", "style": "ent", "target_id": did, "user_note": note, "id": rec.get("item_id") or did})
             return [{"n": 0, "error": f"관련 사진이 없는 주제({', '.join(tried)}) → 다른 주제로 다시 쓰는 중"}]
-        WRITER.set_meta(did, ent_photos=meta, ent_state="세 번 바꿔도 관련 사진이 있는 주제를 찾지 못함 — 주제를 직접 정해 주세요")
+        WRITER.set_meta(did, ent_photos=meta, ent_rev=ENT_PHOTO_REV, ent_state="세 번 바꿔도 관련 사진이 있는 주제를 찾지 못함 — 주제를 직접 정해 주세요")
         return meta
     WRITER.update(did, text=_writer.ent_apply_photos(rec.get("text", ""), found, skip=skip))
-    WRITER.set_meta(did, ent_photos=meta, ent_state="")
+    WRITER.set_meta(did, ent_photos=meta, ent_rev=ENT_PHOTO_REV, ent_state="")
     return meta
 
 

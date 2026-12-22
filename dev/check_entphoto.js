@@ -28,7 +28,12 @@ cr = "사진: 홍길동, CC BY-SA 4.0, 위키미디어 공용"
 st.set_meta(rec["id"], ent_photos=[
   {"n": 1, "query": "IU singer", "file": "1.jpg", "page": "https://commons.wikimedia.org/wiki/File:A.jpg", "license": "CC BY-SA 4.0", "credit": cr, "w": 1600, "h": 1000, "where": "제목 아래"},
   {"n": 2, "query": "KSPO Dome", "file": "2.jpg", "page": "https://commons.wikimedia.org/wiki/File:B.jpg", "license": "CC BY-SA 4.0", "credit": cr, "w": 800, "h": 1200, "where": "숫자 뒤"},
-  {"n": 3, "query": "nothing", "error": "이용 허락 사진을 찾지 못함"}])
+  {"n": 3, "query": "nothing", "error": "이용 허락 사진을 찾지 못함"}], ent_rev=2)
+old = writer.save_draft(st, {}, {"keyword": "MBC 연예대상", "topic": "연예", "id": "o"}, [], md, "manual", "시험", None, style="ent")
+d2 = os.path.join(sys.argv[1], "entphoto", old["id"]); os.makedirs(d2, exist_ok=True)
+im.resize((1600, 1000)).save(os.path.join(d2, "1.jpg"), quality=90)
+st.set_meta(old["id"], ent_photos=[{"n": 1, "query": "Lotte", "file": "1.jpg", "page": "https://commons.wikimedia.org/wiki/File:Lotte_emblem.png", "license": "CC BY-SA 4.0", "credit": "사진: 옛규칙, CC BY-SA 4.0, 위키미디어 공용", "where": "x"}])  # v342 전에 찾은 사진(ent_rev 없음)
+print(old["id"], end=" ")
 json.dump({"date": "2026-12-22", "at": "2026-12-22 07:00", "seen": 64, "skipped": 22, "error": "", "items": [
   {"title": "송혜교·공유, 베드신까지 소화했다…'천천히 강렬하게' 파격 멜로 케미 아주아주 긴 제목이 화면 밖으로 넘치지 않는지 보려고 더 길게 씀", "source": "스포츠조선", "link": "https://news.example/1", "from": "구글 뉴스 연예", "rank": 25,
    "photo_query": "송혜교", "photos": 6, "photo_sample": "File:20230719 Song Hye-kyo (송혜교).jpg", "photo_page": "https://commons.wikimedia.org/wiki/File:x.jpg"},
@@ -36,15 +41,18 @@ json.dump({"date": "2026-12-22", "at": "2026-12-22 07:00", "seen": 64, "skipped"
    "photo_query": "BTS", "photos": 9, "photo_sample": "File:BTS.jpg", "photo_page": "https://commons.wikimedia.org/wiki/File:y.jpg"}]},
   open(os.path.join(sys.argv[1], "ent_news.json"), "w", encoding="utf-8"), ensure_ascii=False)
 print(rec["id"])
-`, data], { cwd: ROOT, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }).toString().trim();
+`, data], { cwd: ROOT, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }).toString().trim().split(" ");
+  const oldId = did.length > 1 ? did[0] : "", draftId = did[did.length - 1];
   const srv = spawn("python3", ["app.py", "--no-browser"], { cwd: ROOT, env: { ...process.env, KEYWORD_PLANNER_DATA: data, PYTHONDONTWRITEBYTECODE: "1" }, stdio: "ignore" });
   for (let k = 0; k < 60; k++) { await new Promise(r => setTimeout(r, 500)); try { if ((await fetch(`http://127.0.0.1:${PORT}/api/version`)).ok) break; } catch (e) {} }
   const br = await chromium.launch();
   try {
     for (const [w, h] of [[1366, 768], [390, 844]]) {
       const pg = await br.newPage({ viewport: { width: w, height: h }, acceptDownloads: true });
+      let refind = 0;  // 예전 초안이 화면을 열자마자 먼저 열릴 수 있어 화면 열기 전에 가로챔
+      await pg.route(`**/api/entphoto/${oldId}`, async r => { if (r.request().method() === "POST") refind++; await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ running: true, photos: [] }) }); });
       await pg.goto(`http://127.0.0.1:${PORT}/#drafts`);
-      await pg.waitForSelector(`[data-did="${did}"]`, { timeout: 15000 }); await pg.click(`[data-did="${did}"]`);
+      await pg.waitForSelector(`[data-did="${draftId}"]`, { timeout: 15000 }); await pg.click(`[data-did="${draftId}"]`);
       await pg.waitForFunction(() => [...document.querySelectorAll(".ent-card img.ent-img[data-ratio]")].filter(i => i.complete && i.naturalWidth).length === 2, null, { timeout: 15000 });
       const m = await pg.evaluate(() => {
         const imgs = [...document.querySelectorAll(".ent-card img.ent-img")].map(i => ({ r: i.dataset.ratio, w: i.naturalWidth, h: i.naturalHeight, shownW: i.getBoundingClientRect().width, boxW: i.closest(".ent-card").getBoundingClientRect().width }));
@@ -65,6 +73,12 @@ print(rec["id"])
       const f = await dlv.path(), buf = fs.readFileSync(f), nm = await pg.evaluate(() => window.__dlName);
       say(nm === "아이유_콘서트_사진1.jpg" && buf[0] === 0xff && buf[1] === 0xd8, `${w}: 내려받기 → JPG (${nm}, ${Math.round(buf.length / 1024)}KB)`);
       if (OUT) await pg.screenshot({ path: path.join(OUT, `연예사진_${w}.png`), fullPage: true });
+      // 예전 규칙(v342 전)으로 찾은 사진은 보여 주지 않고 다시 찾음(12/22 롯데 엠블럼·소방서가 남음)
+      await pg.click(`[data-did="${oldId}"]`); await pg.waitForTimeout(1500);
+      for (let k = 0; k < 20 && !refind; k++) await pg.waitForTimeout(250);  // 다시 찾기 요청이 나갈 때까지(최대 5초 더)
+      const stale = await pg.evaluate(() => ({ imgs: document.querySelectorAll(".ent-card img").length, credit: document.body.innerText.includes("옛규칙"), wait: /찾는 중/.test(document.querySelector(".ent-photos")?.innerText || "") }));
+      say(refind >= 1 && !stale.imgs && !stale.credit && stale.wait, `${w}: 예전 규칙 사진(엠블럼 등) 숨기고 다시 찾음 (요청 ${refind}번)`);
+      await pg.unroute(`**/api/entphoto/${oldId}`);
       // 연예 소식(뉴스 탭 맨 위): 07:00 기준 목록·사진 확인·'글 쓰기' → 연예 글 요청(제목·링크·사진 검색어가 메모로)
       let sent = null;
       await pg.route("**/api/draft", async r => { sent = JSON.parse(r.request().postData() || "{}"); await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ job: 1, status: {} }) }); });

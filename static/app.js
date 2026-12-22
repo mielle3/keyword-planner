@@ -1641,8 +1641,10 @@ function entCrop(img) {  // 가로 사진 → 3:2 가운데, 세로 사진 → 4
   return { canvas: c, ratio: land ? "3:2" : "4:5" };
 }
 window.entCrop = entCrop;  // 시험에서 부름
+const ENT_PHOTO_REV = 2;  // app.py ENT_PHOTO_REV와 같게: 예전 규칙으로 찾은 사진은 보여 주지 않고 다시 찾음(12/22 롯데 엠블럼·소방서)
 function entPhotosHTML(d) {
-  const st = ENT_ST[d.id] || {}, ps = st.photos || d.ent_photos || [];
+  const st = ENT_ST[d.id] || {}, stale = (d.ent_rev || 0) < ENT_PHOTO_REV && !st.photos, ps = stale ? [] : (st.photos || d.ent_photos || []);
+  if (stale && !st.asked) { ENT_ST[d.id] = { ...st, asked: true, running: true }; setTimeout(() => entFind(d.id, true), 0); }
   if (!st.asked && !ps.length && !d.ent_state) { ENT_ST[d.id] = { ...st, asked: true }; setTimeout(() => entFind(d.id, false), 0); }
   if (st.running) setTimeout(() => entPoll(d.id), 1500);
   const cards = ps.map(p => p.file
@@ -1662,8 +1664,8 @@ async function entFind(did, again) {
 }
 async function entPoll(did) {
   if (ENT_ST[did]?.polling) return; ENT_ST[did].polling = true;
-  try { const r = await api("/api/entphoto/" + encodeURIComponent(did)); ENT_ST[did] = { ...ENT_ST[did], running: r.running, error: r.error, photos: r.photos, polling: false };
-    if (!r.running && DRAFT && DRAFT.id === did) { try { const nd = await api("/api/drafts/" + encodeURIComponent(did)); if (nd && nd.text) { DRAFT.text = nd.text; DRAFT.ent_photos = r.photos; } } catch {} }
+  try { const r = await api("/api/entphoto/" + encodeURIComponent(did)); ENT_ST[did] = { ...ENT_ST[did], running: r.running, error: r.error, photos: r.running ? undefined : r.photos, polling: false };
+    if (!r.running && DRAFT && DRAFT.id === did) { try { const nd = await api("/api/drafts/" + encodeURIComponent(did)); if (nd && nd.text) { DRAFT.text = nd.text; DRAFT.ent_photos = r.photos; DRAFT.ent_rev = nd.ent_rev; DRAFT.ent_state = nd.ent_state; } } catch {} }
     renderDrafts(); } catch { ENT_ST[did].polling = false; }
 }
 const entSrc = (did, p) => `/api/entphoto/${encodeURIComponent(did)}/${p.file}?t=${encodeURIComponent(p.page || "")}`;
