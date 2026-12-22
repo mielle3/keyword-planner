@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-340"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-341"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -2494,6 +2494,134 @@ def genimg_dir(did):
     return DATA / "genimg" / re.sub(r"[^\w\-]", "_", did)[:80]
 
 
+# ===== 연예 글 사진 찾기(호규상 2026-12-22 "초안을 쓰면 사진 파일도 찾아서 크롭해서 올려줘야 할 거 아냐") =====
+# 위키미디어 공용에서 '■ 사진 목록'의 검색어로 이용 허락(CC0·CC BY·CC BY-SA·퍼블릭 도메인)이 붙은 사진만 골라 내려받고,
+# 원고의 출처 줄·목록 줄을 그 사진의 저작자·이용 조건으로 채움. 자르기(가로 3:2 · 세로 4:5)는 화면(static/app.js entCrop)이 함.
+# 기사 사진·TV 캡처는 찾지 않음(저작권·초상권). 바깥 요청에는 이 PC·사용자 정보를 넣지 않음(일반 이름의 User-Agent).
+ENT_UA = "BlogPhotoFinder/1.0 (personal blog helper)"
+ENT_JOBS = {}
+
+
+def entphoto_dir(did):
+    return DATA / "entphoto" / re.sub(r"[^\w\-]", "_", did)[:80]
+
+
+def _commons_get(url, timeout=30):
+    """위키미디어 요청: 너무 잦다(429)고 하면 Retry-After만큼(없으면 5·15·30초) 쉬었다 다시."""
+    for i, wait in enumerate((5, 15, 30, None)):
+        try:
+            return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": ENT_UA}), timeout=timeout).read()
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or wait is None:
+                raise
+            try:
+                wait = min(60, max(wait, int(e.headers.get("Retry-After") or 0)))
+            except ValueError:
+                pass
+            time.sleep(wait)
+
+
+def commons_search(query, limit=20):
+    """위키미디어 공용 파일 검색 → 쓸 수 있는 사진 후보(이용 조건·저작자·크기 포함)."""
+    url = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({
+        "action": "query", "format": "json", "generator": "search", "gsrnamespace": 6, "gsrlimit": limit,
+        "gsrsearch": f"{query} filetype:bitmap", "prop": "imageinfo", "iiprop": "url|extmetadata|size|mime", "iiurlwidth": 1600})
+    d = json.loads(_commons_get(url).decode("utf-8", errors="replace"))
+    out = []
+    for p in (d.get("query") or {}).get("pages", {}).values():
+        ii = (p.get("imageinfo") or [{}])[0]
+        m = ii.get("extmetadata") or {}
+        lic = strip_tags((m.get("LicenseShortName") or {}).get("value", ""))
+        if ii.get("mime") not in ("image/jpeg", "image/png") or not _writer.ENT_LICENSE_OK.match(lic):
+            continue
+        if re.search(r"logo|signature|svg|icon|서명|로고", p.get("title", ""), re.I) or int(ii.get("width") or 0) < 600:
+            continue
+        artist = re.sub(r"\s+", " ", strip_tags((m.get("Artist") or {}).get("value", ""))).strip()[:60] or "저작자 표시 없음"
+        out.append({"title": p.get("title", ""), "page": ii.get("descriptionurl", ""), "src": ii.get("thumburl") or ii.get("url"), "orig": ii.get("url"),
+                    "w": int(ii.get("width") or 0), "h": int(ii.get("height") or 0), "license": lic, "artist": artist, "index": p.get("index", 99)})
+    out.sort(key=lambda x: (x["index"], -min(x["w"], 2400)))  # 검색 순위 먼저, 같으면 큰 사진
+    return out
+
+
+def ent_find_photos(did):
+    """초안의 '■ 사진 목록' 줄마다 사진을 찾아 내려받고 원고의 출처 줄을 채움. 결과는 초안 메타 ent_photos."""
+    rec = WRITER.get(did)
+    if not rec:
+        raise ValueError("초안이 없어요")
+    rows = _writer.ent_photo_rows(rec.get("text", ""))[:3]
+    if not rows:
+        raise ValueError("초안에 '■ 사진 목록' 줄이 없어요")
+    d = entphoto_dir(did)
+    d.mkdir(parents=True, exist_ok=True)
+    found, meta, used = {}, [], set()
+    for r in rows:
+        q = r["query"] or rec.get("keyword", "")
+        kw = (rec.get("keyword") or "").split()
+        tries = list(dict.fromkeys(x for x in (q, kw[0] if kw else "", q.split()[0] if q.split() else "") if x))  # 검색어 → 키워드 첫 낱말(한글 이름) → 검색어 첫 낱말
+        try:
+            cands = []
+            for qq in tries:
+                cands = [c for c in commons_search(qq) if c["page"] not in used]
+                if cands:
+                    break
+        except Exception as e:  # 연결 문제: 원고는 그대로 두고 '사진 다시 찾기'로 다시
+            meta.append({"n": r["n"], "query": q, "error": f"검색하지 못함({e}) — 잠시 뒤 '사진 다시 찾기'"[:200], "retry": True})
+            continue
+        got = None
+        for c in cands[:5]:
+            data = b""
+            for u in dict.fromkeys(x for x in (c["src"], c.get("orig")) if x):  # 줄인 사진이 안 되면 원본
+                try:
+                    data = _commons_get(u)
+                    c = {**c, "src": u}
+                    break
+                except Exception:
+                    continue
+            if len(data) < 20000:
+                continue
+            f = d / f"{r['n']}{'.png' if c['src'].lower().endswith('.png') else '.jpg'}"
+            for old in d.glob(f"{r['n']}.*"):
+                old.unlink()
+            f.write_bytes(data)
+            got = {**c, "file": f.name}
+            break
+        if not got:
+            meta.append({"n": r["n"], "query": q, "error": "이용 허락(CC0·CC BY·CC BY-SA·퍼블릭 도메인) 사진을 찾지 못함"})
+            continue
+        used.add(got["page"])
+        credit = f"사진: {got['artist']}, {got['license']}, 위키미디어 공용"
+        found[r["n"]] = {"url": got["page"], "license": got["license"], "credit": credit}
+        meta.append({"n": r["n"], "query": q, "file": got["file"], "page": got["page"], "license": got["license"], "credit": credit, "w": got["w"], "h": got["h"], "where": r["where"]})
+    skip = {m["n"] for m in meta if m.get("retry")}
+    WRITER.update(did, text=_writer.ent_apply_photos(rec.get("text", ""), found, skip=skip))
+    WRITER.set_meta(did, ent_photos=meta)
+    return meta
+
+
+def _ent_hook(did):
+    threading.Timer(1.0, start_ent_photos, args=(did,)).start()  # 저장이 끝난 뒤(목록 파일 쓰기 뒤) 시작
+
+
+def start_ent_photos(did):
+    st = ENT_JOBS.get(did) or {}
+    if st.get("running"):
+        return st
+    ENT_JOBS[did] = st = {"running": True, "error": "", "photos": [], "started": time.time()}
+
+    def run():
+        try:
+            st["photos"] = ent_find_photos(did)
+        except Exception as e:
+            st["error"] = str(e)[:300]
+        finally:
+            st["running"] = False
+    threading.Thread(target=run, daemon=True).start()
+    return st
+
+
+_writer.ON_ENT_SAVED = _ent_hook
+
+
 def genimg_files(did):
     """이미 만든 그림: {0: '01.jpg', …} (번호는 그림 지시문 순서, 0부터)."""
     out = {}
@@ -3773,6 +3901,17 @@ class Handler(BaseHTTPRequestHandler):
                                     "seconds": round(time.time() - st["started"]) if st.get("started") else 0})
         if path == "/api/agy/install":
             return self._send(200, AGY_JOB)
+        m = re.fullmatch(r"/api/entphoto/([\w\-]{4,100})/(\d\.(?:png|jpg))", path)
+        if m:
+            f = entphoto_dir(m.group(1)) / m.group(2)
+            if not f.exists():
+                return self._send(404, {"error": "not found"})
+            return self._send(200, f.read_bytes(), "image/png" if f.suffix == ".png" else "image/jpeg")
+        m = re.fullmatch(r"/api/entphoto/([\w\-]{4,100})", path)
+        if m:
+            st = ENT_JOBS.get(m.group(1)) or {}
+            rec = WRITER.get(m.group(1)) or {}
+            return self._send(200, {"running": bool(st.get("running")), "error": st.get("error", ""), "photos": rec.get("ent_photos") or []})
         m = re.fullmatch(r"/api/genimg/([\w\-]{4,100})/(\d{2}\.(?:png|jpe?g|webp))", path)
         if m:
             f = genimg_dir(m.group(1)) / m.group(2)
@@ -4285,6 +4424,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/agy/imagetest":
             start_agy_imgtest()
             return self._send(200, {"ok": True})
+        m = re.fullmatch(r"/api/entphoto/([\w\-]{4,100})", path)
+        if m:
+            st = start_ent_photos(m.group(1))
+            return self._send(200, {"running": bool(st.get("running")), "error": st.get("error", "")})
         m = re.fullmatch(r"/api/genimg/([\w\-]{4,100})", path)
         if m:
             try:

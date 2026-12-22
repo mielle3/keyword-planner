@@ -1884,3 +1884,7 @@ html { overflow-y: scroll; scrollbar-gutter: stable; }
 .wp-auto-set h3 { margin: 0 0 4px; font-size: 14px; }
 .wp-auto-set .wp-chk { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 400; }
 .wp-auto-set .wp-chk input { width: auto; margin: 0; }
+
+/* 연예 글 사진 카드(호규상 12/22): 잘라 낸 사진을 카드 폭에 맞춰 보여 줌 */
+.ent-photos .ent-img { display: block; width: 100%; max-width: 560px; height: auto; margin: 6px 0; border-radius: 6px; background: #f3f3f3; }
+.ent-photos .ent-card { min-width: 0; }

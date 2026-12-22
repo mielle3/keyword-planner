@@ -1600,6 +1600,63 @@ document.addEventListener("click", e => {
   IMG_AI[DRAFT.id] = b.dataset.dvai;
   renderDrafts(); toast(b.dataset.dvai === "gpt" ? "GPT용 지시문으로 바꿨어요(원래 비율, 아래 흰 띠 없음)" : "Gemini용 지시문으로 바꿨어요(아래 흰 띠 — 받은 그림을 카드에 붙여 넣으면 잘라 줘요)");
 });
+/* ===== 연예 글 사진(호규상 12/22 "초안을 쓰면 사진 파일도 찾아서 크롭해서 올려줘야 할 거 아냐")
+   플래너(app.py ent_find_photos)가 위키미디어 공용에서 이용 허락 사진을 찾아 내려받음 → 여기서 가로 3:2(세로 사진은 4:5, 얼굴이 있는 위쪽을 남김)로 잘라
+   보여 주고, '내려받기'(JPG 긴 변 1600px)·'출처 복사'. 원고의 출처 줄은 플래너가 이미 채움. 기사 사진·TV 캡처는 찾지 않음. */
+const ENT_ST = {}, ENT_CROP = {};  // ENT_CROP: 원본 주소 → 잘라 낸 사진(다시 그려도 새로 자르지 않음)
+function entCrop(img) {  // 가로 사진 → 3:2 가운데, 세로 사진 → 4:5 위쪽(가장자리 8% 아래부터)
+  const W = img.naturalWidth, H = img.naturalHeight, land = W >= H, A = land ? 3 / 2 : 4 / 5;
+  let sw = W, sh = Math.round(W / A); if (sh > H) { sh = H; sw = Math.round(H * A); }
+  const sx = Math.round((W - sw) / 2), sy = land ? Math.round((H - sh) / 2) : Math.min(H - sh, Math.round(H * 0.08));
+  const k = Math.min(1, 1600 / Math.max(sw, sh)), c = document.createElement("canvas"); c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+  const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  return { canvas: c, ratio: land ? "3:2" : "4:5" };
+}
+window.entCrop = entCrop;  // 시험에서 부름
+function entPhotosHTML(d) {
+  const st = ENT_ST[d.id] || {}, ps = st.photos || d.ent_photos || [];
+  if (!st.asked && !ps.length) { ENT_ST[d.id] = { ...st, asked: true }; setTimeout(() => entFind(d.id, false), 0); }
+  if (st.running) setTimeout(() => entPoll(d.id), 1500);
+  const cards = ps.map(p => p.file
+    ? `<div class="ip-card ent-card" data-entn="${p.n}"><div class="ip-head"><b>🖼 사진 ${p.n}</b> <span class="muted">${esc(p.where || "")}${ENT_CROP[entSrc(d.id, p)] ? ` · ${ENT_CROP[entSrc(d.id, p)].label}` : ""}</span></div>
+        ${(c => c ? `<img class="ent-img" alt="사진 ${p.n}" src="${c.url}" data-ratio="${c.ratio}" data-done="1">` : `<img class="ent-img" alt="사진 ${p.n}" data-entsrc="${esc(entSrc(d.id, p))}">`)(ENT_CROP[entSrc(d.id, p)])}
+        <p class="ip-meas">${esc(p.credit)} · <a href="${esc(p.page)}" target="_blank" rel="noopener">원본·이용 조건</a></p>
+        <div class="ip-btns"><button class="btn dark sm" type="button" data-entdl="${p.n}">사진 ${p.n} 내려받기</button><button class="btn sm" type="button" data-copy="${esc(p.credit)}">출처 복사</button></div></div>`
+    : `<div class="ip-card ent-card"><div class="ip-head"><b>🖼 사진 ${p.n}</b></div><p class="ip-warn">${esc(p.error || "찾지 못함")} (검색어: ${esc(p.query || "")}) — 소속사·방송사 보도용 공식 사진이나 공공누리 사진을 직접 넣어 주세요. 기사 사진·TV 캡처는 쓰지 않아요.</p></div>`).join("");
+  setTimeout(() => entDraw(d.id), 0);
+  return `<section class="img-prompts ent-photos"><div class="ip-top"><b>사진 (AI 그림 없음 · 위키미디어 공용 이용 허락 사진)</b>
+    <button class="btn sm" type="button" data-entfind="${esc(d.id)}">${st.running ? "사진 찾는 중…" : ps.length ? "사진 다시 찾기" : "사진 찾기"}</button></div>
+    ${st.error ? `<p class="ip-warn">${esc(st.error)}</p>` : ""}${cards || (st.running ? `<p class="ip-wait">사진 목록의 검색어로 사진을 찾고 있어요…</p>` : "")}</section>`;
+}
+async function entFind(did, again) {
+  try { const r = await api("/api/entphoto/" + encodeURIComponent(did), { again: !!again }); ENT_ST[did] = { ...(ENT_ST[did] || {}), asked: true, running: r.running, error: r.error }; renderDrafts(); }
+  catch (e) { ENT_ST[did] = { ...(ENT_ST[did] || {}), asked: true, error: String(e.message || e) }; renderDrafts(); }
+}
+async function entPoll(did) {
+  if (ENT_ST[did]?.polling) return; ENT_ST[did].polling = true;
+  try { const r = await api("/api/entphoto/" + encodeURIComponent(did)); ENT_ST[did] = { ...ENT_ST[did], running: r.running, error: r.error, photos: r.photos, polling: false };
+    if (!r.running && DRAFT && DRAFT.id === did) { try { const nd = await api("/api/drafts/" + encodeURIComponent(did)); if (nd && nd.text) { DRAFT.text = nd.text; DRAFT.ent_photos = r.photos; } } catch {} }
+    renderDrafts(); } catch { ENT_ST[did].polling = false; }
+}
+const entSrc = (did, p) => `/api/entphoto/${encodeURIComponent(did)}/${p.file}?t=${encodeURIComponent(p.page || "")}`;
+function entDraw(did) {
+  document.querySelectorAll(".ent-card img[data-entsrc]").forEach(el => {
+    if (el.dataset.done) return; el.dataset.done = "1"; const im = new Image();
+    const key = el.dataset.entsrc;
+    im.onload = () => { const r = entCrop(im); r.canvas.toBlob(bl => {
+      ENT_CROP[key] = { url: URL.createObjectURL(bl), ratio: r.ratio, label: `${r.ratio} · ${r.canvas.width}×${r.canvas.height}` };
+      document.querySelectorAll(".ent-card img[data-entsrc]").forEach(x => { if (x.dataset.entsrc === key) { x.src = ENT_CROP[key].url; x.dataset.ratio = r.ratio; x.closest(".ent-card").querySelector(".ip-head .muted").textContent += ` · ${ENT_CROP[key].label}`; } });
+    }, "image/jpeg", 0.92); };
+    im.src = key;
+  });
+}
+document.addEventListener("click", e => {
+  const f = e.target.closest("[data-entfind]"); if (f) { entFind(f.dataset.entfind, true); return; }
+  const b = e.target.closest("[data-entdl]"); if (!b) return;
+  const img = b.closest(".ent-card").querySelector("img.ent-img"); if (!img || !img.dataset.ratio) return toast("사진을 아직 불러오는 중이에요");
+  const a = document.createElement("a"); a.href = img.src; a.download = `${(DRAFT?.keyword || "연예").replace(/[\\/:*?"<>|\s]+/g, "_")}_사진${b.dataset.entdl}.jpg`; document.body.appendChild(a); a.click(); a.remove();
+});
+
 function promptCardsHTML(md, state, wait) {
   // 옛 그림 규칙으로 쓴 지시문은 보이지 않게: 프로그램이 새 그림 틀로 알아서 다시 쓰는 중(허브 2026-11-30 · 호규상 "프레임 디자인만 교체하면 될 일")
   if (state === "pending") setTimeout(watchDrafts, 0);  // 끝날 때까지 상태 확인
@@ -1673,7 +1730,7 @@ function renderDrafts() {
       <div class="row-end"><button class="btn" type="button" id="dvReviseCancel">닫기</button><button class="btn dark" type="button" id="dvReviseGo">고치기 시작 ✍</button></div>
     </div>
     ${d.fact_check ? `<details class="dv-sources dv-facts"><summary>사실 대조: 빠진 것 ${d.fact_check.missing.length} · 생긴 것 ${d.fact_check.new.length}</summary><ul>${d.fact_check.missing.map(x => `<li>빠짐: ${esc(x)}</li>`).join("")}${d.fact_check.new.map(x => `<li>생김: ${esc(x)}</li>`).join("")}</ul></details>` : ""}
-    ${d.visit ? visitBarHTML(d) : (d.style === "wp" ? wpAutoBoxHTML(d) + wpCardHTML(d.text) : "") + promptCardsHTML(d.text, d.img_state, d.img_wait)}
+    ${d.visit ? visitBarHTML(d) : (d.style === "wp" ? wpAutoBoxHTML(d) + wpCardHTML(d.text) : "") + (d.style === "ent" ? entPhotosHTML(d) : promptCardsHTML(d.text, d.img_state, d.img_wait))}
     ${d.sources?.length ? `<details class="dv-sources"><summary>AI가 확인한 웹 자료 ${d.sources.length}개</summary><ul>${d.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join("")}</ul></details>` : ""}
     ${DRAFT_MODE === "edit"
       ? `<textarea id="dvText" class="dv-text" spellcheck="false">${esc(d.text)}</textarea><div class="row-end"><span class="muted" id="dvSaved"></span><button class="btn dark" id="dvSave">고친 내용 저장</button></div>`
