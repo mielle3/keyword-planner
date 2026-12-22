@@ -2372,12 +2372,53 @@ ENT_GENERIC = {"singer", "singers", "actor", "actress", "group", "band", "idol",
                "live", "show", "photo", "the", "of", "at", "in", "and", "on", "a", "official", "event", "가수", "배우", "그룹", "무대", "공연", "사진", "모습"}
 
 
-def ent_relevant(cand_text, query):
+KOREA_CTX = re.compile(r"[가-힣]|korea|seoul|busan|k-pop|kpop", re.I)
+
+
+def ent_relevant(cand_text, query, ctx=None):
     """사진 제목·설명·분류에 검색어의 이름 낱말(일반 낱말·숫자 뺌)이 모두 있어야 글과 관련 있는 사진(호규상 12/22 "연애대상에 저게 왜 나오는데?" — 롯데 엠블럼·소방서 사진)."""
     words = [w for w in re.findall(r"[0-9A-Za-z가-힣\-]+", (query or "").lower()) if w not in ENT_GENERIC and not w.isdigit() and len(w) >= 2]
     t = re.sub(r"[\s_]+", " ", (cand_text or "").lower())
     flat = t.replace(" ", "")
-    return bool(words) and all(w in t or w.replace("-", "") in flat for w in words)
+    def hit(w):
+        if re.fullmatch(r"[a-z0-9\-]+", w):  # 영문 이름은 낱말 통째로(NEW → New York 사진 막기)
+            return bool(re.search(r"(?<![a-z0-9])" + re.escape(w) + r"(?![a-z0-9])", t))
+        return w in t or w.replace("-", "") in flat
+    if not (bool(words) and all(hit(w) for w in words)):
+        return False
+    if ctx is not None and not re.search(r"[가-힣]", query or "") and not KOREA_CTX.search(t + " " + ctx):  # 영문만인 이름(BTS)은 한국 맥락이 있는 사진만(폴란드 BTS 기지국 사진 막기 · 12/22)
+        return False
+    return True
+
+
+ENT_NEWS_SKIP = re.compile(r"이혼|파경|외도|불륜|열애|결별|교제|폭행|음주|마약|도박|사망|별세|숨져|사고|고소|소송|재판|구속|혐의|논란|의혹|학폭|성추행|성폭|갑질|사생활|임신|"
+                           r"루머|폭로|저격|악플|운세|사주|분쟁|파산|빚|수사|체포|검찰|경찰|피소|법적|위자료|양육|별거|투병|건강 이상|입원|수술|부고|장례|해명|사과문|퇴출|하차 요구|불화")  # 연예 소식 고르기: 법적·사생활 주제는 빼고(호규상 12/22)
+ENT_NAME_STOP = {"깜짝", "충격", "눈물", "폭소", "감동", "소름", "대박", "울컥", "열일", "경악", "제작사", "위기", "살린", "단독", "종합", "포토", "영상", "인터뷰", "공식", "근황", "공개", "화제", "결국", "드디어", "충격", "오늘", "내일", "어제", "올해", "역대", "최고", "첫", "만에", "이유", "반응",
+                 "콘서트", "전석", "매진", "투어", "팬미팅", "팬", "신곡", "뮤직비디오", "신인상", "연기", "배우", "가수", "그룹", "멤버", "감독", "주연", "티저", "포스터", "예고", "차트", "음원", "1위",
+                 "컴백", "데뷔", "앨범", "무대", "방송", "예능", "드라마", "영화", "시상식", "연말", "대상", "수상", "출연", "확정", "발표", "개봉", "시청률", "관객", "돌파", "글로벌", "오프닝"}
+
+
+def ent_news_subjects(title):
+    """연예 기사 제목에서 사진을 찾을 이름 후보(사람·그룹·작품): 맨 앞 이름(쉼표·가운뎃점 앞), 따옴표 속 제목, 나머지 낱말 순."""
+    t = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", title or "")
+    out = []
+    head = re.split(r"[,…‘'\"“]|\s-\s", t, 1)[0]  # 따옴표 앞까지만(따옴표 속은 이름보다 말·작품 제목)
+    if len(head) <= 20:
+        hw = [x for x in re.split(r"[·&×]|\s+", head) if x]
+        out += hw if "·" in head or len(hw) <= 2 else hw[-1:] + hw[:-1]  # '반찬가게 살린 유재석'처럼 이름이 끝에 오는 제목
+    q = re.findall(r"[‘'\"“]([^’'\"”]{2,20})[’'\"”]", t)
+    out += [x for x in q if " " not in x] + [x for x in q if " " in x]
+    if not out:  # 맨 앞 이름·따옴표가 없을 때만 제목 앞 두 낱말(본문 낱말 '깜짝·폐업'이 이름으로 잡히지 않게 · 12/22)
+        out += re.findall(r"[가-힣A-Za-z0-9]{2,12}", t)[:2]
+    seen, res = set(), []
+    for x in out:
+        x = x.strip(" :;!?.~")
+        x = re.sub(r"(은|는|을|를|의|와|과|에|,)$", "", x.strip(" '\"‘’“”")) if len(x) > 2 else x.strip()  # '이·가'는 이름 끝(둠스데이)일 수 있어 남김
+        if len(x) < 2 or x in ENT_NAME_STOP or x.isdigit() or re.fullmatch(r"\d+[가-힣]*", x) or x in seen:
+            continue
+        seen.add(x)
+        res.append(x)
+    return res[:4]
 
 
 def ent_photo_rows(text):

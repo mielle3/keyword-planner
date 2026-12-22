@@ -1888,3 +1888,14 @@ html { overflow-y: scroll; scrollbar-gutter: stable; }
 /* 연예 글 사진 카드(호규상 12/22): 잘라 낸 사진을 카드 폭에 맞춰 보여 줌 */
 .ent-photos .ent-img { display: block; width: 100%; max-width: 560px; height: auto; margin: 6px 0; border-radius: 6px; background: #f3f3f3; }
 .ent-photos .ent-card { min-width: 0; }
+
+/* 연예 소식(뉴스 탭 맨 위, 호규상 12/22) */
+.ent-news { border: var(--bw) solid var(--ink); background: #fffbe6; padding: 12px 14px; margin-bottom: 14px; }
+.ent-news .en-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ent-news h2 { font-size: 16px; margin: 0; }
+.ent-news .en-meta { margin: 4px 0 8px; font-size: 12.5px; }
+.ent-news .en-list { list-style: decimal; margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+.ent-news .en-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.ent-news .en-t { min-width: 0; display: grid; gap: 2px; }
+.ent-news .en-t > a { font-weight: 700; overflow-wrap: anywhere; }
+.ent-news .en-t .muted { font-size: 12px; overflow-wrap: anywhere; }

@@ -68,7 +68,7 @@ ok("사진이 있는 주제만" in g0, "작가 지침: 사진이 있는 주제�
 os.environ["KEYWORD_PLANNER_DATA"] = tempfile.mkdtemp()
 import app  # noqa: E402
 fake = [{"title": "File:안산소방서.jpg", "page": "https://commons.wikimedia.org/wiki/File:x.jpg", "src": "https://upload.wikimedia.org/x.jpg", "orig": "", "w": 1600, "h": 1067,
-         "license": "CC BY-SA 4.0", "artist": "x", "index": 1, "about": "File:안산소방서.jpg 119 안전센터"}]
+         "license": "CC BY-SA 4.0", "artist": "x", "index": 1, "about": "File:안산소방서.jpg 119 안전센터", "ctx": "소방서"}]
 app.commons_search = lambda q, limit=20: fake
 queued = []
 app.enqueue_draft = lambda item, auto=False: queued.append(item) or 1

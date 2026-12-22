@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-342"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-343"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -2506,9 +2506,9 @@ def entphoto_dir(did):
     return DATA / "entphoto" / re.sub(r"[^\w\-]", "_", did)[:80]
 
 
-def _commons_get(url, timeout=30):
+def _commons_get(url, timeout=30, waits=(5, 15, 30)):
     """위키미디어 요청: 너무 잦다(429)고 하면 Retry-After만큼(없으면 5·15·30초) 쉬었다 다시."""
-    for i, wait in enumerate((5, 15, 30, None)):
+    for i, wait in enumerate(tuple(waits) + (None,)):
         try:
             return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": ENT_UA}), timeout=timeout).read()
         except urllib.error.HTTPError as e:
@@ -2521,12 +2521,12 @@ def _commons_get(url, timeout=30):
             time.sleep(wait)
 
 
-def commons_search(query, limit=20):
+def commons_search(query, limit=20, waits=(5, 15, 30)):
     """위키미디어 공용 파일 검색 → 쓸 수 있는 사진 후보(이용 조건·저작자·크기 포함)."""
     url = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({
         "action": "query", "format": "json", "generator": "search", "gsrnamespace": 6, "gsrlimit": limit,
         "gsrsearch": f"{query} filetype:bitmap", "prop": "imageinfo", "iiprop": "url|extmetadata|size|mime", "iiurlwidth": 1600})
-    d = json.loads(_commons_get(url).decode("utf-8", errors="replace"))
+    d = json.loads(_commons_get(url, waits=waits).decode("utf-8", errors="replace"))
     out = []
     for p in (d.get("query") or {}).get("pages", {}).values():
         ii = (p.get("imageinfo") or [{}])[0]
@@ -2534,12 +2534,13 @@ def commons_search(query, limit=20):
         lic = strip_tags((m.get("LicenseShortName") or {}).get("value", ""))
         if ii.get("mime") not in ("image/jpeg", "image/png") or not _writer.ENT_LICENSE_OK.match(lic):
             continue
-        about = " ".join([p.get("title", "")] + [strip_tags((m.get(k) or {}).get("value", "")) for k in ("ObjectName", "ImageDescription", "Categories")])
-        if _writer.ENT_NOT_PHOTO.search(about) or int(ii.get("width") or 0) < 600:  # 로고·엠블럼·포스터·화면 캡처 빼기
+        about = " ".join([p.get("title", "")] + [strip_tags((m.get("ObjectName") or {}).get("value", ""))])  # 이름 맞추기는 파일 이름·제목만(설명·분류는 낱말이 섞여 엉뚱한 사진이 걸림 — 12/22 '폐업', 'NEW'→New York)
+        ctx = " ".join(strip_tags((m.get(k) or {}).get("value", "")) for k in ("ImageDescription", "Categories"))
+        if _writer.ENT_NOT_PHOTO.search(about + " " + ctx) or int(ii.get("width") or 0) < 600:  # 로고·엠블럼·포스터·화면 캡처 빼기
             continue
         artist = re.sub(r"\s+", " ", strip_tags((m.get("Artist") or {}).get("value", ""))).strip()[:60] or "저작자 표시 없음"
         out.append({"title": p.get("title", ""), "page": ii.get("descriptionurl", ""), "src": ii.get("thumburl") or ii.get("url"), "orig": ii.get("url"),
-                    "w": int(ii.get("width") or 0), "h": int(ii.get("height") or 0), "license": lic, "artist": artist, "index": p.get("index", 99), "about": about})
+                    "w": int(ii.get("width") or 0), "h": int(ii.get("height") or 0), "license": lic, "artist": artist, "index": p.get("index", 99), "about": about, "ctx": ctx[:2000]})
     out.sort(key=lambda x: (x["index"], -min(x["w"], 2400)))  # 검색 순위 먼저, 같으면 큰 사진
     return out
 
@@ -2558,7 +2559,7 @@ def ent_find_photos(did):
     for r in rows:
         q = r["query"] or rec.get("keyword", "")
         try:  # 첫 낱말로 넓혀 다시 찾지 않음(12/22 '롯데' → 롯데 엠블럼·소방서) · 제목·설명·분류에 이름이 있는 사진만
-            cands = [c for c in commons_search(q) if c["page"] not in used and _writer.ent_relevant(c["about"], q)]
+            cands = [c for c in commons_search(q) if c["page"] not in used and _writer.ent_relevant(c["about"], q, c.get("ctx", ""))]
         except Exception as e:  # 연결 문제: 원고는 그대로 두고 '사진 다시 찾기'로 다시
             meta.append({"n": r["n"], "query": q, "error": f"검색하지 못함({e}) — 잠시 뒤 '사진 다시 찾기'"[:200], "retry": True})
             continue
@@ -3913,6 +3914,8 @@ class Handler(BaseHTTPRequestHandler):
             if not f.exists():
                 return self._send(404, {"error": "not found"})
             return self._send(200, f.read_bytes(), "image/png" if f.suffix == ".png" else "image/jpeg")
+        if path == "/api/entnews":
+            return self._send(200, ent_news_state())
         m = re.fullmatch(r"/api/entphoto/([\w\-]{4,100})", path)
         if m:
             st = ENT_JOBS.get(m.group(1)) or {}
@@ -4430,6 +4433,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/agy/imagetest":
             start_agy_imgtest()
             return self._send(200, {"ok": True})
+        if path == "/api/entnews":
+            if not ENT_NEWS["running"]:
+                threading.Thread(target=collect_ent_news, daemon=True).start()
+            return self._send(200, {"running": True})
         m = re.fullmatch(r"/api/entphoto/([\w\-]{4,100})", path)
         if m:
             st = start_ent_photos(m.group(1))
@@ -5354,6 +5361,102 @@ def run_morning(force=False):
             pass
 
 
+# ---------- 연예 소식: 매일 07:00 한 번(호규상 2026-12-22 "네이트온, 네이버 등 모든 뉴스에서 연애뉴스를 빠르게 캐치해서", "플래너가 그런 것을 하도록 설정할 것", "매 순간 못하니 오전 7시에 한 번 할 것") ----------
+# 구글 뉴스 연예 + 네이트 연예 랭킹을 모아, 법적·사생활 주제(writer.ENT_NEWS_SKIP)를 빼고, 위키미디어 공용에 그 이름의 이용 허락 사진이 있는 소식만 남김.
+# 글은 쓰지 않음(목록만) — '글 쓰기'를 누르면 연예 글 한 편(12/6 "시키지 않으면 작성하지 말 것").
+ENT_NEWS_PATH = DATA / "ent_news.json"
+ENT_NEWS_TIME = "07:00"
+ENT_NEWS = {"running": False, "error": ""}
+
+
+def _ent_news_raw():
+    rows = []
+    try:  # 구글 뉴스 연예
+        root = ET.fromstring(_open(urllib.request.Request("https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=ko&gl=KR&ceid=KR:ko", headers={"User-Agent": UA}), timeout=15, retries=2))
+        for i, it in enumerate(root.iter("item")):
+            title, src = strip_tags(it.findtext("title") or ""), ""
+            if " - " in title:
+                title, src = title.rsplit(" - ", 1)
+            rows.append({"title": title.strip(), "source": src.strip(), "link": (it.findtext("link") or "").strip(), "from": "구글 뉴스 연예", "rank": i + 1})
+    except Exception as e:
+        ENT_NEWS["error"] = f"구글 뉴스: {e}"[:200]
+    try:  # 네이트 연예 랭킹(모바일)
+        raw = urllib.request.urlopen(urllib.request.Request("https://m.news.nate.com/rank/list?section=ent", headers={"User-Agent": UA}), timeout=15).read()
+        html_t = raw.decode("euc-kr" if b"euc-kr" in raw[:4000].lower() else "utf-8", "replace")
+        k = 0
+        for href, inner in re.findall(r'<a[^>]+href="([^"]*/view/\d+[^"]*)"[^>]*>(.*?)</a>', html_t, re.S):
+            t = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", inner))).strip()
+            t = re.sub(r"^\d+\s+", "", t)
+            if len(t) < 8 or not has_hangul(t):
+                continue
+            k += 1
+            rows.append({"title": t[:120], "source": "네이트", "link": ("https:" + href) if href.startswith("//") else urllib.parse.urljoin("https://m.news.nate.com/", href), "from": "네이트 연예 랭킹", "rank": k})
+    except Exception as e:
+        ENT_NEWS["error"] = (ENT_NEWS["error"] + " · " if ENT_NEWS["error"] else "") + f"네이트: {e}"[:200]
+    return rows
+
+
+def collect_ent_news():
+    """연예 소식 모으기 → ent_news.json. 같은 소식(제목 낱말 겹침)은 하나로, 랭킹 위쪽 먼저."""
+    ENT_NEWS.update(running=True, error="")
+    try:
+        rows, kept, seen = _ent_news_raw(), [], []
+        for r in sorted(rows, key=lambda x: x["rank"]):
+            if _writer.ENT_NEWS_SKIP.search(r["title"]) or _writer.ENT_BAN.search(r["title"]):
+                continue
+            key = set(_writer.ent_news_subjects(r["title"])[:2])
+            if key and any(key & s for s in seen):
+                continue
+            seen.append(key)
+            kept.append(r)
+        out = []
+        fails = 0
+        for r in kept[:15]:  # 위키미디어 요청은 소식 15개 · 이름 3개까지
+            for name in _writer.ent_news_subjects(r["title"])[:3]:
+                try:
+                    c = [x for x in commons_search(name, limit=10, waits=(3,)) if _writer.ent_relevant(x["about"], name, x.get("ctx", ""))]
+                except Exception as e:
+                    c, fails = [], fails + 1
+                    ENT_NEWS["error"] = f"위키미디어: {e}"[:200]
+                time.sleep(1)
+                if fails >= 3:
+                    break
+                if c:
+                    out.append({**r, "photo_query": name, "photos": len(c), "photo_sample": c[0]["title"], "photo_page": c[0]["page"]})
+                    break
+            if fails >= 3:  # 위키미디어가 계속 막으면 그만(다음 날 07:00 또는 '지금 모으기')
+                break
+        now = datetime.now(KST)
+        data = {"date": now.date().isoformat(), "at": now.strftime("%Y-%m-%d %H:%M"), "items": out[:10], "seen": len(rows), "skipped": len(rows) - len(kept), "error": ENT_NEWS["error"]}
+        ENT_NEWS_PATH.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        return data
+    finally:
+        ENT_NEWS["running"] = False
+
+
+def ent_news_state():
+    try:
+        d = json.loads(ENT_NEWS_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        d = {"items": []}
+    return {**d, "running": ENT_NEWS["running"], "time": ENT_NEWS_TIME}
+
+
+def ent_news_loop():
+    time.sleep(120)
+    while True:
+        try:
+            now = datetime.now(KST)
+            hh, mm = ENT_NEWS_TIME.split(":")
+            if now >= now.replace(hour=int(hh), minute=int(mm), second=0, microsecond=0) and now.hour < 23 \
+                    and ent_news_state().get("date") != now.date().isoformat() and not ENT_NEWS["running"] and i_lead():
+                print("  → 연예 소식 모으기(07:00)")
+                collect_ent_news()
+        except Exception:
+            traceback.print_exc()
+        time.sleep(60)
+
+
 def morning_loop():
     time.sleep(90)  # 켜진 직후 분석·업데이트와 겹치지 않게
     while True:
@@ -5374,7 +5477,7 @@ def morning_loop():
 
 # ---------- 자동 업데이트: GitHub 공개 저장소에서 새 버전을 받아 스스로 교체 (키·초안·설정은 AppData에 있어 그대로) ----------
 UPDATE_REPO = "mielle3/keyword-planner"
-UPDATE_FILES = ("app.py", "writer.py", "writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md", "daily_plan_guide.md", "README.md", "실행_윈도우.bat",
+UPDATE_FILES = ("app.py", "writer.py", "writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md", "writer_guide_ent.md", "daily_plan_guide.md", "README.md", "실행_윈도우.bat",
                 "START_windows.bat", "실행_맥.command", "STOP_keywordplanner.bat")
 _update = {"checked": 0, "latest": "", "notes": "", "available": False, "error": "", "applying": False}
 
@@ -5721,6 +5824,7 @@ def main():
     threading.Thread(target=heal_missing_files, daemon=True).start()
     threading.Thread(target=heartbeat_loop, daemon=True).start()
     threading.Thread(target=morning_loop, daemon=True).start()
+    threading.Thread(target=ent_news_loop, daemon=True).start()
     if "--no-browser" not in sys.argv:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     try:

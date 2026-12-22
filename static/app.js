@@ -990,9 +990,37 @@ let NEWS_ALL = [], BATCH = null;  // BATCH = { list: [{key, kw, state: wait|run|
 function reviewedSet() { try { return new Set(JSON.parse(localStorage.getItem(NEWS_KEY) || "[]")); } catch { return new Set(); } }
 function saveReviewed(set) { try { localStorage.setItem(NEWS_KEY, JSON.stringify([...set].slice(-3000))); } catch {} }
 const newsId = r => (r.link || r.title).slice(-120);
+/* ===== 연예 소식(호규상 12/22 "네이트온, 네이버 등 모든 뉴스에서 연애뉴스를 빠르게 캐치", "매 순간 못하니 오전 7시에 한 번 할 것")
+   매일 07:00 플래너가 구글 뉴스 연예·네이트 연예 랭킹을 모아 법적·사생활 주제를 빼고 위키미디어에 관련 사진이 있는 소식만 남김(app.py collect_ent_news).
+   '글 쓰기'를 누를 때만 연예 글 한 편을 씀. */
+let ENT_NEWS_D = null;
+async function loadEntNews() {
+  try { ENT_NEWS_D = await api("/api/entnews"); } catch { ENT_NEWS_D = { items: [] }; }
+  renderEntNews(); if (ENT_NEWS_D.running) setTimeout(loadEntNews, 4000);
+}
+function renderEntNews() {
+  const box = $("#entNews"); if (!box || !ENT_NEWS_D) return;
+  const d = ENT_NEWS_D, its = d.items || [];
+  box.innerHTML = `<div class="en-head"><h2>연예 소식 <span class="muted">매일 ${esc(d.time || "07:00")} · 사진 있는 소식만</span></h2>
+      <button class="btn sm" type="button" id="entNewsNow" ${d.running ? "disabled" : ""}>${d.running ? "모으는 중…" : "지금 모으기"}</button></div>
+    <p class="muted en-meta">${d.at ? `${esc(d.at)} 기준 · 기사 ${d.seen || 0}건 중 루머·사생활·사건 ${d.skipped || 0}건 뺌` : "아직 모은 소식이 없어요"}${d.error ? ` · <span class="ip-warn">${esc(d.error)}</span>` : ""}</p>
+    ${its.length ? `<ol class="en-list">${its.map((it, i) => `<li><div class="en-t"><a href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.title)}</a>
+        <span class="muted">${esc(it.from)} ${it.rank}위 · ${esc(it.source || "")} · 사진 ‘${esc(it.photo_query)}’ ${it.photos}장 (<a href="${esc(it.photo_page)}" target="_blank" rel="noopener">예</a>)</span></div>
+        <button class="btn dark sm" type="button" data-entwrite="${i}">글 쓰기</button></li>`).join("")}</ol>` : (d.at ? `<p class="muted">사진이 있는 연예 소식을 찾지 못했어요.</p>` : "")}`;
+}
+document.addEventListener("click", async e => {
+  if (e.target.closest("#entNewsNow")) { try { await api("/api/entnews", {}); } catch {} ENT_NEWS_D = { ...(ENT_NEWS_D || {}), running: true }; renderEntNews(); setTimeout(loadEntNews, 3000); return; }
+  const b = e.target.closest("[data-entwrite]"); if (!b || !ENT_NEWS_D) return;
+  const it = ENT_NEWS_D.items[+b.dataset.entwrite]; if (!it) return;
+  writeDraft({ id: "ent-" + Date.now(), keyword: it.title.replace(/\[[^\]]*\]/g, "").replace(/[‘’“”"']/g, "").trim().slice(0, 30),
+    topic: "연예", style: "ent", brief: {}, metrics: {}, src: {},
+    user_note: `연예 소식 하나: 「${it.title}」(${it.source || it.from}, ${it.link}). 이 소식의 공식 발표·두 곳 이상 보도로 확인되는 사실만 씁니다. '■ 사진 목록' 사진 1의 위키미디어 검색어는 '${it.photo_query}'(위키미디어 공용에 이 이름의 이용 허락 사진 ${it.photos}장 있음).` }, b);
+});
+
 async function loadNews(refresh = false) {
   $("#newsMeta").textContent = refresh ? "새로 불러오는 중…" : "분야별 헤드라인을 불러오는 중…";
   $("#newsRefresh").disabled = true;
+  loadEntNews();
   try { NEWS = await api("/api/news" + (refresh ? "?refresh=1" : "")); renderNews(); }
   catch (e) { $("#newsMeta").textContent = "뉴스를 불러오지 못했어요: " + e.message; }
   finally { $("#newsRefresh").disabled = false; }

@@ -29,6 +29,12 @@ st.set_meta(rec["id"], ent_photos=[
   {"n": 1, "query": "IU singer", "file": "1.jpg", "page": "https://commons.wikimedia.org/wiki/File:A.jpg", "license": "CC BY-SA 4.0", "credit": cr, "w": 1600, "h": 1000, "where": "제목 아래"},
   {"n": 2, "query": "KSPO Dome", "file": "2.jpg", "page": "https://commons.wikimedia.org/wiki/File:B.jpg", "license": "CC BY-SA 4.0", "credit": cr, "w": 800, "h": 1200, "where": "숫자 뒤"},
   {"n": 3, "query": "nothing", "error": "이용 허락 사진을 찾지 못함"}])
+json.dump({"date": "2026-12-22", "at": "2026-12-22 07:00", "seen": 64, "skipped": 22, "error": "", "items": [
+  {"title": "송혜교·공유, 베드신까지 소화했다…'천천히 강렬하게' 파격 멜로 케미 아주아주 긴 제목이 화면 밖으로 넘치지 않는지 보려고 더 길게 씀", "source": "스포츠조선", "link": "https://news.example/1", "from": "구글 뉴스 연예", "rank": 25,
+   "photo_query": "송혜교", "photos": 6, "photo_sample": "File:20230719 Song Hye-kyo (송혜교).jpg", "photo_page": "https://commons.wikimedia.org/wiki/File:x.jpg"},
+  {"title": "BTS·임영웅, 세대별 올해를 빛낸 가수 1위", "source": "KBS", "link": "https://news.example/2", "from": "네이트 연예 랭킹", "rank": 3,
+   "photo_query": "BTS", "photos": 9, "photo_sample": "File:BTS.jpg", "photo_page": "https://commons.wikimedia.org/wiki/File:y.jpg"}]},
+  open(os.path.join(sys.argv[1], "ent_news.json"), "w", encoding="utf-8"), ensure_ascii=False)
 print(rec["id"])
 `, data], { cwd: ROOT, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }).toString().trim();
   const srv = spawn("python3", ["app.py", "--no-browser"], { cwd: ROOT, env: { ...process.env, KEYWORD_PLANNER_DATA: data, PYTHONDONTWRITEBYTECODE: "1" }, stdio: "ignore" });
@@ -59,6 +65,24 @@ print(rec["id"])
       const f = await dlv.path(), buf = fs.readFileSync(f), nm = await pg.evaluate(() => window.__dlName);
       say(nm === "아이유_콘서트_사진1.jpg" && buf[0] === 0xff && buf[1] === 0xd8, `${w}: 내려받기 → JPG (${nm}, ${Math.round(buf.length / 1024)}KB)`);
       if (OUT) await pg.screenshot({ path: path.join(OUT, `연예사진_${w}.png`), fullPage: true });
+      // 연예 소식(뉴스 탭 맨 위): 07:00 기준 목록·사진 확인·'글 쓰기' → 연예 글 요청(제목·링크·사진 검색어가 메모로)
+      let sent = null;
+      await pg.route("**/api/draft", async r => { sent = JSON.parse(r.request().postData() || "{}"); await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ job: 1, status: {} }) }); });
+      await pg.evaluate(() => { STATE.ai = { provider: "gemini", gemini: true }; });
+      await pg.click("[data-tab=news]"); await pg.waitForSelector("#entNews .en-list li", { timeout: 15000 });
+      const en = await pg.evaluate(() => {
+        const box = document.querySelector("#entNews"), r = box.getBoundingClientRect();
+        const lis = [...box.querySelectorAll(".en-list li")];
+        return { n: lis.length, meta: box.querySelector(".en-meta").textContent, over: lis.some(li => li.scrollWidth > li.clientWidth + 1 || li.getBoundingClientRect().right > r.right + 1),
+          btnIn: lis.every(li => { const b = li.querySelector("button").getBoundingClientRect(); return b.right <= r.right + 1 && b.width > 40; }), pageOver: document.documentElement.scrollWidth > innerWidth + 1 };
+      });
+      say(en.n === 2 && /07:00 기준/.test(en.meta) && /22건 뺌/.test(en.meta), `${w}: 연예 소식 2건 · 07:00 기준 · 뺀 기사 수`);
+      say(!en.over && en.btnIn && !en.pageOver, `${w}: 연예 소식 긴 제목도 칸 안·글 쓰기 단추 보임`);
+      if (OUT) await pg.screenshot({ path: path.join(OUT, `연예소식_${w}.png`) });
+      await pg.click('[data-entwrite="1"]'); await pg.waitForTimeout(500);
+      const it = (sent || {}).item || {};
+      say(it.style === "ent" && it.topic === "연예" && /BTS·임영웅/.test(it.user_note || "") && /검색어는 'BTS'/.test(it.user_note || "") && it.keyword && it.keyword.length <= 30,
+        `${w}: 글 쓰기 → 연예 글 요청(소식 제목·사진 검색어 메모) ${it.keyword || ""}`);
       await pg.close();
     }
   } catch (e) { say(false, "화면 시험 오류: " + e.message); }
