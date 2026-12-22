@@ -1743,6 +1743,8 @@ html { overflow-y: scroll; scrollbar-gutter: stable; }
 #writeDialog .w-style { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 #writeDialog #wStyle, #writeDialog #wImg, #writeDialog #wLead, #writeDialog #wCat { flex: 1 1 auto; display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 #writeDialog #wStyle button, #writeDialog #wImg button, #writeDialog #wLead button, #writeDialog #wCat button { justify-content: center; min-width: 0; }
+#writeDialog #wStyle { flex-basis: 0; min-width: 0; grid-auto-columns: minmax(0, 1fr); }   /* 글 종류 7칸(연예 더함, 12/22)도 이름 옆 한 줄 — 칸 끝이 아래 줄들과 같게 */
+#writeDialog #wStyle button { padding-left: 2px; padding-right: 2px; letter-spacing: -0.02em; }
 #writeDialog #wStyleHint:empty { display: none; }
 .dv-body .dv-li a { color: #184f84; word-break: break-all; }
 #writeDialog .w-style > small { flex: 1 0 100%; padding-left: 88px; font-weight: 600; }   /* 세 줄(글 종류·이미지 포맷·대표 그림) 안내는 모두 다음 줄로, 칸 왼끝(이름 76 + 틈 12)에 맞춤 → 버튼 칸 너비·끝이 세 줄 같게 */

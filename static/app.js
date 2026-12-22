@@ -1440,7 +1440,7 @@ function draftMd(md) {  // 간단한 마크다운 → 보기용 HTML
     else if (/^\*\*\d{1,2}[.)]\s*[^*]{2,40}\*\*$/.test(s)) out.push(`<h3>${inline(s.replace(/^\*\*|\*\*$/g, ""))}</h3>`);
     else if (s.startsWith("# ")) out.push(`<h2>${inline(s.slice(2))}</h2>`);
     else if (s.startsWith("[📸") || s.startsWith("[🎬")) out.push(`<p class="dv-img">${esc(s)}</p>`);
-    else if (/^[-*]?\s*스틸\s*\d+\s*[|｜]/.test(s)) out.push(`<p class="dv-li">${esc(s).replace(/(https?:\/\/[^\s|<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')}</p>`);
+    else if (/^[-*]?\s*(?:스틸|사진)\s*\d+\s*[|｜]/.test(s)) out.push(`<p class="dv-li">${esc(s).replace(/(https?:\/\/[^\s|<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')}</p>`);
     else if (/^\[📷\s*사진\s*\d+/.test(s)) {
       const n = +s.match(/사진\s*(\d+)/)[1], v = (DRAFT && DRAFT.visit) || null, p = v && v.photos[n - 1];
       out.push(p ? `<figure class="dv-photo"><img src="/api/visit/${encodeURIComponent(v.vid)}/${esc(p.file)}" alt="사진 ${n}" loading="lazy"><figcaption>사진 ${n} · 폴더의 ${esc(p.file)}${p.note ? ` · ${esc(p.note)}` : ""}</figcaption></figure>` : `<p class="dv-img">${esc(s)}</p>`);
@@ -1461,7 +1461,7 @@ function bodyPart(md) {
     for (let i = 0; i < ls.length && seen < 4; i++) { const x = ls[i].trim(); if (!x) continue; seen++;
       if (/^확인 (일자|시각)\s*[:：]/.test(x) || (x.length <= 30 && /^[^.!?:：#\[\]|>]+ · [^.!?:：#\[\]|>]+$/.test(x))) ls[i] = null; }
     t = ls.filter(x => x !== null).join("\n").replace(/\n{3,}/g, "\n\n"); }
-  const e = t.search(/\n(?:-{3,}\s*\n+\s*)?■\s*(?:네이버 블로그|참고한|떠나셈 안내|Gemini 이미지|사진 확인|스틸컷 목록)/);
+  const e = t.search(/\n(?:-{3,}\s*\n+\s*)?■\s*(?:네이버 블로그|참고한|떠나셈 안내|Gemini 이미지|사진 확인|스틸컷 목록|사진 목록|관련 기사)/);
   let b = (e >= 0 ? t.slice(0, e) : t).trim();
   // 예전 초안에도 AI 이미지 안내 한 줄을 붙여 복사
   if (!/AI로 (만든|생성)/.test(b) && /\[📸|Gemini 이미지 프롬프트/.test(md || "")) b = b.replace(/\n-{3,}\s*$/, "").trim() + "\n\n※ 본문 이미지 중 일부는 AI로 만든 이미지로, 실제 모습과 다를 수 있습니다.";
@@ -2187,7 +2187,7 @@ function impRender() {
   $("#impGo").disabled = false;
   const travel = o.img_format === "travel";
   $("#impRows").innerHTML = [
-    impRow("iStyle", "글 종류", [["info", "서술"], ["essay", "정보"], ["deal", "할인·구매"], ["culture", "문화"], ["wp", "워드프레스"]], o.style, "is"),
+    impRow("iStyle", "글 종류", [["info", "서술"], ["essay", "정보"], ["deal", "할인·구매"], ["culture", "문화"], ["ent", "연예"], ["wp", "워드프레스"]], o.style, "is"),
     impRow("iCat", "카테고리", [["", "자동"], ["지수", "지수"], ["교육", "교육"], ["문화", "문화"]], o.cat, "ic"),
     impRow("iImg", "이미지 포맷", [["info", "정보"], ["travel", "여행·맛집"], ["concept", "문화·컨셉"], ["pure", "그림만"]], o.img_format, "ii"),
     impRow("iLead", "대표 그림", [["", "자동"], ["cover", "표지"], ["map", "가로 지도"]].concat(travel ? [["course", "일러스트 코스", { rec: P.auto.course }]] : []), o.lead_style, "il"),
@@ -2299,7 +2299,7 @@ $("#impFile").onchange = async e => {
       <button type="button" role="radio" data-way="write" aria-checked="${!pk.has_manuscript}">AI가 자료로 글쓰기</button>
       <button type="button" role="radio" data-way="as_is" aria-checked="${pk.has_manuscript}" ${pk.has_manuscript ? "" : "disabled"}>완성 원고 그대로 넣기</button>
     </div>
-    <div class="imp-opts"><label><span>글 종류</span><select id="impStyle"><option value="">자동</option><option value="info">서술형</option><option value="essay">정보형</option><option value="culture">문화</option><option value="deal">할인·구매형</option><option value="wp">워드프레스</option></select></label>
+    <div class="imp-opts"><label><span>글 종류</span><select id="impStyle"><option value="">자동</option><option value="info">서술형</option><option value="essay">정보형</option><option value="culture">문화</option><option value="ent">연예</option><option value="deal">할인·구매형</option><option value="wp">워드프레스</option></select></label>
       <label><span>주제(키워드)</span><input id="impKw" value="${esc(pk.topic_guess || "")}" placeholder="비우면 자료에서 정함"></label></div>`;
   $("#impText").value = ""; $("#impText").rows = 3; $("#impText").placeholder = "AI에게 덧붙일 말 (선택)";
   const setWay = w => { $$("#impPack [data-way]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.way === w))); IMP_ZIP.way = w; $("#impText").hidden = w === "as_is"; impStep(1); };
@@ -2393,8 +2393,10 @@ $("#wGo").onclick = async () => {
 /* ---------- 글 종류: 서술형(info) / 정보형(essay) — 화면 이름만 바꿈, 안쪽 이름 그대로(호규상 12/2 "이름도 바꿔 … 서술형, 정보형", 고른 답 "읽을거리형 → 정보형, 정보형 → 서술형") ---------- */
 const ESSAY_RE = /영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니|웹툰|책|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|공연 후기|전시 후기|관람 후기|후기|리뷰|여행기|여행 코스|가볼만한|데이트|맛집|카페|브런치|일상|감성|추천작|작품|시리즈|명작/;
 const INFO_RE = /신청|지원금|환급|세금|보험|대출|계산|기준|조건|방법|절차|서류|일정|마감|등급컷|과태료|요금|금리|연말정산|청약|발표|접수/;
-function guessStyle(kw, topic) { if (DEAL_RE.test(kw || "")) return "deal"; if (INFO_RE.test(kw || "")) return "info"; if (CULTURE_RE.test(kw || "") || ["영화", "드라마", "방송", "공연·전시", "음악", "책", "문학·책", "만화·애니"].includes(topic || "")) return "culture"; return ESSAY_RE.test(`${kw || ""} ${topic || ""}`) ? "essay" : "info"; }
-const STYLE_NAME = { info: "서술형", essay: "정보형", deal: "할인·구매형", visit: "방문 후기", culture: "문화", wp: "워드프레스" };
+function guessStyle(kw, topic) { if (DEAL_RE.test(kw || "")) return "deal"; if (ENT_RE.test(kw || "") || /연예/.test(topic || "")) return "ent"; if (INFO_RE.test(kw || "")) return "info"; if (CULTURE_RE.test(kw || "") || ["영화", "드라마", "방송", "공연·전시", "음악", "책", "문학·책", "만화·애니"].includes(topic || "")) return "culture"; return ESSAY_RE.test(`${kw || ""} ${topic || ""}`) ? "essay" : "info"; }
+const STYLE_NAME = { info: "서술형", essay: "정보형", deal: "할인·구매형", visit: "방문 후기", culture: "문화", ent: "연예", wp: "워드프레스" };
+// 연예 섹션(호규상 12/22): writer.py ENT_RE와 같은 낱말
+const ENT_RE = /연예|아이돌|걸그룹|보이그룹|컴백|팬미팅|예능|시청률|소속사|데뷔|시상식|가요대전|가요대축제|연기대상|연예대상|가요제|직캠|열애|결혼 발표|입대|전역/;
 const CULTURE_RE = /영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니메이션|웹툰|(?<![정대산방시])책(?![임정])|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우/;
 const DEAL_RE = /할인|블프|블랙프라이데이|사이버먼데이|직구|핫딜|특가|쿠폰|프로모션|캐시백|최저가|세일|타임딜|사전예약|사전 예약|얼리버드|예매 오픈|티켓 오픈|티켓팅|예매|요금제|통신사 혜택|카드 혜택|광군제|아마존|알리|테무|쿠팡 로켓|정가/;
 function wStyleHintImg() { try { wImgHint(); } catch {} }
@@ -2530,6 +2532,7 @@ function smartHtml(md) {
       out.push(P("─".repeat(28), 13, "color:#c9d3df;letter-spacing:-1px"));
     }
     else if (s.startsWith("[📸")) out.push(P(esc(s), 13, "color:#999"));
+    else if (/^\[🖼\s*사진\s*\d+/.test(s)) out.push(P(`🖼 사진 ${s.match(/사진\s*(\d+)/)[1]} 넣는 자리 (사진 목록 ${s.match(/사진\s*(\d+)/)[1]}번 · 출처 줄과 함께)`, 13, "color:#999"));
     else if (/^\[🎬\s*스틸\s*\d+/.test(s)) out.push(P(`🎬 스틸 ${s.match(/스틸\s*(\d+)/)[1]} 넣는 자리 (목록 ${s.match(/스틸\s*(\d+)/)[1]}번)`, 13, "color:#999"));
     else if (/^\[📷\s*사진\s*\d+/.test(s)) { const n = +s.match(/사진\s*(\d+)/)[1], ph = DRAFT && DRAFT.visit && DRAFT.visit.photos[n - 1];
       out.push(P(`📷 사진 ${n} 넣는 자리 (폴더의 ${ph ? ph.file : String(n).padStart(2, "0") + ".jpg"}${ph && /^대표/.test(ph.note || "") ? " · 대표 이미지" : ""})`, 13, "color:#999")); }
@@ -3046,16 +3049,16 @@ function parseIndexRequest(raw) {
   // 원고 머리의 발행 메모에 적힌 카테고리(「교육」 카테고리·「혜택」·「알뜰 딜」 코너 — naver blog 원고 꼴)
   const named = ((raw.match(/(?:발행[^\n]*?|카테고리\s*[:：]?\s*)「([^」\n]{1,8})」/) || [])[1] || "").trim();
   const dealMark = /쇼핑\s?커넥트|대가성|알뜰 딜/.test(raw.slice(0, 3000));
-  const style = /문화/.test(kind) ? "culture" : /읽을거리/.test(kind) ? "essay" : /할인|구매/.test(kind) ? "deal" : /서술|정보/.test(kind) ? "info"
-    : dealMark ? "deal" : /혜택|교육|지수|금리|대출|세금/.test(named) ? "info" : /문화/.test(named) ? "culture" : guessStyle(kw);
+  const style = /연예/.test(kind) ? "ent" : /문화/.test(kind) ? "culture" : /읽을거리/.test(kind) ? "essay" : /할인|구매/.test(kind) ? "deal" : /서술|정보/.test(kind) ? "info"
+    : dealMark ? "deal" : /혜택|교육|지수|금리|대출|세금/.test(named) ? "info" : /연예/.test(named) ? "ent" : /문화/.test(named) ? "culture" : guessStyle(kw);
   const ids = [...new Set([...IX_FILE_IDS, ...(raw.match(/\b[A-Z]{2,5}-\d{3}\b/g) || [])])];
   const known = ids.filter(id => (IX.items || []).some(x => x.id === id));
   const isIndex = !!ids.length || /INDEX MASTER|「지수」|\[확인된 데이터/.test(raw);
-  const cat = isIndex ? "지수" : named || (/대학|입시|수능|학원|학교|교육|등급컷|모의고사/.test(kw) ? "교육" : style === "culture" ? "문화" : "");
+  const cat = isIndex ? "지수" : named || (/대학|입시|수능|학원|학교|교육|등급컷|모의고사/.test(kw) ? "교육" : style === "culture" ? "문화" : style === "ent" ? "연예" : "");
   const lead = /가로\s*(일러스트\s*)?지도|일러스트\s*지도|illustrated (travel )?map/i.test(raw) ? "map" : "";
   return { req, kw, title, kind, style, ids, known, isIndex, cat, img: guessImg(kw, style), lead, data: /\[확인된 데이터/.test(req) };
 }
-const STYLE_KO = { info: "서술형", essay: "정보형", culture: "문화", deal: "할인·구매형", wp: "워드프레스" };
+const STYLE_KO = { info: "서술형", essay: "정보형", culture: "문화", ent: "연예", deal: "할인·구매형", wp: "워드프레스" };
 const LEAD_KO = { "": "표지(기본)", map: "가로 지도" };
 const segVal = (id, key) => $(`#${id} [aria-checked=true]`)?.dataset[key] || "";
 // 카테고리 줄 다섯째 칸: 원고가 적은 카테고리가 지수·교육·문화 밖이면(예: 혜택·알뜰 딜) 그 이름으로 버튼을 만듦(격자는 5칸 그대로)

@@ -319,8 +319,10 @@ def img_style(style):
 
 
 GUIDE_FILES = {"info": "writer_guide.md", "essay": "writer_guide_essay.md", "deal": "writer_guide_deal.md", "visit": "writer_guide_essay.md",
-               "culture": "writer_guide_essay.md", "wp": "writer_guide_wp.md"}  # wp = 워드프레스(booknstudy.com) 글(호규상 12/7) — 네이버 그림 틀·태그·Gemini 이미지 프롬프트 없음
+               "culture": "writer_guide_essay.md", "ent": "writer_guide_essay.md", "wp": "writer_guide_wp.md"}  # wp = 워드프레스(booknstudy.com) 글(호규상 12/7) — 네이버 그림 틀·태그·Gemini 이미지 프롬프트 없음
 # 문화 섹션(영화·드라마·OTT·책·전시·공연·음악·축제·문화유산): 글은 읽을거리형과 같고 이미지 규칙만 다름
+# 연예 섹션(호규상 2026-12-22 "문화가 아닌 연예 글 섹션을 업데이트 하고 이미지도 법적 이슈 없는 방식으로 쓸 것들을 찾도록"): 스타·방송·아이돌 소식
+ENT_RE = re.compile(r"연예|아이돌|걸그룹|보이그룹|컴백|팬미팅|예능|시청률|소속사|데뷔|시상식|가요대전|가요대축제|연기대상|연예대상|가요제|직캠|열애|결혼 발표|입대|전역")
 CULTURE_RE = re.compile(r"영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니메이션|웹툰|(?<![정대산방시])책(?![임정])|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|"
                         r"전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우")
 OLD_WP_GUIDES = {"4a6e9e1a4b366dfd0a17b4b135c04f99150a3ca035e9062145321bb012c729e7", "d186590bfc23900e93a0f34c10ba1aeefac923cd8aaa75b01688fec6173ee68b", "54a13d40ff8d50626282299f397e5c08a1c301d5a9e475b8d1b4f452619aa7da",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
@@ -357,7 +359,7 @@ INFO_RE = re.compile(r"신청|지원금|환급|세금|보험|대출|계산|기�
 def pick_style(item):
     """글 종류 자동 선택: 사용자가 고른 게 있으면 그대로, 아니면 키워드·분야로 판단 (정보형이 기본)."""
     s = (item or {}).get("style")
-    if s in ("info", "essay", "deal", "visit", "culture", "wp"):
+    if s in ("info", "essay", "deal", "visit", "culture", "ent", "wp"):
         return s
     if (item or {}).get("visit"):
         return "visit"
@@ -366,6 +368,8 @@ def pick_style(item):
         text += " " + item["rewrite_source"][:400]
     if DEAL_RE.search(item.get("keyword", "")):
         return "deal"
+    if ENT_RE.search(item.get("keyword", "")) or "연예" in (item.get("topic") or ""):  # '컴백 일정'처럼 정보 낱말이 같이 있어도 연예(12/22)
+        return "ent"
     if INFO_RE.search(item.get("keyword", "")):
         return "info"
     if CULTURE_RE.search(item.get("keyword", "")) or (item.get("topic") or "") in ("영화", "드라마", "방송", "공연·전시", "음악", "책", "문학·책", "만화·애니"):
@@ -465,7 +469,7 @@ class Store:
     # 작가 지침: info(정보형) · essay(읽을거리형: 영화·책·리뷰·여행기 등)
     def guide_file(self, style="info"):
         return {"essay": self.mem_dir / "작가_지침_읽을거리.md", "visit": self.mem_dir / "작가_지침_읽을거리.md", "culture": self.mem_dir / "작가_지침_읽을거리.md",
-                "deal": self.mem_dir / "작가_지침_할인구매.md", "wp": self.mem_dir / "작가_지침_워드프레스.md"}.get(style, self.guide_path)
+                "ent": self.mem_dir / "작가_지침_읽을거리.md", "deal": self.mem_dir / "작가_지침_할인구매.md", "wp": self.mem_dir / "작가_지침_워드프레스.md"}.get(style, self.guide_path)
 
     def default_guide(self, style="info"):
         name = GUIDE_FILES.get(style, "writer_guide.md")
@@ -493,7 +497,7 @@ class Store:
             base = base_path.read_text(encoding="utf-8").strip()
         except OSError:
             base = ""
-        old = {"essay": OLD_ESSAY_GUIDES, "visit": OLD_ESSAY_GUIDES, "culture": OLD_ESSAY_GUIDES, "deal": OLD_DEAL_GUIDES, "wp": OLD_WP_GUIDES}.get(style, OLD_DEFAULT_GUIDES)
+        old = {"essay": OLD_ESSAY_GUIDES, "visit": OLD_ESSAY_GUIDES, "culture": OLD_ESSAY_GUIDES, "ent": OLD_ESSAY_GUIDES, "deal": OLD_DEAL_GUIDES, "wp": OLD_WP_GUIDES}.get(style, OLD_DEFAULT_GUIDES)
         if fp != guide_fingerprint(default) and (fp == base or fp in old):  # ① 고치지 않은 지침 → 통째 교체
             text = default
             path.write_text(text, encoding="utf-8")
@@ -1199,8 +1203,10 @@ def system_prompt(guide, memory, web, style="info"):
         tail.append("- 웹 검색 도구로 정부·기관·기업 공식 사이트를 우선 확인하고, 확인한 자료만 ■ 참고한 공식 자료 칸에 적습니다.")
     else:
         tail.append("- 이번에는 웹 검색을 쓸 수 없습니다. 바뀔 수 있는 수치·날짜·조건은 단정하지 말고 '공식 공지 확인'을 안내하며, 참고 자료 칸에는 '이번 초안은 웹 검색 없이 작성됨 · 게시 전 공식 자료 확인 필요'라고 적습니다.")
-    if style != "visit":
+    if style not in ("visit", "ent"):  # 연예: AI 그림 없음(아래 연예 섹션 사진 규칙)
         tail += ["", "---", "", image_rules().rstrip()]
+    if style == "ent":
+        tail += ["", "---", "", ENT_RULES]
     if style == "culture":
         tail += ["", "---", "", "# 이번 글 = 문화 섹션 (글은 읽을거리형 그대로 · 이미지만 아래 규칙이 위 이미지 규칙보다 우선)",
                  "- **영화·드라마·OTT 시리즈**: Gemini 이미지 프롬프트를 쓰지 않습니다. 대신 참고 자료 아래·태그 위에 '■ 스틸컷 목록'을 쓰고, 공식 보도 스틸(배급사·제작사 보도자료, KMDb, 포털 영화 정보의 공식 스틸)만 3~5장 고릅니다. 장마다 한 줄씩: '스틸 N | 넣을 위치(소제목) | 장면 설명 | 출처 이름 | 출처 URL'. 확인하지 못한 URL은 지어내지 말고 '출처 URL 확인 필요'라고 적습니다.",
@@ -1788,8 +1794,9 @@ def manual_prompt(store, cfg, item, saved, today):
         short = ("(작가 지침은 이 프로젝트/Gem에 들어 있는 워드프레스(booknstudy.com) 지침을 따르세요. 이미지는 만들지 말고 맨 아래 '■ 이미지 목록'과 같은 수의 '■ Gemini 이미지 프롬프트'를 아래 그림 규칙대로 쓰세요. 그림 장수는 여행·맛집이면 대표 1장 + 본문 4~5장(합계 5~6장), 그 밖은 대표 1장 + 본문 1~2장(합계 2~3장)입니다.)\n\n---\n\n"
                  + memory.strip() + "\n\n---\n\n" + image_rules("wp").rstrip() + "\n\n---\n\n# 이번 요청\n\n" + user)
         return {"full": full, "short": short, "guide": guide, "style": style}
-    short = ("(작가 지침은 이 프로젝트/Gem에 들어 있는 지침을 따르세요. 이미지는 만들지 말고 맨 아래 '■ Gemini 이미지 프롬프트'에 대표 1장 + 보여 줄 내용이 있는 소제목마다 1장(3~6장)을 아래 '그림 틀(고정)'·'그림 내용(고정)' 칸대로 쓰세요. 프로젝트/Gem의 지침과 그림 규칙이 다르면 이 두 칸을 따르세요.)\n\n"
-             + memory.strip() + ("\n\n---\n\n" + image_rules().rstrip() if style != "visit" else "") + "\n\n---\n\n# 이번 요청\n\n" + user)
+    short = (("(작가 지침은 이 프로젝트/Gem에 들어 있는 읽을거리형 지침을 따르되, 분량·소제목 수·사진은 아래 '연예 섹션' 칸을 따르세요. AI 그림과 '■ Gemini 이미지 프롬프트'는 쓰지 않습니다.)\n\n" if style == "ent" else
+              "(작가 지침은 이 프로젝트/Gem에 들어 있는 지침을 따르세요. 이미지는 만들지 말고 맨 아래 '■ Gemini 이미지 프롬프트'에 대표 1장 + 보여 줄 내용이 있는 소제목마다 1장(3~6장)을 아래 '그림 틀(고정)'·'그림 내용(고정)' 칸대로 쓰세요. 프로젝트/Gem의 지침과 그림 규칙이 다르면 이 두 칸을 따르세요.)\n\n")
+             + memory.strip() + ("\n\n---\n\n" + image_rules().rstrip() if style not in ("visit", "ent") else "") + ("\n\n---\n\n" + ENT_RULES if style == "ent" else "") + "\n\n---\n\n# 이번 요청\n\n" + user)
     return {"full": full, "short": short, "guide": guide, "style": style}
 
 
@@ -1852,11 +1859,13 @@ def style_from_text(text, keyword=""):
     t = text or ""
     m = re.search(r"\[글 종류\]\s*([^\n]+)|^\s*글 종류\s*[:：]\s*([^\n]+)", t, re.M)
     kind = (m.group(1) or m.group(2)) if m else ""
-    for rx, st in ((r"문화", "culture"), (r"읽을거리", "essay"), (r"할인|구매", "deal"), (r"정보", "info")):
+    for rx, st in ((r"연예", "ent"), (r"문화", "culture"), (r"읽을거리", "essay"), (r"할인|구매", "deal"), (r"정보", "info")):
         if kind and re.search(rx, kind):
             return st
     if is_wp_text(t):
         return "wp"
+    if re.search(r"■\s*사진 목록", t) and re.search(r"\[🖼\s*사진", t):
+        return "ent"
     if re.search(r"■\s*스틸컷 목록", t):
         return "culture"
     if re.search(r"\[📷\s*사진", t):
@@ -1871,6 +1880,8 @@ def style_from_text(text, keyword=""):
     named = (re.search(r"(?:발행[^\n]*?|카테고리\s*[:：]?\s*)「([^」\n]{1,8})」", t) or [None, ""])[1]
     if re.search(r"혜택|교육|지수|금리|대출|세금", named):
         return "info"
+    if re.search(r"연예", named):
+        return "ent"
     if re.search(r"문화", named):
         return "culture"
     return pick_style({"keyword": keyword or ""})
@@ -2107,6 +2118,8 @@ def _check_draft_style(text, style="info"):
         return check_wp(text)
     if style == "culture":
         return check_culture(text)
+    if style == "ent":
+        return check_ent(text)
     if style == "deal":
         return check_deal(text)
     t = text or ""
@@ -2326,6 +2339,58 @@ def check_visit(text):
     out = [{"name": n, "ok": bool(ok), "note": note} for n, ok, note in items]
     passed = sum(x["ok"] for x in out)
     return {"ok": passed == len(out), "passed": passed, "total": len(out), "items": out, "chars": chars}
+
+
+ENT_RULES = "\n".join([
+    "# 이번 글 = 연예 섹션 (호규상 2026-12-22 · 짧고 객관적인 소식 정리 · 이 칸이 위 작가 지침의 분량·소제목 수·이미지 규칙보다 우선)",
+    "## 글",
+    "- 지금 가장 화제인 연예 소식 하나만 씁니다. 본문은 1,000~2,000자, 소제목 2~4개(번호 순서대로) + 마무리. 길게 늘이지 않습니다.",
+    "- 공식 발표(소속사·방송사·제작사·주최 측 공지)나 언론 두 곳 이상이 같은 내용으로 보도한 사실만 씁니다. 사실마다 매체·날짜를 붙이고(예: '12월 21일 ○○엔터테인먼트 공식 발표'), 출처는 '■ 참고한 공식 자료' 칸에 적습니다.",
+    "- 객관적인 말투로 씁니다. 외모·몸매 평가, 조롱·비하·별명, 추측('~인 듯', '~라는 말도'), 감정을 부추기는 낱말(충격·경악·논란 폭발 등)을 쓰지 않습니다.",
+    "- 법적 문제가 될 수 있는 주제는 쓰지 않습니다: 루머·의혹·열애설·사생활·가족사·건강·수사·소송·분쟁·사건사고·악플. 고른 소식이 이런 주제면 그 소식 대신 같은 사람·작품의 공식 활동 소식(새 앨범·방송·공연·수상)을 고릅니다.",
+    "- 기사 문장을 그대로 옮기지 않고 내 말로 정리합니다. 인용은 공식 발표문 한두 문장까지, 따옴표와 출처를 붙입니다.",
+    "## 사진 (AI 그림을 쓰지 않음 · 법적 문제가 없는 실제 사진만 · 최대 3장)",
+    "- '■ Gemini 이미지 프롬프트' 칸과 [📸 …] 자리 표시를 만들지 않습니다.",
+    "- 쓸 수 있는 사진: ① 소속사·방송사·제작사·배급사가 보도용으로 배포한 공식 사진·포스터·스틸(보도자료 · 공식 누리집·공식 보도 자료실) ② 공공누리 제1유형 사진(정부·지자체·공공기관 행사) ③ CC BY·CC BY-SA·CC0로 공개된 사진(위키미디어 공용 등 — 저작자·라이선스를 그대로 적음).",
+    "- 쓰지 않는 사진: 언론사·통신사 기사 사진(연합뉴스·뉴스1·뉴시스 등 포함), TV·영상 화면 캡처·크롭, 유튜브 썸네일, 개인 SNS 사진, 팬 사진·직캠, 출처 없는 검색 이미지. 기사는 사진 대신 링크로만 소개합니다.",
+    "- 참고 자료 칸 아래·태그 위에 '■ 사진 목록'을 쓰고 장마다 한 줄: '사진 N | 넣을 위치(소제목) | 찾을 사진 | 쓸 수 있는 곳 URL | 이용 조건(보도용 공식 배포·공공누리 제1유형·CC BY-SA 4.0 등) | 출처 표시 문구'. 확인하지 못한 URL·조건은 지어내지 말고 '확인 필요'라고 적습니다.",
+    "- 본문에는 사진 자리를 '[🖼 사진 N]' 한 줄로 두고, 바로 아래 줄에 출처 한 줄을 씁니다(예: '사진: ○○엔터테인먼트 제공', '사진: 작가명, CC BY-SA 4.0, 위키미디어 공용'). 대표 사진(사진 1)은 첫 소제목 앞에 둡니다.",
+    "- 사진은 자르기·크기 조정만 하고, 글자·틀·워터마크·크레딧을 더하거나 지우지 않습니다.",
+    "- 쓸 수 있는 사진을 찾지 못하면 사진을 넣지 않고 '■ 사진 목록'에 '사진 없음 — 쓸 수 있는 사진을 찾지 못함'이라고 적습니다. 대신 본문 끝에 '■ 관련 기사' 칸을 두고 기사 링크 1~2개(매체·날짜·제목)만 적어 네이버 링크 카드로 보여 줍니다.",
+])
+ENT_BAN = re.compile(r"루머|의혹|열애설|사생활|폭로|저격|악플|충격|경악|논란 폭발|불화설|이혼설|라는 말도 있|카더라")
+ENT_BAD_SRC = re.compile(r"연합뉴스|뉴스1|뉴시스|캡처|캡쳐|크롭|화면\s*갈무리|유튜브|인스타그램|SNS|직캠|팬\s*사진|구글 이미지|검색 이미지")
+
+
+def check_ent(text):
+    """연예 섹션 검사(호규상 12/22): 읽을거리형 기본(기획·마무리·참고 자료·태그) + 짧은 분량·소제목 2~4·객관 말투·AI 그림 없음·법적 문제 없는 사진 최대 3장(장마다 출처)."""
+    r = check_essay(text)
+    t = text or ""
+    body = body_part(t)
+    nums = [int(n) for n in re.findall(r"(?m)^##\s*(\d+)\.", body)]
+    photos = sorted(set(re.findall(r"\[🖼\s*사진\s*(\d+)", body)))
+    j = t.find("■ 사진 목록")
+    lst = t[j:t.find("■", j + 1)] if j >= 0 else ""
+    rows = re.findall(r"(?m)^\s*[-*]?\s*사진\s*(\d+)\s*[|｜]([^\n]*)", lst)
+    bad_src = [n for n, row in rows if ENT_BAD_SRC.search(row)]
+    lines = body.split("\n")
+    no_credit = [n for k, ln in enumerate(lines) for n in re.findall(r"\[🖼\s*사진\s*(\d+)", ln)
+                 if not any(re.match(r"\s*\(?\s*사진\s*[:：]", x) for x in lines[k + 1:k + 3])]
+    ban = sorted(set(ENT_BAN.findall(body)))
+    chars = r.get("chars", 0) or body_chars(t)
+    keep = [x for x in r["items"] if not x["name"].startswith(("분량", "소제목", "이미지 삽입 위치", "이미지 프롬프트", "Gemini 이미지 프롬프트"))]
+    keep += [
+        {"name": "분량 1,000~2,000자 안팎(너무 길지 않게)", "ok": 900 <= chars <= 2300, "note": f"{chars}자"},
+        {"name": "소제목 2~4개 (번호 순서대로)", "ok": 2 <= len(nums) <= 4 and nums == list(range(1, len(nums) + 1)), "note": f"{len(nums)}개"},
+        {"name": "AI 그림 없음(Gemini 지시문·[📸] 없음)", "ok": not prompt_blocks(t) and not re.search(r"\[📸|■\s*Gemini 이미지", t), "note": ""},
+        {"name": "사진 최대 3장", "ok": len(photos) <= 3, "note": f"{len(photos)}장"},
+        {"name": "사진마다 '■ 사진 목록' 줄(쓸 수 있는 곳·이용 조건·출처)", "ok": (not photos and (bool(lst) or "■ 관련 기사" in t)) or (bool(photos) and all(any(n == p for n, _ in rows) for p in photos)), "note": f"목록 {len(rows)}줄"},
+        {"name": "쓰지 않는 사진(기사 사진·TV 캡처·SNS) 없음", "ok": not bad_src, "note": ", ".join(f"사진 {n}" for n in bad_src)},
+        {"name": "사진 바로 아래 출처 한 줄", "ok": not no_credit, "note": ", ".join(f"사진 {n}" for n in no_credit)},
+        {"name": "추측·자극·사생활 낱말 없음", "ok": not ban, "note": "·".join(ban)},
+    ]
+    passed = sum(1 for x in keep if x["ok"])
+    return {"ok": passed == len(keep), "passed": passed, "total": len(keep), "items": keep, "chars": chars}
 
 
 def check_culture(text):
@@ -2824,7 +2889,7 @@ def import_preview(text, prompts="", title="", tags="", keyword="", opts=None, i
     md, info = import_pipeline(text, prompts, title, tags, keyword, opts, is_docx)
     it = dict(item or {})
     it.setdefault("keyword", keyword or (re.search(r"메인 키워드\s*[:：]\s*([^\n]+)", md) or [None, ""])[1].strip())
-    if it.get("style") not in ("info", "essay", "deal", "culture", "wp"):
+    if it.get("style") not in ("info", "essay", "deal", "culture", "ent", "wp"):
         it["style"] = style_from_text(md, it.get("keyword", ""))
     if not it.get("img_format"):
         it["img_format"] = auto_img_format(f"{it.get('keyword', '')} {travel_basis(md)}", it["style"])
@@ -3282,7 +3347,7 @@ def reformat_name(rec):
     if rec.get("style") == "wp":  # 워드프레스 글은 여행 주제여도 워드프레스 꼴 그대로(네이버 여행 포맷으로 다시 짜지 않음)
         return "워드프레스"
     fmt = rec.get("img_format") or ("travel" if is_travel_fmt(rec.get("text", ""), None) else "")
-    return "여행·맛집" if fmt == "travel" else {"essay": "읽을거리", "culture": "문화", "deal": "할인·구매", "wp": "워드프레스"}.get(rec.get("style") or "", "정보")
+    return "여행·맛집" if fmt == "travel" else {"essay": "읽을거리", "culture": "문화", "ent": "연예", "deal": "할인·구매", "wp": "워드프레스"}.get(rec.get("style") or "", "정보")
 
 
 def reformat_instruction(name):
@@ -3756,7 +3821,7 @@ LEAD_CONTENT_SINCE = "2026-12-01T12:30"  # 대표 = 제목 문구+핵심 컨셉+
 
 def draft_img_issues(rec, text):
     """저장된 초안의 그림 지시문을 '지금' 규칙으로 검사(저장 때 검사 결과가 아니라 열 때마다). 방문 후기·특별 이벤트는 그림 규칙 예외."""
-    if rec.get("visit") or rec.get("style") == "visit" or rec.get("event"):
+    if rec.get("visit") or rec.get("style") in ("visit", "ent") or rec.get("event"):
         return None
     return image_prompt_issues(text, img_style(rec.get("style") or "info"), rec.get("img_format"), lead_style=rec.get("lead_style"),
                                lead_content=str(rec.get("created_at") or "9") >= LEAD_CONTENT_SINCE,
@@ -3772,7 +3837,7 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=Non
     """그림 지시문 점검(허브 그림 규칙): 배색 코드·서명 없음·테두리·배치·숫자 많은 물건·날짜 표기."""
     blocks = prompt_blocks(text)
     style = img_style(style)
-    if style == "visit":
+    if style in ("visit", "ent"):  # 연예: AI 그림 지시문 없음(사진 목록)
         return None
     if not blocks:  # 칸은 있는데 지시문을 못 읽으면 '검사 대상 아님'으로 넘기지 않고 알린다
         return ["지시문을 읽지 못함('[📸 이미지 #N]' 아래 ~~~ 안에 한 단락씩)"] if re.search(r"■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드)", text or "") else None
@@ -4083,7 +4148,7 @@ def make_draft(store, cfg, item, saved, today, progress=None):
     stage_visit_photos(store, item)
     call = _caller(provider, cfg, store, system, web)
     say({"essay": "읽을거리형 지침으로 쓰는 중", "deal": "할인·구매형 지침으로 쓰는 중",
-         "visit": "내 사진을 보며 글 쓰는 중", "wp": "워드프레스(booknstudy.com) 지침으로 쓰는 중", "culture": "문화 섹션(읽을거리형 + 스틸 규칙)으로 쓰는 중"}.get(style, "작가 지침(정보형)으로 쓰는 중"))
+         "visit": "내 사진을 보며 글 쓰는 중", "wp": "워드프레스(booknstudy.com) 지침으로 쓰는 중", "culture": "문화 섹션(읽을거리형 + 스틸 규칙)으로 쓰는 중", "ent": "연예 섹션(짧은 사실 정리 + 법적 문제 없는 실제 사진)으로 쓰는 중"}.get(style, "작가 지침(정보형)으로 쓰는 중"))
     # 유료 API로 몰래 넘어가지 않음: 구독(CLI)이 실패하면 멈추고 이유를 보여 줌
     try:
         text, sources, model = call(user)
