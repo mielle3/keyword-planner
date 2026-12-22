@@ -208,7 +208,8 @@ ok(any("한국어 위주" in x for x in writer.image_prompt_issues(sec([KO] * 3,
 ok(not any("한국어 위주" in x for x in writer.image_prompt_issues(sec([KO] * 3), "info") or []), "저장된 옛 초안 검사엔 언어 검사 안 함")
 # 대표 그림 스타일 '가로 일러스트 지도'(호규상 11/30 "넣어"): #1은 16:9·일러스트·제목 글자만 보고, 후속은 그대로
 MAP = "Wide horizontal illustration, 16:9 (1920×1080). A cheerful hand-drawn illustrated travel map of Gapyeong with labels '아침고요수목원', '자라섬'. At the top center, the large title '가평 가볼만한 곳' with the key phrase '5곳' in a round badge."
-ok(not writer.image_prompt_issues(TRAVB + sec([MAP, tp, tp]) + TAGS, "essay", None, lead_style="map"), "대표 가로 일러스트 지도 + 후속 흰 매트 → 통과")
+ok(not writer.image_prompt_issues(TRAVB + sec([writer._lead_white(MAP), tp, tp]) + TAGS, "essay", None, lead_style="map"), "대표 가로 일러스트 지도(+아래 흰 띠, 12/22) + 후속 흰 매트 → 통과")
+ok(any("흰 띠" in x for x in writer.image_prompt_issues(TRAVB + sec([MAP, tp, tp]) + TAGS, "essay", None, lead_style="map") or []), "여행 지도 대표에 아래 흰 띠 없음 → 실패(호규상 12/22 워터마크)")
 ok(any("가로 일러스트 지도" in x for x in writer.image_prompt_issues(TRAVB + sec([tp, tp, tp]) + TAGS, "essay", None, lead_style="map") or []), "가로 일러스트 지도를 골랐는데 대표가 아니면 실패")
 ok("가로 일러스트 지도" in writer.draft_request({"keyword": "가평 가볼만한 곳", "lead_style": "map"}, {}, __import__("datetime").date(2026, 11, 30)), "요청문에 가로 일러스트 지도 지시")
 # 이미지 포맷 선택이 키워드 판단보다 먼저(호규상 11/30 "이미지 포맷 → 여행/맛집/정보")
@@ -451,7 +452,7 @@ ok(writer.ensure_img_section(_gc)[0] == _gc, "칸이 이미 있으면 그대로"
 # 대표 '일러스트 코스'(허브 IMAGE_CONCEPT 8절): 16:9·일러스트·일차 칸, 장소가 아닌 이름표는 실패, #2부터는 흰 매트 그대로
 _CO = ("Wide horizontal illustration, 16:9 (1920×1080), warm hand-drawn travel illustration. Left half: the large title '제주 2박 3일 코스' with key words in mustard, subtitle '동쪽에서 서쪽으로', two travellers and Jeju landscape. "
        "Right half: day panels '1일차' '성산일출봉' '섭지코지', '2일차' '우도', '3일차' '협재해수욕장' '한림공원', tip '꿀팁: 우도는 배 시간 확인'.")
-ok(not writer.image_prompt_issues(TRAVB + sec([_CO, tp, tp]) + TAGS, "essay", None, lead_style="course"), "일러스트 코스 대표 + 흰 매트 후속 → 통과 " + str(writer.image_prompt_issues(TRAVB + sec([_CO, tp, tp]) + TAGS, "essay", None, lead_style="course")[:2]))
+ok(not writer.image_prompt_issues(TRAVB + sec([writer._lead_white(_CO), tp, tp]) + TAGS, "essay", None, lead_style="course"), "일러스트 코스 대표 + 흰 매트 후속 → 통과 " + str(writer.image_prompt_issues(TRAVB + sec([writer._lead_white(_CO), tp, tp]) + TAGS, "essay", None, lead_style="course")[:2]))
 ok(any("장소가 아닌 이름표" in x for x in writer.image_prompt_issues(TRAVB + sec([_CO.replace("'섭지코지'", "'걷는 사람'").replace("'우도'", "'등대'"), tp, tp]) + TAGS, "essay", None, lead_style="course") or []), "일러스트 코스: '걷는 사람'·'등대' 이름표 → 실패")
 ok(any("일러스트 코스" in x for x in writer.image_prompt_issues(TRAVB + sec([tp, tp, tp]) + TAGS, "essay", None, lead_style="course") or []), "일러스트 코스를 골랐는데 대표가 아니면 실패")
 ok(writer.course_recommended("제주 2박 3일 여행 코스") and writer.course_recommended("1일차 성산") and not writer.course_recommended("가평 가볼만한 곳 5곳"), "일차·박/일 → 추천 표시")
@@ -479,7 +480,7 @@ for _nm in ("sample_gemini_travel_end.md", "sample_gemini_travel_inline.md"):
     ok(_had and _ok and len(_bl) == 4 and "only the photograph" not in _bl[0] and all("only the photograph" in b and "white border reaches the edges" in b for b in _bl[1:])
        and not writer.draft_img_issues(_st.get(_rc["id"]), _st.get(_rc["id"])["text"]) and "sand bar" in _bl[1], f"{_nm}: 가져오면 #1 표지·#2부터 흰 매트(only the photograph), 장면 그대로, 검사 0건")
     _hd = writer._prompt_heads(_st.get(_rc["id"])["text"])
-    ok(_bl[1].startswith("Wide 3:2 image (1620×1080)") and "(3:2)" in _hd[1] and _bl[2].startswith("Tall 4:5 image (1080×1350)") and "(4:5)" in _hd[2], f"{_nm}: 옛 지시문 비율 이어받음(#2 3:2·#3 4:5) " + str([b[:28] for b in _bl[:3]]))
+    ok(_bl[1].startswith("Square 1:1 image (1080×1080). Layout rule: the bottom 33%") and "(3:2)" in _hd[1] and _bl[2].startswith("Tall 2:3 image (1080×1620). Layout rule: the bottom 17%") and "(4:5)" in _hd[2], f"{_nm}: 옛 지시문 비율 이어받음(#2 3:2·#3 4:5 → Gemini용 한 칸 길게 + 아래 흰 띠, 12/22) " + str([b[:28] for b in _bl[:3]]))
 
 # 밖에서 쓴 그림 지시문이 들어오는 다섯 길 — 모두 writer.conform_img_format 하나로 그 글 포맷 틀(여행·맛집: #2부터 흰 매트·옛 비율)로(호규상 12/1 "항상 … 여행 프롬프트 방식으로 변형")
 _GE = open(os.path.join(ROOT, "dev", "sample_gemini_travel_end.md"), encoding="utf-8").read()
@@ -491,7 +492,7 @@ def _path(name, make):
     st = writer.Store(tempfile.mkdtemp()); did = make(st); writer.conform_img_format(st, did)
     t = st.get(did)["text"]; bl = writer.prompt_blocks(t)
     PATH_HEADS[name] = bl[1][:60] if len(bl) > 1 else ""
-    ok(len(bl) == 4 and all("only the photograph" in b and "white border reaches the edges" in b for b in bl[1:]) and bl[1].startswith("Wide 3:2") and bl[2].startswith("Tall 4:5")
+    ok(len(bl) == 4 and all("only the photograph" in b and "white border reaches the edges" in b and b.rstrip().endswith(writer.WHITE) for b in bl[1:]) and bl[1].startswith("Square 1:1 image (1080×1080). Layout rule") and bl[2].startswith("Tall 2:3 image (1080×1620). Layout rule")
        and not writer.draft_img_issues(st.get(did), t), f"들어오는 길 '{name}': #2부터 흰 매트·비율 유지·검사 0건 " + str([b[:24] for b in bl[:3]]))
 _sv = lambda st, txt, **kw: writer.save_draft(st, {}, {"keyword": "강원 고성 가볼만한 곳", "style": "essay", **kw}, [], txt, "manual", "시험", None)["id"]
 _path("1 원고 가져오기(파일·zip)", lambda st: _sv(st, writer.txt_to_markdown(_GE, keyword="강원 고성 가볼만한 곳")))
@@ -540,7 +541,8 @@ _bad_t2 = _old_lead + " Inside the photo area, the Hwajinpo lagoon on a white ca
 _tv = BODY + "■ Gemini 이미지 프롬프트\n\n" + "".join(f"[📸 이미지 #{k}: 화진포 · T2 (1:1)]\n~~~\n{_bad_t2}\n~~~\n\n" for k in (1, 2, 3)) + TAGS
 def _snapped(t, front_first, front_rest):
     bl = writer.prompt_blocks(t)
-    return bl and bl[0].startswith(front_first) and all(b.startswith(front_rest) for b in bl[1:]) and not any(re.search(r"white card|drop shadow|about 10%|" + _SH, b) for b in bl) and not any("화진포 호수" in b for b in bl) and t.count("- 사진 설명: 화진포 호수") == 3  # 설명 줄은 머리 '- 사진 설명:'으로(호규상 12/17)
+    _in = lambda b, f: b.startswith(writer.RATIO_FRONT["4:5"] + ". Layout rule: the bottom 20%") and ("Within that top part, " + f.split(", ", 1)[1]) in b and b.rstrip().endswith(writer.WHITE)  # 여행도 Gemini용 아래 흰 띠(12/22)
+    return bl and _in(bl[0], front_first) and all(_in(b, front_rest) for b in bl[1:]) and not any(re.search(r"white card|drop shadow|about 10%|" + _SH, b) for b in bl) and not any("화진포 호수" in b for b in bl) and t.count("- 사진 설명: 화진포 호수") == 3  # 설명 줄은 머리 '- 사진 설명:'으로(호규상 12/17)
 _ss = writer.Store(tempfile.mkdtemp())
 _ra = writer.save_draft(_ss, {}, {"keyword": "강원 고성 가볼만한 곳", "style": "essay", "img_format": "travel"}, [], _tv, "manual", "x", None)
 ok(_snapped(_ss.get(_ra["id"])["text"], writer._frame_piece("T2 대표 앞"), writer._frame_piece("T2 공통 앞")), "모든 길 ① 새 초안 저장(AI 첫 초안·가져오기): 틀 문장 글자 그대로·카드·그림자·여백 숫자 빠짐")
@@ -633,7 +635,7 @@ ok(writer.needs_img_redo(_sr.get(_rr["id"]), _damaged) and writer.restore_scenes
 _tp = writer.snap_frames("# a\n\n■ Gemini 이미지 프롬프트\n\n[📸 이미지 #1: 대표]\n~~~\nSquare 1:1 image (1080×1080). A photorealistic photograph of a desk.\n~~~\n\n■ 네이버 블로그 태그\n#a\n", {"img_format": "pure"})
 ok(writer.prompt_blocks(_tp)[0] == writer.RATIO_FRONT["4:5"] + ". Layout rule: the bottom 20% of the image height is pure white #FFFFFF across the full width with nothing drawn in it (no background, shadow, line or object), and everything else fits in the top 80%. A photorealistic photograph of a desk. " + writer.WHITE, "그림만: 비율 한 칸 + 아래 순백 문장 + 흰 띠 문장만(내용 그대로)")
 _tw = writer.snap_frames(_tv, {"keyword": "강원 고성 가볼만한 곳", "style": "essay", "img_format": "travel"})
-ok(writer.WHITE not in _tw and writer.prompt_blocks(_tw)[0].startswith(writer._frame_piece("T2 대표 앞")), "여행·맛집은 그대로(흰 띠 없음)")
+ok(writer.prompt_blocks(_tw)[0].rstrip().endswith(writer.WHITE) and writer.prompt_blocks(_tw)[0].count(writer.WHITE) == 1 and writer._frame_piece("T2 대표 앞").split(", ", 1)[1] in writer.prompt_blocks(_tw)[0], "여행·맛집도 아래 흰 띠(워터마크 자리, 호규상 12/22 \"고쳐\"), 흰 매트 문장 그대로")
 
 if FAIL:
     print("그림·글 검사 시험 실패 %d건:" % len(FAIL))

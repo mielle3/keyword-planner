@@ -37,7 +37,7 @@ def check(name, raw, new, kind):
     for i, (a, b) in enumerate(zip(rb, nb), 1):
         ok(not writer._PLACEHOLDER_RX.search(b), f"{name} #{i}: 띠 자리표시 남음")
         if kind == "travel":
-            ok(writer.WHITE not in b and not HEAD.match(b) and "shadow along its four outer edges" not in b and writer.NEW_T2_BORDER in b and "one single flat layer" not in b, f"{name} #{i}: 여행 T2 = 짧은 흰 테두리 문장(호규상 12/8 \"그 지시문을 심플하게\") · 흰 띠·바깥 그림자 없음")
+            ok(b.count(writer.WHITE) == 1 and HEAD.match(b) and "shadow along its four outer edges" not in b and writer.NEW_T2_BORDER in b and "one single flat layer" not in b, f"{name} #{i}: 여행 T2 = 짧은 흰 테두리 문장(호규상 12/8 \"그 지시문을 심플하게\") · Gemini용 아래 흰 띠(12/22)·바깥 그림자 없음")
             continue
         if i == 1 and "16:9" in a[:40]:
             continue
@@ -82,7 +82,7 @@ for _ in range(3):  # 열 때마다(앱 GET과 같은 길)
     if st.get("s")["img_state"] == "pending":
         writer.reframe_offline_and_save(st, "s")
 _sb = writer.prompt_blocks(st.get("s")["text"])
-ok(st.get("s")["img_state"] == "" and _sb[0] == _course and all("shadow along its four outer edges" not in b for b in _sb) and not writer.frame_issues(st.get("s"), st.get("s")["text"]),
+ok(st.get("s")["img_state"] == "" and _sb[0] == writer._lead_white(_course) and all("shadow along its four outer edges" not in b for b in _sb) and not writer.frame_issues(st.get("s"), st.get("s")["text"]),
    "여행+일러스트 코스+옛 틀: 열면 T2로 맞춰지고 '바꾸지 못함' 없음, 코스 대표 그대로 " + str(writer.frame_issues(st.get("s"), st.get("s")["text"])[:2]) + " " + st.get("s")["img_state"])
 # 떠나셈 안내(허브 12/2): 국내 여행 견본(고성) 본문에 1개(새 초안·두 번 저장해도 1개), 해외·비여행 견본에 0개
 _g = open(os.path.join(ROOT, "dev", "fixed", "gosung_ai.md"), encoding="utf-8").read()

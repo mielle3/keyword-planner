@@ -3474,6 +3474,8 @@ def _with_white(text, ratio, bottom_note=True):
             rest, tail = rest[len(", no border, no white band, no printed-photo frame."):], "; no border, no white frame around the edges, no printed-photo frame."
         elif rest.lstrip().startswith("."):
             rest = rest.lstrip()[1:]
+        elif rest.startswith(", "):  # 여행·맛집 틀('…(1080×1080), the photo fills …'): 흰 띠 위 부분의 짜임으로 이어 씀(12/22)
+            rest = " Within that top part, " + rest[2:]
         pc = _EXT_PCT[ext]  # 영어로 뜻이 분명하게: 몇 분의 1 대신 %, '아무것도(바탕·그림자·선·물건) 없음'(호규상 12/2 "영문으로도 의미를 제대로 전달하지 못하면")
         t = m.group(0) + f". Layout rule: the bottom {pc}% of the image height is pure white #FFFFFF across the full width with nothing drawn in it (no background, shadow, line or object), and everything else fits in the top {100 - pc}%" + ("; anything described below as at the bottom (a bottom strip, a conclusion bar or the source line) sits at the bottom of that top part, directly above the white space, drawn completely above it with a small gap and never cut off by it" if bottom_note else "") + tail + rest  # 자료 줄 아래가 흰 띠에 먹혀 잘림(호규상 12/17 "여전히 아래 살짝 잘리고") · 지시문의 '맨 아래'(아래 띠·결론 띠·자료 줄)가 그림 맨 아래로 내려와 흰 띠를 먹던 것(호규상 12/2 "하단 여백이 충분치 못한데")
     return t + " " + WHITE
@@ -3554,6 +3556,19 @@ def add_ddu(text, rec=None):
 _V286_NOSPEC_RX = re.compile(r"[ \t]*Never draw color codes, hex values, font names, typography specs, swatches, style guides or design notes as visible text; they are instructions, not content\.")
 
 
+_LEAD_16 = re.compile(r"^(\s*Wide horizontal illustration, )16:9 \(1920×1080\)([.,])")
+
+
+def _lead_white(body):
+    """여행·맛집 지도·코스 대표(16:9): 4:3으로 받아 아래 25%를 순백으로 비움 → 워터마크가 흰 띠에 떨어지고 '그림 넣기'가 덜어 냄(호규상 12/22). 두 번 맞춰도 한 번만."""
+    b = body.replace(" " + WHITE, "").replace(WHITE, "").rstrip()
+    m = _LEAD_16.match(b)
+    if not m:
+        return b + " " + WHITE
+    return (m.group(1) + "4:3 (1440×1080). Layout rule: the bottom 25% of the image height is pure white #FFFFFF across the full width with nothing drawn in it "
+            "(no background, shadow, line or object), and the whole 16:9 illustration fits in the top 75%." + (" The illustration:" if m.group(2) == "," else "") + b[m.end():] + " " + WHITE)
+
+
 def snap_frames(text, rec):
     """저장 직전: 그림 지시문마다 그 글 포맷의 고정 틀 문장이 글자 하나 다르지 않게 맨 앞에 오게 하고, 장면 설명에서 틀과 부딪히는 말을 뺀다.
     어느 길(AI 첫 초안·옮겨 담기·다시 쓰기·전체 새로 쓰기·가져오기·편집 저장)로 들어오든 Store 저장 한 곳에서 부름 — AI에 맡기지 않음.
@@ -3585,6 +3600,8 @@ def snap_frames(text, rec):
         n[0] += 1
         body = _V286_NOSPEC_RX.sub("", m.group(2))  # v286이 모든 꼴(여행·지도 대표 포함) 끝에 붙인 색 코드 금지 문장을 걷어 냄(호규상 12/4 "기존에 없던 거 지워")
         if rec.get("lead_style") in ("map", "course") and n[0] == 1 and "16:9" in body:  # 사용자가 고른 지도·코스 대표는 그대로
+            if kind == "T2":  # 여행·맛집 지도·코스 대표도 맨 아래 흰 띠(워터마크 자리) — '그림 넣기'가 흰 띠째 덜어 냄(호규상 12/22 "고쳐")
+                return m.group(1) + _lead_white(body) + m.group(3)
             return m.group(1) + body + m.group(3)
         if "traditional-market" in body:  # 특별 이벤트 전단: 틀은 그대로, 흰 띠만(행사 예외 없음 · 허브 3a940c9)
             b_ = re.sub(r"^\s*Aspect ratio (\d+:\d+)\.", lambda x: RATIO_FRONT.get(x.group(1), x.group(0)) + ".", body.strip(), count=1)
@@ -3596,7 +3613,7 @@ def snap_frames(text, rec):
         if not front:
             return m.group(0)
         own = _SNAP_RATIO.match(body).group(0).strip() if _SNAP_RATIO.match(body) else RATIO_FRONT["1:1"]  # 지시문이 지금 적은 비율
-        ratio, body = _wm_ratio(body) if kind in ("A", "G") else (own, body)
+        ratio, body = _wm_ratio(body)  # 여행·맛집(T2)도 한 칸 길게 받아 아래 흰 띠에 워터마크가 떨어지게(호규상 12/22 "고쳐" — 네 면 2% 테두리 안 사진 위에 워터마크가 남음)
         front_c = _fill_band(_rat(front, ratio), body, kind, rec)
         front_o = _fill_band(_rat(front, own), body, kind, rec)
         front_r = front_c
@@ -3643,8 +3660,7 @@ def snap_frames(text, rec):
         new = (front_r + " " + " ".join(keep)).strip()
         if back and back not in new:
             new += " " + back
-        if kind in ("A", "G"):
-            new = _with_white(new, ratio)  # 비율 바로 뒤 + 맨 끝에 흰 띠(허브 3a940c9)
+        new = _with_white(new, ratio, bottom_note=kind != "T2")  # 비율 바로 뒤 + 맨 끝에 흰 띠(허브 3a940c9) · 여행·맛집도(12/22, 사진 아래 흰 띠는 '그림 넣기'가 테두리를 새로 그리며 덜어 냄)
         return m.group(1) + new + m.group(3)
 
     def cap_head(m):  # 그림 속 설명 줄 문구를 머리 '- 사진 설명:' 줄로 옮김(아래 fix가 지시문에서 뺌 · 호규상 12/17 "하단에 그냥 이미지 설명을 따로 넣을게")
@@ -3833,6 +3849,8 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=Non
             bad.append("그림만: 한 글 안에서 실사와 일러스트가 섞임(같은 톤으로)")
         return bad
     for i, b in enumerate(blocks, 1):
+        if travel and lead_style in ("map", "course") and i == 1 and WHITE not in b:  # 여행·맛집 지도·코스 대표도 아래 흰 띠(호규상 12/22 "고쳐")
+            bad.append(f"#{i} 아래 흰 띠(워터마크 자리) 문장 없음")
         if lead_style == "course" and i == 1:  # 대표 그림 스타일 '일러스트 코스'(사용자가 고름 · 허브 IMAGE_CONCEPT 8절)
             if not re.search(r"16:9", b) or not re.search(r"illustrat", b, re.I) or not re.search(r"1\s*일\s*차|Day\s*1", b) or len(re.findall(r"['‘][^'‘’]*[가-힣][^'‘’]*['’]", b)) < 3:
                 bad.append("#1 대표(일러스트 코스): 16:9·일러스트·일차 칸·제목 글자 지정 없음")
@@ -3855,7 +3873,7 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=Non
         miss += [c for c in (PALETTE["accent"],) if c not in b]
         if miss and not tb and not (i == 1 and not travel):  # 대표(정보·서술형·문화)는 주제 톤 우선(IMAGE_CONCEPT 10절)  # 여행·맛집은 흰 테두리 안이 사진뿐이라 배색 값을 쓰지 않음(호규상 11/30)
             bad.append(f"#{i} 배색 코드 빠짐")
-        if not travel and not (i == 1 and (lead_style or "") in ("map", "course")) and WHITE not in b:  # 16:9 대표도 흰 띠(사용자가 고른 지도·코스 대표만 예외)  # 행사 예외 없음(허브 IMAGE_FRAME 3a940c9 — 예외는 여행·맛집과 지도·코스 대표뿐)  # Gemini 워터마크: 아래 흰 띠를 플래너가 잘라 냄(허브 3a940c9)
+        if not (i == 1 and (lead_style or "") in ("map", "course")) and WHITE not in b:  # 여행·맛집도 흰 띠(호규상 12/22 "고쳐")  # 16:9 대표도 흰 띠(사용자가 고른 지도·코스 대표만 예외)  # 행사 예외 없음(허브 IMAGE_FRAME 3a940c9 — 예외는 여행·맛집과 지도·코스 대표뿐)  # Gemini 워터마크: 아래 흰 띠를 플래너가 잘라 냄(허브 3a940c9)
             bad.append(f"#{i} 아래 흰 띠(워터마크 자리) 문장 없음")
         elif WHITE in b and _SNAP_RATIO.match(b) and not re.match(r"\s*(?:Square|Wide|Tall) \d+:\d+ image \([^)]*\)\. Layout rule: the bottom \d+% of the image height is pure white", b):  # 흰 띠 규칙이 맨 앞에 없는 옛 꼴(v261~v268 저장분) → 열 때 맞춤(호규상 12/2 "하단 여백 정책이 왜 또 사라진거야")
             bad.append(f"#{i} 흰 띠 규칙이 맨 첫 문장에 없음(옛 꼴)")

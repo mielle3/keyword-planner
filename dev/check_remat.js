@@ -105,7 +105,10 @@ const PORT = 8899;
     fs.writeFileSync(path.join(OUT, `${c.name}_후.png`), Buffer.from(r.outUrl.split(",")[1], "base64"));
   }
   // 실제 Gemini 흰 매트 그림(호규상 12/17 속초 글): 육지가 흰색에 가까운 지도(247·246·242)가 바다 띠만 남게 잘렸음 → 사진(지도) 전체가 남는지, 설명 글자 크기가 같은지
-  const REAL = [["1217_sokcho_map.webp", "속초 위치 개념도 · 강원특별자치도", [1798, 1734]], ["1217_sokcho_boat.webp", "아바이마을 갯배와 수로 · 속초 청호동", [1868, 1134]]];
+  const REAL = [["1217_sokcho_map.webp", "속초 위치 개념도 · 강원특별자치도", [1798, 1734]], ["1217_sokcho_boat.webp", "아바이마을 갯배와 수로 · 속초 청호동", [1868, 1134]],
+    // 호규상 12/22 해외여행 준비물 그림(1024×1024, 네 면 36px 매트, 반짝이가 사진 위 오른쪽·아래 약 120px): 실제 사진 952×952를 새 지시문 꼴(4:5로 받아 아래 20% 순백)로 놓고
+    // 반짝이를 흰 띠 안(오른쪽·아래 120px)에 합성 → 사진만 찾아 흰 띠·반짝이가 함께 덜어지는지(호규상 "고쳐")
+    ["1222_suitcase_band.webp", "해외여행 짐 싸기", [952, 952]]];
   for (const [f, cap, [ew, eh]] of REAL) {
     const b64 = fs.readFileSync(path.join(__dirname, "real_mats", f)).toString("base64");
     const r = await pg.evaluate(async ([b, cap]) => {
@@ -118,6 +121,7 @@ const PORT = 8899;
     const line = `${okW ? "✓" : "✗"} 실제_${f}: 찾은 사진 ${r.src.w}×${r.src.h} (실측 ${ew}×${eh}, ±2%)`;
     if (!okW) fail++; rep.push(line); console.log(line);
     if (r.capH > 0) { fail++; console.log(`✗ 실제_${f}: 그림 속 설명 줄이 그려짐(${r.capH}px)`); }
+    if (r.H > r.W * 1.06) { fail++; console.log(`✗ 실제_${f}: 아래 흰 띠가 남음(결과 ${r.W}×${r.H})`); }
     fs.writeFileSync(path.join(OUT, `실제_${f}_후.png`), Buffer.from(r.outUrl.split(",")[1], "base64"));
   }
   fs.writeFileSync(path.join(OUT, "측정.txt"), rep.join("\n") + "\n");
