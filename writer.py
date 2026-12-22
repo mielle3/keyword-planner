@@ -201,7 +201,7 @@ VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에
 # 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
 # (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
 # rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
-RULES_VER = "2026-12-22-05"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+RULES_VER = "2026-12-22-06"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
 REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE")
 REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md", "writer_guide_ent.md")  # wp: 12/7부터 워드프레스 지침도 판 없이 저장소에서
 NB_BASE_BAND = ("(about 11% of height)", "(about 10% of the image width, the same on every image)")  # naver blog BASE를 옮길 때 바꾸는 곳(띠 높이: 허브 IMAGE_FRAME 3-1) — dev/make_rules.py가 원천과 대조
@@ -329,7 +329,8 @@ GUIDE_FILES = {"info": "writer_guide.md", "essay": "writer_guide_essay.md", "dea
 ENT_RE = re.compile(r"연예|아이돌|걸그룹|보이그룹|컴백|팬미팅|예능|시청률|소속사|데뷔|시상식|가요대전|가요대축제|연기대상|연예대상|가요제|직캠|열애|결혼 발표|입대|전역")
 CULTURE_RE = re.compile(r"영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니메이션|웹툰|(?<![정대산방시])책(?![임정])|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|"
                         r"전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우")
-OLD_WP_GUIDES = {"43cc6775bdfb80ac3cb01bda8d684c23a2273db2dc9b623bee6f9ad19278d529",  # 12/22 v345 서론(왜 알아야 하는지) 넣기 전
+OLD_WP_GUIDES = {"37e1c0b4ef857dcdcd49bfe7f0ab90f214dfceb62abe3b7ee930a60e6a08063c",  # 12/22 v348 떠나셈 안내 줄 넣기 전
+                 "43cc6775bdfb80ac3cb01bda8d684c23a2273db2dc9b623bee6f9ad19278d529",  # 12/22 v345 서론(왜 알아야 하는지) 넣기 전
     "4a6e9e1a4b366dfd0a17b4b135c04f99150a3ca035e9062145321bb012c729e7", "d186590bfc23900e93a0f34c10ba1aeefac923cd8aaa75b01688fec6173ee68b", "54a13d40ff8d50626282299f397e5c08a1c301d5a9e475b8d1b4f452619aa7da",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
                  "a2af1e64796a775559060921d63b1f275049cb6ae5da474594c60c4bcf1164d5",  # 12/17 띠 두께 높이 6~7% → 너비 기준(바꾸기 전)
                  "3fa45047d728322f8d3f13fdfc83bd5ba5fdc91c7390948d5fe38c47561296f8",  # 12/17 상단 띠 색(청록→밝은 겨자 #F4C430)·슬림 띠·하단 여백(바꾸기 전)
@@ -3770,9 +3771,10 @@ def is_ddu_post(text, rec=None):
 
 
 def add_ddu(text, rec=None):
-    """국내 여행·맛집 초안에 떠나셈 안내 칸을 한 번만 넣음: 참고 자료 칸 바로 아래(없으면 그림 지시문·태그 앞)."""
+    """국내 여행·맛집 초안(워드프레스는 모든 글)에 떠나셈 안내 칸을 한 번만 넣음: 참고 자료 칸 바로 아래(없으면 그림 지시문·태그 앞)."""
     t = text or ""
-    if DDU_HEAD in t or (rec or {}).get("visit") or not is_ddu_post(t, rec):
+    wp = (rec or {}).get("style") == "wp"  # 워드프레스 글은 주제와 상관없이 늘 말미에(호규상 2026-12-22 "워드프레스 글에도 항상 말미에 떠나셈 간접홍보를 할 것")
+    if DDU_HEAD in t or (rec or {}).get("visit") or not (wp or is_ddu_post(t, rec)):
         return t
     m = re.search(r"■\s*참고한 공식 자료[^\n]*\n", t)
     if m:

@@ -18,6 +18,10 @@ rd = lambda f: open(os.path.join(ROOT, f), encoding="utf-8").read()
 t = rd("dev/fixed_wp/wp_sample.md")
 r = writer.check_draft(t, "wp", img=False)  # 글 검사(그림 지시문은 아래에서 네이버 그림 규칙으로 따로)
 bad = [x for x in r["items"] if not x["ok"]]
+for _kw in ("세종대왕 생애", "데미안 줄거리", "금리 인하 영향", "강릉 겨울 여행"):  # 워드프레스는 주제와 상관없이 떠나셈 안내 1개(호규상 12/22)
+    _t = writer.add_ddu(t, {"style": "wp", "keyword": _kw})
+    ok(_t.count(writer.DDU_HEAD) == 1 and writer.add_ddu(_t, {"style": "wp"}).count(writer.DDU_HEAD) == 1 and _t.index(writer.DDU_HEAD) > _t.index("■ 참고한 공식 자료"), f"워드프레스 '{_kw}' 글 말미(참고 자료 뒤)에 떠나셈 안내 1개")
+ok(writer.DDU_HEAD not in writer.add_ddu(t.replace("■ 메인 키워드:", "■ 메인 키워드: 금리 "), {"style": "info", "keyword": "금리 인하 영향"}), "네이버 정보 글(비여행)에는 그대로 붙지 않음")
 ok(bad == [], f"견본 wp 검사 전부 통과 (실패 {[x["name"] for x in bad]})")
 nv = t.replace("■ 슬러그", "■ 주소").replace("## 정리", "## 마무리") + "\n[📸 이미지 #1 삽입 위치: a · b (1:1)]\n■ Gemini 이미지 프롬프트\n"
 r2 = writer.check_draft(nv, "wp", img=False)

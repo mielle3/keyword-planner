@@ -1708,6 +1708,7 @@ function promptCardsHTML(md, state, wait) {
     <div class="ip-grid">${ps.map((x, i) => `<article class="ip-card"><div class="ip-no">#${i + 1}</div><h4>${esc(x.head)}</h4>${x.what ? `<p class="ip-what">${esc(x.what)}</p>` : ""}${x.ko ? `<p class="ip-ko">${esc(x.ko)}</p>` : ""}
       <pre class="ip-pre">${esc(x.prompt)}</pre>${matOn ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-remat="${i}" data-cap="${esc(x.cap)}" title="Gemini가 만든 그림을 넣으면 사진만 잘라 흰 테두리(사진 폭 96%·위좌우 2%·아래 8%)와 설명 줄(아래 흰 띠 정가운데)을 정확히 다시 붙여요">그림 넣고 테두리 맞추기</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : wmTool(x, i) ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>${wmTool(x, i)}</div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : DRAFT?.style === "wp" ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-wmfix="${i}" data-final="" title="받은 그림을 넣으면 이미지 목록의 파일명으로 WebP 저장">그림 넣고 WebP 저장</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : `<button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>`}</article>`).join("")}</div></section>`;
 }
+const DDU_TEXT = "■ 떠나셈 안내\n떠나셈(ddunasem.com)은 전국 관광지·축제·전시·공연·맛집을 공공 자료로 모아 보여 주고, 장소마다 역사와 유래를 공식 자료 출처와 함께 싣는 여행 홈페이지입니다. 고른 장소로 여행 코스를 짜고 일정표를 인쇄할 수도 있습니다.\n- 떠나셈 홈: https://ddunasem.com\n- 명소 이야기: https://ddunasem.com/pick/\n- 여행 코스 추천: https://ddunasem.com/course/\n- 맛집 찾기: https://ddunasem.com/#outing=food";  // writer.DDU_BLOCK과 같은 글(check_wp_html이 대조) · 예전 워드프레스 초안에도 말미에 붙임
 function dduPart(md) { const m = (md || "").match(/■\s*떠나셈 안내[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 떠나셈 안내\n" + m[1].trim()) : ""; }  // 초안에 저장된 떠나셈 안내(국내 여행·맛집 · 허브 12/2)
 function refsPart(md) { const m = (md || "").match(/■\s*참고한 공식 자료[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 참고한 공식 자료\n" + m[1].trim()) : ""; }
 function tagsPart(md) { const m = (md || "").match(/■\s*네이버 블로그[^\n]*\n+([^\n]+)/); return m ? m[1].trim() : ""; }
@@ -2774,6 +2775,12 @@ function wpHtml(md, media) {  // media: {파일명: {id, url}} — 자동 올리
   if (rel.length) out.push(H("함께 보면 좋은 글", 2), LIST(rel.map(r => `<a href="${esc(r.url)}">${esc(r.title)}</a>`)));
   if (info.refs.length) out.push(H("참고 자료", 2), LIST(info.refs.map(l => { const u = (l.match(/https?:\/\/[^\s)]+/) || [])[0];
     const lab = esc(l.replace(u || "", "").replace(/\s*[–-]\s*$/, "").trim()); return u ? `<a href="${esc(u)}" target="_blank" rel="noreferrer noopener">${lab}</a>` : lab; })));
+  const ddu = (dduPart(md) || DDU_TEXT).split("\n").slice(1).map(l => l.trim()).filter(Boolean);  // 떠나셈 안내: 워드프레스는 모든 글 말미(호규상 2026-12-22 "워드프레스 글에도 항상 말미에 떠나셈 간접홍보를 할 것")
+  if (ddu.length) {
+    const intro = ddu.filter(l => !/^[-▪•]/.test(l)), links = ddu.filter(l => /^[-▪•]/.test(l)).map(l => l.replace(/^[-▪•]\s*/, ""));
+    out.push(H("떠나셈 안내", 2), ...intro.map(l => P(inl(l))), LIST(links.map(l => { const u = (l.match(/https?:\/\/\S+/) || [])[0], lab = esc(l.replace(u || "", "").replace(/\s*[:：]\s*$/, "").trim());
+      return u ? `<a href="${esc(u)}" target="_blank" rel="noreferrer noopener">${lab}</a>` : lab; })));
+  }
   return out.join("\n\n");
 }
 async function copyWp(md) {

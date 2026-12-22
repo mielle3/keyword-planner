@@ -5,13 +5,14 @@ const ROOT = path.join(__dirname, "..");
 const src = fs.readFileSync(path.join(ROOT, "static/app.js"), "utf8");
 const a = src.indexOf("function wpField("), b = src.indexOf("async function copyWp(");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const F = new Function("esc", src.slice(a, b) + "; return { wpHtml, wpInfo, wpBody };")(esc);
+const d0 = src.indexOf("const DDU_TEXT = "), d1 = src.indexOf("\n", src.indexOf("function dduPart("));
+const F = new Function("esc", src.slice(d0, d1) + "\n" + src.slice(a, b) + "; return { wpHtml, wpInfo, wpBody };")(esc);
 const md = fs.readFileSync(path.join(ROOT, "dev/fixed_wp/wp_sample.md"), "utf8");
 const h = F.wpHtml(md), info = F.wpInfo(md);
 let bad = 0;
 const ok = (c, m) => { console.log((c ? "✓ " : "✗ ") + m); if (!c) bad++; };
 const cnt = re => (h.match(re) || []).length;
-ok(cnt(/<h3 class="wp-block-heading has-text-color" style="color:#111111;margin-top:72px;[^"]*font-size:24px/g) === 6 + 1 && cnt(/<h4 class="wp-block-heading has-text-color" style="color:#111111;margin-top:40px;[^"]*font-size:19px/g) === 2 && !/<h2/.test(h), `소제목 검정 H3 ${cnt(/<h3 /g)}개(본문 6 + 참고 자료 1 · 12/12 견본에 역사 H2 더함)·H4 ${cnt(/<h4 /g)}개·H2 없음(호규상 12/8 "2안 고고")`);
+ok(cnt(/<h3 class="wp-block-heading has-text-color" style="color:#111111;margin-top:72px;[^"]*font-size:24px/g) === 6 + 1 + 1 && cnt(/<h4 class="wp-block-heading has-text-color" style="color:#111111;margin-top:40px;[^"]*font-size:19px/g) === 2 && !/<h2/.test(h), `소제목 검정 H3 ${cnt(/<h3 /g)}개(본문 6 + 참고 자료 1 + 떠나셈 안내 1 · 12/12 견본에 역사 H2 더함)·H4 ${cnt(/<h4 /g)}개·H2 없음(호규상 12/8 "2안 고고")`);
 ok(cnt(/<figure class="wp-block-table"><table>/g) === 3 && cnt(/<figcaption class="wp-element-caption"><mark style="background-color:rgba\(0,0,0,0\);color:#767676" class="has-inline-color">자료/g) === 3, "표 3개: 블록 기본 꼴(칸에 style 없음)·자료 줄 회색 표 설명");
 ok(/has-text-align-right/.test(h), "오른쪽 정렬 표(숫자 칸) 정렬 유지");
 ok(cnt(/<ul class="wp-block-list has-text-color" style="color:#313131;margin-top:0;margin-bottom:30px;font-size:17px;line-height:1.85">/g) >= 3 && /<li>벡터와 스칼라 차이는 방향입니다/.test(h), "목록·정리 3줄이 목록 블록으로(본문과 같은 17px·1.85)");
@@ -30,6 +31,14 @@ ok(info.title.startsWith("벡터와 스칼라 차이") && info.slug === "vector-
 const md2 = md.replace("등속 직선 운동 공식 정리 – (주소 확인 필요)", "등속 직선 운동 공식 정리 – https://booknstudy.com/uniform-motion/");
 ok(/>함께 보면 좋은 글<\/h3>/.test(F.wpHtml(md2)) && /href="https:\/\/booknstudy\.com\/uniform-motion\/"/.test(F.wpHtml(md2)), "주소 있는 관련 글은 '함께 보면 좋은 글'로 링크");
 ok(!/#16233B/.test(F.wpHtml(md.replace(/■ 요약문:[^\n]*\n/, ""))), "요약문이 없으면 남색 띠 없음");
+{ // 떠나셈 안내: 워드프레스는 모든 글 말미(호규상 12/22 "워드프레스 글에도 항상 말미에 떠나셈 간접홍보를 할 것")
+  const dd = md.replace(/(■\s*참고한 공식 자료[^\n]*\n(?:[^\n■]+\n)*)/, "$1\n■ 떠나셈 안내\n떠나셈(ddunasem.com)은 여행 홈페이지입니다.\n- 떠나셈 홈: https://ddunasem.com\n- 명소 이야기: https://ddunasem.com/pick/\n\n");
+  const hd = F.wpHtml(dd), i = hd.lastIndexOf(">떠나셈 안내</h3>");
+  ok(i > hd.lastIndexOf(">참고 자료</h3>") && hd.indexOf(">참고 자료</h3>") > 0 && /href="https:\/\/ddunasem\.com\/pick\/"[^>]*>명소 이야기</.test(hd.slice(i)) && /떠나셈\(ddunasem\.com\)은 여행 홈페이지입니다/.test(hd.slice(i)) && !/■/.test(hd),
+     "떠나셈 안내가 참고 자료 뒤 말미에 소개 문단 + 링크로 들어감");
+  const h0 = F.wpHtml(md), dd0 = require("child_process").execFileSync("python3", ["-c", "import sys;sys.path.insert(0,'.');import writer;print(writer.DDU_BLOCK)"], { cwd: ROOT, encoding: "utf8" }).trim();
+  ok(/>떠나셈 안내<\/h3>/.test(h0) && /href="https:\/\/ddunasem\.com\/#outing=food"/.test(h0) && src.includes("const DDU_TEXT = " + JSON.stringify(dd0) + ";"), "안내 칸이 없는 예전 초안에도 같은 떠나셈 안내(writer.DDU_BLOCK과 같은 글)가 말미에 붙음");
+}
 if (process.argv[2]) fs.writeFileSync(process.argv[2], h);
 console.log(bad ? `✗ 워드프레스 본문 복사 시험 ${bad}곳 실패` : "✓ 워드프레스 본문 복사 시험 모두 통과");
 process.exit(bad ? 1 : 0);
