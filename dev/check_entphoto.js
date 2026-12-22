@@ -50,7 +50,9 @@ print(rec["id"])
     for (const [w, h] of [[1366, 768], [390, 844]]) {
       const pg = await br.newPage({ viewport: { width: w, height: h }, acceptDownloads: true });
       let refind = 0;  // 예전 초안이 화면을 열자마자 먼저 열릴 수 있어 화면 열기 전에 가로챔
-      await pg.route(`**/api/entphoto/${oldId}`, async r => { if (r.request().method() === "POST") refind++; await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ running: true, photos: [] }) }); });
+      let dropNow = false;  // true가 되면 '관련 사진 없음 → 초안 지움' 응답
+      await pg.route(`**/api/entphoto/${oldId}`, async r => { if (r.request().method() === "POST") refind++;
+        await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(dropNow && r.request().method() === "GET" ? { running: false, photos: [], dropped: "MBC 연예대상" } : { running: true, photos: [] }) }); });
       await pg.goto(`http://127.0.0.1:${PORT}/#drafts`);
       await pg.waitForSelector(`[data-did="${draftId}"]`, { timeout: 15000 }); await pg.click(`[data-did="${draftId}"]`);
       await pg.waitForFunction(() => [...document.querySelectorAll(".ent-card img.ent-img[data-ratio]")].filter(i => i.complete && i.naturalWidth).length === 2, null, { timeout: 15000 });
@@ -78,6 +80,13 @@ print(rec["id"])
       for (let k = 0; k < 20 && !refind; k++) await pg.waitForTimeout(250);  // 다시 찾기 요청이 나갈 때까지(최대 5초 더)
       const stale = await pg.evaluate(() => ({ imgs: document.querySelectorAll(".ent-card img").length, credit: document.body.innerText.includes("옛규칙"), wait: /찾는 중/.test(document.querySelector(".ent-photos")?.innerText || "") }));
       say(refind >= 1 && !stale.imgs && !stale.credit && stale.wait, `${w}: 예전 규칙 사진(엠블럼 등) 숨기고 다시 찾음 (요청 ${refind}번)`);
+      // 관련 사진이 없어 초안을 지우면 → 알림 · 뉴스 탭 연예 소식으로 · 지운 안내 + 새 소식(호규상 12/22 "글 자체를 없애고 새로운 뉴스를 제안해")
+      fs.writeFileSync(path.join(data, "ent_dropped.json"), JSON.stringify([{ at: "2026-12-22 15:00", keyword: "MBC 연예대상", queries: [] }]));
+      dropNow = true;
+      await pg.waitForFunction(() => !document.querySelector("#view-news").hidden && /초안을 지웠어요/.test(document.querySelector("#entNews")?.innerText || ""), null, { timeout: 12000 }).catch(() => {});
+      const dr = await pg.evaluate(() => ({ news: !document.querySelector("#view-news").hidden, banner: (document.querySelector("#entNews .en-drop") || {}).innerText || "", items: document.querySelectorAll("#entNews .en-list li").length }));
+      say(dr.news && /MBC 연예대상/.test(dr.banner) && dr.items >= 1, `${w}: 사진 없음 → 초안 지움 알림 · 연예 소식에서 새 소식 ${dr.items}건 제안`);
+      fs.unlinkSync(path.join(data, "ent_dropped.json"));
       await pg.unroute(`**/api/entphoto/${oldId}`);
       // 연예 소식(뉴스 탭 맨 위): 07:00 기준 목록·사진 확인·'글 쓰기' → 연예 글 요청(제목·링크·사진 검색어가 메모로)
       let sent = null;

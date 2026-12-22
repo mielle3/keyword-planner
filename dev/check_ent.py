@@ -54,6 +54,18 @@ ok("[🖼 사진 1]\n사진: 김작가, CC BY 2.0, 위키미디어 공용\n" in 
 ok(writer.ent_apply_photos(t1, {1: {"url": "u", "license": "CC0", "credit": "사진: 다른이, CC0, 위키미디어 공용"}}).count("[🖼 사진 1]\n사진:") == 1, "다시 찾아도 출처 줄이 겹치지 않음")
 ok(all(writer.ENT_LICENSE_OK.match(x) for x in ("CC BY-SA 4.0", "CC BY 2.0", "CC0", "Public domain", "CC BY 3.0 kr"))
    and not any(writer.ENT_LICENSE_OK.match(x) for x in ("CC BY-NC 2.0", "CC BY-ND 4.0", "Fair use", "All rights reserved", "")), "쓸 수 있는 이용 조건: CC0·CC BY·CC BY-SA·퍼블릭 도메인만(NC·ND·공정 이용 제외)")
+# 다시 찾기 전에 원고의 예전 사진 주소·출처를 비움(호규상 12/22 "이 내용 자체가 틀리잖아")
+bad = (doc([1, 2], ["사진 1 | 도입 끝 | 40주년 2026 KBS 연예대상 공식 포스터 | 확인 필요(KBS) | https://commons.wikimedia.org/wiki/File:롯데_엠블럼.png | CC BY-SA 4.0 | 사진: JuuNyeong, CC BY-SA 4.0, 위키미디어 공용",
+                       "사진 2 | 2 | 후보 7명 | 확인 필요 | https://commons.wikimedia.org/wiki/File:양평소방서.jpg | CC BY-SA 4.0 | 사진: Rlatjdrms, CC BY-SA 4.0, 위키미디어 공용"])
+       .replace("사진: 홍길동, CC BY-SA 4.0, 위키미디어 공용", "사진: JuuNyeong, CC BY-SA 4.0, 위키미디어 공용"))
+cl = writer.ent_reset_photos(bad)
+ok("엠블럼" not in cl and "소방서" not in cl and "JuuNyeong" not in cl and "Rlatjdrms" not in cl and cl.count("사진: (플래너가 채움)") == 2
+   and "사진 1 | 도입 끝 | 40주년 2026 KBS 연예대상 공식 포스터 | 확인 필요(KBS)" in cl, "다시 찾기 전 원고의 예전 사진 주소·출처(롯데 엠블럼·소방서)를 지움")
+
+pp = writer.check_ent(doc([1], ["사진 1 | 도입 | 40주년 2026 KBS 연예대상 공식 포스터 | 포스터"]))
+ok(any(x["name"].startswith("사진 목록에 포스터") and not x["ok"] for x in pp["items"]), "사진 목록에 '공식 포스터'를 적으면 검사 실패")
+ok("홍보 이미지" in writer.ENT_RULES and "포스터" in writer.ENT_RULES, "요청문: 포스터·홍보 이미지는 사진 목록에 적지 않음")
+
 # 관련 사진만(호규상 12/22 "연애대상에 저게 왜 나오는데?" — 롯데 엠블럼·소방서 사진)
 R = writer.ent_relevant
 ok(R("File:230428 백상예술대상 IU (5).jpg IU at Baeksang Arts Awards", "IU singer") and R("File:NewJeans at KCON.jpg", "NewJeans")
@@ -75,15 +87,16 @@ app.enqueue_draft = lambda item, auto=False: queued.append(item) or 1
 _writer_hook, writer.ON_ENT_SAVED = writer.ON_ENT_SAVED, None
 md = doc([1, 2], ["사진 1 | 도입 | MBC Entertainment Awards | 시상식 무대", "사진 2 | 2 | Kim Gu-ra | 진행자"])
 rec = writer.save_draft(app.WRITER, {}, {"keyword": "MBC 연예대상", "topic": "연예", "id": "t"}, [], md, "manual", "시험", None, style="ent")
+import json as _json
+app.ENT_NEWS_PATH.write_text(_json.dumps({"date": "2026-12-22", "items": [
+    {"title": "아이유 새 앨범", "photo_query": "아이유", "photos": 5, "link": "l", "from": "구글 뉴스 연예", "rank": 1},
+    {"title": "MBC 연예대상 후보", "photo_query": "MBC", "photos": 2, "link": "l", "from": "구글 뉴스 연예", "rank": 2}]}, ensure_ascii=False), encoding="utf-8")
 res = app.ent_find_photos(rec["id"])
-r2 = app.WRITER.get(rec["id"])
-ok(len(queued) == 1 and queued[0]["target_id"] == rec["id"] and queued[0]["style"] == "ent" and "MBC Entertainment Awards" in queued[0]["user_note"]
-   and "다른 주제" in (r2.get("ent_state") or "") and not list(app.entphoto_dir(rec["id"]).glob("*.*")) if app.entphoto_dir(rec["id"]).exists() else len(queued) == 1,
-   "관련 사진이 없는 주제(소방서만 나옴) → 사진을 쓰지 않고 다른 주제로 다시 쓰기를 맡김")
-for _ in range(2):
-    app.ent_find_photos(rec["id"])
-r3 = app.WRITER.get(rec["id"])
-ok(len(queued) == 2 and "직접 정해" in (r3.get("ent_state") or ""), "다른 주제로 두 번 다시 써도 없으면(세 주제째) 더 돌지 않고 '주제를 직접 정해 주세요'")
+st2 = app.ent_news_state()
+ok(app.WRITER.get(rec["id"]) is None and not queued and res and res[0].get("dropped") == "MBC 연예대상" and not app.entphoto_dir(rec["id"]).exists(),
+   "관련 사진이 없으면(소방서만 나옴) 초안을 지움 · 다른 주제로 고쳐 쓰지 않음")
+ok(st2["dropped"] and st2["dropped"][0]["keyword"] == "MBC 연예대상" and [x["photo_query"] for x in st2["items"]] == ["아이유"],
+   "지운 기록을 남기고, 연예 소식에서 지운 글과 같은 주인공 소식(MBC)은 빼고 새 소식(아이유)을 제안")
 writer.ON_ENT_SAVED = _writer_hook
 print("✓ 연예 섹션 시험 모두 통과" if not fail else f"✗ 연예 섹션 시험 {fail}곳 실패")
 sys.exit(1 if fail else 0)

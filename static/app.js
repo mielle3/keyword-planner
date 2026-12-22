@@ -1003,6 +1003,7 @@ function renderEntNews() {
   const d = ENT_NEWS_D, its = d.items || [];
   box.innerHTML = `<div class="en-head"><h2>연예 소식 <span class="muted">매일 ${esc(d.time || "07:00")} · 사진 있는 소식만</span></h2>
       <button class="btn sm" type="button" id="entNewsNow" ${d.running ? "disabled" : ""}>${d.running ? "모으는 중…" : "지금 모으기"}</button></div>
+    ${(d.dropped || []).length ? `<p class="ip-warn en-drop">관련 사진을 찾지 못해 「${esc(d.dropped[0].keyword)}」 초안을 지웠어요(${esc(d.dropped[0].at)}). 아래에서 사진이 확인된 새 소식을 골라 주세요.</p>` : ""}
     <p class="muted en-meta">${d.at ? `${esc(d.at)} 기준 · 기사 ${d.seen || 0}건 중 루머·사생활·사건 ${d.skipped || 0}건 뺌` : "아직 모은 소식이 없어요"}${d.error ? ` · <span class="ip-warn">${esc(d.error)}</span>` : ""}</p>
     ${its.length ? `<ol class="en-list">${its.map((it, i) => `<li><div class="en-t"><a href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.title)}</a>
         <span class="muted">${esc(it.from)} ${it.rank}위 · ${esc(it.source || "")} · 사진 ‘${esc(it.photo_query)}’ ${it.photos}장 (<a href="${esc(it.photo_page)}" target="_blank" rel="noopener">예</a>)</span></div>
@@ -1665,6 +1666,11 @@ async function entFind(did, again) {
 async function entPoll(did) {
   if (ENT_ST[did]?.polling) return; ENT_ST[did].polling = true;
   try { const r = await api("/api/entphoto/" + encodeURIComponent(did)); ENT_ST[did] = { ...ENT_ST[did], running: r.running, error: r.error, photos: r.running ? undefined : r.photos, polling: false };
+    if (!r.running && r.dropped) {  // 관련 사진이 없어 초안을 지움 → 연예 소식에서 새 소식 고르기(호규상 12/22)
+      toast(`관련 사진을 찾지 못해 「${r.dropped}」 초안을 지웠어요 · 연예 소식에서 새 소식을 골라 주세요`);
+      DRAFTS = DRAFTS.filter(x => x.id !== did); if (DRAFT && DRAFT.id === did) DRAFT = null;
+      showTab("news"); loadEntNews(); return;
+    }
     if (!r.running && DRAFT && DRAFT.id === did) { try { const nd = await api("/api/drafts/" + encodeURIComponent(did)); if (nd && nd.text) { DRAFT.text = nd.text; DRAFT.ent_photos = r.photos; DRAFT.ent_rev = nd.ent_rev; DRAFT.ent_state = nd.ent_state; } } catch {} }
     renderDrafts(); } catch { ENT_ST[did].polling = false; }
 }

@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-344"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-345"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -2551,7 +2551,11 @@ def ent_find_photos(did):
     rec = WRITER.get(did)
     if not rec:
         raise ValueError("초안이 없어요")
-    rows = _writer.ent_photo_rows(rec.get("text", ""))[:3]
+    clean = _writer.ent_reset_photos(rec.get("text", ""))  # 예전에 찾은 사진 주소·출처는 먼저 지움
+    if clean != rec.get("text", ""):
+        WRITER.update(did, text=clean)
+        rec = {**rec, "text": clean}
+    rows = _writer.ent_photo_rows(clean)[:3]
     if not rows:
         raise ValueError("초안에 '■ 사진 목록' 줄이 없어요")
     d = entphoto_dir(did)
@@ -2592,17 +2596,8 @@ def ent_find_photos(did):
         found[r["n"]] = {"url": got["page"], "license": got["license"], "credit": credit}
         meta.append({"n": r["n"], "query": q, "file": got["file"], "page": got["page"], "license": got["license"], "credit": credit, "w": got["w"], "h": got["h"], "where": r["where"]})
     skip = {m["n"] for m in meta if m.get("retry")}
-    if not found and not skip:  # 관련 사진이 한 장도 없음 → 이 주제는 버리고 사진이 있는 다른 주제로 다시 씀(호규상 12/22 "관련 이미지가 없으면 다른 주제를 찾아", "이미지가 있는 주제로")
-        tried = (rec.get("ent_tried") or []) + [r["query"] for r in rows if r["query"]][:1]
-        if len(tried) <= 2:
-            note = ("연예 섹션: 가장 화제인 연예 소식 하나를 새로 고르되, 앞에서 고른 주제(" + ", ".join(tried) + ")는 위키미디어 공용(commons.wikimedia.org)에 "
-                    "쓸 수 있는 관련 사진이 없어 쓰지 않습니다. 위키미디어 공용에 그 사람·그룹·작품·장소 이름으로 이용 허락 사진이 있는 주제를 고르고, "
-                    "'■ 사진 목록'의 위키미디어 검색어는 그 사진 제목에 들어갈 영문 이름 그대로(예: 'IU', 'NewJeans', 'KSPO Dome') 적으세요.")
-            WRITER.set_meta(did, ent_photos=[], ent_tried=tried, ent_rev=ENT_PHOTO_REV, ent_state=f"관련 사진이 없어 다른 주제로 다시 쓰는 중({len(tried)}번째)")
-            enqueue_draft({"keyword": rec.get("keyword", ""), "topic": "연예", "style": "ent", "target_id": did, "user_note": note, "id": rec.get("item_id") or did})
-            return [{"n": 0, "error": f"관련 사진이 없는 주제({', '.join(tried)}) → 다른 주제로 다시 쓰는 중"}]
-        WRITER.set_meta(did, ent_photos=meta, ent_rev=ENT_PHOTO_REV, ent_state="세 번 바꿔도 관련 사진이 있는 주제를 찾지 못함 — 주제를 직접 정해 주세요")
-        return meta
+    if not found and not skip:  # 관련 사진이 한 장도 없음 → 초안을 지우고 사진이 확인된 새 소식을 제안(호규상 12/22 "관련 이미지와 사진들을 가져오지 못할거면 글 자체를 없애고 새로운 뉴스를 제안해")
+        return ent_drop_draft(did, rec, [r["query"] for r in rows if r["query"]])
     WRITER.update(did, text=_writer.ent_apply_photos(rec.get("text", ""), found, skip=skip))
     WRITER.set_meta(did, ent_photos=meta, ent_rev=ENT_PHOTO_REV, ent_state="")
     return meta
@@ -2610,6 +2605,25 @@ def ent_find_photos(did):
 
 def _ent_hook(did):
     threading.Timer(1.0, start_ent_photos, args=(did,)).start()  # 저장이 끝난 뒤(목록 파일 쓰기 뒤) 시작
+
+
+ENT_DROPPED_PATH = DATA / "ent_dropped.json"
+
+
+def ent_drop_draft(did, rec, queries):
+    """관련 사진이 없는 연예 초안: 지우고, 지운 기록과 새 소식 제안(07:00 목록 중 이 글과 다른 소식)을 남김."""
+    name = rec.get("keyword") or (rec.get("title") or "")
+    WRITER.delete(did)
+    shutil.rmtree(entphoto_dir(did), ignore_errors=True)
+    try:
+        dropped = json.loads(ENT_DROPPED_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        dropped = []
+    dropped = ([{"at": datetime.now(KST).strftime("%Y-%m-%d %H:%M"), "keyword": name, "queries": queries}] + dropped)[:30]
+    ENT_DROPPED_PATH.write_text(json.dumps(dropped, ensure_ascii=False), encoding="utf-8")
+    if not (ent_news_state().get("items") or []) and not ENT_NEWS["running"]:  # 제안할 소식이 없으면 바로 모음
+        threading.Thread(target=collect_ent_news, daemon=True).start()
+    return [{"n": 0, "dropped": name, "error": f"관련 사진을 찾지 못해 「{name}」 초안을 지웠어요 — 뉴스 탭 '연예 소식'에서 사진이 확인된 새 소식을 골라 주세요"}]
 
 
 def start_ent_photos(did):
@@ -3923,7 +3937,9 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             st = ENT_JOBS.get(m.group(1)) or {}
             rec = WRITER.get(m.group(1)) or {}
-            return self._send(200, {"running": bool(st.get("running")), "error": st.get("error", ""), "photos": rec.get("ent_photos") or []})
+            ph = rec.get("ent_photos") or st.get("photos") or []
+            return self._send(200, {"running": bool(st.get("running")), "error": st.get("error", ""), "photos": ph,
+                                    "dropped": next((p.get("dropped") for p in ph if p.get("dropped")), "")})
         m = re.fullmatch(r"/api/genimg/([\w\-]{4,100})/(\d{2}\.(?:png|jpe?g|webp))", path)
         if m:
             f = genimg_dir(m.group(1)) / m.group(2)
@@ -5442,7 +5458,13 @@ def ent_news_state():
         d = json.loads(ENT_NEWS_PATH.read_text(encoding="utf-8"))
     except Exception:
         d = {"items": []}
-    return {**d, "running": ENT_NEWS["running"], "time": ENT_NEWS_TIME}
+    try:
+        dropped = json.loads(ENT_DROPPED_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        dropped = []
+    gone = {w for x in dropped for w in re.findall(r"[가-힣A-Za-z0-9]{2,}", x.get("keyword", "")) if not w.isdigit()}
+    items = [it for it in d.get("items") or [] if it.get("photo_query") not in gone]  # 지운 글과 같은 주인공 소식은 다시 제안하지 않음
+    return {**d, "items": items, "dropped": dropped[:1], "running": ENT_NEWS["running"], "time": ENT_NEWS_TIME}
 
 
 def ent_news_loop():

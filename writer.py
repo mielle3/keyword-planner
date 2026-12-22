@@ -200,7 +200,7 @@ VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에
 # 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
 # (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
 # rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
-RULES_VER = "2026-12-22-02"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+RULES_VER = "2026-12-22-03"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
 REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE")
 REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md", "writer_guide_ent.md")  # wp: 12/7부터 워드프레스 지침도 판 없이 저장소에서
 NB_BASE_BAND = ("(about 11% of height)", "(about 10% of the image width, the same on every image)")  # naver blog BASE를 옮길 때 바꾸는 곳(띠 높이: 허브 IMAGE_FRAME 3-1) — dev/make_rules.py가 원천과 대조
@@ -304,7 +304,7 @@ def fetch_repo_file(name):
     return False
 
 
-OLD_ENT_GUIDES = {"b500487309977b6ce92eca81f540034ab899e7a9ea03a1a3bf572933b9a05ff3"}  # 연예형 지침 예전 판(12/22 처음 만듦) — 고치면 dev/check_guides.py가 넣을 지문을 알려 줌
+OLD_ENT_GUIDES = {"b500487309977b6ce92eca81f540034ab899e7a9ea03a1a3bf572933b9a05ff3", "4ebb84e838a649f2b834f73fe4371b59046594eb3427dd027dc1aa25efbae7b0"}  # 연예형 지침 예전 판(12/22 처음 만듦) — 고치면 dev/check_guides.py가 넣을 지문을 알려 줌
 OLD_ESSAY_GUIDES = {"95c54e3172a2ceda5fb27960f8fbda3599d585015ea4ff551ac049109abd2400", "fa21ec89a7c9db67ac550c4b2e3f5e8803dd29449d7ee0a16792399a72f65c9c", "62a5821dae3db952a13c2a9dfbcd379e0c8c04c5081a8531116927bf97fcb93f",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
                  "972d2d4ae2039492af776af5cf971ac1d22a6085979c83ba23f0d42980d05558",  # 12/15 v317 기승전결(보여 주기 넣기 전)
     "741ab1013d2e70b673ae699670337fddbee2e33aaf7c1158c6171ca0f40ba691",  # 12/15 v315 정돈체+감성(기승전결 넣기 전)
@@ -2360,7 +2360,7 @@ ENT_RULES = "\n".join([
     "- 지금 가장 화제인 연예 소식 하나를 짧고 재미있게 전합니다. 설명조(목차·번호 소제목·개념 설명·요약 상자·자주 묻는 질문)를 쓰지 않습니다. 본문 800~1,500자, 짧은 소제목 2~3개, 맺음 1~2문장.",
     "- 공식 발표나 두 곳 이상 보도로 확인된 사실만, 사실마다 매체·날짜. 외모 평가·조롱·추측·자극 낱말 없음. 루머·의혹·열애설·사생활·수사·소송·사건사고는 쓰지 않음.",
     "- AI 그림을 쓰지 않습니다('■ Gemini 이미지 프롬프트'·[📸] 없음). 본문 '[🖼 사진 N]' + 바로 아래 '사진: …' 출처 줄, '■ 사진 목록'에 '사진 N | 넣을 위치 | 위키미디어 검색어(영문) | 무엇이 찍힌 사진'. 최대 3장. 플래너가 위키미디어 공용에서 이용 허락(CC0·CC BY·CC BY-SA·퍼블릭 도메인) 사진을 찾아 내려받고 자른 뒤 출처를 채웁니다.",
-    "- 기사 사진·TV 화면 캡처·크롭·SNS·팬 사진은 쓰지 않고, 기사는 '■ 관련 기사' 링크로만 소개합니다.",
+    "- 기사 사진·TV 화면 캡처·크롭·SNS·팬 사진·포스터·홍보 이미지·로고·엠블럼은 사진 목록에 적지 않고(사람·그룹·장소가 찍힌 사진만), 기사는 '■ 관련 기사' 링크로만 소개합니다.",
 ])
 ENT_BAN = re.compile(r"루머|의혹|열애설|사생활|폭로|저격|악플|충격|경악|논란 폭발|불화설|이혼설|라는 말도 있|카더라|역대급|ㅋㅋ|ㅠㅠ")
 ENT_BAD_SRC = re.compile(r"연합뉴스|뉴스1|뉴시스|캡처|캡쳐|크롭|화면\s*갈무리|유튜브|인스타그램|SNS|직캠|팬\s*사진|구글 이미지|검색 이미지")
@@ -2434,6 +2434,16 @@ def ent_photo_rows(text):
     return out
 
 
+def ent_reset_photos(text):
+    """다시 찾기 전에 원고에 적힌 예전 사진 주소·이용 조건·출처를 비움: 목록 줄은 앞 네 칸만, 본문 출처 줄은 '사진: (플래너가 채움)'
+    (호규상 12/22 "이 내용 자체가 틀리잖아" — v341이 찾은 롯데 엠블럼·소방서 주소가 원고 사진 목록·출처 줄에 남음)."""
+    t = text or ""
+    for r in ent_photo_rows(t):
+        t = t.replace(r["line"], " | ".join([f"사진 {r['n']}", r["where"], r["query"], r["want"]]), 1)
+        t = re.sub(r"(\[🖼\s*사진\s*" + str(r["n"]) + r"\][^\n]*\n)(?:[ \t]*\(?\s*사진\s*[:：][^\n]*\n)?", lambda m: m.group(1) + "사진: (플래너가 채움)\n", t, count=1)
+    return t
+
+
 def ent_apply_photos(text, found, skip=()):
     """찾은 사진(n → {url, license, credit})을 원고에 적음: 목록 줄 끝 세 칸과 본문 '[🖼 사진 N]' 바로 아래 출처 줄. 못 찾은 사진은 '사진: 찾지 못함 — 직접 확인 필요'."""
     t = text or ""
@@ -2474,6 +2484,8 @@ def check_ent(text):
         ("사진 1~3장", 1 <= len(photos) <= 3, f"{len(photos)}장"),
         ("사진마다 '■ 사진 목록' 줄(위키미디어 검색어)", all(any(str(r["n"]) == p and r["query"] for r in rows) for p in photos), f"목록 {len(rows)}줄"),
         ("쓰지 않는 사진(기사 사진·TV 캡처·SNS) 없음", not bad_src, ", ".join(f"사진 {n}" for n in bad_src)),
+        ("사진 목록에 포스터·홍보 이미지·로고 없음(사람·그룹·장소 사진만)", not [r for r in rows if ENT_NOT_PHOTO.search(r["query"] + " " + r["want"]) or re.search(r"홍보\s*이미지|공식\s*이미지", r["query"] + " " + r["want"])],
+         ", ".join(f"사진 {r['n']}" for r in rows if ENT_NOT_PHOTO.search(r["query"] + " " + r["want"]) or re.search(r"홍보\s*이미지|공식\s*이미지", r["query"] + " " + r["want"]))),
         ("사진 바로 아래 출처 한 줄", not no_credit, ", ".join(f"사진 {n}" for n in no_credit)),
         ("추측·자극·사생활 낱말 없음", not ban, "·".join(ban)),
         ("참고한 공식 자료(주소)", bool(re.search(r"https?://", refs)), ""),
