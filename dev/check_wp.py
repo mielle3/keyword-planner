@@ -41,7 +41,7 @@ ok(all(x in sp for x in ("#E2A72A", "그림 틀 (고정", "그림 내용 (고정
 ok("#F7F6F2" not in rd("writer_guide_wp.md") and "네이버 글과 같은 그림 규칙" in rd("writer_guide_wp.md"), "wp 지침: 따로 정한 그림 디자인 없음, 네이버와 같은 그림 규칙")
 ok(writer.draft_img_issues({"style": "wp"}, t) is not None and writer.image_prompt_issues(t, "wp") is not None, "wp 초안 그림 지시문도 네이버와 같은 그림 검사")
 g = rd("writer_guide_wp.md")
-ok("## 7. 쓰는 방법" in g and "## 8. 편집" in g and "첫 문장이 답" in g, "wp 지침에 쓰는 방법(검색 의도·첫 문장 답·키워드 배치)·편집 절")
+ok("## 7. 쓰는 방법" in g and "## 8. 편집" in g and "답은 요약문과 도입 안에" in g, "wp 지침에 쓰는 방법(검색 의도·왜 필요한지 다음에 답·키워드 배치)·편집 절")
 names = [x["name"] for x in r["items"]]
 ok(any("메인 키워드: 도입" in n for n in names) and any("보조 키워드가 소제목" in n for n in names) and any("억지 반복" in n for n in names), "검사에 키워드 배치 3항목")
 # 사이트 글 목록: 공개 REST를 흉내 내어 요청문에 실제 카테고리·글 주소가 붙는지, 못 읽으면 빈 글
