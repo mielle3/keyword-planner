@@ -200,7 +200,7 @@ VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에
 # 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
 # (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
 # rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
-RULES_VER = "2026-12-22-01"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+RULES_VER = "2026-12-22-02"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
 REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE")
 REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md", "writer_guide_ent.md")  # wp: 12/7부터 워드프레스 지침도 판 없이 저장소에서
 NB_BASE_BAND = ("(about 11% of height)", "(about 10% of the image width, the same on every image)")  # naver blog BASE를 옮길 때 바꾸는 곳(띠 높이: 허브 IMAGE_FRAME 3-1) — dev/make_rules.py가 원천과 대조
@@ -304,7 +304,7 @@ def fetch_repo_file(name):
     return False
 
 
-OLD_ENT_GUIDES = set()  # 연예형 지침 예전 판(12/22 처음 만듦) — 고치면 dev/check_guides.py가 넣을 지문을 알려 줌
+OLD_ENT_GUIDES = {"b500487309977b6ce92eca81f540034ab899e7a9ea03a1a3bf572933b9a05ff3"}  # 연예형 지침 예전 판(12/22 처음 만듦) — 고치면 dev/check_guides.py가 넣을 지문을 알려 줌
 OLD_ESSAY_GUIDES = {"95c54e3172a2ceda5fb27960f8fbda3599d585015ea4ff551ac049109abd2400", "fa21ec89a7c9db67ac550c4b2e3f5e8803dd29449d7ee0a16792399a72f65c9c", "62a5821dae3db952a13c2a9dfbcd379e0c8c04c5081a8531116927bf97fcb93f",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
                  "972d2d4ae2039492af776af5cf971ac1d22a6085979c83ba23f0d42980d05558",  # 12/15 v317 기승전결(보여 주기 넣기 전)
     "741ab1013d2e70b673ae699670337fddbee2e33aaf7c1158c6171ca0f40ba691",  # 12/15 v315 정돈체+감성(기승전결 넣기 전)
@@ -2365,6 +2365,19 @@ ENT_RULES = "\n".join([
 ENT_BAN = re.compile(r"루머|의혹|열애설|사생활|폭로|저격|악플|충격|경악|논란 폭발|불화설|이혼설|라는 말도 있|카더라|역대급|ㅋㅋ|ㅠㅠ")
 ENT_BAD_SRC = re.compile(r"연합뉴스|뉴스1|뉴시스|캡처|캡쳐|크롭|화면\s*갈무리|유튜브|인스타그램|SNS|직캠|팬\s*사진|구글 이미지|검색 이미지")
 ENT_LICENSE_OK = re.compile(r"^(?:CC0(?: 1\.0)?|Public domain|PD|CC BY(?:-SA)? \d(?:\.\d)?(?: [a-z]{2,3})?)$", re.I)  # 위키미디어 LicenseShortName 가운데 쓸 수 있는 것(NC·ND 없음)
+
+
+ENT_NOT_PHOTO = re.compile(r"logo|emblem|wordmark|insignia|crest|poster|screenshot|screen ?capture|album cover|cover art|signature|엠블럼|엠블렘|로고|포스터|스크린샷|캡처|캡쳐|앨범 표지|서명", re.I)  # 상표·포스터·화면 캡처는 이용 허락이 붙어 있어도 쓰지 않음(호규상 12/22 롯데 엠블럼)
+ENT_GENERIC = {"singer", "singers", "actor", "actress", "group", "band", "idol", "kpop", "k-pop", "korean", "korea", "south", "concert", "stage", "performance",
+               "live", "show", "photo", "the", "of", "at", "in", "and", "on", "a", "official", "event", "가수", "배우", "그룹", "무대", "공연", "사진", "모습"}
+
+
+def ent_relevant(cand_text, query):
+    """사진 제목·설명·분류에 검색어의 이름 낱말(일반 낱말·숫자 뺌)이 모두 있어야 글과 관련 있는 사진(호규상 12/22 "연애대상에 저게 왜 나오는데?" — 롯데 엠블럼·소방서 사진)."""
+    words = [w for w in re.findall(r"[0-9A-Za-z가-힣\-]+", (query or "").lower()) if w not in ENT_GENERIC and not w.isdigit() and len(w) >= 2]
+    t = re.sub(r"[\s_]+", " ", (cand_text or "").lower())
+    flat = t.replace(" ", "")
+    return bool(words) and all(w in t or w.replace("-", "") in flat for w in words)
 
 
 def ent_photo_rows(text):

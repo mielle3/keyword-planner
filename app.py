@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-341"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-342"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -2534,11 +2534,12 @@ def commons_search(query, limit=20):
         lic = strip_tags((m.get("LicenseShortName") or {}).get("value", ""))
         if ii.get("mime") not in ("image/jpeg", "image/png") or not _writer.ENT_LICENSE_OK.match(lic):
             continue
-        if re.search(r"logo|signature|svg|icon|서명|로고", p.get("title", ""), re.I) or int(ii.get("width") or 0) < 600:
+        about = " ".join([p.get("title", "")] + [strip_tags((m.get(k) or {}).get("value", "")) for k in ("ObjectName", "ImageDescription", "Categories")])
+        if _writer.ENT_NOT_PHOTO.search(about) or int(ii.get("width") or 0) < 600:  # 로고·엠블럼·포스터·화면 캡처 빼기
             continue
         artist = re.sub(r"\s+", " ", strip_tags((m.get("Artist") or {}).get("value", ""))).strip()[:60] or "저작자 표시 없음"
         out.append({"title": p.get("title", ""), "page": ii.get("descriptionurl", ""), "src": ii.get("thumburl") or ii.get("url"), "orig": ii.get("url"),
-                    "w": int(ii.get("width") or 0), "h": int(ii.get("height") or 0), "license": lic, "artist": artist, "index": p.get("index", 99)})
+                    "w": int(ii.get("width") or 0), "h": int(ii.get("height") or 0), "license": lic, "artist": artist, "index": p.get("index", 99), "about": about})
     out.sort(key=lambda x: (x["index"], -min(x["w"], 2400)))  # 검색 순위 먼저, 같으면 큰 사진
     return out
 
@@ -2556,14 +2557,8 @@ def ent_find_photos(did):
     found, meta, used = {}, [], set()
     for r in rows:
         q = r["query"] or rec.get("keyword", "")
-        kw = (rec.get("keyword") or "").split()
-        tries = list(dict.fromkeys(x for x in (q, kw[0] if kw else "", q.split()[0] if q.split() else "") if x))  # 검색어 → 키워드 첫 낱말(한글 이름) → 검색어 첫 낱말
-        try:
-            cands = []
-            for qq in tries:
-                cands = [c for c in commons_search(qq) if c["page"] not in used]
-                if cands:
-                    break
+        try:  # 첫 낱말로 넓혀 다시 찾지 않음(12/22 '롯데' → 롯데 엠블럼·소방서) · 제목·설명·분류에 이름이 있는 사진만
+            cands = [c for c in commons_search(q) if c["page"] not in used and _writer.ent_relevant(c["about"], q)]
         except Exception as e:  # 연결 문제: 원고는 그대로 두고 '사진 다시 찾기'로 다시
             meta.append({"n": r["n"], "query": q, "error": f"검색하지 못함({e}) — 잠시 뒤 '사진 다시 찾기'"[:200], "retry": True})
             continue
@@ -2593,8 +2588,19 @@ def ent_find_photos(did):
         found[r["n"]] = {"url": got["page"], "license": got["license"], "credit": credit}
         meta.append({"n": r["n"], "query": q, "file": got["file"], "page": got["page"], "license": got["license"], "credit": credit, "w": got["w"], "h": got["h"], "where": r["where"]})
     skip = {m["n"] for m in meta if m.get("retry")}
+    if not found and not skip:  # 관련 사진이 한 장도 없음 → 이 주제는 버리고 사진이 있는 다른 주제로 다시 씀(호규상 12/22 "관련 이미지가 없으면 다른 주제를 찾아", "이미지가 있는 주제로")
+        tried = (rec.get("ent_tried") or []) + [r["query"] for r in rows if r["query"]][:1]
+        if len(tried) <= 2:
+            note = ("연예 섹션: 가장 화제인 연예 소식 하나를 새로 고르되, 앞에서 고른 주제(" + ", ".join(tried) + ")는 위키미디어 공용(commons.wikimedia.org)에 "
+                    "쓸 수 있는 관련 사진이 없어 쓰지 않습니다. 위키미디어 공용에 그 사람·그룹·작품·장소 이름으로 이용 허락 사진이 있는 주제를 고르고, "
+                    "'■ 사진 목록'의 위키미디어 검색어는 그 사진 제목에 들어갈 영문 이름 그대로(예: 'IU', 'NewJeans', 'KSPO Dome') 적으세요.")
+            WRITER.set_meta(did, ent_photos=[], ent_tried=tried, ent_state=f"관련 사진이 없어 다른 주제로 다시 쓰는 중({len(tried)}번째)")
+            enqueue_draft({"keyword": rec.get("keyword", ""), "topic": "연예", "style": "ent", "target_id": did, "user_note": note, "id": rec.get("item_id") or did})
+            return [{"n": 0, "error": f"관련 사진이 없는 주제({', '.join(tried)}) → 다른 주제로 다시 쓰는 중"}]
+        WRITER.set_meta(did, ent_photos=meta, ent_state="세 번 바꿔도 관련 사진이 있는 주제를 찾지 못함 — 주제를 직접 정해 주세요")
+        return meta
     WRITER.update(did, text=_writer.ent_apply_photos(rec.get("text", ""), found, skip=skip))
-    WRITER.set_meta(did, ent_photos=meta)
+    WRITER.set_meta(did, ent_photos=meta, ent_state="")
     return meta
 
 

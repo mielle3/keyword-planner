@@ -1615,7 +1615,7 @@ function entCrop(img) {  // 가로 사진 → 3:2 가운데, 세로 사진 → 4
 window.entCrop = entCrop;  // 시험에서 부름
 function entPhotosHTML(d) {
   const st = ENT_ST[d.id] || {}, ps = st.photos || d.ent_photos || [];
-  if (!st.asked && !ps.length) { ENT_ST[d.id] = { ...st, asked: true }; setTimeout(() => entFind(d.id, false), 0); }
+  if (!st.asked && !ps.length && !d.ent_state) { ENT_ST[d.id] = { ...st, asked: true }; setTimeout(() => entFind(d.id, false), 0); }
   if (st.running) setTimeout(() => entPoll(d.id), 1500);
   const cards = ps.map(p => p.file
     ? `<div class="ip-card ent-card" data-entn="${p.n}"><div class="ip-head"><b>🖼 사진 ${p.n}</b> <span class="muted">${esc(p.where || "")}${ENT_CROP[entSrc(d.id, p)] ? ` · ${ENT_CROP[entSrc(d.id, p)].label}` : ""}</span></div>
@@ -1626,7 +1626,7 @@ function entPhotosHTML(d) {
   setTimeout(() => entDraw(d.id), 0);
   return `<section class="img-prompts ent-photos"><div class="ip-top"><b>사진 (AI 그림 없음 · 위키미디어 공용 이용 허락 사진)</b>
     <button class="btn sm" type="button" data-entfind="${esc(d.id)}">${st.running ? "사진 찾는 중…" : ps.length ? "사진 다시 찾기" : "사진 찾기"}</button></div>
-    ${st.error ? `<p class="ip-warn">${esc(st.error)}</p>` : ""}${cards || (st.running ? `<p class="ip-wait">사진 목록의 검색어로 사진을 찾고 있어요…</p>` : "")}</section>`;
+    ${d.ent_state ? `<p class="ip-warn">${esc(d.ent_state)}</p>` : ""}${st.error ? `<p class="ip-warn">${esc(st.error)}</p>` : ""}${cards || (st.running ? `<p class="ip-wait">사진 목록의 검색어로 사진을 찾고 있어요…</p>` : "")}</section>`;
 }
 async function entFind(did, again) {
   try { const r = await api("/api/entphoto/" + encodeURIComponent(did), { again: !!again }); ENT_ST[did] = { ...(ENT_ST[did] || {}), asked: true, running: r.running, error: r.error }; renderDrafts(); }
