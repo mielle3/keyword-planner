@@ -93,6 +93,17 @@ for f, kw in (("u17_ai.md", "u17 월드컵"), ("pension_ai_1202.md", "연금저�
     st = writer.Store(tempfile.mkdtemp()); r = writer.save_draft(st, {}, {"keyword": kw, "style": "info"}, [], open(os.path.join(ROOT, "dev", "fixed", f), encoding="utf-8").read(), "claude_code", "opus", None)
     ok(writer.DDU_HEAD not in st.get(r["id"])["text"], f"비여행({f})에 떠나셈 안내 0개")
 ok(writer.add_ddu(_g.replace("강원 고성", "일본 오사카"), {"keyword": "일본 오사카 겨울 여행"}).count(writer.DDU_HEAD) == 0, "해외 여행에 떠나셈 안내 0개")
+# 위치 개념도 없음(호규상 12/28 "여행 블로그에 위치개념도를 자꾸 넣는데 그거 빼 앞으로 별 효용이 없음"): 요청문에 옛 지시 없음 · 새 초안의 #2에 있으면 걸림 · 대표 일러스트 지도와 저장된 옛 초안은 그대로
+import datetime as _dt
+for _st in ("essay", "info", "deal", "wp"):
+    _f = writer.manual_prompt(writer.Store(tempfile.mkdtemp()), {}, {"keyword": "포항 겨울 가볼만한곳", "style": _st, "topic": "국내여행", "id": "m", "brief": {}, "metrics": {}, "src": {}}, [], _dt.date(2026, 12, 28))["full"]
+    ok(not any(w in _f for w in ("위치 개념도", "whole of South Korea", "지도 그림으로 둡니다", "역사·흥미로운 이야기, 지도 그림")) and "지도 그림" in _f, f"요청문({_st}): 위치 개념도를 시키는 옛 문장 없음 · 넣지 말라는 줄 있음")
+_b2 = writer.prompt_blocks(_g)[1]
+_loc = lambda t, **k: [x for x in (writer.image_prompt_issues(t, "essay", "travel", **k) or []) if "위치 개념도" in x]
+_gm = _g.replace(_b2, _b2 + " A simple outline of the whole of South Korea with one pin, label '위치 개념도'.")
+ok(_gm != _g and _loc(_gm, lang=True) and not _loc(_g, lang=True) and not _loc(_gm), "새 초안 #2 위치 개념도 → 고쳐 쓰기, 없는 글 통과, 저장된 옛 초안은 그대로")
+_b1 = writer.prompt_blocks(_g)[0]
+ok(not _loc(_g.replace(_b1, _b1 + " illustrated location map"), lang=True, lead_style="map"), "대표(#1) 장소·동선 일러스트 지도는 걸리지 않음")
 # 저장함 상태(허브 12/2 '당뇨약 — 쓸 예정'): 같은 키워드 초안 → 작성 중, 초안 발행 완료·내 블로그 글 → 발행 완료, 앞선 단계는 되돌리지 않음
 os.environ.setdefault("KEYWORD_PLANNER_DATA", tempfile.mkdtemp())
 import app  # noqa: E402

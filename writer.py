@@ -173,7 +173,8 @@ def guide_fingerprint(text):
     return hashlib.sha256(str(text).strip().encode("utf-8")).hexdigest()
 
 
-OLD_DEFAULT_GUIDES = {"7c9de2a6d14d1d010ebb06972626c7fbbad2519b423bb985fa84517dccc0ee60",  # 12/22 v345 서론(왜 알아야 하는지) 넣기 전
+OLD_DEFAULT_GUIDES = {"ee96461c941fcae42597fde2b883bccfb1171f92871208ad9173a6f820f57ffb",  # 12/28 v349 위치 개념도 빼기 전
+    "7c9de2a6d14d1d010ebb06972626c7fbbad2519b423bb985fa84517dccc0ee60",  # 12/22 v345 서론(왜 알아야 하는지) 넣기 전
     "5cd182f4b8bb3da4d8ca12e16fc8569e80d503f5cc3ca4205aab04ed92cb70c4", "f84b3ef464da6384121c2a951ee78ce2e7b0d88b47cccc3a0768805260312733", "0afde9959882dda30621bc6438fdff82653fdbfe1869d8a38774fa9e5afb4fe5",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
                  "720829cc9765b3162aebbcf8f252dcdc6435e94a8502ce5c0ca256c0821ea743",  # 12/15 v317 기승전결(보여 주기 넣기 전)
     "fd45321a2afdf28faf0ba46ba78593b99f39a9c888c6db45eb7b7d8a92f965ac",  # 12/15 v315 정돈체+감성(기승전결 넣기 전)
@@ -201,7 +202,7 @@ VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에
 # 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
 # (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
 # rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
-RULES_VER = "2026-12-22-06"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+RULES_VER = "2026-12-28-01"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
 REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE")
 REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md", "writer_guide_ent.md")  # wp: 12/7부터 워드프레스 지침도 판 없이 저장소에서
 NB_BASE_BAND = ("(about 11% of height)", "(about 10% of the image width, the same on every image)")  # naver blog BASE를 옮길 때 바꾸는 곳(띠 높이: 허브 IMAGE_FRAME 3-1) — dev/make_rules.py가 원천과 대조
@@ -307,7 +308,8 @@ def fetch_repo_file(name):
 
 OLD_ENT_GUIDES = {"74960a3beb612f8c57cf967e64a9a9938ad69457652c5b6ebd18b153ed7a5e60",  # 12/22 v345 보도문 말투(연예 글 다시 씀 전)
                   "b500487309977b6ce92eca81f540034ab899e7a9ea03a1a3bf572933b9a05ff3", "4ebb84e838a649f2b834f73fe4371b59046594eb3427dd027dc1aa25efbae7b0"}  # 연예형 지침 예전 판(12/22 처음 만듦) — 고치면 dev/check_guides.py가 넣을 지문을 알려 줌
-OLD_ESSAY_GUIDES = {"cd070eb9015c6a74d2a29125da0c47c714052a9459945531df0b5a7f46231c97",  # 12/22 v345 서론(왜 알아야 하는지) 넣기 전
+OLD_ESSAY_GUIDES = {"dbf0da94911d6040a84978a7a64ab00c6795c26600bafdf73e2b4c8963285db3",  # 12/28 v349 위치 개념도 빼기 전
+    "cd070eb9015c6a74d2a29125da0c47c714052a9459945531df0b5a7f46231c97",  # 12/22 v345 서론(왜 알아야 하는지) 넣기 전
     "95c54e3172a2ceda5fb27960f8fbda3599d585015ea4ff551ac049109abd2400", "fa21ec89a7c9db67ac550c4b2e3f5e8803dd29449d7ee0a16792399a72f65c9c", "62a5821dae3db952a13c2a9dfbcd379e0c8c04c5081a8531116927bf97fcb93f",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
                  "972d2d4ae2039492af776af5cf971ac1d22a6085979c83ba23f0d42980d05558",  # 12/15 v317 기승전결(보여 주기 넣기 전)
     "741ab1013d2e70b673ae699670337fddbee2e33aaf7c1158c6171ca0f40ba691",  # 12/15 v315 정돈체+감성(기승전결 넣기 전)
@@ -329,7 +331,8 @@ GUIDE_FILES = {"info": "writer_guide.md", "essay": "writer_guide_essay.md", "dea
 ENT_RE = re.compile(r"연예|아이돌|걸그룹|보이그룹|컴백|팬미팅|예능|시청률|소속사|데뷔|시상식|가요대전|가요대축제|연기대상|연예대상|가요제|직캠|열애|결혼 발표|입대|전역")
 CULTURE_RE = re.compile(r"영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니메이션|웹툰|(?<![정대산방시])책(?![임정])|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|"
                         r"전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우")
-OLD_WP_GUIDES = {"37e1c0b4ef857dcdcd49bfe7f0ab90f214dfceb62abe3b7ee930a60e6a08063c",  # 12/22 v348 떠나셈 안내 줄 넣기 전
+OLD_WP_GUIDES = {"b85daf35ae03c2d38cccbc5f4b7fac7166b1c4b4071a2343e1e332f10ebdbfc4",  # 12/28 v349 위치 개념도 빼기 전
+    "37e1c0b4ef857dcdcd49bfe7f0ab90f214dfceb62abe3b7ee930a60e6a08063c",  # 12/22 v348 떠나셈 안내 줄 넣기 전
                  "43cc6775bdfb80ac3cb01bda8d684c23a2273db2dc9b623bee6f9ad19278d529",  # 12/22 v345 서론(왜 알아야 하는지) 넣기 전
     "4a6e9e1a4b366dfd0a17b4b135c04f99150a3ca035e9062145321bb012c729e7", "d186590bfc23900e93a0f34c10ba1aeefac923cd8aaa75b01688fec6173ee68b", "54a13d40ff8d50626282299f397e5c08a1c301d5a9e475b8d1b4f452619aa7da",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
                  "a2af1e64796a775559060921d63b1f275049cb6ae5da474594c60c4bcf1164d5",  # 12/17 띠 두께 높이 6~7% → 너비 기준(바꾸기 전)
@@ -347,7 +350,8 @@ OLD_WP_GUIDES = {"37e1c0b4ef857dcdcd49bfe7f0ab90f214dfceb62abe3b7ee930a60e6a0806
                  "d330b599c2fafdfc6654fada6f8228ae4764e3546b106712bc3be7cd8ae53240",
                  "4638452acac5cd82ec9dc7b0a1e231fca088b3dffbefb96756c61c3fd4a8a7f8",  # v294(그림 틀 통일·청록 띠 전)
                  }  # v293(워드프레스 전용 그림 디자인 → 12/7 "이미지 조건은 똑같잖아")  # v292(이미지를 사용자가 직접 만든다고 했던 판 → 12/7 "AI로 만들거야")
-OLD_DEAL_GUIDES = {"5b47c830d0fb65af3420ffdfc88c3a05444f3435b14974bd3ff11e1948a9ee58",  # 12/22 v345 서론(왜 알아야 하는지) 넣기 전
+OLD_DEAL_GUIDES = {"4bba0a1f09ccbc911056f1440b0b3055f0097f051afb6fe2be9364344ba59945",  # 12/28 v349 위치 개념도 빼기 전
+    "5b47c830d0fb65af3420ffdfc88c3a05444f3435b14974bd3ff11e1948a9ee58",  # 12/22 v345 서론(왜 알아야 하는지) 넣기 전
     "cf37edccfb2b9f00e0d0ed87fc39714f62b1a211398b4a784308653a0d85b249", "42e424c92c8e2bff1ea8a95d0d4248d2f269e9733f98a9c53bf3d051856ebeb7", "54ce8d8f76b5f6be3e6aae5d605ca53540b86c4d1498a2cbcec191a41ca499ea",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
                  "ec12aae220e5bd043dad1802969b97d7c524450c1de77023e6c932961f731f5e",  # 12/15 v317 기승전결(보여 주기 넣기 전)
     "123e398506e943e33b44c99af93d73f76dc19cbcfb278f7e4f20c43b1c1edf22",  # 12/15 v315 정돈체+감성(기승전결 넣기 전)
@@ -1212,7 +1216,7 @@ def system_prompt(guide, memory, web, style="info"):
             "- 이미지는 사용자가 직접 만듭니다. 당신은 이미지를 만들지 않고, 참고 자료 아래·태그 바로 위의 '■ Gemini 이미지 프롬프트'에 대표 1장 + 보여 줄 내용이 있는 소제목마다 1장(합계 3~6장, 본문 그림 자리와 번호·개수를 같게)을 ~~~ 블록 하나씩 씁니다. 그림 규칙은 이 요청문 맨 끝 '그림 틀(고정)'(비율·배색 4번·서체·정렬·출처)과 '그림 내용(고정)'(대표 기준·장면·장수·지시문 쓰는 법) 두 칸만 따릅니다.",
             "- 지침의 '사람이 쓴 글로 읽히게'(첫 문장은 독자가 이 글감을 마주치는 구체적 장면이나 사실, 섹션마다 모양 다르게, 문장 길이 섞기, 같은 말 시작 연속 금지, 어미 다양화, 섹션 끝 요약 금지, 근거 있는 판단 한 줄)를 반드시 적용합니다.",
             "- 글 전체는 지침의 'AI 티 빼기'를 최우선으로 지킵니다: 해요체(~해요·~예요·~거든요·~죠) 금지, '알아보겠습니다·살펴보겠습니다·결론적으로·요약하자면·여러분·다양한·효과적인' 같은 AI 상투 표현 금지, 느낌표·문장 끝 이모지·말줄임표 금지(줄 머리 그림 기호는 지침 4절대로), 문단은 요점부터 짧고 구체적으로, 설명이 이어지면 표·▪ 줄·그림으로 보여 주기(지침 4절 '설명하지 말고 보여 줍니다').",
-            "- 글 전체는 지침 3절 '글의 흐름 — 기승전결'대로 씁니다: 바로 본론으로 뛰어들지 않고, 서론 첫 문단(2~4문장)에서 먼저 왜 이 글이 필요한지(독자가 이 글감을 마주치는 장면 → 모르면 생기는 일·알면 달라지는 것, 정의·연도·숫자로 시작 금지)를 쓰고(호규상 12/22 \"왜 이런 글이 필요하며 어떤 상황이나 인과관계로 이런 것을 알 필요가 있으니 한 번 알아보자 그런 식의 도입부가 항상 필요\"), 첫 소제목까지 글감을 소개(무엇·어디·생긴 까닭·짧은 역사·흥미로운 이야기, 여행·맛집은 위치 개념도 그림)한 뒤 본론 → 한 번 더 보기 → 마무리(호규상 12/15 \"바로 본론으로 들어가니까 진짜 AI 스러운거 같아\").",
+            "- 글 전체는 지침 3절 '글의 흐름 — 기승전결'대로 씁니다: 바로 본론으로 뛰어들지 않고, 서론 첫 문단(2~4문장)에서 먼저 왜 이 글이 필요한지(독자가 이 글감을 마주치는 장면 → 모르면 생기는 일·알면 달라지는 것, 정의·연도·숫자로 시작 금지)를 쓰고(호규상 12/22 \"왜 이런 글이 필요하며 어떤 상황이나 인과관계로 이런 것을 알 필요가 있으니 한 번 알아보자 그런 식의 도입부가 항상 필요\"), 첫 소제목까지 글감을 소개(무엇·어디·생긴 까닭·짧은 역사·흥미로운 이야기 · 위치는 글로만, 위치 지도 그림은 넣지 않음)한 뒤 본론 → 한 번 더 보기 → 마무리(호규상 12/15 \"바로 본론으로 들어가니까 진짜 AI 스러운거 같아\").",
             "- 제목·소제목·목차·본문 어디에도 '~습니까?/~입니까?/~됩니까?' 같은 하십시오체 질문을 쓰지 않습니다(공문서·시험지 말투). 해요체를 피하려고 하십시오체 질문으로 바꾸는 것도 금지입니다. 제목은 명사구나 숫자로 끝내고(예: '기저귀 바우처 잔액조회 3가지 경로, 월 9만 원 소멸 전 확인법'), 소제목은 짧은 명사구(예: '2026년 지원 대상과 금액')로 씁니다. 지침의 '사람이 쓴 문장' 규칙을 지킵니다.",
             "- 독자는 10대부터 70대까지, 형편과 배경이 다른 여러 계층입니다(지침의 '읽는 사람'). 정중하게 권하고('~해 보시길 권합니다'), 줄임말·신조어 없이 누구나 아는 말로 쓰며, 영어·전문 용어는 처음에 풀어 쓰고, 나이·성별·지역·형편을 가르거나 낮추는 말을 쓰지 않습니다.",
             "- '함께 읽으면 좋은 글'에는 아래 블로그 기억의 '내 네이버 블로그에 이미 올린 글' 목록에 있는 제목만 씁니다. 목록이 없거나 관련 글이 없으면 그 섹션을 뺍니다."]
@@ -4001,6 +4005,9 @@ BLUR_WORDS = re.compile(r"\b(?:cinematic|dreamy|misty|hazy|haze|soft[- ]glow|glo
 BLUR_NEG = re.compile(r"\b(?:no|not|never|without|avoid|nor)\s+(?:[a-z-]+\s+){0,3}?(?:cinematic|dreamy|misty|hazy|haze|soft[- ]glow|glowing|bokeh|shallow depth(?: of field)?|depth of field|soft[- ]focus|motion blur|blurr(?:y|ed)|blur|painterly|film grain|atmospheric)(?:\s+(?:or|and|,)\s*(?:a\s+)?(?:[a-z-]+\s+){0,2}?(?:cinematic|dreamy|misty|hazy|haze|soft[- ]glow|glowing|bokeh|blurred background|background blur|soft[- ]focus|blurr(?:y|ed)|blur))*", re.I)
 
 
+LOCATOR_RX = re.compile(r"위치\s*개념도|whole of South Korea|\b(?:location|locator)\s+(?:concept\s+)?(?:map|diagram)|\bconcept(?:ual)?\s+(?:location\s+)?map", re.I)
+
+
 def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=None, lead_content=True, body_link=False):
     """그림 지시문 점검(허브 그림 규칙): 배색 코드·서명 없음·테두리·배치·숫자 많은 물건·날짜 표기."""
     blocks = prompt_blocks(text)
@@ -4012,6 +4019,9 @@ def image_prompt_issues(text, style="info", fmt=None, lang=False, lead_style=Non
     event = "특별 이벤트" in (text or "")[:4000] or any("traditional-market" in b for b in blocks)
     travel = is_travel_fmt(text, fmt)
     bad = []
+    if lang:  # 새로 쓴 초안만(저장된 옛 초안은 그대로): 위치 개념도 없음(호규상 12/28 "위치개념도를 자꾸 넣는데 그거 빼")
+        bad += [f"#{i} 위치 개념도(지도에 핀 하나) — 빼고 그곳의 실제 장면으로" for i, b in enumerate(blocks, 1)
+                if LOCATOR_RX.search(b) and not (i == 1 and (lead_style or "") in ("map", "course"))]
     lead = blocks[0]
     lead_draw = _drawn(lead)
     m = re.search(r"주인공|가장 크|절반 넘|절반을 넘", lead)  # 주인공 설명: 처음 나온 자리부터 작은 카드·따라오는 요소 앞까지('12. 1.'의 마침표로 문장을 자르지 않음)
