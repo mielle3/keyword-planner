@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-354"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-355"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -5318,6 +5318,20 @@ def topic_core(kw):
     return out
 
 
+# 낱말 가운데에 걸린 글자·날마다 올리는 글까지 같은 주제로 세면 안 쓴 주제가 빠짐(2026-12-28 상시 목록 1,852개를 대조해 확인: '조선 왕 순서' ↔ '유조선 피격', '한국 폭포' ↔ '기후변화대응지수 한국 평가').
+SERIES_TITLE = re.compile(r"\[Energy Daily\]|WORLD INDEX", re.I)
+_JOSA = r"(?:은|는|이|가|을|를|의|과|와|도|에|로|으로|에서|부터|까지)?"
+TOPIC_WIDE = {"한국", "조선", "서울", "제주", "부산", "강원도", "일본", "중국", "미국", "국내", "세계", "숫자", "음식", "영화", "문학", "보험", "개인사업자", "대학", "세대", "학교"}  # 넓은 말: 이것만 같아서는 같은 주제가 아님
+
+
+def _in_title(w, title, whole=False):
+    """주제 낱말이 제목에 있는지. 세 글자부터는 붙여 쓴 제목도 잡고, 한두 글자는 낱말 첫머리(한 글자·whole은 낱말 그대로 + 조사)에서만."""
+    words = [_tnorm(x) for x in re.split(r"[\s\W_]+", title or "") if x]
+    if len(w) == 1 or (whole and len(w) == 2):
+        return any(re.fullmatch(re.escape(w) + _JOSA, x) for x in words)
+    return any(x.startswith(w) for x in words) if len(w) == 2 else w in _tnorm(title)
+
+
 def already_written(kw, titles, travel=False):
     """같은 주제의 글 제목(없으면 None). 첫 주제 낱말은 꼭, 나머지는 절반 이상 들어 있어야 같은 주제로 봄."""
     core = topic_core(kw)
@@ -5327,14 +5341,14 @@ def already_written(kw, titles, travel=False):
     need = (len(rest) + 1) // 2
     same_first = []
     for t in titles:
-        if travel and not any(w in (t or "") for w in TRAVEL_TITLE):
+        if SERIES_TITLE.search(t or "") or (travel and not any(w in (t or "") for w in TRAVEL_TITLE)):
             continue
-        n = _tnorm(t)
-        if first in n:
-            if sum(1 for w in rest if w in n) >= need:
+        if _in_title(first, t, whole=not rest and not travel):
+            if sum(1 for w in rest if _in_title(w, t)) >= need:
                 return t
             same_first.append(t)
-    return same_first[0] if len(same_first) >= 2 else None  # 같은 주제 이름으로 이미 2편 넘게 썼으면(예: 연말정산 3편) 그 주제는 쉼
+    # 같은 주제 이름으로 이미 2편 넘게 썼으면(예: 연말정산 3편) 그 주제는 쉼. 짧거나 넓은 말은 이름으로 보지 않음
+    return same_first[0] if len(same_first) >= 2 and (travel or (len(first) >= 3 and first not in TOPIC_WIDE)) else None
 
 
 def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=(), hub=(), issues=()):

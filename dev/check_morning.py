@@ -66,6 +66,12 @@ new = {"남해 겨울 가볼만한곳": True, "통영 겨울 가볼만한곳": T
 miss_d = [k for k, tr in dup.items() if not app.already_written(k, T, travel=tr)]
 wrong_n = [k for k, tr in new.items() if app.already_written(k, T, travel=tr)]
 say(not miss_d and not wrong_n, f"줄임말·다른 표현·같은 주제 2편 이상도 이미 쓴 주제로 봄(종부세=종합부동산세, 2027년 달라지는 제도, 연말정산 2편, 경주 가볼만한곳) · 걸러야 하는데 못 거른 것 {miss_d}, 새 주제인데 막은 것 {wrong_n}")
+# 낱말 가운데 글자·날마다 올리는 글 때문에 안 쓴 상시 주제가 빠지지 않는지(2026-12-28 실제 블로그 제목으로 확인한 잘못)
+F = ["[Energy Daily] ESS·2차전지 뉴스 12월 23일 | 사우디 시설·유조선 피격 유가 3% 급등, 산업용 전기요금 4월 지역 차등", "기후변화대응지수 2027, 한국 평가 네 항목과 주요국 14곳 순위 정리",
+     "기후 대응 한국 성적 정리", "미술관 추천 선택지 비교: 제주에서 도쿄까지 9곳 정리", "엔화 환전 방법과 은행 환전 방법 비교, 4대 은행·트래블카드 수수료 정리", "되 돼 구별법 2가지 원리, '하·해' 대입과 자주 틀리는 6가지 표기 정리", "중앙값 뜻과 구하는 법, 평균·최빈값 차이부터 중위소득 기준까지"]
+wrong_f = [k for k in ("조선 왕 순서", "한국 폭포", "한국 세계유산", "제주 해녀", "4대 문명", "비 내리는 원리", "은 변색", "만 나이 계산") if app.already_written(k, F)]
+miss_f = [k for k in ("되 돼", "중앙값", "환전 수수료") if not app.already_written(k, F)]
+say(not wrong_f and not miss_f, f"글자만 겹친 상시 주제는 막지 않고 쓴 주제만 막음 · 잘못 막은 것 {wrong_f}, 못 막은 것 {miss_f}")
 p3, _ = app.pick_morning({}, [], [], today, egs, T, [])
 say(not [p["keyword"] for p in p3 if app.already_written(p["keyword"], T, travel=p["cat"] == "travel")], f"블로그에 있는 주제는 6편에 없음: {[p['keyword'] for p in p3]}")
 say(all(not any(w in p["keyword"] for w in app.MORNING_BAN) for p in p3) and "생활 법률" not in [p["keyword"] for p in app.pick_morning({}, [], [], today, [], [], [])[0]], "법률 주제(생활 법률 등)는 고르지 않음")
