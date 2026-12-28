@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-352"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-353"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -5500,7 +5500,7 @@ def eg_hub_pool(topics, today):
 
 def eg_hub_note(t):
     return (f" 이 글은 허브 지속형 지식 주제 {t.get('id', '')}입니다 — 제목 방향: {t.get('title', '')}"
-            + (f" / 본론 소제목 흐름: {' → '.join(t.get('outline') or [])}(이 흐름 앞 서론에서 먼저 독자가 왜 이 지식을 알아야 하는지 — 마주치는 장면과 모르면 생기는 일·알면 달라지는 것 — 를 씁니다 · 호규상 12/22)" if t.get("outline") else "")
+            + (f" / 본론에서 다룰 내용: {' → '.join(t.get('outline') or [])}(소제목 모양은 '이번 글 짜임'을 따름 · 이 내용 앞 서론에서 먼저 독자가 왜 이 지식을 알아야 하는지 — 마주치는 장면과 모르면 생기는 일·알면 달라지는 것 — 를 씁니다 · 호규상 12/22)" if t.get("outline") else "")
             + (f" / 확인할 출처: {', '.join(t.get('src') or [])}" if t.get("src") else "")
             + (f" / 보조 검색어: {', '.join(t.get('kws') or [])}" if t.get("kws") else "")
             + ". 시간이 지나도 읽히는 기초 지식 글로, 연도·뉴스에 묶인 말 없이 쓰세요.")
@@ -5548,6 +5548,8 @@ def run_morning(force=False):
             item = {**{k: c[k] for k in ("topic", "brief", "metrics", "src", "kind", "score", "intent", "event") if k in c},
                     "id": f"am-{p['cat']}-{p['channel']}-{stamp}-{n}", "keyword": p["keyword"],
                     "user_note": f"[아침 자동 · {p['cat_name']} · {p['channel_name']}용] " + MORNING_NOTES[p["cat"]] + (eg_hub_note(c["eg_hub"]) if c.get("eg_hub") else "") + (issue_note(c, iss.get("guide", "")) if c.get("issue") else "")}
+            if c.get("eg_hub"):
+                item["eg_type"], item["eg_title"] = c["eg_hub"].get("type", ""), c["eg_hub"].get("title", "")  # 글 짜임을 고르는 데 씀(writer.pick_layout)
             item.setdefault("brief", {}); item.setdefault("metrics", {}); item.setdefault("src", {})
             if p["channel"] == "wp":
                 item["style"] = "wp"

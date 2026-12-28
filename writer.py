@@ -173,7 +173,8 @@ def guide_fingerprint(text):
     return hashlib.sha256(str(text).strip().encode("utf-8")).hexdigest()
 
 
-OLD_DEFAULT_GUIDES = {"ee96461c941fcae42597fde2b883bccfb1171f92871208ad9173a6f820f57ffb",  # 12/28 v349 위치 개념도 빼기 전
+OLD_DEFAULT_GUIDES = {"3cf34b3dfde2a438439e240feecde01f518be79320560492072c579721db801d",  # 12/28 v353 글 짜임 나누기 전(총정리형 하나)
+    "ee96461c941fcae42597fde2b883bccfb1171f92871208ad9173a6f820f57ffb",  # 12/28 v349 위치 개념도 빼기 전
     "7c9de2a6d14d1d010ebb06972626c7fbbad2519b423bb985fa84517dccc0ee60",  # 12/22 v345 서론(왜 알아야 하는지) 넣기 전
     "5cd182f4b8bb3da4d8ca12e16fc8569e80d503f5cc3ca4205aab04ed92cb70c4", "f84b3ef464da6384121c2a951ee78ce2e7b0d88b47cccc3a0768805260312733", "0afde9959882dda30621bc6438fdff82653fdbfe1869d8a38774fa9e5afb4fe5",  # 12/17 그림 장면에 흐림 낱말 금지·사진 선명한 초점(바꾸기 전)
                  "720829cc9765b3162aebbcf8f252dcdc6435e94a8502ce5c0ca256c0821ea743",  # 12/15 v317 기승전결(보여 주기 넣기 전)
@@ -202,8 +203,8 @@ VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에
 # 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
 # (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
 # rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
-RULES_VER = "2026-12-28-01"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
-REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE")
+RULES_VER = "2026-12-28-02"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE", "LAYOUT_NOTE")
 REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md", "writer_guide_ent.md")  # wp: 12/7부터 워드프레스 지침도 판 없이 저장소에서
 NB_BASE_BAND = ("(about 11% of height)", "(about 10% of the image width, the same on every image)")  # naver blog BASE를 옮길 때 바꾸는 곳(띠 높이: 허브 IMAGE_FRAME 3-1) — dev/make_rules.py가 원천과 대조
 # naver blog scripts/prompt_base.py BASE와 우리 사본이 다른 곳(우리가 정한 12/17 변경). dev/make_rules.py가 이 목록을 차례로 적용해 대조한다.
@@ -244,6 +245,8 @@ def apply_rules(d):
     if not ok:
         return False
     for k in REMOTE_RULE_KEYS:
+        if k == "LAYOUT_NOTE" and not (isinstance(d.get(k), dict) and all(isinstance(d[k].get(x), str) and d[k][x] for x in LAYOUTS)):
+            continue  # 글 짜임 문장이 없거나 모자란 판이면 프로그램 안 문장 그대로
         globals()[k] = d[k]
     REMOTE["rules_ver"] = str(d["rules_ver"])
     return True
@@ -365,6 +368,236 @@ DEAL_RE = re.compile(r"할인|블프|블랙프라이데이|사이버먼데이|�
 ESSAY_RE = re.compile(r"영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니|웹툰|책|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|"
                       r"공연 후기|전시 후기|관람 후기|후기|리뷰|여행기|여행 코스|여행지|여행 추천|가볼만한|가볼 곳|명소|관광지|국내여행|해외여행|단풍|벚꽃 명소|데이트|맛집|카페|브런치|일상|감성|추천작|작품|시리즈|명작")
 INFO_RE = re.compile(r"신청|지원금|환급|세금|보험|대출|계산|기준|조건|방법|절차|서류|일정|마감|등급컷|과태료|요금|금리|연말정산|청약|발표|접수")
+
+
+# ---------- 글 짜임(정보 글) — 호규상 2026-12-28 "정보/일반 글의 글 포맷이 너무 동일한 것 아니야?", "몇 가지 포맷을 운영하는 것이 어때? 순차적으로? 글의 습성에 따라 플래너가 정하도록",
+# "가운데 정렬 글자 적은 포맷은 싫어해", "글의 성격에 맞게 돌려서 쓰는 방식으로 업데이트 할 것. 최소 3개"
+# 원인: 작가 지침 3절 '본문 구조(고정)'·9절 출력 양식과 검사(_check_draft_style)가 모든 정보 글을 ✔ 요약·목차·번호 소제목·💡 상자·한눈에 요약·자주 묻는 질문 한 틀로 돌려보냈음
+#       (12/28 발행 글 24편 실측: 19편이 같은 뼈대). 고르는 곳 pick_layout, 틀 문장 LAYOUT_NOTE(rules.json으로 판 없이 바뀜), 검사 layout_items, 시험 dev/check_layouts.py.
+LAYOUTS = {"total": "총정리형", "steps": "따라 하기형", "compare": "견주기형", "case": "사례 계산형", "story": "이야기형", "explain": "물음 풀이형", "list": "꼽아 보기형"}
+LAYOUT_HEAD = """## 이번 글 짜임: {name} (플래너가 글 성격과 최근 글을 보고 정함 · 이 칸이 지침의 본문 모양보다 먼저)
+- 본문 모양(소제목 수·모양, 요약·목차·표·상자·자주 묻는 질문)은 이 칸만 따릅니다. 작가 지침 3절 '본문 구조'·8절 '형식'·9절 '출력 양식'의 본문 모양과 다르면 이 칸이 이깁니다.
+- 그대로 지키는 것: 서론은 왜 이 글이 필요한지로 열기, 문체(~입니다), 사실 확인과 출처, 그림 규칙(본문 그림 자리 3~6곳 = 지시문 수), 본문 4,000자 이상, 기획 → 본문 → ■ 참고한 공식 자료 → ■ Gemini 이미지 프롬프트 → ■ 네이버 블로그 태그의 차례, 본문 끝의 '## 함께 읽으면 좋은 글'(관련 글이 있을 때)과 ※ 기준일 줄.
+- 기획 칸의 첫 줄에 `■ 글 짜임: {name}`을 그대로 적습니다.
+- 사용자 메모가 소제목 수·순서·모양을 따로 정했으면 메모가 먼저입니다. 메모의 '다룰 내용'은 담을 내용이고, 소제목 모양은 이 칸을 따릅니다.
+- 왼쪽 정렬의 온전한 문장으로 채웁니다. 가운데 정렬, 몇 낱말씩 끊어 줄을 바꾸는 꼴, 글자가 적은 카드 나열은 쓰지 않습니다.
+"""
+LAYOUT_NO_FRAME = "- 쓰지 않는 칸: '핵심만 먼저 보기'(✔ 줄), '목차', '한눈에 요약', '자주 묻는 질문', 소제목마다 붙는 💡 상자.\n"
+LAYOUT_NOTE = {
+    "total": """**총정리형** — 신청·제도·마감처럼 필요한 칸만 찾아 읽는 글. 작가 지침 9절 '출력 양식' 그대로 씁니다(핵심만 먼저 보기 ✔ → 목차 → 번호 소제목 5~6개와 💡 상자 → 표 3개 이상 → 한눈에 요약 → 자주 묻는 질문).""",
+    "steps": """**따라 하기형** — 독자가 휴대폰을 옆에 두고 하나씩 따라 하는 글.
+```
+(서론: 이 일을 하게 되는 장면 → 순서를 모르면 생기는 일 → 걸리는 시간·비용)
+[📸 이미지 #1 삽입 위치: 대표 썸네일]
+## 시작 전에 챙길 것
+(✅ 준비물·조건 3~6줄, 안 되는 경우가 있으면 ❌ 1~2줄)
+## 1단계. (할 일)
+(무엇을 하는지 → 화면·창구·도구에서 어디를 보는지 → 잘 됐는지 알아보는 표시. 단계마다 2~4문단)
+[📸 이미지 #2 삽입 위치: 1단계 · …]
+## 2단계. (할 일)  … 3~6단계까지, 하는 순서 그대로
+## 막히기 쉬운 곳
+(⚠️ 상자 하나 또는 '▪ 막힌 상황: 푸는 법' 3~5줄)
+## 끝난 뒤 확인할 것
+(결과가 언제 어디에 보이는지, 되돌리는 방법, 다음에 할 일 하나로 맺음)
+```
+- 표는 1~2개만(방법별 시간·비용·준비물처럼 한눈에 견줄 것). 배경 설명은 그 단계에서 필요할 때만 짧게 넣습니다.""",
+    "compare": """**견주기형** — 둘 이상을 놓고 무엇이 다른지, 내 경우엔 어느 쪽인지 정하게 돕는 글.
+```
+(서론: 둘을 헷갈리거나 골라야 하는 장면 → 잘못 고르면·섞어 쓰면 생기는 일)
+[📸 이미지 #1 삽입 위치: 대표 썸네일]
+## 한 표로 보는 (A와 B) 차이
+(기준 5줄 이상의 큰 표 하나 → 표에서 가장 크게 갈리는 곳을 2~3문장으로)
+## (갈리는 기준 ①을 드러낸 소제목)
+(이 기준에서 A는 어떻고 B는 어떤지, 왜 그렇게 되었는지 문단으로. 기준은 2~4개, 기준마다 소제목 하나)
+## (A)가 맞는 경우
+(조건을 숫자·상황으로)
+## (B)가 맞는 경우
+## 견줄 때 놓치기 쉬운 것 (예외·한계 하나로 맺음)
+```
+- 소제목에 번호를 붙이지 않습니다. 표는 1~3개. 이기고 지는 말(승자·압도) 없이 조건에 따라 갈린다고 씁니다.""",
+    "case": """**사례 계산형** — 제도 설명 대신 서로 다른 세 사람의 사정을 끝까지 계산해 보여 주는 글.
+```
+(서론: 같은 제도인데 사람마다 금액이 달라지는 장면 → 내 숫자를 모르면 생기는 일)
+[📸 이미지 #1 삽입 위치: 대표 썸네일]
+## 계산에 쓰는 기준
+(공식 기준값 표 하나 + 기준일)
+## 사례 1. (누구 · 핵심 조건)
+(사정 두세 문장 → ① ② ③ 계산 과정을 식과 숫자로 → 결과 금액 → 왜 이렇게 나왔는지)
+## 사례 2. (조건 하나가 다른 사람)
+## 사례 3. (예외에 걸리는 사람)
+## 세 사례를 나란히 놓으면
+(결과 비교 표 + 금액을 가른 조건)
+## 내 숫자로 해 보는 순서
+(넣을 값 → 확인할 곳 → 할 일 하나로 맺음)
+```
+- 사례는 모두 '가상 예시'라고 본문에 한 번 밝힙니다. 계산은 공식 기준으로 직접 하고 두 번 검산합니다. 기준값을 확인하지 못하면 그 계산을 쓰지 않습니다.""",
+    "story": """**이야기형** — 역사·말의 뿌리·인물·사건을 처음부터 끝까지 이어 읽게 하는 글. 정돈체의 '셋 이상은 줄로' 규칙 대신 문단으로 잇습니다.
+```
+(서론: 오늘 생활에서 이것을 마주치는 장면 → 모르고 지나친 것 → 이야기가 시작되는 때와 곳)
+[📸 이미지 #1 삽입 위치: 대표 썸네일]
+## (첫 장면의 사람·물건·장소가 드러나는 소제목)
+(언제·어디서·누가·왜. 문단 3~5개, 문단마다 2~4문장)
+[📸 이미지 #2 삽입 위치: …]
+## (일이 바뀌는 대목)
+## (뜻밖의 결과나 잘 알려지지 않은 사실)
+## (오늘 우리 곁에 남은 모습)
+(서론의 장면으로 돌아와, 그 장면이 이제 어떻게 보이는지 사실 하나로 맺음)
+```
+- 소제목은 4~5개, 번호 없이 내용이 드러나는 짧은 구로 씁니다(예: '소금으로 월급을 받던 병사들'). '개요·정의·특징·마무리' 같은 이름표 소제목은 쓰지 않습니다.
+- 표는 많아야 1개(연표·이름 비교가 꼭 필요할 때), ▪ 줄 묶음도 많아야 하나, 💡·⚠️ 상자는 쓰지 않습니다. 앞 대목이 다음 대목의 원인이 되게 잇습니다.
+- 전하는 이야기와 기록으로 확인된 사실을 갈라 씁니다('~라고 전합니다' / '○○ 기록에 있습니다'). 대화·속마음은 지어내지 않습니다.""",
+    "explain": """**물음 풀이형** — 원리·법칙·개념을 독자가 떠올릴 물음 순서대로 하나씩 풀어 가는 글.
+```
+(서론: 이 말을 듣거나 이 일을 겪는 장면 → 모르고 믿으면 생기는 일)
+[📸 이미지 #1 삽입 위치: 대표 썸네일]
+> 💡 (글 전체의 답을 한두 문장으로. 상자는 여기 하나만)
+## (첫 물음: 무엇을 말하는지)
+(첫 문장이 답 → 까닭 → 생활 속 예 하나. 문단 3~4개)
+## (둘째 물음: 왜 그렇게 되는지)
+## (셋째 물음: 실제로 어디서 보이는지)
+## (넷째 물음: 언제 들어맞지 않는지 — 한계·반론)
+## (다섯째 물음: 그래서 내 생활에서는 어떻게 쓰는지)
+```
+- 소제목은 4~6개, 번호 없이 신문 표제처럼 짧은 물음 꼴로 씁니다(예: '왜 하필 20 대 80인가', '모든 가게에 들어맞나'). '~습니까?'·'~나요?'는 쓰지 않습니다. 앞 답에서 다음 물음이 나오게 잇습니다.
+- 표는 1~2개(예시 숫자·비슷한 개념 비교). 어려운 말은 처음 나온 자리에서 바로 풉니다.""",
+    "list": """**꼽아 보기형** — 가짓수가 있는 글감을 하나씩 짧고 알차게 소개하는 글.
+```
+(서론: 이 목록이 필요한 장면 → 고른 기준과 가짓수를 한 문장으로)
+[📸 이미지 #1 삽입 위치: 대표 썸네일]
+## 1. (항목 이름)
+(이 항목이 무엇이고 왜 꼽았는지 → 사연·쓰임·숫자 하나 → 독자가 쓸 정보. 항목마다 2~4문단, 필요하면 ▪ 1~3줄)
+## 2. (항목 이름)  … 5~9개. 중요한 것·쓰임이 큰 것부터
+## 모아 보기
+(모든 항목을 한 표로: 이름 · 핵심 · 이럴 때 → 처음이라면 어느 것부터 볼지 한 문장으로 맺음)
+```
+- 번호는 항목에만 붙입니다. 표는 '모아 보기' 하나(항목 안의 작은 표는 하나까지), 상자는 글 전체에 하나까지. 항목마다 같은 문장 꼴로 시작하지 않고 길이도 다르게 합니다.""",
+}
+# 글 성격 → 어울리는 짜임(앞이 더 잘 맞음). 같은 성격 안에서는 가장 오래 쉰 짜임을 써서 돌려 쓰고, 바로 앞 정보 글과 같은 짜임은 피함.
+# 후보는 둘째·셋째까지 그 글감에 정말 맞는 것만(12/28 시험: 돌려 쓰기만 보면 '기준금리 → 꼽아 보기형', '원천징수 → 이야기형'처럼 안 맞는 짜임이 나왔음)
+_LW = lambda rx: re.compile(rx, re.I)
+LAYOUT_CALC = _LW(r"계산|실수령|수령액|환급액|세액|퇴직금|주휴\s?수당|이자율?\b|월\s?납입|분납")
+LAYOUT_PAST = _LW(r"역사|유래|어원|기원|생애|일생|전쟁|혁명|왕조|왕실|신화|전설|고사|사건|기록|발견|발명|소설|『|「|이름(?:의)? ?(?:뜻|유래)?|조선|고려|신라|백제|고구려|세기|황제|임금|명절|풍속|줄거리|논쟁")
+LAYOUT_DIFF = _LW(r"차이|비교|구별|\bvs\b|장단점|어느 (?:것|쪽)|맞춤법|띄어쓰기|헷갈리")
+LAYOUT_BY_WORDS = (
+    ("창구·화면 절차", _LW(r"조회|발급|등록|해지|해제|청구|전입신고|신고 ?방법|신청 ?방법|예매|접수|등기소|설정|개설|이전 ?방법|갱신"), ("steps", "total")),
+    ("계산", LAYOUT_CALC, ("case", "total")),
+    ("비교", LAYOUT_DIFF, ("compare", "explain")),
+    ("돈·제도", _LW(r"요금|통행료|보험료|세금|종부세|재산세|자동차세|부가세|소득세|공제|연금|과태료|대출|이자|누진세|원천징수|장려금|수당"), ("total", "case", "explain")),
+    ("신청·일정", _LW(r"지원금|신청|혜택|대상|자격|조건|바우처|환급|납부|마감|일정|기간|장학금|수급|계좌|시행"), ("total", "steps")),
+    ("살림·방법", _LW(r"방법|하는 ?법|[가-힣]+는 ?법|[가-힣]+법$|만들기|바꾸기|고치기|교체|청소|제거|보관|세탁|손질|정리(?:법|하)|준비물|순서|절차|절약"), ("steps", "list")),
+    ("목록", _LW(r"\d+\s?(?:가지|선|곳)|추천|모음|목록|종류|순위|명언|속담|사자성어|top\s?\d"), ("list", "total")),
+    ("이야기", LAYOUT_PAST, ("story", "explain")),
+)
+LAYOUT_DEFAULT = ("explain", "total")
+
+
+def layout_kind(item):
+    """글 성격(이름, 어울리는 짜임들). 허브 지속형 지식 주제는 그 type + 제목 낱말, 그 밖은 키워드 → 제목 순으로 낱말을 봄."""
+    it = item or {}
+    kw, ty, title = it.get("keyword") or "", it.get("eg_type") or "", it.get("eg_title") or ""
+    if ty:
+        w = f"{kw} {title}"
+        calc, past, diff = LAYOUT_CALC.search(w), LAYOUT_PAST.search(w), LAYOUT_DIFF.search(w)
+        if ty == "방법":
+            return ty, ("case", "steps") if calc else ("compare", "list") if diff else ("steps", "list")
+        if ty == "비교":
+            return ty, ("compare", "case") if calc else ("compare", "explain")
+        if ty == "목록":
+            return ty, ("list", "compare") if diff else ("list", "total")
+        if ty in ("역사", "인물", "어원", "연표"):
+            return ty, ("story", "explain")
+        if ty in ("원리", "개념", "현상"):
+            return ty, ("explain", "case") if calc else ("story", "explain") if past and ty == "개념" else ("explain", "story") if past else ("explain", "total")
+    cp = it.get("concept_plan")
+    for text in (kw, title or (cp.get("title") if isinstance(cp, dict) else "") or ""):
+        for name, rx, cand in LAYOUT_BY_WORDS:
+            if text and rx.search(text):
+                return name, cand
+    return "일반", LAYOUT_DEFAULT
+
+
+def text_layout(text):
+    """원고의 기획 칸 '■ 글 짜임: …'. 적혀 있지 않으면(예전 초안·가져온 원고) 총정리형."""
+    m = re.search(r"(?m)^\s*■\s*글 짜임\s*[:：]\s*\**\s*([가-힣 ]+)", text or "")
+    nm = re.sub(r"\s", "", m.group(1)) if m else ""
+    return next((k for k, v in LAYOUTS.items() if nm.startswith(v.replace(" ", ""))), "total")
+
+
+def pick_layout(item, recs):
+    """이번 정보 글의 짜임. ① 정해 준 값 ② 사용자 메모에 짜임 이름이 있으면 그것 ③ 글 성격에 맞는 후보 가운데 가장 오래 쉰 것(바로 앞 정보 글과 같은 짜임은 피함)."""
+    it = item or {}
+    if it.get("layout") in LAYOUTS:
+        return it["layout"]
+    memo = re.sub(r"\s", "", it.get("user_note") or "")
+    for k, v in LAYOUTS.items():
+        if v.replace(" ", "") in memo:
+            return k
+    cand = layout_kind(it)[1]
+    used = [(r.get("layout") or "total") for r in recs or [] if (r.get("style") or "info") == "info"][:30]
+    rest = [c for c in cand if not used or c != used[0]] or list(cand)
+    return max(rest, key=lambda c: (used.index(c) if c in used else 99, -cand.index(c)))
+
+
+def layout_block(key):
+    if key not in LAYOUTS:
+        return ""
+    return LAYOUT_HEAD.format(name=LAYOUTS[key]) + ("" if key == "total" else LAYOUT_NO_FRAME) + "\n" + LAYOUT_NOTE.get(key, "")
+
+
+def set_layout_line(text, key):
+    """AI가 '■ 글 짜임' 줄을 빠뜨렸으면 기획 칸 첫 줄에 넣음(검사·다시 쓰기가 이 줄로 짜임을 앎)."""
+    if key not in LAYOUTS or re.search(r"(?m)^\s*■\s*글 짜임\s*[:：]", text or ""):
+        return text
+    line = f"■ 글 짜임: {LAYOUTS[key]}"
+    return re.sub(r"(\[블로그 포스팅 기획\][^\n]*\n)", lambda m: m.group(1) + line + "\n", text, count=1) if "[블로그 포스팅 기획]" in (text or "") else line + "\n" + (text or "")
+
+
+def layout_items(key, body):
+    """짜임마다 다른 검사 줄(총정리형 밖). 이름은 '짜임'으로 시작 → 어긋나면 고쳐 씀."""
+    heads = [h.strip() for h in re.findall(r"(?m)^##\s+(.+)$", body) if not re.match(r"\s*함께 읽으면", h)]
+    tables = len(re.findall(r"(?m)^\|\s*:?-{2,}", body))
+    boxes = len(re.findall(r"(?m)^>\s*(?:💡|⚠)", body))
+    frame = [n for n, rx in (("핵심만 먼저 보기", r"핵심만 먼저"), ("목차", r"(?m)^(?:##|■)?\s*목차\s*$"), ("한눈에 요약", r"(?m)^##.*한눈에 요약"), ("자주 묻는 질문", r"(?m)^##.*자주 묻는|^\s*\**Q[.:]"), ("✔ 줄", r"(?m)^\s*✔")) if re.search(rx, body)]
+    numbered = [h for h in heads if re.match(r"\d+[.)]\s", h)]
+    steps = [int(m.group(1)) for m in (re.match(r"(\d+)단계", h) for h in heads) if m]
+    cases = [h for h in heads if re.match(r"사례\s*\d", h)]
+    nm, H = LAYOUTS[key], " / ".join(heads)
+    out = [(f"짜임({nm}): 총정리 틀을 섞지 않음", not frame, ", ".join(frame))]
+
+    def rng(what, n, lo, hi, unit="개"):
+        out.append((f"짜임({nm}): {what} {lo}~{hi}{unit}" if lo != hi else f"짜임({nm}): {what} {lo}{unit}", lo <= n <= hi, f"{n}{unit}"))
+    if key == "steps":
+        rng("순서대로 'N단계.' 소제목", len(steps) if steps == list(range(1, len(steps) + 1)) else 0, 3, 7)
+        out.append((f"짜임({nm}): 준비할 것·막히는 곳·끝난 뒤 확인", all(re.search(rx, H) for rx in (r"챙길|준비", r"막히|안 될|안 되", r"끝난 뒤|확인")), ""))
+        rng("표", tables, 1, 2); rng("상자", boxes, 0, 2)
+    elif key == "compare":
+        first = re.split(r"(?m)^##\s", body)
+        rows = len(re.findall(r"(?m)^\|", first[1])) - 2 if len(first) > 1 else 0
+        out.append((f"짜임({nm}): 첫 소제목에 큰 비교 표(5줄 이상)", rows >= 5, f"{max(rows, 0)}줄"))
+        out.append((f"짜임({nm}): '~가 맞는 경우' 소제목 2개 이상", sum(bool(re.search(r"맞는|어울리는|유리한|좋은 (?:경우|때)|고를 때", h)) for h in heads) >= 2, ""))
+        rng("소제목", len(heads), 5, 9); rng("표", tables, 1, 3); rng("상자", boxes, 0, 2)
+        out.append((f"짜임({nm}): 소제목에 번호 없음", not numbered, ""))
+    elif key == "case":
+        rng("'사례 N.' 소제목", len(cases), 3, 4)
+        out.append((f"짜임({nm}): 가상 예시라고 밝힘", "가상" in body, ""))
+        out.append((f"짜임({nm}): 사례마다 계산 과정(①②③)", len(re.findall(r"(?m)^\s*②", body)) >= 3, ""))
+        rng("표", tables, 2, 4); rng("상자", boxes, 0, 2)
+    elif key == "story":
+        rng("소제목", len(heads), 4, 6)
+        out.append((f"짜임({nm}): 번호·이름표 소제목 없음", not numbered and not any(re.fullmatch(r"(?:개요|정의|특징|마무리|정리|결론|배경|유래|역사)", h) for h in heads), ""))
+        rng("표", tables, 0, 1); rng("상자", boxes, 0, 0)
+        groups = len(re.findall(r"(?m)(?:^▪[^\n]*\n\s*)+", body))
+        rng("▪ 줄 묶음", groups, 0, 1)
+    elif key == "explain":
+        rng("소제목", len(heads), 4, 7)
+        out.append((f"짜임({nm}): 물음 꼴 소제목 3개 이상, 번호 없음", not numbered and sum(bool(re.search(r"(?:왜|무엇|어떻게|언제|어디|누가|얼마|어느|몇|[가-힣](?:나|까|가|지))\s*\??$|^(?:왜|무엇|어떻게|언제|어디|누가|얼마나|어느)", h)) for h in heads) >= 3, ""))
+        rng("표", tables, 1, 2); rng("답 상자", boxes, 1, 2)
+    elif key == "list":
+        nums = [int(re.match(r"\d+", h).group(0)) for h in numbered]
+        rng("번호 붙은 항목", len(nums) if nums == list(range(1, len(nums) + 1)) else 0, 5, 10)
+        out.append((f"짜임({nm}): 끝에 '모아 보기' 표", any("모아 보" in h or "모아보" in h for h in heads), ""))
+        rng("표", tables, 1, 2); rng("상자", boxes, 0, 1)
+    return out
 
 
 def pick_style(item):
@@ -685,9 +918,10 @@ class Store:
                     r[k], hit = fix_coined(r[k], k == "keyword"), True
             p = self.drafts_dir / f"{r['id']}.md"
             if p.exists():
-                t = p.read_text(encoding="utf-8")
+                t = _t0 = p.read_text(encoding="utf-8")
+                t = t.replace("시기 바입니다", "시기 바랍니다")  # 말투 다듬기가 망가뜨린 줄(12/28)
                 t2 = "\n".join(fix_coined(l, True) if "키워드" in l else fix_coined(l) if re.match(r"\s*(#|\d+\.|■|추천 제목|제목)", l) else l for l in t.split("\n"))
-                if t2 != t:
+                if t2 != _t0:
                     p.write_text(t2, encoding="utf-8")
                     hit = True
             n += hit
@@ -734,6 +968,7 @@ class Store:
             rec["title"] = parse_title(text) or rec.get("title")
             rec["chars"] = body_chars(text)
             rec["check"] = issue_check(check_draft(text, rec.get("style", "info")), text, rec.get("item_id"))
+            rec["layout"] = text_layout(text) if rec.get("style", "info") == "info" else None
             rec["edited_at"] = now_iso()
         if status:
             rec["status"] = status
@@ -767,6 +1002,7 @@ class Store:
         rec["title"] = parse_title(text) or rec.get("title")
         rec["chars"] = body_chars(text)
         rec["check"] = issue_check(check_draft(text, rec.get("style", "info")), text, rec.get("item_id"))
+        rec["layout"] = text_layout(text) if rec.get("style", "info") == "info" else None
         rec["edited_at"] = now_iso()
         self._write_index(idx)
         return rec
@@ -792,6 +1028,7 @@ class Store:
         rec["title"] = parse_title(text) or rec.get("title")
         rec["chars"] = body_chars(text)
         rec["check"] = issue_check(check_draft(text, rec.get("style", "info")), text, rec.get("item_id"))
+        rec["layout"] = text_layout(text) if rec.get("style", "info") == "info" else None
         rec["edited_at"] = now_iso()
         self._write_index(idx)
         return rec
@@ -887,6 +1124,8 @@ def draft_request(item, cfg, today):
     """요청문 + AI 초안 창에서 고른 그림 포맷(자동 작성·붙여넣기 모두 · 호규상 11/30 "이미지 포맷 → 여행/맛집/정보")."""
     refresh_remote_rules()  # 그림 틀·작가 지침은 저장소 최신으로(글마다 업데이트하지 않게)
     out = _draft_request(item, cfg, today)
+    if item.get("layout") in LAYOUTS and pick_style(item) == "info" and not item.get("revise_instruction"):
+        out += "\n\n" + layout_block(item["layout"])
     if (item.get("style") or "") == "wp":  # 워드프레스 글: 사이트 글 목록을 붙이고, 그림 포맷 안내는 네이버 정보 글과 같게
         site = wp_site_context()  # 사이트의 실제 카테고리·글 목록 → 관련 글 주소·카테고리를 지어내지 않고 고름(지침 8절)
         out += ("\n\n" + site if site else "")  # 그림 포맷 안내는 아래 네이버 글과 같게(호규상 12/7 "이미지 조건은 똑같잖아")
@@ -1212,12 +1451,12 @@ def system_prompt(guide, memory, web, style="info"):
     if style == "ent":  # 연예 글은 정보 글의 말투·흐름 규칙(해요체 금지·기승전결 서론·정돈체·그림)을 받지 않음(호규상 12/22 "기존의 글들과 같이 생각하면 안되지")
         return _system_prompt_ent(guide, memory, web)
     tail = ["", "---", "", "# 실행 환경 안내 (키워드 플래너)",
-            "- 결과물은 위 지침의 출력 양식 그대로, 마크다운 텍스트로만 답합니다. 앞뒤 인사나 설명을 붙이지 않습니다.",
+            "- 결과물은 위 지침의 출력 양식 그대로(요청에 '이번 글 짜임'이 있으면 본문 모양은 그 짜임으로), 마크다운 텍스트로만 답합니다. 앞뒤 인사나 설명을 붙이지 않습니다.",
             "- 이미지는 사용자가 직접 만듭니다. 당신은 이미지를 만들지 않고, 참고 자료 아래·태그 바로 위의 '■ Gemini 이미지 프롬프트'에 대표 1장 + 보여 줄 내용이 있는 소제목마다 1장(합계 3~6장, 본문 그림 자리와 번호·개수를 같게)을 ~~~ 블록 하나씩 씁니다. 그림 규칙은 이 요청문 맨 끝 '그림 틀(고정)'(비율·배색 4번·서체·정렬·출처)과 '그림 내용(고정)'(대표 기준·장면·장수·지시문 쓰는 법) 두 칸만 따릅니다.",
             "- 지침의 '사람이 쓴 글로 읽히게'(첫 문장은 독자가 이 글감을 마주치는 구체적 장면이나 사실, 섹션마다 모양 다르게, 문장 길이 섞기, 같은 말 시작 연속 금지, 어미 다양화, 섹션 끝 요약 금지, 근거 있는 판단 한 줄)를 반드시 적용합니다.",
             "- 글 전체는 지침의 'AI 티 빼기'를 최우선으로 지킵니다: 해요체(~해요·~예요·~거든요·~죠) 금지, '알아보겠습니다·살펴보겠습니다·결론적으로·요약하자면·여러분·다양한·효과적인' 같은 AI 상투 표현 금지, 느낌표·문장 끝 이모지·말줄임표 금지(줄 머리 그림 기호는 지침 4절대로), 문단은 요점부터 짧고 구체적으로, 설명이 이어지면 표·▪ 줄·그림으로 보여 주기(지침 4절 '설명하지 말고 보여 줍니다').",
             "- 글 전체는 지침 3절 '글의 흐름 — 기승전결'대로 씁니다: 바로 본론으로 뛰어들지 않고, 서론 첫 문단(2~4문장)에서 먼저 왜 이 글이 필요한지(독자가 이 글감을 마주치는 장면 → 모르면 생기는 일·알면 달라지는 것, 정의·연도·숫자로 시작 금지)를 쓰고(호규상 12/22 \"왜 이런 글이 필요하며 어떤 상황이나 인과관계로 이런 것을 알 필요가 있으니 한 번 알아보자 그런 식의 도입부가 항상 필요\"), 첫 소제목까지 글감을 소개(무엇·어디·생긴 까닭·짧은 역사·흥미로운 이야기 · 위치는 글로만, 위치 지도 그림은 넣지 않음)한 뒤 본론 → 한 번 더 보기 → 마무리(호규상 12/15 \"바로 본론으로 들어가니까 진짜 AI 스러운거 같아\").",
-            "- 제목·소제목·목차·본문 어디에도 '~습니까?/~입니까?/~됩니까?' 같은 하십시오체 질문을 쓰지 않습니다(공문서·시험지 말투). 해요체를 피하려고 하십시오체 질문으로 바꾸는 것도 금지입니다. 제목은 명사구나 숫자로 끝내고(예: '기저귀 바우처 잔액조회 3가지 경로, 월 9만 원 소멸 전 확인법'), 소제목은 짧은 명사구(예: '2026년 지원 대상과 금액')로 씁니다. 지침의 '사람이 쓴 문장' 규칙을 지킵니다.",
+            "- 제목·소제목·목차·본문 어디에도 '~습니까?/~입니까?/~됩니까?' 같은 하십시오체 질문을 쓰지 않습니다(공문서·시험지 말투). 해요체를 피하려고 하십시오체 질문으로 바꾸는 것도 금지입니다. 제목은 명사구나 숫자로 끝내고(예: '기저귀 바우처 잔액조회 3가지 경로, 월 9만 원 소멸 전 확인법'), 소제목은 짧은 명사구(예: '2026년 지원 대상과 금액')로 씁니다(물음 풀이형은 '왜 하필 20 대 80인가'처럼 짧은 물음 꼴). 지침의 '사람이 쓴 문장' 규칙을 지킵니다.",
             "- 독자는 10대부터 70대까지, 형편과 배경이 다른 여러 계층입니다(지침의 '읽는 사람'). 정중하게 권하고('~해 보시길 권합니다'), 줄임말·신조어 없이 누구나 아는 말로 쓰며, 영어·전문 용어는 처음에 풀어 쓰고, 나이·성별·지역·형편을 가르거나 낮추는 말을 쓰지 않습니다.",
             "- '함께 읽으면 좋은 글'에는 아래 블로그 기억의 '내 네이버 블로그에 이미 올린 글' 목록에 있는 제목만 씁니다. 목록이 없거나 관련 글이 없으면 그 섹션을 뺍니다."]
     if web is None:
@@ -1809,6 +2048,8 @@ def manual_prompt(store, cfg, item, saved, today):
     guide = store.guide(style)
     memory = build_memory(store, cfg, saved)
     VOICE["text"] = store.voice()
+    if style == "info" and not item.get("revise_instruction"):
+        item = {**item, "layout": pick_layout(item, store.index())}
     user = draft_request(item, cfg, today)
     full = system_prompt(guide, memory, None, style) + "\n\n---\n\n# 이번 요청\n\n" + user
     if style == "wp":  # 워드프레스 글: 지침만 다르고 그림 규칙은 네이버와 같음
@@ -1849,6 +2090,7 @@ def save_draft(store, cfg, item, saved, text, provider, model, web, sources=None
            "status": "초안", "created_at": now_iso(), "provider": provider, "model": model,
            "web": web, "sources": (sources or sources_from_text(text))[:12], "chars": body_chars(text),
            "seconds": seconds, "item_id": item.get("id"), "style": style or pick_style(item),
+           **({"layout": text_layout(text)} if (style or pick_style(item)) == "info" else {}),
            "check": issue_check(check_draft(text, style or pick_style(item)), text, item.get("id")), **({"img_format": item["img_format"]} if item.get("img_format") in IMG_FORMATS else {}), **({"lead_style": item["lead_style"]} if item.get("lead_style") in LEAD_STYLES else {"lead_style": "map"} if _auto_map_lead(item, text) else {})}
     if item.get("event"):
         rec["event"] = True
@@ -1904,6 +2146,8 @@ def style_from_text(text, keyword=""):
         return "culture"
     if re.search(r"\[📷\s*사진", t):
         return "visit"
+    if re.search(r"(?m)^\s*■\s*글 짜임\s*[:：]", t):  # 짜임은 정보 글에만 있음
+        return "info"
     info = sum(bool(re.search(rx, t)) for rx in (r"핵심만 먼저", r"(?m)^(■\s*)?목차\s*$", r"자주 묻는 질문", r"한눈에 요약", r"(?m)^>\s*💡"))
     if info >= 2:
         return "info"
@@ -2220,17 +2464,21 @@ def _check_draft_style(text, style="info"):
     imgs = sum(1 for i in range(1, 7) if re.search(rf"이미지\s*#{i}\b", body))
     head30 = "\n".join(body.strip().splitlines()[:8])
     chars = body_chars(t)
-    items = [
-        ("기획: 메인 키워드·롱테일·추천 제목 3개", plan_ok(t), ""),
-        ("맨 위 라벨·확인 일자 줄 없음", not re.search(r"(?m)^확인 (일자|시각)\s*[:：]", head30), ""),
+    layout = text_layout(t)  # 기획 칸의 '■ 글 짜임'(없으면 총정리형 = 예전 초안 그대로)
+    form = [
         ("핵심만 먼저 보기 (✔ 4~5줄)", "핵심만 먼저" in body and 4 <= checks <= 6, f"{checks}줄"),
         ("목차", bool(re.search(r"(?m)^##\s*목차", body)), ""),
         ("소제목 5~6개 (번호 순서대로)", 5 <= n_sec <= 6 and nums == list(range(1, n_sec + 1)), f"{n_sec}개"),
         ("섹션마다 핵심 한 줄 박스 (> 💡)", n_sec > 0 and tips >= n_sec - 1, f"{tips}개"),
         ("표 3개 이상", tables >= 3, f"{tables}개"),
-        ("이미지 삽입 위치 3~6곳", 3 <= imgs <= 6, f"{imgs}곳"),
         ("한눈에 요약", bool(re.search(r"(?m)^##\s*한눈에 요약", body)), ""),
         ("자주 묻는 질문 4개 이상", faqs >= 4, f"{faqs}개"),
+    ] if layout == "total" else layout_items(layout, body)
+    items = [
+        ("기획: 메인 키워드·롱테일·추천 제목 3개", plan_ok(t), ""),
+        ("맨 위 라벨·확인 일자 줄 없음", not re.search(r"(?m)^확인 (일자|시각)\s*[:：]", head30), ""),
+        *form,
+        ("이미지 삽입 위치 3~6곳", 3 <= imgs <= 6, f"{imgs}곳"),
         ("분량 4,000자 이상 (권장 4,500~6,000)", chars >= 4000, f"{chars:,}자"),
         ("본문에 URL 없음 (출처는 참고 자료에만)", not re.search(r"https?://", body), ""),
         ("기준일 면책 문구 (※)", bool(re.search(r"(?m)^※", body)), ""),
@@ -2669,7 +2917,7 @@ _HAEYO = [("거예요", "것입니다"), ("이에요", "입니다"), ("예요", 
           ("줘요", "줍니다"), ("져요", "집니다"), ("나요", "납니다"), ("가요", "갑니다"), ("와요", "옵니다"), ("써요", "씁니다"),
           ("많아요", "많습니다"), ("적어요", "적습니다"), ("높아요", "높습니다"), ("낮아요", "낮습니다"), ("좋아요", "좋습니다"),
           ("커요", "큽니다"), ("작아요", "작습니다"), ("빨라요", "빠릅니다"), ("달라요", "다릅니다"), ("몰라요", "모릅니다"),
-          ("거든요", "습니다"), ("답니다", "습니다"), ("랍니다", "입니다")]
+          ("거든요", "습니다"), ("답니다", "습니다"), ("이랍니다", "입니다"), ("(?<![바자놀모])랍니다", "입니다")]  # 바랍니다·자랍니다·놀랍니다는 그대로(12/28: "확인하시기 바입니다"가 발행 글 12편 중 7편에 실려 있었음)
 _AI_PHRASES = ["알아보겠습니다", "살펴보겠습니다", "정리해 보았습니다", "알아볼까요", "결론적으로", "요약하자면", "종합해 보면",
                "많은 분들이 궁금해", "여러분", "도움이 되셨길", "도움이 되었길", "주목할 만합니다", "눈여겨볼", "알아두면 좋은",
                "한눈에 살펴보면", "현명한 선택", "도움이 될 것입니다", "도움이 됩니다", "차분히 정리", "하나면 충분합니다", "후회하지 않으실", "만족하실 겁니다", "필수적입니다", "이처럼", "와 관련하여"]
@@ -4279,7 +4527,7 @@ def local_fix(text):
 
 
 # AI에게 다시 쓰게 할 만큼 큰 문제 (나머지는 프로그램이 고치거나 화면에 표시만)
-MAJOR = ("서론: 바로 본론 아님", "보도문 아님", "안내 소제목·목록 없음", "같은 사실 되풀이 없음", "기획", "슬러그", "요약문", "도입 2~3줄 뒤 H2", "메인 키워드: 도입", "보조 키워드가 소제목", "마지막 H2", "이미지 목록: 대표", "제목 1개", "핵심만 먼저", "한눈에 보기", "소제목 5~6개", "소제목 3~6개", "소제목 1~5", "표 3개", "대표 제품 실가격", "이미지 삽입", "Gemini 카드뉴스", "Gemini 이미지 프롬프트", "자주 묻는", "섹션마다 핵심", "그림 지시문")
+MAJOR = ("서론: 바로 본론 아님", "짜임", "보도문 아님", "안내 소제목·목록 없음", "같은 사실 되풀이 없음", "기획", "슬러그", "요약문", "도입 2~3줄 뒤 H2", "메인 키워드: 도입", "보조 키워드가 소제목", "마지막 H2", "이미지 목록: 대표", "제목 1개", "핵심만 먼저", "한눈에 보기", "소제목 5~6개", "소제목 3~6개", "소제목 1~5", "표 3개", "대표 제품 실가격", "이미지 삽입", "Gemini 카드뉴스", "Gemini 이미지 프롬프트", "자주 묻는", "섹션마다 핵심", "그림 지시문")
 
 
 def _needs_rewrite(chk):
@@ -4291,7 +4539,7 @@ def _needs_rewrite(chk):
 
 def _fix_request(user, text, chk):
     miss = [f"- {x['name']}" + (f" (지금 {x['note']})" if x["note"] else "") for x in chk["items"] if not x["ok"]]
-    return (user + "\n\n---\n\n# 고쳐 쓰기\n\n아래는 방금 쓴 초안입니다. 작가 지침의 '9. 출력 양식'과 비교해 다음 항목이 빠졌거나 틀렸습니다:\n"
+    return (user + "\n\n---\n\n# 고쳐 쓰기\n\n아래는 방금 쓴 초안입니다. " + ("위 '이번 글 짜임'과 작가 지침" if "## 이번 글 짜임:" in user else "작가 지침의 '9. 출력 양식'") + "과 비교해 다음 항목이 빠졌거나 틀렸습니다:\n"
             + "\n".join(miss) + "\n\n내용은 살리고 위 항목을 고쳐서, 기획부터 이미지 프롬프트까지 **초안 전체를 처음부터 다시** 출력하세요. "
             "분량이 모자라면 각 소제목에 배경·역사적 맥락·기준·적용 예시·헷갈리는 점을 확인한 사실로 보태세요(반복·수식어로 채우지 말 것, 그림 수는 늘리지 말 것). 설명 없이 초안만 출력합니다.\n\n"
             "[방금 쓴 초안]\n\n" + text)
@@ -4335,6 +4583,9 @@ def make_draft(store, cfg, item, saved, today, progress=None):
     guide = store.guide(style)
     memory = build_memory(store, cfg, saved)
     VOICE["text"] = store.voice()
+    layout = pick_layout(item, store.index()) if style == "info" and not item.get("revise_instruction") else ""
+    if layout:
+        item = {**item, "layout": layout}
     system, user = system_prompt(guide, memory, web, style), draft_request(item, cfg, today)
     t0 = time.time()
     stage_visit_photos(store, item)
@@ -4347,7 +4598,7 @@ def make_draft(store, cfg, item, saved, today, progress=None):
     finally:
         clear_visit_photos(store)
     t_first = round(time.time() - t0)
-    text = local_fix(text)
+    text = set_layout_line(local_fix(text), layout)
     chk = issue_check(check_draft(text, style, img=True, fmt=item.get("img_format"), lead_style=item.get("lead_style")), text, item.get("id"))
     fixed = 0
     intent = bool((item.get("user_note") or "").strip() or item.get("revise_instruction") or item.get("visit"))  # 사용자 의도로 형식을 바꾼 글은 기본 틀로 되돌려 고쳐 쓰지 않음
@@ -4356,7 +4607,7 @@ def make_draft(store, cfg, item, saved, today, progress=None):
         say(f"양식 검사 {chk['passed']}/{chk['total']} · 빠진 항목을 고쳐 쓰는 중")
         try:
             t2, s2, _m = call(_fix_request(user, text, chk))
-            t2 = local_fix(t2)
+            t2 = set_layout_line(local_fix(t2), layout)
             c2 = issue_check(check_draft(t2, style, img=True, fmt=item.get("img_format"), lead_style=item.get("lead_style")), t2, item.get("id"))
             if c2["passed"] >= chk["passed"] and len(t2) > len(text) * 0.6:
                 text, chk, fixed = t2, c2, 1

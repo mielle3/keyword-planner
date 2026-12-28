@@ -5,7 +5,7 @@
 const { chromium } = require("playwright");
 const { spawn, execFileSync } = require("child_process");
 const fs = require("fs"), os = require("os"), path = require("path");
-const ROOT = path.resolve(__dirname, ".."), OUT = process.argv[2] || "", PORT = 8899;
+const ROOT = path.resolve(__dirname, ".."), OUT = process.argv[2] || "", PORT = 8894;
 
 (async () => {
   let fail = 0; const say = (ok, msg) => { if (!ok) fail++; console.log((ok ? "✓ " : "✗ ") + msg); };

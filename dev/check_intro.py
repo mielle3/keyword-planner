@@ -18,7 +18,7 @@ st = writer.Store(tempfile.mkdtemp())
 r = writer.manual_prompt(st, {}, {"keyword": "파레토 법칙", "id": "x", "brief": {}, "metrics": {}, "src": {}}, [], datetime.date(2026, 12, 22))
 ok("왜 이 글이 필요한지" in r["full"] and "정의·연도·숫자로 시작 금지" in r["full"] and "글감을 소개하는 구체적 사실" not in r["full"], "요청문: 서론 첫 문단은 왜 이 글이 필요한지(정의·연도로 시작 금지)")
 src = open(os.path.join(ROOT, "app.py"), encoding="utf-8").read()
-ok("본론 소제목 흐름" in src and "왜 이 지식을 알아야 하는지" in src, "상시 주제 안내: 소제목 흐름은 본론, 서론에서 먼저 왜 알아야 하는지")
+ok("본론에서 다룰 내용" in src and "왜 이 지식을 알아야 하는지" in src, "상시 주제 안내: 다룰 내용은 본론, 서론에서 먼저 왜 알아야 하는지")
 
 bad = "[본문 시작]\n# 파레토 법칙\n\n## 1. 파레토 법칙의 기원과 명명 역사\n파레토 법칙의 출발점은 1896년입니다.\n"
 bad2 = "[본문 시작]\n# 파레토 법칙\n\n파레토 법칙은 20%가 80%를 만든다는 경험칙입니다. 1896년에 나왔습니다.\n\n## 1. 파레토 법칙의 기원과 명명 역사\n본문입니다.\n"
