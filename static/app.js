@@ -807,7 +807,7 @@ function renderAuto() {
     const ml = au.morning_last || {};
     $("#morningInfo").innerHTML = au.morning_running ? "아침 글을 고르고 쓰는 중이에요…" : ml.date
       ? `최근 실행: ${esc(ml.date)} ${esc(ml.at || "")} · ${ml.picks ? (ml.picks.length ? ml.picks.map(p => `${esc(p.channel === "wp" ? "워드프레스" : "네이버")}${p.cat === "evergreen" ? " 상시" : ""} <b>${esc(p.keyword)}</b>`).join(" · ") : "고른 글 없음") : `상시 <b>${esc(ml.evergreen || "없음")}</b> · 오늘 <b>${esc(ml.today || "없음")}</b>`}${(ml.errors || []).length ? " · " + esc(ml.errors.join(", ")) : ""}`
-      : "네이버 블로그 위주로 써요(여행·상시 2·경제/사회/혜택은 네이버, 여행·경제 1편씩은 워드프레스)(네이버 4 + 워드프레스 2 · 워드프레스는 여행·경제만). 글은 설정의 AI 자동 작성(Antigravity · Gemini)으로 쓰고, 이미 쓴 글·내 블로그 글·최근 7일 같은 대상은 건너뛰어요. 그 시각에 PC가 꺼져 있으면 켜진 뒤 그날 한 번 실행해요.";
+      : "네이버 4편(여행 1 · 상시 2 · 생활 정보 1)과 워드프레스 2편(상시 1 · 이슈 심층 1)을 써요. 상시는 상식·지식 주제 목록에서, 이슈 심층은 최근 이틀 여러 언론사가 다룬 이슈 하나를 골라 다른 관점에서 깊이 써요. 글은 설정의 AI 자동 작성(Antigravity · Gemini)으로 쓰고, 이미 쓴 글·내 블로그 글·최근 7일 같은 대상은 건너뛰어요. 그 시각에 PC가 꺼져 있으면 켜진 뒤 그날 한 번 실행해요.";
   }
   if (document.activeElement !== $("#blogId")) $("#blogId").value = le.blog_id || "";
   $("#blogInfo").textContent = le.error ? le.error : le.posts != null ? `최근 글 ${le.posts}개를 읽었어요` : (le.blog_id ? "아직 안 읽음" : "");
@@ -3074,12 +3074,12 @@ if ($("#planBtn")) {
 }
 
 
-/* ---------- 매일 아침 글 6편(네이버 4: 여행·상시 2·경제/사회/혜택 + 워드프레스 2: 여행·경제, 호규상 12/9·12/20) ---------- */
+/* ---------- 매일 아침 글 6편(네이버 4: 여행·상시 2·생활 정보 + 워드프레스 2: 상시·이슈 심층, 호규상 12/9·12/20·12/28) ---------- */
 if ($("#morningOn")) {
-  $("#morningOn").onchange = async e => { STATE = await api("/api/prefs", { morning_drafts: e.target.checked }); renderAuto(); toast(e.target.checked ? `매일 ${$("#morningTime").value}에 여행 2 · 상시 2 · 경제/사회/혜택 2편을 써 둘게요` : "아침 글 쓰기를 껐어요"); };
+  $("#morningOn").onchange = async e => { STATE = await api("/api/prefs", { morning_drafts: e.target.checked }); renderAuto(); toast(e.target.checked ? `매일 ${$("#morningTime").value}에 상시 3 · 생활 정보 1 · 여행 1 · 이슈 심층 1편을 써 둘게요` : "아침 글 쓰기를 껐어요"); };
   $("#morningTime").onchange = async e => { STATE = await api("/api/prefs", { morning_time: e.target.value }); renderAuto(); toast(`매일 ${e.target.value}에 써 둘게요`); };
   $("#morningRun").onclick = async () => {
-    try { await api("/api/morning/run", {}); toast("아침 글 6편을 고르는 중이에요 · 초안은 순서대로 써서 초안 탭에 넣어요(네이버 4 + 워드프레스 2 · 워드프레스는 여행·경제만)"); }
+    try { await api("/api/morning/run", {}); toast("아침 글 6편을 고르는 중이에요 · 초안은 순서대로 써서 초안 탭에 넣어요(네이버 4 + 워드프레스 2)"); }
     catch (e) { toast(e.message); }
     setTimeout(async () => { STATE = await api("/api/state"); renderAuto(); }, 4000);
   };

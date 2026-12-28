@@ -733,7 +733,7 @@ class Store:
             (self.drafts_dir / f"{did}.md").write_text(text, encoding="utf-8")
             rec["title"] = parse_title(text) or rec.get("title")
             rec["chars"] = body_chars(text)
-            rec["check"] = check_draft(text, rec.get("style", "info"))
+            rec["check"] = issue_check(check_draft(text, rec.get("style", "info")), text, rec.get("item_id"))
             rec["edited_at"] = now_iso()
         if status:
             rec["status"] = status
@@ -766,7 +766,7 @@ class Store:
         rec.update({k: v for k, v in meta.items() if v is not None})
         rec["title"] = parse_title(text) or rec.get("title")
         rec["chars"] = body_chars(text)
-        rec["check"] = check_draft(text, rec.get("style", "info"))
+        rec["check"] = issue_check(check_draft(text, rec.get("style", "info")), text, rec.get("item_id"))
         rec["edited_at"] = now_iso()
         self._write_index(idx)
         return rec
@@ -791,7 +791,7 @@ class Store:
         rec["versions"] = n - 1
         rec["title"] = parse_title(text) or rec.get("title")
         rec["chars"] = body_chars(text)
-        rec["check"] = check_draft(text, rec.get("style", "info"))
+        rec["check"] = issue_check(check_draft(text, rec.get("style", "info")), text, rec.get("item_id"))
         rec["edited_at"] = now_iso()
         self._write_index(idx)
         return rec
@@ -1849,7 +1849,7 @@ def save_draft(store, cfg, item, saved, text, provider, model, web, sources=None
            "status": "초안", "created_at": now_iso(), "provider": provider, "model": model,
            "web": web, "sources": (sources or sources_from_text(text))[:12], "chars": body_chars(text),
            "seconds": seconds, "item_id": item.get("id"), "style": style or pick_style(item),
-           "check": check_draft(text, style or pick_style(item)), **({"img_format": item["img_format"]} if item.get("img_format") in IMG_FORMATS else {}), **({"lead_style": item["lead_style"]} if item.get("lead_style") in LEAD_STYLES else {"lead_style": "map"} if _auto_map_lead(item, text) else {})}
+           "check": issue_check(check_draft(text, style or pick_style(item)), text, item.get("id")), **({"img_format": item["img_format"]} if item.get("img_format") in IMG_FORMATS else {}), **({"lead_style": item["lead_style"]} if item.get("lead_style") in LEAD_STYLES else {"lead_style": "map"} if _auto_map_lead(item, text) else {})}
     if item.get("event"):
         rec["event"] = True
     if isinstance(item.get("index_topic"), dict) and item["index_topic"].get("id"):
@@ -2166,6 +2166,20 @@ def check_draft(text, style="info", img=False, fmt=None, lead_style=None):
         r["items"].append({"name": "서론: 바로 본론 아님(독자가 왜 알아야 하는지 먼저)", "ok": not ii, "note": ii})
     r["total"] = len(r["items"]); r["passed"] = sum(1 for x in r["items"] if x["ok"]); r["ok"] = r["passed"] == r["total"]
     return r
+
+
+def issue_check(chk, text, item_id):
+    """아침 '이슈 심층' 글(번호 am-issue-…)에만 붙는 검사: 속보 요약이 아니라 다른 관점·반론·원자료가 있는지(호규상 2026-12-28 "다른 관점에서 글을 써보거나 심도깊게 글을 쓰는 것은 찬성")."""
+    if not str(item_id or "").startswith("am-issue-"):
+        return chk
+    heads = " / ".join(re.findall(r"(?m)^#{2,4}\s+(.+)$", text or ""))
+    miss = [w for w in ("다른 관점", "반론") if w not in heads]
+    i = (text or "").rfind("■ 참고한")
+    refs = len(re.findall(r"https?://", (text or "")[i:].split("■", 2)[1])) if i >= 0 else 0
+    note = ([f"소제목에 없음: {'·'.join(miss)}"] if miss else []) + ([f"주소 있는 자료 {refs}개"] if refs < 3 else [])
+    chk["items"].append({"name": "이슈 심층: 다른 관점·반론과 한계 소제목, 주소 있는 자료 3개 이상", "ok": not note, "note": " · ".join(note)})
+    chk["total"] = len(chk["items"]); chk["passed"] = sum(1 for x in chk["items"] if x["ok"]); chk["ok"] = chk["passed"] == chk["total"]
+    return chk
 
 
 def _check_draft_style(text, style="info"):
@@ -4334,15 +4348,16 @@ def make_draft(store, cfg, item, saved, today, progress=None):
         clear_visit_photos(store)
     t_first = round(time.time() - t0)
     text = local_fix(text)
-    chk = check_draft(text, style, img=True, fmt=item.get("img_format"), lead_style=item.get("lead_style"))
+    chk = issue_check(check_draft(text, style, img=True, fmt=item.get("img_format"), lead_style=item.get("lead_style")), text, item.get("id"))
     fixed = 0
     intent = bool((item.get("user_note") or "").strip() or item.get("revise_instruction") or item.get("visit"))  # 사용자 의도로 형식을 바꾼 글은 기본 틀로 되돌려 고쳐 쓰지 않음
-    if not chk["ok"] and _needs_rewrite(chk) and not intent:
+    shallow = any(x["name"].startswith("이슈 심층") and not x["ok"] for x in chk["items"])  # 이슈 글이 소식 요약으로 끝났으면 메모가 있어도 한 번 고쳐 씀
+    if not chk["ok"] and ((_needs_rewrite(chk) and not intent) or shallow):
         say(f"양식 검사 {chk['passed']}/{chk['total']} · 빠진 항목을 고쳐 쓰는 중")
         try:
             t2, s2, _m = call(_fix_request(user, text, chk))
             t2 = local_fix(t2)
-            c2 = check_draft(t2, style, img=True, fmt=item.get("img_format"), lead_style=item.get("lead_style"))
+            c2 = issue_check(check_draft(t2, style, img=True, fmt=item.get("img_format"), lead_style=item.get("lead_style")), t2, item.get("id"))
             if c2["passed"] >= chk["passed"] and len(t2) > len(text) * 0.6:
                 text, chk, fixed = t2, c2, 1
                 seen = {x.get("url") for x in (sources or [])}
