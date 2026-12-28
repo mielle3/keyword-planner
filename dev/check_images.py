@@ -103,6 +103,8 @@ ok("of the same thin width on all four sides (about 2% of the width, never more 
 # 흰 매트 안쪽 선·사진 크기(호규상 12/1 "테두리가 왜 2개야?", "왜 저렇게 넓어??", 허브 715e2e7)
 ok(any("안쪽 선" in x for x in issues(TRAVB + sec([LEADT, tp + " A hairline light-gray line runs about 1.8% inside the canvas edge.", tp]) + TAGS, "essay")), "흰 매트: 1.8% 안쪽 선·hairline → 실패")
 ok(any("얇은 테두리" in x for x in issues(TRAVB + sec([LEADT, tp.replace(" of the same thin width on all four sides (about 2% of the width, never more than 3%)", ""), tp]) + TAGS, "essay")), "흰 매트: 사진 크기 문구 없음 → 실패")
+ok(not any(x in writer.image_rules() + "".join(writer.IMG_FORMAT_NOTE.values()) for x in ("아래 8%", "아래만 8%", "아래 6%", "아래 설명 한 줄", "아래만 좀 더 두꺼운", "남색 알약 칩(", "왼쪽 정렬로 작은")), "그림 규칙에 옛 여행 테두리·알약 칩·왼쪽 정렬 고정 문장이 없음(호규상 12/28 \"옛 테두리 문장 지우기\")")
+ok(not any("(1:1)]" in open(os.path.join(ROOT, g), encoding="utf-8").read() or "1:1 그림 틀" in open(os.path.join(ROOT, g), encoding="utf-8").read() for g in ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md")), "작가 지침이 모든 그림을 1:1로 못 박지 않음")
 ok(writer.NEW_T2_BORDER in writer._frame_piece("T2 공통 앞") and "line" not in writer.NEW_T2_BORDER and "1.8%" not in writer._frame_piece("T2 공통 앞") and "hairline" not in writer._frame_piece("T2 공통 앞"), "T2 공통 앞: 바깥 선·테두리 선 없음, 안쪽 선 구절 0곳")
 t9 = TRAVB + sec([LEADT] + [writer.OLD_T2_V219 + " The photograph: a steaming bowl of Korean knife-cut noodle soup. " + writer._frame_piece("공통 뒤(모든 꼴)")] * 2) + TAGS
 ok(any("안쪽 선" in x for x in issues(t9, "essay")), "가평 본보기 판(1.8% 선) 초안 → 바꿀 대상")

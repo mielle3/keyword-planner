@@ -1536,7 +1536,7 @@ function visitBarHTML(d) {
   return `<section class="visit-bar ${!seen.length || miss ? "warn" : "ok"}">
     <div class="vb-head"><b>내 사진 ${v.photos.length}장</b><span>글 속 '사진 N' 자리 = 아래 N번 사진 · 사진마다 '복사' → 네이버 편집기의 그 자리에 붙여 넣기</span><button class="btn sm" type="button" data-vopen="${esc(v.vid)}">사진 폴더 열기</button></div>
     <details><summary>${esc(state)}</summary><ul>${seen.map(x => `<li>사진 ${x.n}: ${esc(x.s)}</li>`).join("") || "<li>확인 칸 없음</li>"}</ul></details>
-    <div class="vb-mat-head"><b>테두리 넣은 사진</b><span>흰 테두리 위·좌우 2% · 아래 8%(폭 기준) + 설명 한 줄 · 자르기·꾸밈 없음 · 설명을 비우면 설명 없이</span><button class="btn sm" type="button" data-vmatall>모두 PNG 받기</button></div>
+    <div class="vb-mat-head"><b>테두리 넣은 사진</b><span>흰 테두리 네 면 같은 2%(폭 기준) · 자르기·꾸밈 없음 · 설명은 네이버 사진 설명 칸에</span><button class="btn sm" type="button" data-vmatall>모두 PNG 받기</button></div>
     <div class="vb-mats">${v.photos.map((p, i) => `<figure class="vb-mat" data-vmat="${i}">
       <div class="vb-mat-img"><img data-vmatimg="${i}" alt="사진 ${i + 1} 테두리 미리보기"><b class="v-no">${i + 1}</b></div>
       <input data-vcap="${i}" value="${esc(capOf(p, i))}" maxlength="60" placeholder="설명 한 줄 (비워도 됨)" aria-label="사진 ${i + 1} 설명 줄">
@@ -1706,7 +1706,7 @@ function promptCardsHTML(md, state, wait) {
   return `<section class="img-prompts"><div class="ip-head"><b>${gpt ? "GPT" : "Gemini"} 이미지 프롬프트</b><span>${gpt ? "프롬프트 복사 → ChatGPT에 붙여 넣으면 그림이 원래 비율로 만들어져요" : "① 프롬프트 복사 → Gemini에 붙여 넣기 ② 받은 그림을 그 카드에 붙여 넣기(Ctrl+V)·끌어다 놓기 → 플래너가 아래 흰 띠·워터마크를 잘라 줌 ③ PNG 받기"}</span>${gpt ? `<a class="btn sm" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기 ↗</a>` : `<a class="btn sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini 열기 ↗</a>`}</div>${failNote}${fmtSeg}
 
     <div class="ip-grid">${ps.map((x, i) => `<article class="ip-card"><div class="ip-no">#${i + 1}</div><h4>${esc(x.head)}</h4>${x.what ? `<p class="ip-what">${esc(x.what)}</p>` : ""}${x.ko ? `<p class="ip-ko">${esc(x.ko)}</p>` : ""}
-      <pre class="ip-pre">${esc(x.prompt)}</pre>${matOn ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-remat="${i}" data-cap="${esc(x.cap)}" title="Gemini가 만든 그림을 넣으면 사진만 잘라 흰 테두리(사진 폭 96%·위좌우 2%·아래 8%)와 설명 줄(아래 흰 띠 정가운데)을 정확히 다시 붙여요">그림 넣고 테두리 맞추기</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : wmTool(x, i) ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>${wmTool(x, i)}</div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : DRAFT?.style === "wp" ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-wmfix="${i}" data-final="" title="받은 그림을 넣으면 이미지 목록의 파일명으로 WebP 저장">그림 넣고 WebP 저장</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : `<button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>`}</article>`).join("")}</div></section>`;
+      <pre class="ip-pre">${esc(x.prompt)}</pre>${matOn ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-remat="${i}" data-cap="${esc(x.cap)}" title="Gemini가 만든 그림을 넣으면 사진만 잘라 흰 테두리(사진 폭 96%·네 면 같은 2%)를 정확히 다시 붙여요">그림 넣고 테두리 맞추기</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : wmTool(x, i) ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>${wmTool(x, i)}</div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : DRAFT?.style === "wp" ? `<div class="ip-btns"><button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button><button class="btn sm" type="button" data-wmfix="${i}" data-final="" title="받은 그림을 넣으면 이미지 목록의 파일명으로 WebP 저장">그림 넣고 WebP 저장</button></div><div class="ip-remat" id="ipRemat${i}" hidden></div>` : `<button class="btn dark sm" data-copy="${esc(x.prompt)}">프롬프트 복사</button>`}</article>`).join("")}</div></section>`;
 }
 const DDU_TEXT = "■ 떠나셈 안내\n떠나셈(ddunasem.com)은 전국 관광지·축제·전시·공연·맛집을 공공 자료로 모아 보여 주고, 장소마다 역사와 유래를 공식 자료 출처와 함께 싣는 여행 홈페이지입니다. 고른 장소로 여행 코스를 짜고 일정표를 인쇄할 수도 있습니다.\n- 떠나셈 홈: https://ddunasem.com\n- 명소 이야기: https://ddunasem.com/pick/\n- 여행 코스 추천: https://ddunasem.com/course/\n- 맛집 찾기: https://ddunasem.com/#outing=food";  // writer.DDU_BLOCK과 같은 글(check_wp_html이 대조) · 예전 워드프레스 초안에도 말미에 붙임
 function dduPart(md) { const m = (md || "").match(/■\s*떠나셈 안내[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 떠나셈 안내\n" + m[1].trim()) : ""; }  // 초안에 저장된 떠나셈 안내(국내 여행·맛집 · 허브 12/2)
@@ -3261,7 +3261,7 @@ async function rematImage(img, caption) {
   if (p.w < 40 || p.h < 40) throw new Error("그림에서 사진 영역을 찾지 못했어요");
   return matCanvas(img, p, caption);
 }
-// 내가 찍은 사진(호규상 12/9 "사진은 테두리만 원칙대로 줘서 최소한의 가공만"): 사진 영역을 찾지 않고 사진 전체를 그대로 같은 흰 테두리 원칙(사진 96%·위좌우 2%·아래 8%·설명 줄)에 얹음 — 자르기·보정 없음
+// 내가 찍은 사진(호규상 12/9 "사진은 테두리만 원칙대로 줘서 최소한의 가공만"): 사진 영역을 찾지 않고 사진 전체를 그대로 같은 흰 테두리 원칙(사진 96%·네 면 같은 2%)에 얹음 — 자르기·보정 없음
 async function matPhoto(img, caption) {
   const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
   return matCanvas(img, { x: 0, y: 0, w: W, h: H, W, H }, caption);
