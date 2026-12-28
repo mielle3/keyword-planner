@@ -806,7 +806,7 @@ function renderAuto() {
     if (document.activeElement !== $("#morningTime")) $("#morningTime").value = au.morning_time || "07:30";
     const ml = au.morning_last || {};
     $("#morningInfo").innerHTML = au.morning_running ? "아침 글을 고르고 쓰는 중이에요…" : ml.date
-      ? `최근 실행: ${esc(ml.date)} ${esc(ml.at || "")} · ${ml.picks ? (ml.picks.length ? ml.picks.map(p => `${esc(p.channel === "wp" ? "워드프레스" : "네이버")} <b>${esc(p.keyword)}</b>`).join(" · ") : "고른 글 없음") : `상시 <b>${esc(ml.evergreen || "없음")}</b> · 오늘 <b>${esc(ml.today || "없음")}</b>`}${(ml.errors || []).length ? " · " + esc(ml.errors.join(", ")) : ""}`
+      ? `최근 실행: ${esc(ml.date)} ${esc(ml.at || "")} · ${ml.picks ? (ml.picks.length ? ml.picks.map(p => `${esc(p.channel === "wp" ? "워드프레스" : "네이버")}${p.cat === "evergreen" ? " 상시" : ""} <b>${esc(p.keyword)}</b>`).join(" · ") : "고른 글 없음") : `상시 <b>${esc(ml.evergreen || "없음")}</b> · 오늘 <b>${esc(ml.today || "없음")}</b>`}${(ml.errors || []).length ? " · " + esc(ml.errors.join(", ")) : ""}`
       : "네이버 블로그 위주로 써요(여행·상시 2·경제/사회/혜택은 네이버, 여행·경제 1편씩은 워드프레스)(네이버 4 + 워드프레스 2 · 워드프레스는 여행·경제만). 글은 설정의 AI 자동 작성(Antigravity · Gemini)으로 쓰고, 이미 쓴 글·내 블로그 글·최근 7일 같은 대상은 건너뛰어요. 그 시각에 PC가 꺼져 있으면 켜진 뒤 그날 한 번 실행해요.";
   }
   if (document.activeElement !== $("#blogId")) $("#blogId").value = le.blog_id || "";
@@ -1712,6 +1712,8 @@ const DDU_TEXT = "■ 떠나셈 안내\n떠나셈(ddunasem.com)은 전국 관광
 function dduPart(md) { const m = (md || "").match(/■\s*떠나셈 안내[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 떠나셈 안내\n" + m[1].trim()) : ""; }  // 초안에 저장된 떠나셈 안내(국내 여행·맛집 · 허브 12/2)
 function refsPart(md) { const m = (md || "").match(/■\s*참고한 공식 자료[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 참고한 공식 자료\n" + m[1].trim()) : ""; }
 function tagsPart(md) { const m = (md || "").match(/■\s*네이버 블로그[^\n]*\n+([^\n]+)/); return m ? m[1].trim() : ""; }
+// 상식·지식·상시 주제로 쓴 아침 글은 '상시'라고 표시(호규상 2026-12-28 "상시는 상시라고 표시할 것") — 아침 글 번호 am-evergreen-…(app.py run_morning)
+const isEgDraft = d => /^am-evergreen-/.test((d && d.item_id) || "");
 function renderDrafts() {
   const counts = s => DRAFTS.filter(d => d.status === s).length;
   $("#draftFilter").innerHTML = ["전체", ...DRAFT_STATUSES].map(s => `<button role="radio" aria-checked="${s === DRAFT_FILTER}" data-df="${s}">${s} <small>${s === "전체" ? DRAFTS.length : counts(s)}</small></button>`).join("");
@@ -1719,14 +1721,14 @@ function renderDrafts() {
   if ($("#draftTidy")) $("#draftTidy").textContent = TIDY ? "정리 끝내기" : "정리하기";
   const tidyBar = TIDY ? `<div class="tidy-bar"><b>${TIDY_SEL.size}개 선택</b><button class="btn sm" type="button" id="tidyAll">${list.length && list.every(d => TIDY_SEL.has(d.id)) ? "선택 해제" : "모두 선택"}</button><button class="btn sm danger-btn" type="button" id="tidyDel" ${TIDY_SEL.size ? "" : "disabled"}>선택한 초안 삭제</button></div>` : "";
   $("#draftList").innerHTML = tidyBar + (list.length ? list.map(d => `<button class="dl-item ${TIDY ? "tidy" : ""} ${TIDY && TIDY_SEL.has(d.id) ? "sel" : ""} ${!TIDY && DRAFT && d.id === DRAFT.id ? "on" : ""}" data-did="${esc(d.id)}">${TIDY ? `<span class="dl-box" aria-hidden="true">${TIDY_SEL.has(d.id) ? "✓" : ""}</span>` : ""}
-      <span class="dl-meta"><i class="dl-st s${DRAFT_STATUSES.indexOf(d.status)}">${esc(d.status)}</i>${d.auto ? `<i class="dl-auto">자동</i>` : ""}${d.check ? `<i class="dl-chk ${d.check.ok ? "ok" : ""}">양식 ${d.check.passed}/${d.check.total}</i>` : ""}${esc(fmtTime(d.created_at))}</span>
+      <span class="dl-meta"><i class="dl-st s${DRAFT_STATUSES.indexOf(d.status)}">${esc(d.status)}</i>${isEgDraft(d) ? `<i class="dl-eg">상시</i>` : ""}${d.auto ? `<i class="dl-auto">자동</i>` : ""}${d.check ? `<i class="dl-chk ${d.check.ok ? "ok" : ""}">양식 ${d.check.passed}/${d.check.total}</i>` : ""}${esc(fmtTime(d.created_at))}</span>
       <b>${esc(d.title || d.keyword)}</b><span class="dl-kw">${esc(d.keyword)} · ${d.chars ? d.chars.toLocaleString() + "자" : ""}</span></button>`).join("")
     : `<div class="dl-empty">${DRAFTS.length ? "이 상태의 초안이 없어요." : "아직 초안이 없어요.<br>추천 글감의 기획안에서 <b>AI 초안 쓰기</b>를 누르면 프로그램이 작가 지침대로 써서 여기에 보관해요. 자동 분석 때 상위 글감은 미리 써 두기도 해요."}</div>`);
   if (!DRAFT) { $("#draftView").innerHTML = `<div class="dv-empty"><h2>초안을 고르세요</h2><p class="muted">왼쪽 목록에서 초안을 누르면 여기에서 보고 고칠 수 있어요.</p></div>`; return; }
   const d = DRAFT, chars = d.chars || 0, minLen = ({ visit: 1500, wp: 2500, deal: 2500, essay: 3000 })[d.style] || 4000, okLen = chars >= minLen;
   $("#draftView").innerHTML = `
     <header class="dv-head">
-      <div class="dv-meta"><span>${esc(d.keyword)}</span><span>${esc(fmtTime(d.created_at))}</span><span>${esc(AI_NAME[d.provider] || d.provider || "")} · ${esc(d.model || "")}</span>${d.style ? `<span>${STYLE_NAME[d.style] || ""} 지침</span>` : ""}<span>${d.web === true ? "웹 검색으로 사실 확인" : d.web === false ? "웹 검색 없이 작성" : "참고 자료 칸에서 출처 확인"}</span>${d.seconds ? `<span>작성 ${Math.floor(d.seconds / 60)}분 ${d.seconds % 60}초${d.fixed && d.first_seconds ? ` (첫 작성 ${Math.floor(d.first_seconds / 60)}분 ${d.first_seconds % 60}초 + 고쳐 쓰기)` : ""}</span>` : ""}</div>
+      <div class="dv-meta">${isEgDraft(d) ? `<i class="dl-eg">상시</i>` : ""}<span>${esc(d.keyword)}</span><span>${esc(fmtTime(d.created_at))}</span><span>${esc(AI_NAME[d.provider] || d.provider || "")} · ${esc(d.model || "")}</span>${d.style ? `<span>${STYLE_NAME[d.style] || ""} 지침</span>` : ""}<span>${d.web === true ? "웹 검색으로 사실 확인" : d.web === false ? "웹 검색 없이 작성" : "참고 자료 칸에서 출처 확인"}</span>${d.seconds ? `<span>작성 ${Math.floor(d.seconds / 60)}분 ${d.seconds % 60}초${d.fixed && d.first_seconds ? ` (첫 작성 ${Math.floor(d.first_seconds / 60)}분 ${d.first_seconds % 60}초 + 고쳐 쓰기)` : ""}</span>` : ""}</div>
       <h2>${esc(d.title || d.keyword)}</h2>
       <div class="dv-stats"><b class="${okLen ? "ok" : "warn"}">본문 ${chars.toLocaleString()}자</b><span>${okLen ? `분량 기준(${minLen.toLocaleString()}자↑) 충족` : `분량 기준 ${minLen.toLocaleString()}자에 못 미쳐요`} · 확인 일자~자주 묻는 질문, 공백 포함 대략값</span>${d.auto ? `<i class="dv-auto">자동으로 미리 씀</i>` : ""}</div>
       ${d.check ? `<details class="dv-check ${d.check.ok ? "ok" : "warn"}"><summary><b>Gems 양식 검사 ${d.check.passed}/${d.check.total}</b><span>${d.check.ok ? "작가 지침의 출력 양식을 모두 지켰어요" : d.intent ? "내 생각에 맞춰 형식을 바꾼 글이라 기본 틀과 다른 항목은 ✕로 보일 수 있어요 (자동으로 되돌리지 않음)" : "아래 ✕ 항목은 편집에서 손보거나 다시 쓰기를 눌러 주세요"}${d.fixed ? " · 첫 결과에서 빠진 곳을 자동으로 고쳐 썼어요" : ""}</span></summary>

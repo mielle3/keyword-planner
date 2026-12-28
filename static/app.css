@@ -1347,6 +1347,7 @@ dialog .mine-body > * { min-width: 0; }  /* 격자 칸이 긴 글자 때문에 �
 .dv-check li.no { color: #c62828; font-weight: 700; }
 .dv-check small { color: var(--muted); font-weight: 400; }
 .dv-auto, .dl-auto { font-style: normal; font: 800 11px/1 var(--sans); background: #e8f0fe; color: #1a56c4; padding: 3px 6px; margin-left: 6px; }
+.dl-eg { font-style: normal; font: 800 11px/1 var(--sans); background: #dff2e5; color: #145c33; padding: 3px 6px; white-space: nowrap; }
 .dl-chk { font-style: normal; font: 700 11px/1 var(--sans); color: #b26a00; margin: 0 6px; }
 .dl-chk.ok { color: #2e7d32; }
 
