@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-355"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-356"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -1637,11 +1637,38 @@ def fit_score(it):
     return max(0, min(100, s))
 
 
+# ---------- 네이버 블로그 새 글 주제(호규상 2026-12-28 "주제를 금리/세금/혜택/지원금/교육/시험으로 줄이자. 그럼 여행은 쓰지 말자. 맛집이랑", "일단 집중하고 나중에 다른 것도 늘리는 쪽?") ----------
+# 주제는 data/naver_topics.json 한 곳에서만 정함(저장소에서 읽어 판을 올리지 않아도 바뀜). 호규상이 직접 주제를 넣어 쓰는 글·워드프레스 몫은 막지 않음.
+NAVER_TOPICS_FILE = "data/naver_topics.json"
+_naver_topics = {"at": 0.0, "conf": None}
+
+
+def naver_topics(refresh=False):
+    if refresh or not _naver_topics["conf"] or time.time() - _naver_topics["at"] > 3600:
+        _naver_topics.update(at=time.time(), conf=_repo_json(NAVER_TOPICS_FILE))
+    return _naver_topics["conf"] or {}
+
+
+def naver_topic_of(c, conf=None):
+    """글감이 드는 네이버 주제 이름(없으면 ''). 상시 목록 글감은 목록에 적힌 주제(focus)·분야(cats)로, 나머지는 키워드 낱말로."""
+    conf = conf if conf is not None else naver_topics()
+    ts = conf.get("topics") or []
+    t, kw = c.get("eg_hub"), c.get("keyword", "")
+    if t:
+        mine = (t.get("focus") or "").split("·")
+        return next((x["name"] for x in ts if x["name"] in mine or t.get("cat") in (x.get("cats") or [])), "")
+    if _is_travel(c):
+        return "여행" if any(x["name"] == "여행" for x in ts) else ""
+    if conf.get("skip") and re.search(conf["skip"], kw):
+        return ""
+    return next((x["name"] for x in ts if x.get("rx") and re.search(x["rx"], kw)), "")
+
+
 def pick_top(items):
-    """오늘 쓸 글 TOP 10 id 목록: 급한 공공 일정 2개 → 고단가 중점 키워드(호규상 12/3, 분야마다 최대 2개) → 나머지(주제당 최대 2개·뉴스 최대 3개)."""
+    """오늘 쓸 글 TOP 10 id 목록: 급한 공공 일정 2개 → 네이버 새 글 주제(호규상 12/28) → 나머지. 각각 고단가 중점 키워드 먼저(호규상 12/3, 분야마다 최대 2개), 그 밖은 주제당 최대 2개·뉴스 최대 3개."""
     top, per = [], {}
     civic_now = sorted([c for c in items if c["topic"] == CIVIC_TOPIC and c["src"].get("days_left", 99) <= 21],
-                       key=lambda c: (c["src"].get("days_left", 99), -c["score"]))
+                       key=lambda c: (not naver_topic_of(c), c["src"].get("days_left", 99), -c["score"]))
     seen_ev = set()
     for c in civic_now:
         if c["src"].get("civic") in seen_ev or len(top) >= 2:
@@ -1650,7 +1677,8 @@ def pick_top(items):
         top.append(c["id"])
         per[CIVIC_TOPIC] = per.get(CIVIC_TOPIC, 0) + 1
     news_names = {news_topic(l) for _, l in NEWS_SECTIONS}
-    for c in sorted(items, key=lambda c: (not c.get("focus"), -c["score"])):  # 중점 키워드를 늘 먼저(호규상 12/3) · 중점은 주제 대신 중점 분야마다 최대 2개
+    conf = naver_topics()
+    for c in sorted(items, key=lambda c: (not naver_topic_of(c, conf), not c.get("focus"), -c["score"])):  # 네이버 새 글 주제 안에서 중점 키워드를 먼저(호규상 12/28·12/3) · 중점은 주제 대신 중점 분야마다 최대 2개
         slot = "focus:" + c["focus"] if c.get("focus") else c["topic"]
         if c["id"] in top or per.get(slot, 0) >= 2:
             continue
@@ -2334,7 +2362,13 @@ def build_hot_issues(trends, signal, news):
             mixed.append(hot.pop(0))
         mixed += news_hot[:2]
         news_hot = news_hot[2:]
-    return mixed
+    return naver_first(mixed)
+
+
+def naver_first(hot):
+    """오늘의 이슈: 네이버 새 글 주제에 드는 것을 앞으로(나머지 순서는 그대로)."""
+    conf = naver_topics()
+    return sorted(hot, key=lambda h: not (naver_topic_of(h, conf) or naver_topic_of({"keyword": h.get("summary", "")}, conf)))
 
 
 _hot_cache = {"at": 0, "data": None}
@@ -3160,8 +3194,11 @@ def freshen(result, today=None):
         if isinstance(t.get("items"), list):
             t["items"] = [it for it in t["items"] if ok(it)]
     if isinstance(result.get("top"), list) and result.get("topics"):
-        alive = {it.get("id") for t in result["topics"] for it in t.get("items", [])}
-        result["top"] = [i for i in result["top"] if i in alive]
+        alive = {it.get("id"): it for t in result["topics"] for it in t.get("items", [])}
+        conf = naver_topics()
+        result["top"] = sorted((i for i in result["top"] if i in alive), key=lambda i: not naver_topic_of(alive[i], conf))  # 저장된 결과도 네이버 새 글 주제 먼저(호규상 12/28)
+    if isinstance(result.get("hot_issues"), list):
+        result["hot_issues"] = naver_first(result["hot_issues"])
     return result
 
 
@@ -5208,7 +5245,7 @@ def pick_auto_drafts(result, per_day, idx, queued, morning):
     return picks
 
 
-# ---------- 매일 아침 글 6편: 네이버 4(여행·상시 2·경제/사회/혜택) + 워드프레스 2(여행·경제, 12/20) · 기본 07:30 · PC가 꺼져 있었으면 켜진 뒤 그날 한 번) ----------
+# ---------- 매일 아침 글 5편: 네이버 3(상시 2·생활 정보, 정한 주제만 12/28) + 워드프레스 2(상시·이슈 심층) · 기본 07:30 · PC가 꺼져 있었으면 켜진 뒤 그날 한 번) ----------
 MORNING_PATH = DATA / "morning.json"
 MORNING = {"running": False, "last": {}}
 # 고르는 법을 바꾼 판: 오늘 이미 돌았어도 이 판으로 한 번 더 씀(호규상 2026-12-10 "고쳐. 그리고 글 다시 작성해 6개." — v308이 고른 이미 쓴 주제를 다시 고름)
@@ -5258,7 +5295,8 @@ MORNING_EG_SKIP = ("건강·의학",)  # 의료 주제는 글로 쓰지 않음(n
 # 워드프레스는 하루 2편, 전기·문학·책·경제·여행 글만(호규상 2026-12-20 "앞으로 워드프레스에는 전기, 문학, 책, 경제, 여행 관련 얘기 이외의 블로그 글은 생성하지 말 것",
 # "그리고 2개만 생성할 것. 워드프레스용으로는.", "왜냐면 이미 다른 주제로 많이 글을 올리고 있음", "네이버 블로그 글을 위주로 생성할 것. 네이버 4개, 워드프레스 2개", "내일부터.")
 # 구성은 호규상 2026-12-28 "아침 글 구성 바꾸기"(상시 3 · 생활 정보 1 · 여행 1 · 이슈 심층 1 — "시류에 편승한 단기적 글은 최소한 줄이고, 상시적이고 항구적이며 좋은 글은 늘리자")
-# → 하루 6편 = 네이버 4(여행 1 · 상시 2 · 생활 정보 1) + 워드프레스 2(상시 1 = 경제·문학 주제 · 이슈 심층 1 = 경제)
+# → 네이버(상시 2 · 생활 정보 1) + 워드프레스 2(상시 1 = 경제·문학 주제 · 이슈 심층 1 = 경제) = 5편. 네이버 편은 naver_topics() 주제 안에서만.
+# 여행 칸은 naver_topics.json에 '여행'이 있을 때만 씀 — 호규상 12/28 "여행은 쓰지 말자"로 지금은 쉼(그 자리를 다른 글로 채우라는 지시는 없어 비워 둠)
 MORNING_SLOTS = (("travel", ("naver",)), ("evergreen", ("naver", "naver", "wp")), ("life", ("naver",)), ("issue", ("wp",)))
 EG_WP_CATS = ("경제", "금융 상식", "세금 원리", "창업·자영업", "문학")  # 허브 워드프레스용 상시 주제 가운데 호규상이 정한 분야(전기·문학·책·경제·여행)에 드는 것만
 WP_TOPICS = TRAVEL_TOPICS + ("비즈니스·경제", news_topic("경제"), "문학·책") + EG_WP_CATS
@@ -5274,7 +5312,11 @@ LIFE_BASE = """자동차세 연납 신청|전입신고 인터넷 신청|확정�
 실업급여 신청 방법|육아휴직 급여 신청|출산급여 신청|부모급여 신청|아동수당 신청|첫만남이용권 신청|근로장려금 신청 자격|자녀장려금 신청 자격|주거급여 신청 자격|긴급복지 생계지원 신청
 국민내일배움카드 신청|K패스 신청 방법|문화누리카드 신청|에너지바우처 신청|전기요금 할인 신청|도시가스 요금 할인 신청|통신비 감면 신청|휴면예금 조회|카드포인트 현금 전환 신청|숨은 보험금 조회
 미지급 퇴직금 신고|주휴수당 계산|연차수당 계산|퇴직금 계산 방법|최저시급 월급 계산|중개수수료 계산|대형폐기물 배출 신고|폐가전 무상수거 신청|층간소음 상담 신청|분실물 조회 방법
-국가건강검진 대상 조회|민방위 교육 일정 조회|예비군 훈련 일정 조회|우체국 등기 조회|택배 분실 보상 신청|정부24 보조금24 조회|고향사랑기부제 세액공제|주택청약통장 납입 인정|무주택 확인서 등록|임대차 신고 방법""".replace("\n", "|").split("|")
+국가건강검진 대상 조회|민방위 교육 일정 조회|예비군 훈련 일정 조회|우체국 등기 조회|택배 분실 보상 신청|정부24 보조금24 조회|고향사랑기부제 세액공제|주택청약통장 납입 인정|무주택 확인서 등록|임대차 신고 방법
+국가장학금 신청 방법|국가근로장학금 신청|학자금 대출 신청|학자금 대출 상환 방법|교육급여 신청 자격|방과후학교 자유수강권 신청|유아학비 신청 방법|양육수당 신청|아이돌봄서비스 지원금 신청|한부모가족 지원금 신청
+청년월세 지원금 신청|버팀목 전세자금 대출 신청|디딤돌 대출 신청 조건|대출 금리인하요구권 신청|신용점수 조회 방법|예금 이자 계산|대출 이자 계산|주택담보대출 상환액 계산|취득세 계산 방법|양도소득세 신고 방법
+증여세 신고 방법|상속세 신고 방법|주민세 납부 기간|교육비 세액공제 기준|보험료 세액공제 기준|신용카드 소득공제 계산|연금저축 세액공제 한도|국세 납부 카드 수수료|지방세 납부 확인서 발급|소득금액증명원 발급
+검정고시 원서접수 방법|컴활 시험 접수 등록|토익 성적표 발급|한국사능력검정시험 접수 방법|국가자격증 재발급 신청|자격증 취득 확인서 발급|수능 성적증명서 발급|대학 졸업증명서 발급|고등학교 생활기록부 발급|평생교육바우처 신청""".replace("\n", "|").split("|")
 
 
 def wp_topic_ok(c):
@@ -5351,9 +5393,9 @@ def already_written(kw, titles, travel=False):
     return same_first[0] if len(same_first) >= 2 and (travel or (len(first) >= 3 and first not in TOPIC_WIDE)) else None
 
 
-def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=(), hub=(), issues=()):
-    """아침 6편 고르기(시험할 수 있게 따로). result=오늘 분석 기록(없으면 {}), idx=초안 목록, rows=겹침 장부(overlap_rows),
-    egs=상시 키워드 후보 [(키워드, 검증)] 순서대로, issues=많이 보도된 이슈 순(rank_issues). 돌려줌: [{cat, channel, keyword, item}] 6개까지 + 못 고른 칸 목록."""
+def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=(), hub=(), issues=(), naver=None):
+    """아침 글 고르기(시험할 수 있게 따로). naver=네이버 새 글 주제 설정(없으면 naver_topics()). result=오늘 분석 기록(없으면 {}), idx=초안 목록, rows=겹침 장부(overlap_rows),
+    egs=상시 키워드 후보 [(키워드, 검증)] 순서대로, issues=많이 보도된 이슈 순(rank_issues). 돌려줌: [{cat, channel, keyword, item}] + 못 고른 칸 목록."""
     written = {norm(r.get("keyword", "")) for r in idx}
     titles = list(my_titles) + [r.get("title", "") for r in rows] + [r.get("title") or "" for r in idx]  # 블로그 전체 글 + 장부(다른 섹션·예정) + 초안
     dis = {norm(x) for x in dislikes}
@@ -5365,6 +5407,7 @@ def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=(), hub=(
                 and not already_written(kw, titles + used_titles, travel=cat == "travel")
                 and not any(h.get("recent") for h in ledger_hits(kw, rows, today)))
 
+    conf = naver_topics() if naver is None else naver
     items = {c["id"]: c for t in (result or {}).get("topics", []) for c in t.get("items", []) if c.get("id")}
     ranked = [items[i] for i in (result or {}).get("top", []) if i in items]
     ranked += sorted((c for c in items.values() if c not in ranked), key=lambda c: -(c.get("score") or 0))
@@ -5385,7 +5428,7 @@ def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=(), hub=(
     }
     from_result = {"travel": [c for c in ranked if _is_travel(c)],
                    "evergreen": [],  # 상시는 상시 사전·검증 결과에서만
-                   "life": [c for c in ranked if c.get("topic") in LIFE_TOPICS and not _is_travel(c) and LIFE_RX.search(c.get("keyword", ""))],
+                   "life": [c for c in ranked if (c.get("topic") in LIFE_TOPICS or naver_topic_of(c, conf) in ("교육", "시험")) and not _is_travel(c) and LIFE_RX.search(c.get("keyword", ""))],
                    "issue": list(issues)}
     fallback["issue"] = []  # 보도가 확인된 이슈가 없으면 채우지 않고 '고르지 못함'
     hub_pool = {ch: eg_hub_pool([t for t in hub if (t.get("ch") or "naver") == ch], today) for ch, _ in MORNING_CHANNELS}
@@ -5394,18 +5437,23 @@ def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=(), hub=(
     for cat, chs in MORNING_SLOTS:
         cat_name = cat_names[cat]
         for ch in chs:
+            if cat == "travel" and ch == "naver" and not any(x["name"] == "여행" for x in conf.get("topics") or []):
+                continue  # 여행 칸은 주제에 있을 때만
             ch_name = ch_names[ch]
             pool = (hub_pool[ch] if cat == "evergreen" else []) + from_result[cat] + fallback[cat]
 
             def ok_c(c, cat=cat, ch=ch):
                 if ch == "wp" and not wp_topic_ok(c):
                     return False
+                if ch == "naver" and not naver_topic_of(c, conf):  # 네이버는 정한 주제만(호규상 12/28)
+                    return False
                 if cat == "issue":  # 이슈는 관점이 다른 글이라 예전 정보 글과는 겹쳐도 되고, 오늘 다른 편·7일 안 같은 대상만 피함(같은 이슈 되풀이는 rank_issues가 거름)
                     kw = c.get("keyword", "")
                     return norm(kw) not in used and norm(kw) not in dis and not already_written(kw, used_titles) and not any(h.get("recent") for h in ledger_hits(kw, rows, today))
                 return ok(c.get("keyword", ""), cat)
-            prev = {p["item"].get("topic") for p in picks if p["cat"] == "evergreen"} if cat == "evergreen" else set()
-            c = next((c for c in pool if ok_c(c) and c.get("topic") not in prev), None) \
+            kinds = lambda c: {c.get("topic"), naver_topic_of(c, conf)} - {None, ""}
+            prev = {k for p in picks if p["cat"] == "evergreen" for k in kinds(p["item"])} if cat == "evergreen" else set()
+            c = next((c for c in pool if ok_c(c) and not kinds(c) & prev), None) \
                 or next((c for c in pool if ok_c(c)), None)  # 상시 글은 서로 다른 분야 먼저
             if not c:
                 missing.append(f"{cat_name}·{ch_name}")
@@ -5553,6 +5601,7 @@ def run_morning(force=False):
         today_s = out["date"]
         idx = [r for r in WRITER.index()  # 오늘 아침에 먼저 쓴 6편은 다시 쓰는 대상이라 '이미 쓴 글'로 세지 않음
                if not (str(r.get("item_id") or "").startswith("am-") and (r.get("created_at") or "").startswith(today_s))]
+        naver_topics(refresh=True)
         iss, done = _repo_json(ISSUE_FILE), issue_done(idx, today_s)
         picks, missing = pick_morning(result, idx, overlap_rows(cfg), now.date(), egs,
                                       [p.get("title", "") for p in (cfg.get("_my_posts") or [])], cfg.get("dislikes", []), load_eg_hub(), rank_issues(iss.get("themes", []), done, now.date()))
@@ -5696,7 +5745,7 @@ def morning_loop():
             st = _morning_state()
             if (cfg.get("morning_drafts", False) and now >= due and now.hour < 23 and (st.get("date") != now.date().isoformat() or (st.get("rev") or 1) < MORNING_REV)
                     and i_lead(need_ai=True) and ai_ready(cfg)):
-                print("  → 아침 글 6편 시작 (네이버 4: 여행·상시 2·생활 정보 + 워드프레스 2: 상시·이슈 심층)")
+                print("  → 아침 글 시작 (네이버 3: 상시 2·생활 정보 + 워드프레스 2: 상시·이슈 심층)")
                 run_morning()
         except Exception:
             traceback.print_exc()

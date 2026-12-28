@@ -35,7 +35,7 @@ items = [it(0, "종부세 납부", 50, app.CIVIC_TOPIC, days_left=5, civic="종�
 top = app.pick_top(items)
 pos = {k: top.index(k) for k in top}
 say(top[0] == "k0", f"급한 공공 일정이 맨 앞: {top[0]}")
-say([k for k in top[1:4]] == ["k20", "k21", "k23"], f"중점 키워드가 점수(30~40점)가 낮아도 95점짜리보다 앞: {top[1:4]}")
+say([k for k in top[1:4]] == ["k23", "k20", "k21"], f"네이버 새 글 주제(연말정산)가 먼저, 그다음 중점 키워드가 점수(30~40점)가 낮아도 95점짜리보다 앞(호규상 12/28·12/3): {top[1:4]}")
 say("k22" not in top[:4], "같은 중점 분야(IT·가전·통신)는 최대 2개")
 print("✗ 중점 키워드 시험 실패" if fail else "✓ 중점 키워드 시험 모두 통과")
 sys.exit(1 if fail else 0)

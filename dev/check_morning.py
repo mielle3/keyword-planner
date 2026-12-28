@@ -1,6 +1,6 @@
 """아침 6편 시험(호규상 2026-12-09 "매일 아침 7:30분 지역 가볼만한 곳 및 여행 주제 관련 글 2개 상시 키워드 중 2개 + 경제/사회/혜택 분야 등 관련 2개
 합이 6개 글 제미나이 통해 자동 생성해둘 것. (1세트는 네이버 블로그용 + 나머지 1세트는 워드프레스용)").
-① 구성(호규상 2026-12-28 "아침 글 구성 바꾸기"): 상시 3 · 생활 정보 1 · 여행 1 · 이슈 심층 1 = 네이버 4 + 워드프레스 2 ② 이미 쓴 글·내 블로그 글·7일 안 같은 대상·방송 안내는 건너뜀 ③ 분석 글감이 없어도 6편
+① 구성(호규상 2026-12-28 "아침 글 구성 바꾸기"): 상시 3 · 생활 정보 1 · 여행 1 · 이슈 심층 1 → 같은 날 "여행은 쓰지 말자"로 여행 칸을 쉼 = 네이버 3 + 워드프레스 2, 네이버는 금리·세금·혜택·지원금·교육·시험만(data/naver_topics.json) ② 이미 쓴 글·내 블로그 글·7일 안 같은 대상·방송 안내는 건너뜀 ③ 분석 글감이 없어도 6편
 ④ 워드프레스 편만 style=wp로 넣음 ⑤ 설정 기본 켬·07:30.
 실행: python3 dev/check_morning.py"""
 import datetime, json, os, sys, tempfile
@@ -8,6 +8,7 @@ os.environ.setdefault("KEYWORD_PLANNER_DATA", tempfile.mkdtemp())
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import app  # noqa: E402
+app._repo_json = lambda n: json.loads((app.Path(app.__file__).parent / n).read_text(encoding="utf-8"))  # 이 폴더의 설정·목록으로 시험(저장소에 올라간 옛 판이 아니라)
 
 fail = 0
 def say(ok, msg):
@@ -16,7 +17,7 @@ def say(ok, msg):
     print(("✓ " if ok else "✗ ") + msg)
 
 today = datetime.date(2026, 12, 9)
-app.EVERGREEN = {"사회·정치": ["주민등록등본 인터넷 발급", "여권 재발급"], "요리·레시피": ["김치찌개 맛있게 끓이는법"], "건강·의학": ["혈압 정상 수치"], "자동차": ["자동차 검사 예약"], "비즈니스·경제": ["복리 계산"]}
+app.EVERGREEN = {"사회·정치": ["주민등록등본 인터넷 발급", "여권 재발급"], "요리·레시피": ["김치찌개 맛있게 끓이는법"], "건강·의학": ["혈압 정상 수치"], "자동차": ["자동차 검사 예약"], "비즈니스·경제": ["복리 계산", "대출 이자 계산", "월세 세액공제"], "교육·학문": ["검정고시 일정"], "문학·책": ["단편소설 추천"]}
 app.EG_TOPIC_OF = {app.norm(k): t for t, ks in app.EVERGREEN.items() for k in ks}
 egs = [("혈압 정상 수치", {})] + [(k, {}) for ks in app.EVERGREEN.values() for k in ks]
 res = {"topics": [{"name": "국내여행", "items": [{"id": "a", "keyword": "12월 국내여행", "topic": "국내여행", "score": 80},
@@ -34,21 +35,34 @@ got = [(p["cat"], p["channel"], p["keyword"]) for p in picks]
 for g in got:
     print("   ", *g)
 slots = sorted((p["cat"], p["channel"]) for p in picks)
-want = sorted([("travel", "naver"), ("evergreen", "naver"), ("evergreen", "naver"), ("evergreen", "wp"), ("life", "naver"), ("issue", "wp")])
-say(slots == want and not miss, f"네이버 4(여행·상시 2·생활 정보) + 워드프레스 2(상시·이슈 심층) = 6편(호규상 12/28): {slots}, 빈칸 {miss}")
+want = sorted([("evergreen", "naver"), ("evergreen", "naver"), ("evergreen", "wp"), ("life", "naver"), ("issue", "wp")])
+say(slots == want and not miss, f"네이버 3(상시 2·생활 정보) + 워드프레스 2(상시·이슈 심층)(호규상 12/28): {slots}, 빈칸 {miss}")
 wp = [p for p in picks if p["channel"] == "wp"]
 say(len(wp) == 2 and all(app.wp_topic_ok(p["item"]) for p in wp), f"워드프레스 2편은 전기·문학·책·경제·여행만: {[(p['keyword'], p['item'].get('topic')) for p in wp]}")
 say(not app.wp_topic_ok({"keyword": "태교 방법", "topic": "육아·결혼"}) and not app.wp_topic_ok({"keyword": "실업급여 신청", "topic": "사회·정치"})
     and app.wp_topic_ok({"keyword": "전기요금 누진제", "topic": ""}) and app.wp_topic_ok({"keyword": "12월 신간 소설", "topic": "문학·책"}), "워드프레스 주제 판정: 육아·사회 막음, 전기·문학 허용")
 kws = [p["keyword"] for p in picks]
-say(len(set(map(app.norm, kws))) == 6, "6편 키워드가 모두 다름")
+say(len(set(map(app.norm, kws))) == 5, "5편 키워드가 모두 다름")
+nv = [(p["keyword"], app.naver_topic_of(p["item"])) for p in picks if p["channel"] == "naver"]
+say(all(t for _, t in nv) and not any(app._is_travel({"keyword": k}) or "맛집" in k for k, _ in nv), f"네이버 편은 모두 여섯 주제 안·여행·맛집 0편: {nv}")
+nt = app.naver_topics()
+say([x["name"] for x in nt["topics"]] == ["금리", "세금", "혜택", "지원금", "교육", "시험"], "네이버 주제는 설정 한 곳(data/naver_topics.json)에 여섯 개(호규상 12/28)")
+T6 = lambda k: app.naver_topic_of({"keyword": k}, nt)
+no6 = [k for k in ("강릉 가볼만한곳", "성수 맛집", "대학로 연극", "임상시험 결과", "정시 퇴근", "청주대학교", "유치원 크리스마스 선물", "삼성전자 주가", "주민등록등본 발급") if T6(k)]
+yes6 = [k for k in ("주택담보대출 금리", "연말정산 환급", "에너지바우처 신청", "실업급여 조건", "국가장학금 신청", "자격증 시험 일정") if not T6(k)]
+say(not no6 and not yes6, f"여섯 주제 판정 · 잘못 넣은 것 {no6}, 못 넣은 것 {yes6}")
+wide = {**nt, "topics": nt["topics"] + [{"name": "여행"}]}
+pw, _ = app.pick_morning(res, idx, rows, today, egs, [], [], (), ISS, naver=wide)
+say([p["keyword"] for p in pw if p["cat"] == "travel"] == ["12월 국내여행"], "설정에 '여행' 한 줄을 더하면 여행 칸이 다시 켜짐(나중에 늘리기)")
+h = app.naver_first([{"keyword": "삼성전자 주가"}, {"keyword": "실업급여 조건"}, {"keyword": "아이유"}, {"keyword": "기준금리 동결"}])
+say([x["keyword"] for x in h] == ["실업급여 조건", "기준금리 동결", "삼성전자 주가", "아이유"], "오늘의 이슈는 여섯 주제를 앞에, 나머지 순서는 그대로")
 bad = [k for k in ("강릉 겨울 가볼만한곳", "청년도약계좌 신청", "여권 재발급", "12월 개봉 영화", "혈압 정상 수치", "삼성전자 주가 전망", "대출 한도 금리 비교") if k in kws]
 say(not bad, f"이미 쓴 글·7일 안 같은 대상·내 블로그 글·다른 분야·의료 주제·시황·고단가 중점 건너뜀: 걸린 것 {bad}")
-say("12월 국내여행" in kws and "에너지바우처 신청" in kws, "오늘 분석에 나온 여행·생활 정보 글감을 먼저 씀")
+say("12월 국내여행" not in kws and "에너지바우처 신청" in kws, "오늘 분석에 나온 생활 정보 글감을 먼저 쓰고 여행 글감은 쓰지 않음")
 eg = [p["item"].get("topic") for p in picks if p["cat"] == "evergreen"]
 say(len(set(eg)) == 3, f"상시 3편은 서로 다른 분야: {eg}")
 p2, m2 = app.pick_morning({}, [], [], today, egs, [], [], (), ISS)
-say(len(p2) == 6 and not m2, f"분석 기록이 없어도 6편(여행은 지역 돌려 쓰기, 생활 정보는 생활 제도 일정): {[p['keyword'] for p in p2]}")
+say(len(p2) == 5 and not m2, f"분석 기록이 없어도 5편(생활 정보는 생활 제도 일정): {[p['keyword'] for p in p2]}")
 sv = app.EVERGREEN; app.EVERGREEN = {}
 seq = []
 for n in range(20):
@@ -77,16 +91,19 @@ say(not [p["keyword"] for p in p3 if app.already_written(p["keyword"], T, travel
 say(all(not any(w in p["keyword"] for w in app.MORNING_BAN) for p in p3) and "생활 법률" not in [p["keyword"] for p in app.pick_morning({}, [], [], today, [], [], [])[0]], "법률 주제(생활 법률 등)는 고르지 않음")
 # 상시 2편 = 허브 지속형 지식 주제 목록(호규상 12/15·12/21 "매일 2개씩 그런 주제를 섞도록 할 것")
 hub = [{"id": "E9001", "cat": "절기·세시풍속", "title": "정월대보름 풍속", "kw": "정월대보름", "season": "02-15", "score": 100},
-       {"id": "E9002", "cat": "한국어·어원", "title": "결재 결제 차이", "kw": "결재 결제", "season": "", "score": 100, "outline": ["뜻", "예문"], "src": ["국립국어원"]},
-       {"id": "E9003", "cat": "한국어·어원", "title": "띄어쓰기 원칙", "kw": "띄어쓰기 원칙", "season": "", "score": 99},
+       {"id": "E9002", "cat": "세금 원리", "focus": "세금", "title": "누진세 원리", "kw": "누진세", "season": "", "score": 100, "outline": ["뜻", "예문"], "src": ["국립국어원"]},
+       {"id": "E9003", "cat": "세금 원리", "focus": "세금", "title": "과세표준", "kw": "과세표준", "season": "", "score": 99},
        {"id": "E9004", "cat": "제도 상식", "title": "기본권 종류", "kw": "기본권 종류", "season": "", "score": 98},
+       {"id": "E9007", "cat": "제도 상식", "focus": "혜택·지원금", "title": "차상위계층", "kw": "차상위계층", "season": "", "score": 97},
        {"id": "E9005", "cat": "과학", "title": "블랙홀", "kw": "블랙홀", "season": "", "score": 100, "ch": "wp"},
        {"id": "E9006", "cat": "경제", "title": "죄수의 딜레마", "kw": "죄수의 딜레마", "season": "", "score": 91, "ch": "wp"}]
 ph, _ = app.pick_morning({}, [], [], today, egs, [], [], hub, ISS)
 egk = [p["keyword"] for p in ph if p["cat"] == "evergreen" and p["channel"] == "naver"]
 say([p["keyword"] for p in ph if p["cat"] == "evergreen" and p["channel"] == "wp"] == ["죄수의 딜레마"], "워드프레스 상시 1편은 허브 워드프레스 목록에서 경제·문학 분야만(과학은 건너뜀)")
-say(egk == ["결재 결제", "기본권 종류"], f"상시 2편은 허브 목록 점수 순·서로 다른 분야·철 지난 절기(정월대보름) 건너뜀: {egk}")
+say(egk == ["누진세", "차상위계층"], f"상시 2편은 목록 점수 순·서로 다른 주제·여섯 주제 밖(정월대보름·기본권) 건너뜀: {egk}")
 say("E9002" in app.eg_hub_note(hub[1]) and "국립국어원" in app.eg_hub_note(hub[1]), "작가 안내에 허브 주제 번호·소제목·출처를 붙임")
+fo = [t for t in app.load_eg_hub() if t["ch"] == "naver" and app.naver_topic_of({"keyword": t["kw"], "eg_hub": t}, nt)]
+say(len(fo) == 178, f"네이버 상시 후보는 naver-blog 주제목록 178개만: {len(fo)}개")
 say(len(app.load_eg_hub()) > 1000, f"저장소 사본 data/evergreen_*.json을 읽음: {len(app.load_eg_hub())}개")
 say(any(t["ch"] == "wp" for t in app.load_eg_hub()) and all(t["cat"] in app.EG_WP_CATS for t in app.load_eg_hub() if t["ch"] == "wp"), "워드프레스 상시 목록은 경제·금융·세금·창업·문학만")
 # 이슈 심층(호규상 12/28 "시류의 주요한 이슈에 대해서 다른 관점에서 글을 써보거나 심도깊게 글을 쓰는 것은 찬성")
@@ -116,12 +133,12 @@ app.cfg_with_posts = lambda: {**app.load_config(), "_my_posts": []}
 app.overlap_rows = lambda cfg: []
 app.load_eg_check = lambda: {"results": {}}
 out = app.run_morning()
-say(len(q) == 6 and all(a for _, a in q), f"run_morning이 자동 작업 6개를 넣음: {len(q)}개")
-say(sorted(i.get("style") or "" for i, _ in q) == ["", "", "", "", "wp", "wp"], "워드프레스 2편만 style=wp(네이버 4편은 글 종류 자동)")
+say(len(q) == 5 and all(a for _, a in q), f"run_morning이 자동 작업 5개를 넣음: {len(q)}개")
+say(sorted(i.get("style") or "" for i, _ in q) == ["", "", "", "wp", "wp"], "워드프레스 2편만 style=wp(네이버 3편은 글 종류 자동)")
 iq = [i for i, _ in q if i["id"].startswith("am-issue-")]
 say(len(iq) == 1 and "반론과 한계" in iq[0]["user_note"] and "관점의 실마리" in iq[0]["user_note"] and out.get("issues", {}).get("기준금리 전망") == out["date"], "이슈 글에 심층 글 지침·관점을 붙이고 쓴 날을 기록")
 say(all(i["user_note"].startswith("[아침 자동 · ") for i, _ in q), "작가에게 분야·채널 안내를 붙임")
-say(len(out.get("picks") or []) == 6 and json.loads(app.MORNING_PATH.read_text(encoding="utf-8")).get("picks"), "morning.json에 고른 6편 기록")
+say(len(out.get("picks") or []) == 5 and json.loads(app.MORNING_PATH.read_text(encoding="utf-8")).get("picks"), "morning.json에 고른 5편 기록")
 # 오늘 이미 돈(옛 판) 아침 글은 이 판으로 한 번 더(호규상 12/10 "글 다시 작성해 6개") — 오늘 아침 6편은 '이미 쓴 글'로 세지 않음
 st = json.loads(app.MORNING_PATH.read_text(encoding="utf-8"))
 say(st.get("rev") == app.MORNING_REV >= 2, f"아침 기록에 고르는 법 판(rev {st.get('rev')}) — 옛 판 기록(rev 없음)이면 그날 한 번 더 돎")
