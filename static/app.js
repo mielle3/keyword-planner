@@ -807,7 +807,7 @@ function renderAuto() {
     const ml = au.morning_last || {};
     $("#morningInfo").innerHTML = au.morning_running ? "아침 글을 고르고 쓰는 중이에요…" : ml.date
       ? `최근 실행: ${esc(ml.date)} ${esc(ml.at || "")} · ${ml.picks ? (ml.picks.length ? ml.picks.map(p => `${esc(p.channel === "wp" ? "워드프레스" : "네이버")}${p.cat === "evergreen" ? " 상시" : ""} <b>${esc(p.keyword)}</b>`).join(" · ") : "고른 글 없음") : `상시 <b>${esc(ml.evergreen || "없음")}</b> · 오늘 <b>${esc(ml.today || "없음")}</b>`}${(ml.errors || []).length ? " · " + esc(ml.errors.join(", ")) : ""}`
-      : "네이버 3편(상시 2 · 생활 정보 1)과 워드프레스 2편(상시 1 · 이슈 심층 1)을 써요. 네이버 글은 금리 · 세금 · 혜택 · 지원금 · 교육 · 시험만 골라요. 상시는 상식·지식 주제 목록에서, 이슈 심층은 최근 이틀 여러 언론사가 다룬 이슈 하나를 골라 다른 관점에서 깊이 써요. 글은 설정의 AI 자동 작성(Antigravity · Gemini)으로 쓰고, 이미 쓴 글·내 블로그 글·최근 7일 같은 대상은 건너뛰어요. 그 시각에 PC가 꺼져 있으면 켜진 뒤 그날 한 번 실행해요.";
+      : "네이버 3편(상시 2 · 생활 정보 1)과 워드프레스 2편(상시 1 · 이슈 심층 1)을 써요. 네이버 상시 글은 떠나셈 · 배우셈 · 장사하셈 · 북앤스터디를 돌아가며 고르고, 글 끝에 그 홈페이지 관련 쪽 링크를 하나 넣어요. 상시는 상식·지식 주제 목록에서, 이슈 심층은 최근 이틀 여러 언론사가 다룬 이슈 하나를 골라 다른 관점에서 깊이 써요. 글은 설정의 AI 자동 작성(Antigravity · Gemini)으로 쓰고, 이미 쓴 글·내 블로그 글·최근 7일 같은 대상은 건너뛰어요. 그 시각에 PC가 꺼져 있으면 켜진 뒤 그날 한 번 실행해요.";
   }
   if (document.activeElement !== $("#blogId")) $("#blogId").value = le.blog_id || "";
   $("#blogInfo").textContent = le.error ? le.error : le.posts != null ? `최근 글 ${le.posts}개를 읽었어요` : (le.blog_id ? "아직 안 읽음" : "");
@@ -1490,7 +1490,7 @@ function bodyPart(md) {
     for (let i = 0; i < ls.length && seen < 4; i++) { const x = ls[i].trim(); if (!x) continue; seen++;
       if (/^확인 (일자|시각)\s*[:：]/.test(x) || (x.length <= 30 && /^[^.!?:：#\[\]|>]+ · [^.!?:：#\[\]|>]+$/.test(x))) ls[i] = null; }
     t = ls.filter(x => x !== null).join("\n").replace(/\n{3,}/g, "\n\n"); }
-  const e = t.search(/\n(?:-{3,}\s*\n+\s*)?■\s*(?:네이버 블로그|참고한|떠나셈 안내|Gemini 이미지|사진 확인|스틸컷 목록|사진 목록|관련 기사)/);
+  const e = t.search(/\n(?:-{3,}\s*\n+\s*)?■\s*(?:네이버 블로그|참고한|떠나셈 안내|함께 볼 곳|Gemini 이미지|사진 확인|스틸컷 목록|사진 목록|관련 기사)/);
   let b = (e >= 0 ? t.slice(0, e) : t).trim();
   // 예전 초안에도 AI 이미지 안내 한 줄을 붙여 복사
   if (!/AI로 (만든|생성)/.test(b) && /\[📸|Gemini 이미지 프롬프트/.test(md || "")) b = b.replace(/\n-{3,}\s*$/, "").trim() + "\n\n※ 본문 이미지 중 일부는 AI로 만든 이미지로, 실제 모습과 다를 수 있습니다.";
@@ -1710,6 +1710,7 @@ function promptCardsHTML(md, state, wait) {
 }
 const DDU_TEXT = "■ 떠나셈 안내\n떠나셈(ddunasem.com)은 전국 관광지·축제·전시·공연·맛집을 공공 자료로 모아 보여 주고, 장소마다 역사와 유래를 공식 자료 출처와 함께 싣는 여행 홈페이지입니다. 고른 장소로 여행 코스를 짜고 일정표를 인쇄할 수도 있습니다.\n- 떠나셈 홈: https://ddunasem.com\n- 명소 이야기: https://ddunasem.com/pick/\n- 여행 코스 추천: https://ddunasem.com/course/\n- 맛집 찾기: https://ddunasem.com/#outing=food";  // writer.DDU_BLOCK과 같은 글(check_wp_html이 대조) · 예전 워드프레스 초안에도 말미에 붙임
 function dduPart(md) { const m = (md || "").match(/■\s*떠나셈 안내[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 떠나셈 안내\n" + m[1].trim()) : ""; }  // 초안에 저장된 떠나셈 안내(국내 여행·맛집 · 허브 12/2)
+function sitePart(md) { const m = (md || "").match(/■\s*함께 볼 곳[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 함께 볼 곳\n" + m[1].trim()) : ""; }  // 홈페이지 관련 쪽 링크 1개(writer.add_site_link · 호규상 12/28)
 function refsPart(md) { const m = (md || "").match(/■\s*참고한 공식 자료[^\n]*\n([\s\S]*?)(?=\n\s*(?:-{3,}|■)|$)/); return m ? ("■ 참고한 공식 자료\n" + m[1].trim()) : ""; }
 function tagsPart(md) { const m = (md || "").match(/■\s*네이버 블로그[^\n]*\n+([^\n]+)/); return m ? m[1].trim() : ""; }
 // 상식·지식·상시 주제로 쓴 아침 글은 '상시'라고 표시(호규상 2026-12-28 "상시는 상시라고 표시할 것") — 아침 글 번호 am-evergreen-…(app.py run_morning)
@@ -1781,7 +1782,7 @@ function renderDrafts() {
   $("#dvCopyBody").onclick = () => cp(d.text);
   if ($("#dvCopyBody2")) $("#dvCopyBody2").onclick = () => { $(".dv-more").open = false; cp(d.text); };
   $("#dvCopyAll").onclick = () => copy(d.text);
-  $("#dvCopyPlain").onclick = () => copy(bodyPart(d.text).replace(/\*\*(.+?)\*\*/g, "$1").replace(/^>\s?/gm, "") + (refsPart(d.text) ? "\n\n" + refsPart(d.text) : "") + (dduPart(d.text) ? "\n\n" + dduPart(d.text) : "") + "\n\n" + tagsPart(d.text));
+  $("#dvCopyPlain").onclick = () => copy(bodyPart(d.text).replace(/\*\*(.+?)\*\*/g, "$1").replace(/^>\s?/gm, "") + (refsPart(d.text) ? "\n\n" + refsPart(d.text) : "") + (sitePart(d.text) ? "\n\n" + sitePart(d.text) : "") + (dduPart(d.text) ? "\n\n" + dduPart(d.text) : "") + "\n\n" + tagsPart(d.text));
   $("#dvDelete").onclick = async () => { if (!confirm("이 초안을 삭제할까요?")) return; DRAFTS = await api("/api/drafts/" + d.id, { action: "delete" }); DRAFT = null; await loadDrafts(); toast("삭제했어요"); };
   $("#dvRevise").onclick = () => { $("#dvReviseBox").hidden = false; $("#dvReviseText").focus(); };
   $("#dvReviseCancel").onclick = () => { $("#dvReviseBox").hidden = true; };
@@ -2561,6 +2562,7 @@ const DDU_RE = /국내\s?여행|여행지|여행 코스|여행코스|가볼만�
 const DDU_ABROAD_RE = /해외|세계\s?여행|일본|도쿄|오사카|후쿠오카|교토|대만|타이베이|중국|홍콩|마카오|베트남|다낭|나트랑|태국|방콕|푸켓|필리핀|세부|괌|사이판|하와이|미국|뉴욕|유럽|파리|런던|로마|스페인|호주|싱가포르|발리|몽골/;
 function isTravelPost(md) {
   const t = String(md || "");
+  if (sitePart(t)) return false;   // 홈페이지 링크 1개가 이미 있는 글(writer.is_ddu_post와 같음)
   const kw = (t.match(/메인 키워드\s*[:：]\s*([^\n]+)/) || [])[1] || "";
   const title = (t.match(/^#\s+(.+)$/m) || [])[1] || "";
   const titles = ((t.match(/추천 제목[^\n]*\n((?:\s*\d\.[^\n]*\n?){1,3})/) || [])[1] || "");
@@ -2645,6 +2647,11 @@ function smartHtml(md) {
   // 참고한 공식 자료: 본문과 다른 칸이라 위·아래에 가는 구분선
   var RULE = () => P("─".repeat(28), 13, "color:#c9d3df;letter-spacing:-1px");
   if (refs) out.push(P("<br>"), RULE(), ...refs.split("\n").map((l, k) => P(inl(l), FS.small, k === 0 ? "font-weight:bold" : "")), RULE());
+  if (sitePart(md)) {  // 홈페이지 관련 쪽 링크 1개
+    if (!/─{10,}/.test(out[out.length - 1] || "")) out.push(RULE());
+    sitePart(md).split("\n").forEach((l, k) => { const m = l.match(/^- (.+?):\s*(https?:\/\/\S+)$/);
+      out.push(m ? P(`<a href="${esc(encodeURI(m[2]))}" style="color:#184f84">${esc(m[1])}</a> <span style="color:#666">${esc(m[2])}</span>`) : k ? P(esc(l)) : P(esc(l.replace("■ ", "")), FS.body, "font-weight:bold;color:#1d2433")); });
+  }
   // 여행·국내 나들이 글이면: 참고 자료 아래 구분선 + 내 홈페이지(떠나셈) 소개 한두 줄 + 링크 (설정 → 내 홈페이지 연계 값 사용)
   if (dduPart(md) || isTravelPost(md)) {  // 초안에 저장된 떠나셈 안내가 있으면 그 글로(두 번 붙지 않게), 없으면 예전처럼 붙임
     const st = (STATE && STATE.site) || {};
@@ -2667,7 +2674,7 @@ function smartHtml(md) {
 }
 async function copySmart(md) {
   const html = smartHtml(md);
-  const plain = bodyPart(md).replace(/\*\*(.+?)\*\*/g, "$1").replace(/^>\s?/gm, "") + (refsPart(md) ? "\n\n" + refsPart(md) : "") + (dduPart(md) ? "\n\n" + dduPart(md) : "") + "\n\n" + tagsPart(md);
+  const plain = bodyPart(md).replace(/\*\*(.+?)\*\*/g, "$1").replace(/^>\s?/gm, "") + (refsPart(md) ? "\n\n" + refsPart(md) : "") + (sitePart(md) ? "\n\n" + sitePart(md) : "") + (dduPart(md) ? "\n\n" + dduPart(md) : "") + "\n\n" + tagsPart(md);
   // 복사 경로를 기록: A = 클립보드 API(만든 HTML 그대로), B = 대체 경로(브라우저가 서식을 다시 적음 → 결과가 다를 수 있음)
   let path = "A", ok = true;
   try {

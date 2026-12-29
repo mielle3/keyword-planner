@@ -946,7 +946,7 @@ class Store:
 
     def add(self, rec, text):
         self.drafts_dir.mkdir(parents=True, exist_ok=True)
-        text = add_ddu(snap_frames(text, rec), rec)  # 그림 틀 문장·떠나셈 안내는 저장 한 곳에서(허브 2026-12-01·12-02)
+        text = add_ddu(add_site_link(snap_frames(text, rec), rec), rec)  # 그림 틀 문장·떠나셈 안내는 저장 한 곳에서(허브 2026-12-01·12-02)
         (self.drafts_dir / f"{rec['id']}.md").write_text(text, encoding="utf-8")
         idx = [r for r in self.index() if r["id"] != rec["id"]]
         idx.insert(0, rec)
@@ -966,7 +966,7 @@ class Store:
         if not rec:
             return None
         if text is not None:
-            text = add_ddu(snap_frames(text, rec), rec)  # 그림 틀 문장·떠나셈 안내는 저장 한 곳에서(허브 2026-12-01·12-02)
+            text = add_ddu(add_site_link(snap_frames(text, rec), rec), rec)  # 그림 틀 문장·떠나셈 안내는 저장 한 곳에서(허브 2026-12-01·12-02)
             (self.drafts_dir / f"{did}.md").write_text(text, encoding="utf-8")
             rec["title"] = parse_title(text) or rec.get("title")
             rec["chars"] = body_chars(text)
@@ -999,7 +999,7 @@ class Store:
             (self.drafts_dir / f"{did}.v{n}.md").write_text(cur.read_text(encoding="utf-8"), encoding="utf-8")
             rec["versions"] = n
         _r = {**rec, **{k: v for k, v in meta.items() if v is not None}}
-        text = add_ddu(snap_frames(text, _r), _r)  # 그림 틀 문장·떠나셈 안내는 저장 한 곳에서(허브 2026-12-01·12-02)
+        text = add_ddu(add_site_link(snap_frames(text, _r), _r), _r)  # 그림 틀 문장·떠나셈 안내는 저장 한 곳에서(허브 2026-12-01·12-02)
         cur.write_text(text, encoding="utf-8")
         rec.update({k: v for k, v in meta.items() if v is not None})
         rec["title"] = parse_title(text) or rec.get("title")
@@ -2097,6 +2097,8 @@ def save_draft(store, cfg, item, saved, text, provider, model, web, sources=None
            "check": issue_check(check_draft(text, style or pick_style(item)), text, item.get("id")), **({"img_format": item["img_format"]} if item.get("img_format") in IMG_FORMATS else {}), **({"lead_style": item["lead_style"]} if item.get("lead_style") in LEAD_STYLES else {"lead_style": "map"} if _auto_map_lead(item, text) else {})}
     if item.get("event"):
         rec["event"] = True
+    if item.get("site_link"):
+        rec["site_link"] = item["site_link"]
     if isinstance(item.get("index_topic"), dict) and item["index_topic"].get("id"):
         rec["index_id"] = item["index_topic"]["id"]
         if item["index_topic"].get("ids"):  # 요청문 하나에 글감 여러 개(예: 사전 3곳 올해의 단어)
@@ -4030,6 +4032,8 @@ DDU_BLOCK = (DDU_HEAD + "\n떠나셈(ddunasem.com)은 전국 관광지·축제·
 def is_ddu_post(text, rec=None):
     """국내 여행·맛집 글인가(글이 무엇에 관한 것인지 — 메인 키워드·제목·추천 제목·초안 키워드·분야로만, 해외 제외)."""
     t = text or ""
+    if SITE_HEAD in t:  # 홈페이지 링크 1개가 이미 있는 글
+        return False
     kw = (re.search(r"메인 키워드\s*[:：]\s*([^\n]+)", t) or [None, ""])[1]
     title = (re.search(r"(?m)^#\s+(.+)$", t) or [None, ""])[1]
     titles = (re.search(r"추천 제목[^\n]*\n((?:\s*\d\.[^\n]*\n?){1,3})", t) or [None, ""])[1]
@@ -4045,6 +4049,23 @@ def add_ddu(text, rec=None):
     wp = (rec or {}).get("style") == "wp"  # 워드프레스 글은 주제와 상관없이 늘 말미에(호규상 2026-12-22 "워드프레스 글에도 항상 말미에 떠나셈 간접홍보를 할 것")
     if DDU_HEAD in t or (rec or {}).get("visit") or not (wp or is_ddu_post(t, rec)):
         return t
+    return _tail_block(t, DDU_BLOCK)
+
+
+# 홈페이지 관련 쪽 링크 1개(아침 네이버 글 · 호규상 2026-12-28 "내 홈페이지 떠나셈, 배우셈, 장사하셈, 북앤스터디를 살리는 컨텐츠 위주로 가자"): 고르는 곳은 app.py naver_site_link, 넣는 곳은 여기 한 곳.
+SITE_HEAD = "■ 함께 볼 곳"
+
+
+def add_site_link(text, rec=None):
+    """초안 기록에 site_link가 있으면 참고 자료 아래에 링크 하나. 이 칸이 있는 글에는 떠나셈 안내(링크 4개)를 붙이지 않음(is_ddu_post)."""
+    t, s = text or "", (rec or {}).get("site_link") or {}
+    if not s.get("url") or SITE_HEAD in t:
+        return t
+    return _tail_block(t, f"{SITE_HEAD}\n{s['site']}({s['host']})에서 이 글과 이어지는 내용을 볼 수 있습니다.\n- {s['title']}: {s['url']}")
+
+
+def _tail_block(t, block):
+    """참고 자료 칸 바로 아래(없으면 그림 지시문·태그 앞)에 한 칸을 넣음."""
     m = re.search(r"■\s*참고한 공식 자료[^\n]*\n", t)
     if m:
         e = re.search(r"\n\s*(?:-{3,}\s*\n|■)", t[m.end():])
@@ -4052,7 +4073,7 @@ def add_ddu(text, rec=None):
     else:
         e = re.search(r"\n\s*(?:-{3,}\s*\n\s*)?■\s*(?:Gemini 이미지 프롬프트|이미지 생성 가이드|네이버 블로그)", t)
         at = e.start() if e else len(t)
-    return t[:at].rstrip() + "\n\n" + DDU_BLOCK + "\n\n" + t[at:].lstrip("\n")
+    return t[:at].rstrip() + "\n\n" + block + "\n\n" + t[at:].lstrip("\n")
 
 
 _V286_NOSPEC_RX = re.compile(r"[ \t]*Never draw color codes, hex values, font names, typography specs, swatches, style guides or design notes as visible text; they are instructions, not content\.")
