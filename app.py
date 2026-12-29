@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-358"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-359"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -3966,7 +3966,7 @@ def app_state():
                      "windows": os.name == "nt", "hours": cfg.get("auto_refresh_hours", 4),
                      "drafts_per_day": cfg.get("auto_draft_per_day", 0),
                      "morning": bool(cfg.get("morning_drafts", False)), "morning_time": cfg.get("morning_time", "07:30"),
-                     "morning_last": MORNING["last"] or _morning_state(), "morning_running": MORNING["running"]},
+                     "morning_last": {k: ({i: {x: j.get(x) for x in ("state", "error", "tries")} for i, j in v.items()} if k == "jobs" else v) for k, v in (MORNING["last"] or _morning_state()).items() if k != "volumes"}, "morning_running": MORNING["running"]},
             "learn": {"blog_id": cfg.get("blog_id", ""), "dislikes": cfg.get("dislikes", [])[-30:],
                       "posts": len(_myblog_cache["posts"]) if _myblog_cache["id"] else None, "error": _myblog_cache["error"]},
             "ai": {"provider": cfg.get("ai_provider", "antigravity"), "agy_path": cfg.get("agy_path", ""), "agy_model": cfg.get("agy_model", ""),
@@ -5055,9 +5055,12 @@ def cancel_draft(job=None):
                 _writer.CANCEL.set()
                 hit = True
         before = len(DRAFT_Q["queue"])
+        gone = [q["item"].get("id") for q in DRAFT_Q["queue"] if job is None or q["job"] == job]
         DRAFT_Q["queue"] = [q for q in DRAFT_Q["queue"] if job is not None and q["job"] != job]
         removed = before - len(DRAFT_Q["queue"])
-        return hit or removed > 0
+    for i in gone:
+        morning_mark(i, "cancelled")
+    return hit or removed > 0
 
 
 def draft_status():
@@ -5087,6 +5090,8 @@ def draft_worker():
                 elif cur:
                     DRAFT_Q["events"] = (DRAFT_Q["events"] + [{"job": cur["job"], "keyword": cur["keyword"], "auto": cur["auto"], "ok": False,
                                                                 "error": "초안을 쓰다 멈췄어요 · 다시 눌러 주세요", "at": datetime.now(KST).isoformat(timespec="seconds")}])[-30:]
+            if cur:
+                morning_mark(cur["item"].get("id"), "failed", "쓰다 멈춤")
             print(f"[{datetime.now(KST):%H:%M}] 글 쓰는 일꾼이 오류로 멈춰 다시 켬")
             time.sleep(3)
 
@@ -5190,6 +5195,7 @@ def _draft_worker_loop():
             except Exception as e:
                 traceback.print_exc()
                 ev.update(ok=False, error=f"초안을 쓰지 못했어요: {e}")
+            morning_mark(ev.get("item_id"), "done" if ev.get("ok") else "cancelled" if ev.get("cancelled") else "failed", ev.get("error", ""))
             with _dq_lock:
                 DRAFT_Q["current"] = None
                 DRAFT_Q["events"] = (DRAFT_Q["events"] + [ev])[-30:]
@@ -5268,6 +5274,65 @@ def _morning_state():
         return json.loads(MORNING_PATH.read_text(encoding="utf-8"))
     except Exception:
         return {}
+
+
+# 고른 글감은 다 쓸 때까지 morning.json의 jobs에 남김(호규상 12/30 "왜 플래너 아무 글도 안 올라와 있니?").
+# 전에는 고르는 순간 '오늘 끝'으로 적고 쓸 목록은 메모리에만 둬서, 쓰는 도중 PC·프로그램이 꺼지거나 AI가 실패하면 그날 글이 말없이 사라졌음.
+MORNING_TRIES = 4        # 한 편을 다시 써 보는 횟수(처음 포함)
+MORNING_WAIT = 20 * 60   # AI가 실패한 글은 20분 뒤 다시
+_morning_lock = threading.RLock()
+
+
+def morning_save(st):
+    with _morning_lock:
+        MORNING["last"] = st
+        try:
+            tmp = MORNING_PATH.with_suffix(".tmp")
+            tmp.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(MORNING_PATH)
+        except Exception:
+            traceback.print_exc()
+
+
+def morning_mark(item_id, state, error=""):
+    """아침 글 한 편의 결과: done(다 씀) · cancelled(호규상이 취소) · failed(까닭을 남기고 20분 뒤 다시)."""
+    if not str(item_id or "").startswith("am-"):
+        return
+    with _morning_lock:
+        st = _morning_state()
+        j = (st.get("jobs") or {}).get(item_id)
+        if j and j["state"] != "done":  # 다 쓴 글을 나중에 고치다 실패한 것은 상관없음
+            j.update(state=state, error=str(error)[:200], at=time.time())
+            morning_save(st)
+
+
+def morning_resume(today_s):
+    """오늘 고른 글 중 아직 못 쓴 것을 다시 줄 세움(껐다 켠 뒤, AI가 실패한 뒤). 돌려줌: 다시 넣은 키워드."""
+    with _dq_lock:
+        busy = {j["item"].get("id") for j in ([DRAFT_Q["current"]] if DRAFT_Q["current"] else []) + DRAFT_Q["queue"]}
+    with _morning_lock:
+        st, again = _morning_state(), []
+        if st.get("date") != today_s:
+            return again
+        if st.get("host", HOST) != HOST:  # 다른 PC가 맡은 아침 글: 그 PC가 켜져 있으면 두고, 꺼졌으면 이 PC가 이어받음
+            if st["host"] in other_hosts() or not i_lead(need_ai=True):
+                return again
+            st["host"] = HOST
+        have = {r.get("item_id") for r in WRITER.index()}
+        for i, j in (st.get("jobs") or {}).items():
+            if i in busy or j["state"] in ("done", "cancelled"):
+                continue
+            if i in have:
+                j.update(state="done", error="")
+            elif j["tries"] < MORNING_TRIES and (j["state"] == "wait" or time.time() - j.get("at", 0) >= MORNING_WAIT):
+                j.update(state="wait", tries=j["tries"] + 1)
+                again.append(j["item"])
+            else:
+                continue
+            morning_save(st)
+    for item in again:
+        enqueue_draft(dict(item), auto=True)
+    return [x["keyword"] for x in again]
 
 
 def pick_evergreen_topic(cfg):
@@ -5687,6 +5752,7 @@ def run_morning(force=False):
         picks, missing = pick_morning(result, idx, overlap_rows(cfg), now.date(), egs,
                                       [p.get("title", "") for p in (cfg.get("_my_posts") or [])], cfg.get("dislikes", []), hub, rank_issues(iss.get("themes", []), done, now.date()), sites=sites, site_last=last, volumes=vols)
         stamp = int(time.time())
+        jobs, out["host"] = out.setdefault("jobs", {}), HOST
         for n, p in enumerate(picks):
             c = p["item"]
             item = {**{k: c[k] for k in ("topic", "brief", "metrics", "src", "kind", "score", "intent", "event") if k in c},
@@ -5699,20 +5765,27 @@ def run_morning(force=False):
             item.setdefault("brief", {}); item.setdefault("metrics", {}); item.setdefault("src", {})
             if p["channel"] == "wp":
                 item["style"] = "wp"
-            enqueue_draft(item, auto=True)
-            out["picks"].append({k: p[k] for k in ("cat", "cat_name", "channel", "channel_name", "keyword")})
+            jobs[item["id"]] = {"item": item, "state": "wait", "tries": 1, "error": "", "at": time.time()}
+            out["picks"].append({"id": item["id"], **{k: p[k] for k in ("cat", "cat_name", "channel", "channel_name", "keyword")}})
         out["sites"] = {**last, **{p["site_link"]["site"]: f"{today_s}.{n}" for n, p in enumerate(picks) if p["cat"] == "evergreen" and p.get("site_link")}}
         out["issues"] = {**done, **{p["keyword"]: today_s for p in picks if p["cat"] == "issue"}}
         if missing:
             out["errors"].append("고르지 못함: " + ", ".join(missing))
+        morning_save(out)  # 줄 세우기 전에 먼저 남김(쓰다가 꺼져도 이어 쓰게)
+        for j in jobs.values():
+            enqueue_draft(dict(j["item"]), auto=True)
         return out
+    except Exception as e:  # 고르다 오류: 까닭을 남기고 하루 세 번까지 다시(전에는 오류가 나도 '오늘 끝'으로 적혔음)
+        old = _morning_state()
+        n = (old.get("crash") or 0) + 1 if old.get("date") == out["date"] else 1
+        out["jobs"], out["picks"], out["crash"] = {}, [], n
+        out["errors"].append(f"글감을 고르다 오류: {type(e).__name__}: {e}"[:200])
+        morning_save(out)
+        raise
     finally:
         MORNING["running"] = False
-        MORNING["last"] = out
-        try:
-            MORNING_PATH.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
-        except Exception:
-            pass
+        if MORNING["last"].get("at") != out["at"] or MORNING["last"].get("date") != out["date"]:
+            morning_save(out)
 
 
 # ---------- 연예 소식: 매일 07:00 한 번(호규상 2026-12-22 "네이트온, 네이버 등 모든 뉴스에서 연애뉴스를 빠르게 캐치해서", "플래너가 그런 것을 하도록 설정할 것", "매 순간 못하니 오전 7시에 한 번 할 것") ----------
@@ -5827,10 +5900,14 @@ def morning_loop():
             hh, mm = (cfg.get("morning_time") or "07:30").split(":")
             due = now.replace(hour=int(hh), minute=int(mm), second=0, microsecond=0)
             st = _morning_state()
-            if (cfg.get("morning_drafts", False) and now >= due and now.hour < 23 and (st.get("date") != now.date().isoformat() or (st.get("rev") or 1) < MORNING_REV)
+            if (cfg.get("morning_drafts", False) and now >= due and now.hour < 23 and (st.get("date") != now.date().isoformat() or (st.get("rev") or 1) < MORNING_REV or 0 < (st.get("crash") or 0) < 3)
                     and i_lead(need_ai=True) and ai_ready(cfg)):
                 print("  → 아침 글 시작 (네이버 3: 상시 2·생활 정보 + 워드프레스 2: 상시·이슈 심층)")
                 run_morning()
+            elif cfg.get("morning_drafts", False) and st.get("jobs") and now.hour < 23 and ai_ready(cfg):
+                again = morning_resume(now.date().isoformat())
+                if again:
+                    print(f"  → 못 쓴 아침 글 이어 쓰기: {', '.join(again)}")
         except Exception:
             traceback.print_exc()
         time.sleep(60)

@@ -805,8 +805,9 @@ function renderAuto() {
     $("#morningOn").checked = au.morning !== false;
     if (document.activeElement !== $("#morningTime")) $("#morningTime").value = au.morning_time || "07:30";
     const ml = au.morning_last || {};
+    const mjob = id => { const j = (ml.jobs || {})[id]; return !j ? "" : j.state === "done" ? " (다 씀)" : j.state === "cancelled" ? " (취소)" : j.state === "failed" ? ` (${j.tries >= 4 ? "못 씀" : "20분 뒤 다시"}: ${esc(j.error || "오류")})` : " (쓰는 중)"; };
     $("#morningInfo").innerHTML = au.morning_running ? "아침 글을 고르고 쓰는 중이에요…" : ml.date
-      ? `최근 실행: ${esc(ml.date)} ${esc(ml.at || "")} · ${ml.picks ? (ml.picks.length ? ml.picks.map(p => `${esc(p.channel === "wp" ? "워드프레스" : "네이버")}${p.cat === "evergreen" ? " 상시" : ""} <b>${esc(p.keyword)}</b>`).join(" · ") : "고른 글 없음") : `상시 <b>${esc(ml.evergreen || "없음")}</b> · 오늘 <b>${esc(ml.today || "없음")}</b>`}${(ml.errors || []).length ? " · " + esc(ml.errors.join(", ")) : ""}`
+      ? `최근 실행: ${esc(ml.date)} ${esc(ml.at || "")} · ${ml.picks ? (ml.picks.length ? ml.picks.map(p => `${esc(p.channel === "wp" ? "워드프레스" : "네이버")}${p.cat === "evergreen" ? " 상시" : ""} <b>${esc(p.keyword)}</b>${mjob(p.id)}`).join(" · ") : "고른 글 없음") : `상시 <b>${esc(ml.evergreen || "없음")}</b> · 오늘 <b>${esc(ml.today || "없음")}</b>`}${(ml.errors || []).length ? " · " + esc(ml.errors.join(", ")) : ""}`
       : "네이버 3편(상시 2 · 생활 정보 1)과 워드프레스 2편(상시 1 · 이슈 심층 1)을 써요. 네이버 상시 글 하나는 떠나셈 · 배우셈 · 장사하셈 · 북앤스터디 가운데 한 곳과 이어지는 글이고(글 끝 링크 하나), 나머지 네이버 글은 금리 · 세금 · 혜택 · 지원금 · 교육 · 시험의 일반 글이에요. 상시는 상식·지식 주제 목록에서, 이슈 심층은 최근 이틀 여러 언론사가 다룬 이슈 하나를 골라 다른 관점에서 깊이 써요. 글은 설정의 AI 자동 작성(Antigravity · Gemini)으로 쓰고, 이미 쓴 글·내 블로그 글·최근 7일 같은 대상은 건너뛰어요. 그 시각에 PC가 꺼져 있으면 켜진 뒤 그날 한 번 실행해요.";
   }
   if (document.activeElement !== $("#blogId")) $("#blogId").value = le.blog_id || "";
