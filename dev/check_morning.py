@@ -1,7 +1,7 @@
 """아침 6편 시험(호규상 2026-12-09 "매일 아침 7:30분 지역 가볼만한 곳 및 여행 주제 관련 글 2개 상시 키워드 중 2개 + 경제/사회/혜택 분야 등 관련 2개
 합이 6개 글 제미나이 통해 자동 생성해둘 것. (1세트는 네이버 블로그용 + 나머지 1세트는 워드프레스용)").
 ① 구성(호규상 2026-12-28 "아침 글 구성 바꾸기"): 상시 3 · 생활 정보 1 · 여행 1 · 이슈 심층 1 → 같은 날 "여행은 쓰지 말자"로 여행 칸을 쉼 = 네이버 3 + 워드프레스 2, 네이버는 금리·세금·혜택·지원금·교육·시험만(data/naver_topics.json) ② 이미 쓴 글·내 블로그 글·7일 안 같은 대상·방송 안내는 건너뜀 ③ 분석 글감이 없어도 6편
-④ 워드프레스 편만 style=wp로 넣음 ⑤ 설정 기본 켬·07:30.
+④ 워드프레스 편만 style=wp로 넣음 ⑤ 설정 기본 켬·06:40.
 실행: python3 dev/check_morning.py"""
 import datetime, json, os, sys, tempfile
 os.environ.setdefault("KEYWORD_PLANNER_DATA", tempfile.mkdtemp())
@@ -192,6 +192,9 @@ q2 = list(q); q.clear()
 app.run_morning()
 say(sorted(i["keyword"] for i, _ in q) == sorted(i["keyword"] for i, _ in q2), "다시 쓸 때 오늘 아침 초안은 '이미 쓴 글'로 세지 않아 6편을 다시 고름")
 c = app.load_config()
-say(c.get("morning_drafts") is True and c.get("morning_time") == "07:30" and not c.get("auto_draft_per_day"), "설정: 아침 글 켬·07:30, '미리 써 두기'(하루 N편)는 꺼 둔 그대로")
+say(c.get("morning_drafts") is True and c.get("morning_time") == "06:40" and not c.get("auto_draft_per_day"), "설정: 아침 글 켬·06:40, '미리 써 두기'(하루 N편)는 꺼 둔 그대로")
+for old, want in (("07:30", "06:40"), ("09:10", "09:10")):
+    app.CONFIG_PATH.write_text(json.dumps({"auto_draft_v": 5, "morning_drafts": True, "morning_time": old}), encoding="utf-8")
+    say(app.load_config()["morning_time"] == want and app.load_config()["morning_time"] == want, f"쓰던 설정 {old} → {want}(8시 전에 보이게, 직접 바꾼 시각은 그대로 · 호규상 12/30)")
 print("실패", fail) if fail else print("모두 통과")
 sys.exit(1 if fail else 0)

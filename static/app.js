@@ -803,7 +803,7 @@ function renderAuto() {
   $("#autoDrafts").value = String(au.drafts_per_day ?? 3);
   if ($("#morningOn")) {
     $("#morningOn").checked = au.morning !== false;
-    if (document.activeElement !== $("#morningTime")) $("#morningTime").value = au.morning_time || "07:30";
+    if (document.activeElement !== $("#morningTime")) $("#morningTime").value = au.morning_time || "06:40";
     const ml = au.morning_last || {};
     const mjob = id => { const j = (ml.jobs || {})[id]; return !j ? "" : j.state === "done" ? " (다 씀)" : j.state === "cancelled" ? " (취소)" : j.state === "failed" ? ` (${j.tries >= 4 ? "못 씀" : "20분 뒤 다시"}: ${esc(j.error || "오류")})` : " (쓰는 중)"; };
     $("#morningInfo").innerHTML = au.morning_running ? "아침 글을 고르고 쓰는 중이에요…" : ml.date
@@ -1920,7 +1920,7 @@ document.addEventListener("click", async e => {
 
 
 /* ---------- 자동 업데이트: 새 버전이 있으면 위쪽에 버튼 ---------- */
-async function checkUpdate(manual) {
+async function checkUpdate(manual, onLoad) {
   let u;
   try { u = await api("/api/update/check"); } catch (e) { if (manual) toast("새 버전을 확인하지 못했어요"); return; }
   let el = $("#updateBar");
@@ -1929,6 +1929,7 @@ async function checkUpdate(manual) {
   if (av) { av.classList.add("has-upd"); av.textContent = "⬆ 새 버전"; }
   if (!el) { el = document.createElement("div"); el.id = "updateBar"; el.className = "update-bar"; document.body.prepend(el); }
   el.innerHTML = `<b>새 버전 v${esc(u.latest)}이 있어요</b>${u.notes ? `<span>${esc(u.notes)}</span>` : ""}<button class="btn dark sm" id="updateGo">지금 업데이트</button><button class="wd-x" id="updateLater" aria-label="나중에">✕</button>`;
+  if (u.auto && u.busy) el.querySelector("b").textContent = `새 버전 v${u.latest} · 쓰던 글이 끝나면 저절로 업데이트돼요`;
   $("#updateLater").onclick = () => el.remove();
   $("#updateGo").onclick = async () => {
     if (DQ && (DQ.current || (DQ.queue || []).length) && !confirm("초안을 쓰는 중이에요. 업데이트하면 쓰던 초안은 취소돼요. 계속할까요?")) return;
@@ -1944,8 +1945,11 @@ async function checkUpdate(manual) {
       el.innerHTML = `<b>새 버전 파일은 받았어요.</b><span>다시 시작만 안 된 상태예요. 검은 창을 모두 닫고 START_windows.bat을 실행하면 새 버전으로 열려요.</span>`;
     } catch (err) { toast(err.message); b.disabled = false; b.textContent = "지금 업데이트"; }
   };
+  // 화면을 새로 열면(F5) 누르지 않아도 바로 업데이트(호규상 12/30). 같은 판은 한 번만 저절로 — 다시 시작이 안 되는 PC에서 되풀이하지 않게
+  let tried = ""; try { tried = sessionStorage.getItem("updTried"); } catch {}
+  if (onLoad && u.auto && !u.busy && tried !== u.latest) { try { sessionStorage.setItem("updTried", u.latest); } catch {} $("#updateGo").click(); }
 }
-setTimeout(() => checkUpdate(false), 4000);
+setTimeout(() => checkUpdate(false, true), 800);
 if ($("#updateCheck")) $("#updateCheck").onclick = () => checkUpdate(true);
 if ($("#appVer")) $("#appVer").onclick = () => checkUpdate(true);
 setInterval(() => checkUpdate(false), 6 * 3600 * 1000);

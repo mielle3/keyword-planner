@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-359"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-360"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -127,7 +127,7 @@ DEFAULT_CONFIG = {
     "watchlist": ["악동뮤지션", "아이유", "임영웅", "성시경", "데이식스"],
     "scale": "보통", "use_signal_bz": True, "port": 8765,
     "anthropic_api_key": "", "gemini_api_key": "", "ai_provider": "antigravity", "agy_path": "", "agy_model": "", "ai_web_check": True, "gemini_model": "", "claude_code_path": "", "gemini_cli_path": "",
-    "blog_id": "", "dislikes": [], "auto_refresh_hours": 4, "auto_draft_per_day": 0, "morning_drafts": True, "morning_time": "07:30",
+    "blog_id": "", "dislikes": [], "auto_refresh_hours": 4, "auto_draft_per_day": 0, "morning_drafts": True, "morning_time": "06:40",
     # 워드프레스 자동 올리기(호규상 12/15 "플래너에서 워드프래스에 지정 카테고리에 태그와 함께 저장", "처음부터 공개 발행, 사이트명 맞음")
     "wp_site": "https://booknstudy.com", "wp_user": "", "wp_app_pw": "", "wp_status": "publish", "wp_auto": True,
 }
@@ -651,6 +651,15 @@ def load_config():
         cfg["morning_drafts"] = True
         cfg["morning_time"] = "07:30"
         cfg["auto_draft_v"] = 5
+        try:
+            DATA.mkdir(parents=True, exist_ok=True)
+            CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+    if cfg.get("auto_draft_v", 0) < 6:  # 8시 전에 볼 수 있게 07:30 → 06:40(호규상 2026-12-30 "일단 아침에 출근하거나 집에서 아침에 8시 전에 확인만 되면 돼": 5편에 15~25분, 실패하면 20분 뒤 다시). 직접 바꾼 시각은 그대로
+        if cfg.get("morning_time") == "07:30":
+            cfg["morning_time"] = "06:40"
+        cfg["auto_draft_v"] = 6
         try:
             DATA.mkdir(parents=True, exist_ok=True)
             CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -3965,7 +3974,7 @@ def app_state():
             "auto": {"startup": bool(startup_shortcut_path() and startup_shortcut_path().exists()),
                      "windows": os.name == "nt", "hours": cfg.get("auto_refresh_hours", 4),
                      "drafts_per_day": cfg.get("auto_draft_per_day", 0),
-                     "morning": bool(cfg.get("morning_drafts", False)), "morning_time": cfg.get("morning_time", "07:30"),
+                     "morning": bool(cfg.get("morning_drafts", False)), "morning_time": cfg.get("morning_time", "06:40"),
                      "morning_last": {k: ({i: {x: j.get(x) for x in ("state", "error", "tries")} for i, j in v.items()} if k == "jobs" else v) for k, v in (MORNING["last"] or _morning_state()).items() if k != "volumes"}, "morning_running": MORNING["running"]},
             "learn": {"blog_id": cfg.get("blog_id", ""), "dislikes": cfg.get("dislikes", [])[-30:],
                       "posts": len(_myblog_cache["posts"]) if _myblog_cache["id"] else None, "error": _myblog_cache["error"]},
@@ -4101,7 +4110,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"profile": WRITER.voice(), "path": str(WRITER.voice_path), "job": {**VOICE_JOB,
                                     "seconds": round(time.time() - VOICE_JOB["started"]) if VOICE_JOB["running"] else 0}})
         if path == "/api/update/check":
-            return self._send(200, {**check_update(force=True), "current": APP_VERSION})
+            u = check_update(force=True)
+            auto, busy = bool(load_config().get("auto_update", True)), update_busy()
+            if u.get("available") and auto and busy:
+                _update["want"] = True  # 쓰던 글이 끝나면 update_loop가 적용
+            return self._send(200, {**u, "current": APP_VERSION, "auto": auto, "busy": busy})
         if path == "/api/draft/status":
             return self._send(200, draft_status())
         if path == "/api/drafts":
@@ -5262,7 +5275,7 @@ def pick_auto_drafts(result, per_day, idx, queued, morning):
     return picks
 
 
-# ---------- 매일 아침 글 5편: 네이버 3(상시 2·생활 정보, 정한 주제만 12/28) + 워드프레스 2(상시·이슈 심층) · 기본 07:30 · PC가 꺼져 있었으면 켜진 뒤 그날 한 번) ----------
+# ---------- 매일 아침 글 5편: 네이버 3(상시 2·생활 정보, 정한 주제만 12/28) + 워드프레스 2(상시·이슈 심층) · 기본 06:40 · PC가 꺼져 있었으면 켜진 뒤 그날 한 번) ----------
 MORNING_PATH = DATA / "morning.json"
 MORNING = {"running": False, "last": {}}
 # 고르는 법을 바꾼 판: 오늘 이미 돌았어도 이 판으로 한 번 더 씀(호규상 2026-12-10 "고쳐. 그리고 글 다시 작성해 6개." — v308이 고른 이미 쓴 주제를 다시 고름)
@@ -5735,7 +5748,7 @@ def run_morning(force=False):
         try:
             files = sorted(HISTORY.glob("*.json"), reverse=True) if HISTORY.exists() else []
             d = json.loads(files[0].read_text(encoding="utf-8")) if files else {}
-            if d.get("date") == out["date"] or (d.get("generated_at") or "")[:10] == out["date"]:
+            if {d.get("date"), (d.get("generated_at") or "")[:10]} & {out["date"], (now.date() - timedelta(1)).isoformat()}:  # 분석은 7시부터라 06:40에는 어제 저녁 것
                 result = d
         except Exception:
             result = {}
@@ -5897,7 +5910,7 @@ def morning_loop():
         try:
             cfg = load_config()
             now = datetime.now(KST)
-            hh, mm = (cfg.get("morning_time") or "07:30").split(":")
+            hh, mm = (cfg.get("morning_time") or "06:40").split(":")
             due = now.replace(hour=int(hh), minute=int(mm), second=0, microsecond=0)
             st = _morning_state()
             if (cfg.get("morning_drafts", False) and now >= due and now.hour < 23 and (st.get("date") != now.date().isoformat() or (st.get("rev") or 1) < MORNING_REV or 0 < (st.get("crash") or 0) < 3)
@@ -6010,25 +6023,45 @@ def heal_missing_files():
             upd_log(f"빠진 파일 {f} 복구 {'성공' if ok else '실패'}")
 
 
+# 새 판은 켤 때 + 하루 두 번 + 화면을 새로 열 때(F5) 받음(호규상 12/30 "1시간 마다 할 것도 없어 그냥 하루에 두 번만 하더라도 내가 F5 누르면 업댓 되겠지")
+UPDATE_TIMES = ("06:30", "18:30")   # 아침 글(06:40) 전에 한 번, 저녁에 한 번
+
+
+def update_slot(now):
+    """지금까지 지난 마지막 확인 시각의 이름. 이름이 바뀌면 새로 확인할 때."""
+    return f"{now.date()} {sum(now.strftime('%H:%M') >= t for t in UPDATE_TIMES)}" if now.strftime("%H:%M") >= UPDATE_TIMES[0] else f"{now.date() - timedelta(1)} {len(UPDATE_TIMES)}"
+
+
+def update_busy():
+    """글·그림 지시문을 쓰거나 아침 글을 고르는 중이면 다시 시작하지 않음."""
+    with _dq_lock:
+        return bool(DRAFT_Q["current"] or DRAFT_Q["queue"] or MORNING["running"])
+
+
+def update_step(slot):
+    """1분마다 한 번: 확인할 때가 됐으면 확인하고, 받을 새 판이 있으면(want) 쓰던 글이 끝난 뒤 적용. 돌려줌: 이번에 확인한 때."""
+    cur = update_slot(datetime.now(KST))
+    if cur != slot:
+        _update["want"] = bool(check_update(force=True).get("available"))
+        if _update["error"]:
+            return slot  # 인터넷이 안 되면 다음 분에 다시
+    if _update.get("want") and load_config().get("auto_update", True) and not update_busy():
+        _update["want"] = False
+        print(f"[{datetime.now(KST):%H:%M}] 새 판 {_update.get('latest')} 자동 업데이트")
+        apply_update()
+    return cur
+
+
 def update_loop():
-    """새 판 확인(1시간마다). 새 판이 있으면 AI가 글을 쓰는 중이 아닐 때 저절로 적용(호규상 "또 뭔가를 눌러야 하는거잖아?").
-    설정에서 auto_update를 false로 두면 예전처럼 알림만."""
+    """설정에서 auto_update를 false로 두면 예전처럼 알림만."""
     time.sleep(15)
+    slot = ""
     while True:
-        wait = 3600
         try:
-            u = check_update(force=True)
-            if u.get("available") and load_config().get("auto_update", True):
-                with _dq_lock:
-                    busy = bool(DRAFT_Q["current"] or DRAFT_Q["queue"])
-                if not busy:
-                    print(f"[{datetime.now(KST):%H:%M}] 새 판 {u.get('latest')} 자동 업데이트")
-                    apply_update()
-                else:
-                    wait = 300  # 글·그림 작업 중이면 5분 뒤 다시(켜자마자 배경 그림 작업이 돌 때 1시간 밀리던 것 · 허브 11/30)
+            slot = update_step(slot)
         except Exception:
             traceback.print_exc()
-        time.sleep(wait)
+        time.sleep(60)
 
 
 # ---------- 집·회사 같이 쓰기: 데이터 폴더를 동기화 폴더(구글 드라이브 등)로 ----------
