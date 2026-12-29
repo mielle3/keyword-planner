@@ -2419,6 +2419,13 @@ def check_draft(text, style="info", img=False, fmt=None, lead_style=None):
 
 def issue_check(chk, text, item_id):
     """아침 '이슈 심층' 글(번호 am-issue-…)에만 붙는 검사: 속보 요약이 아니라 다른 관점·반론·원자료가 있는지(호규상 2026-12-28 "다른 관점에서 글을 써보거나 심도깊게 글을 쓰는 것은 찬성")."""
+    if re.match(r"am-(?:evergreen|life)-naver-", str(item_id or "")):  # 항속성(호규상 12/29 "그리고 항속성."): 제목에 때에 묶인 말 없음
+        plan = re.search(r"추천 제목[^\n]*\n((?:\s*\d\.[^\n]*\n?)+)", text or "")
+        if plan:
+            hit = sorted(set(re.findall(r"오늘|이번 ?주|마감 ?임박", plan[1])))
+            chk["items"].append({"name": "제목: '오늘·이번 주·마감 임박' 없음(오래 읽히는 글)", "ok": not hit, "note": "·".join(hit)})
+            chk["total"] = len(chk["items"]); chk["passed"] = sum(1 for x in chk["items"] if x["ok"]); chk["ok"] = chk["passed"] == chk["total"]
+        return chk
     if not str(item_id or "").startswith("am-issue-"):
         return chk
     heads = " / ".join(re.findall(r"(?m)^#{2,4}\s+(.+)$", text or ""))
@@ -4032,7 +4039,7 @@ DDU_BLOCK = (DDU_HEAD + "\n떠나셈(ddunasem.com)은 전국 관광지·축제·
 def is_ddu_post(text, rec=None):
     """국내 여행·맛집 글인가(글이 무엇에 관한 것인지 — 메인 키워드·제목·추천 제목·초안 키워드·분야로만, 해외 제외)."""
     t = text or ""
-    if SITE_HEAD in t:  # 홈페이지 링크 1개가 이미 있는 글
+    if SITE_HEAD in t or re.match(r"am-(?:evergreen|life)-naver-", str((rec or {}).get("item_id") or "")):  # 홈페이지 링크는 하루 1편에만 1개(호규상 12/29 "모든 사이트를 통틀어서 1개") — 아침 일반 글에는 안내를 붙이지 않음
         return False
     kw = (re.search(r"메인 키워드\s*[:：]\s*([^\n]+)", t) or [None, ""])[1]
     title = (re.search(r"(?m)^#\s+(.+)$", t) or [None, ""])[1]

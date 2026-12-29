@@ -17,6 +17,7 @@ def say(ok, msg):
     print(("✓ " if ok else "✗ ") + msg)
 
 today = datetime.date(2026, 12, 9)
+NOHOME = ["홈페이지 글·네이버 블로그"]  # 상시 목록을 넣지 않은 시험에서는 홈페이지 글을 못 골랐다고 알리고, 일반 글로 채움
 app.EVERGREEN = {"사회·정치": ["주민등록등본 인터넷 발급", "여권 재발급"], "요리·레시피": ["김치찌개 맛있게 끓이는법"], "건강·의학": ["혈압 정상 수치"], "자동차": ["자동차 검사 예약"], "비즈니스·경제": ["복리 계산", "대출 이자 계산", "월세 세액공제"], "교육·학문": ["검정고시 일정"], "문학·책": ["단편소설 추천"]}
 app.EG_TOPIC_OF = {app.norm(k): t for t, ks in app.EVERGREEN.items() for k in ks}
 egs = [("혈압 정상 수치", {})] + [(k, {}) for ks in app.EVERGREEN.values() for k in ks]
@@ -36,7 +37,7 @@ for g in got:
     print("   ", *g)
 slots = sorted((p["cat"], p["channel"]) for p in picks)
 want = sorted([("evergreen", "naver"), ("evergreen", "naver"), ("evergreen", "wp"), ("life", "naver"), ("issue", "wp")])
-say(slots == want and not miss, f"네이버 3(상시 2·생활 정보) + 워드프레스 2(상시·이슈 심층)(호규상 12/28): {slots}, 빈칸 {miss}")
+say(slots == want and miss == NOHOME, f"네이버 3(상시 2·생활 정보) + 워드프레스 2(상시·이슈 심층)(호규상 12/28): {slots}, 빈칸 {miss}")
 wp = [p for p in picks if p["channel"] == "wp"]
 say(len(wp) == 2 and all(app.wp_topic_ok(p["item"]) for p in wp), f"워드프레스 2편은 전기·문학·책·경제·여행만: {[(p['keyword'], p['item'].get('topic')) for p in wp]}")
 say(not app.wp_topic_ok({"keyword": "태교 방법", "topic": "육아·결혼"}) and not app.wp_topic_ok({"keyword": "실업급여 신청", "topic": "사회·정치"})
@@ -58,11 +59,13 @@ h = app.naver_first([{"keyword": "삼성전자 주가"}, {"keyword": "실업급�
 say([x["keyword"] for x in h] == ["실업급여 조건", "기준금리 동결", "삼성전자 주가", "아이유"], "오늘의 이슈는 여섯 주제를 앞에, 나머지 순서는 그대로")
 bad = [k for k in ("강릉 겨울 가볼만한곳", "청년도약계좌 신청", "여권 재발급", "12월 개봉 영화", "혈압 정상 수치", "삼성전자 주가 전망", "대출 한도 금리 비교") if k in kws]
 say(not bad, f"이미 쓴 글·7일 안 같은 대상·내 블로그 글·다른 분야·의료 주제·시황·고단가 중점 건너뜀: 걸린 것 {bad}")
-say("12월 국내여행" not in kws and "에너지바우처 신청" in kws, "오늘 분석에 나온 생활 정보 글감을 먼저 쓰고 여행 글감은 쓰지 않음")
+r5 = json.loads(json.dumps(res, ensure_ascii=False).replace("에너지바우처 신청", "에너지바우처 자격"))
+p5, _ = app.pick_morning(r5, idx, rows, today, egs, [], [], (), ISS)
+say("12월 국내여행" not in kws and "에너지바우처 자격" in [p["keyword"] for p in p5] and all(app.lasting(p["item"]) == 5 for p in p5 if p["cat"] == "life"), "생활 정보는 항속성 높은 것 먼저, 같으면 오늘 분석에 나온 글감 먼저, 여행 글감은 쓰지 않음")
 eg = [p["item"].get("topic") for p in picks if p["cat"] == "evergreen"]
 say(len(set(eg)) == 3, f"상시 3편은 서로 다른 분야: {eg}")
 p2, m2 = app.pick_morning({}, [], [], today, egs, [], [], (), ISS)
-say(len(p2) == 5 and not m2, f"분석 기록이 없어도 5편(생활 정보는 생활 제도 일정): {[p['keyword'] for p in p2]}")
+say(len(p2) == 5 and m2 == NOHOME, f"분석 기록이 없어도 5편(생활 정보는 생활 제도 일정): {[p['keyword'] for p in p2]}")
 sv = app.EVERGREEN; app.EVERGREEN = {}
 seq = []
 for n in range(20):
@@ -104,35 +107,46 @@ say(egk == ["누진세", "차상위계층"], f"상시 2편은 목록 점수 순�
 say("E9002" in app.eg_hub_note(hub[1]) and "국립국어원" in app.eg_hub_note(hub[1]), "작가 안내에 허브 주제 번호·소제목·출처를 붙임")
 fo = [t for t in app.load_eg_hub() if t["ch"] == "naver" and app.naver_topic_of({"keyword": t["kw"], "eg_hub": t}, nt)]
 say(len(fo) == 308, f"네이버 상시 후보는 naver-blog 주제목록 308개만: {len(fo)}개")
-# 홈페이지 네 곳을 돌아가며 + 글 끝 링크 1개(호규상 12/28 "내 홈페이지 떠나셈, 배우셈, 장사하셈, 북앤스터디를 살리는 컨텐츠 위주로 가자", 12/29 "떠나셈 글은 쓰기")
+# 홈페이지 글은 네 곳 통틀어 하루 1편, 그 주제를 다루는 쪽이 확인된 글감만(호규상 12/29 "모든 사이트를 통틀어서 1개고 너무 자주 넣으면 역효과가 있을 것. 문제는 글들의 퀄리티와 주제성.")
 SITES = app._repo_json(app.NAVER_SITES_FILE)
-four = [s["name"] for s in SITES["sites"] if s["rotate"]]
+four = [s["name"] for s in SITES["sites"]]
 say(four == ["떠나셈", "배우셈", "장사하셈", "북앤스터디"], f"돌아가는 홈페이지 네 곳: {four}")
 place = [t for t in fo if t.get("site") == "떠나셈"]
 say(len(place) >= 60 and not [t["title"] for t in place if any(w in t["title"] + t["kw"] for w in ("맛집", "여행 코스", "가볼만한", "숙소", "당일치기"))], f"떠나셈 글감 {len(place)}개에 맛집·여행 코스·숙소 없음")
-lk = lambda k, **t: app.naver_site_link({"keyword": k, **({"eg_hub": {"id": "x", "kw": k, **t}} if t else {})}, SITES)
-say(lk("종묘", site="떠나셈")["url"].endswith("/pick/h/11110") and lk("간이과세자", site="장사하셈")["url"].endswith("/guide/tax/vat-type") and lk("토픽", site="배우셈")["url"] == "https://baeusem.com/"
-    and lk("전력공학 공식", site="북앤스터디", link="https://booknstudy.com/전력공학-핵심-공식집/")["title"] == "전력공학 핵심 공식집" and lk("복리 계산", site="") is None, "이을 쪽: 맞는 안쪽 쪽 → 없으면 첫 화면, 사이트 없는 글감은 링크 없음")
-say(lk("부가세 신고 기간")["site"] == "장사하셈" and lk("에너지바우처 신청") is None and lk("종묘 관람") is None, "생활 정보는 내용이 맞는 안쪽 쪽이 있을 때만 링크")
-seq, last, cnt = [], {}, {}
-real = app.load_eg_hub()
-for n in range(24):
+by = {t["id"]: t for t in fo}
+pages = [(s["name"], i, p) for s in SITES["sites"] for p in s["pages"] for i in p["ids"]]
+say(len({i for _, i, _ in pages}) == len(pages) and all(by.get(i, {}).get("site") == n for n, i, _ in pages) and all(p["url"].split("/", 3)[3] for _, _, p in pages), f"홈페이지 글감 {len(pages)}개: 한 글감에 쪽 하나, 목록의 사이트와 같음, 첫 화면으로 가는 것 없음")
+lk = lambda k: app.naver_site_link({"keyword": k, "eg_hub": next(t for t in fo if t["kw"] == k)}, SITES)
+say(lk("종묘")["url"].endswith("/pick/h/11110") and lk("간이과세자")["url"].endswith("/guide/tax/vat-type") and lk("표준점수") is None and lk("재무제표") is None and app.naver_site_link({"keyword": "부가세 신고 기간"}, SITES) is None, "쪽에 그 내용이 없는 글감(표준점수·재무제표)·생활 정보에는 링크 없음")
+seq, last, cnt, bad, las = [], {}, {}, [], []
+real, only = app.load_eg_hub(), {x["name"] for x in nt["topics"] if x.get("site_only")}
+for n in range(60):
     d = today + datetime.timedelta(n)
     pp, _ = app.pick_morning({}, [{"keyword": k, "title": k} for k in seq], [], d, [], [], [], real, ISS, site_last=last)
-    ev = [p for p in pp if p["cat"] == "evergreen" and p["channel"] == "naver"]
     seq += [p["keyword"] for p in pp]
-    if len({p["site_link"]["site"] for p in ev}) != 2:
-        cnt["같은 날 겹침"] = d
-    for i, p in enumerate(ev):
-        last[p["site_link"]["site"]] = f"{d}.{i}"
+    nvp = [p for p in pp if p["channel"] == "naver"]
+    own = [p for p in nvp if p.get("site_link")]
+    las += [app.lasting(p["item"]) for p in nvp]
+    if len(own) != 1 or own[0]["cat"] != "evergreen" or [p for p in nvp if p not in own and app.naver_topic_of(p["item"], nt) in only]:
+        bad.append(str(d))
+    for p in own:
+        last[p["site_link"]["site"]] = str(d)
         cnt[p["site_link"]["site"]] = cnt.get(p["site_link"]["site"], 0) + 1
-say(cnt.get("북앤스터디") == 8 and max(cnt[n] for n in four[:3]) - min(cnt[n] for n in four[:3]) <= 1 and "같은 날 겹침" not in cnt, f"24일 모의: 하루 두 편은 다른 홈페이지, 네 곳을 고르게(북앤스터디는 8개뿐): {cnt}")
+say(not bad, f"60일 모의: 홈페이지 글이 날마다 정확히 1편, 나머지 네이버 글은 여섯 주제·링크 0개 · 어긋난 날 {bad}")
+say(all(t.get("lasting") in (1, 2, 3, 4, 5) for t in fo) and min(las) >= 3 and las.count(5) >= len(las) * 0.6, f"항속성(추정) 높은 것 먼저: 모의 {len(las)}편 = " + " · ".join(f"{v}점 {las.count(v)}" for v in (5, 4, 3, 2, 1)))
+say([app.lasting({"keyword": k}) for k in ("예금 이자 계산", "여권 재발급 신청", "재산세 납부 기간", "수능 등급컷")] == [5, 4, 3, 2], "생활 정보 항속성: 계산·기준 > 신청 방법 > 해마다 날짜 > 한철 소식")
+tl = lambda t, i="am-life-naver-1-3": W1.issue_check({"items": []}, f"■ 추천 제목\n1. {t}\n2. 나\n3. 다\n\n본문", i)
+W1 = app._writer
+say(not tl("이번 주 마감 임박 환급금")["ok"] and tl("환급금 계산 원리")["ok"] and not tl("오늘", "x")["items"], "제목의 '오늘·이번 주·마감 임박'은 아침 네이버 글에서 걸림(직접 넣은 주제는 그대로)")
+say(cnt.get("북앤스터디") == 8 and min(cnt[n] for n in four[:3]) >= 13, f"네 곳을 돌아감: {cnt}")
+hv, _ = app.pick_morning({}, [], [], today, [], [], [], real, ISS, volumes={app.norm("울릉도"): 90000, app.norm("종묘"): 500})
+say(next(p["keyword"] for p in hv if p.get("site_link")) == "울릉도", "홈페이지 글감은 잰 검색량이 많은 것 먼저(없으면 목록 점수 순)")
 W0 = app._writer
 raw = "[본문 시작]\n# 종묘 명소 이야기\n\n본문\n\n■ 참고한 공식 자료\n- 국가유산청 https://a.kr\n\n■ Gemini 이미지 프롬프트\n~~~\nx\n~~~\n\n■ 네이버 블로그 태그\n#종묘"
-rec = {"keyword": "종묘 명소", "style": "info", "site_link": lk("종묘", site="떠나셈")}
+rec = {"keyword": "종묘 명소", "style": "info", "site_link": lk("종묘")}
 one = W0.add_ddu(W0.add_site_link(raw, rec), rec)
 say(one.count(W0.SITE_HEAD) == 1 and one.count("https://ddunasem.com") == 1 and W0.DDU_HEAD not in one and one.index("a.kr") < one.index(W0.SITE_HEAD) < one.index("■ Gemini") and W0.add_ddu(W0.add_site_link(one, rec), rec) == one
-    and W0.add_site_link(raw, {}) == raw, "글 끝 링크는 1개(떠나셈 안내 4개는 안 붙음), 다시 저장해도 1개, 기록이 없는 글은 그대로")
+    and W0.add_site_link(raw, {}) == raw and W0.add_ddu(raw, {"item_id": "am-life-naver-1-3"}) == raw and W0.DDU_HEAD in W0.add_ddu(raw, {"item_id": "x"}), "글 끝 링크는 1개(떠나셈 안내 4개는 안 붙음), 다시 저장해도 1개, 기록이 없는 글은 그대로, 아침 일반 글에는 떠나셈 안내도 안 붙음")
 say(len(app.load_eg_hub()) > 1000, f"저장소 사본 data/evergreen_*.json을 읽음: {len(app.load_eg_hub())}개")
 say(any(t["ch"] == "wp" for t in app.load_eg_hub()) and all(t["cat"] in app.EG_WP_CATS for t in app.load_eg_hub() if t["ch"] == "wp"), "워드프레스 상시 목록은 경제·금융·세금·창업·문학만")
 # 이슈 심층(호규상 12/28 "시류의 주요한 이슈에 대해서 다른 관점에서 글을 써보거나 심도깊게 글을 쓰는 것은 찬성")
@@ -146,7 +160,7 @@ rk = app.rank_issues(themes, {themes[0]["kw"]: "2026-11-20", themes[3]["kw"]: "2
 say([c["keyword"] for c in rk] == [themes[1]["kw"], themes[3]["kw"]], f"이슈는 다룬 언론사 많은 순, 60일 안에 쓴 이슈·언론사 5곳 미만은 뺌: {[c['keyword'] for c in rk]}")
 say(len(app.rank_issues(themes, {}, today, fetch=lambda t: news(3) * 20)) == 0, "같은 언론사가 여러 번 쓴 것은 한 곳으로 셈")
 _, mi = app.pick_morning({}, [], [], today, egs, [], [], hub, [])
-say(mi == ["이슈 심층·워드프레스"], f"보도가 확인된 이슈가 없으면 지어내지 않고 비움: {mi}")
+say(mi == NOHOME + ["이슈 심층·워드프레스"], f"보도가 확인된 이슈가 없으면 지어내지 않고 비움: {mi}")
 old = [p for p in app.pick_morning({}, [], [], today, egs, ["기준금리 인상 뜻", "기준금리 대출 이자"], [], hub, ISS)[0] if p["cat"] == "issue"]
 say(len(old) == 1, "예전 정보 글과 겹치는 이슈도 다른 관점이라 씀")
 W = app._writer
@@ -166,7 +180,7 @@ say(len(q) == 5 and all(a for _, a in q), f"run_morning이 자동 작업 5개를
 say(sorted(i.get("style") or "" for i, _ in q) == ["", "", "", "wp", "wp"], "워드프레스 2편만 style=wp(네이버 3편은 글 종류 자동)")
 iq = [i for i, _ in q if i["id"].startswith("am-issue-")]
 sq = [i for i, _ in q if i["id"].startswith("am-evergreen-naver-") and i.get("site_link")]
-say(all("글 끝에" in i["user_note"] for i in sq) and not any(i.get("site_link") for i, _ in q if i.get("style") == "wp") and isinstance(out.get("sites"), dict), "링크가 있는 글만 작가에게 '본문에 주소·홍보를 쓰지 않음' 안내, 워드프레스는 그대로")
+say(all("글 끝에" in i["user_note"] and "링크를 누르지 않아도" in i["user_note"] for i in sq) and not any(i.get("site_link") for i, _ in q if i.get("style") == "wp") and isinstance(out.get("sites"), dict), "링크가 있는 글만 작가에게 '본문에 주소·홍보를 쓰지 않음' 안내, 워드프레스는 그대로")
 say(len(iq) == 1 and "반론과 한계" in iq[0]["user_note"] and "관점의 실마리" in iq[0]["user_note"] and out.get("issues", {}).get("기준금리 전망") == out["date"], "이슈 글에 심층 글 지침·관점을 붙이고 쓴 날을 기록")
 say(all(i["user_note"].startswith("[아침 자동 · ") for i, _ in q), "작가에게 분야·채널 안내를 붙임")
 say(len(out.get("picks") or []) == 5 and json.loads(app.MORNING_PATH.read_text(encoding="utf-8")).get("picks"), "morning.json에 고른 5편 기록")

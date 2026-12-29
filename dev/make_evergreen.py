@@ -18,7 +18,8 @@ nv = Path(__file__).resolve().parents[2] / "naver-blog" / "ops" / "네이버_주
 plan = list(csv.DictReader(nv.open(encoding="utf-8-sig")))
 focus = {r["id"]: (n, r["주제"]) for n, r in enumerate(plan)}
 # 살릴 홈페이지(호규상 12/28 "내 홈페이지 떠나셈, 배우셈, 장사하셈, 북앤스터디를 살리는 컨텐츠 위주로 가자"): 「사이트」 칸 → site, 「이을 쪽」에 안쪽 주소가 적혀 있으면 link(첫 화면이면 비워 두고 app.py가 data/naver_sites.json에서 고름)
-site = {r["id"]: {**({"site": r["사이트"]} if r["사이트"] else {}), **({"link": unquote(r["이을 쪽"])} if urlparse(r["이을 쪽"]).path.strip("/") else {})} for r in plan}
+# 항속성(호규상 12/29 "그리고 항속성."): 「항속성(1~5, 추정)」 칸 → lasting. app.py가 높은 것부터 고름
+site = {r["id"]: {"lasting": int(r["항속성(1~5, 추정)"] or 0), **({"site": r["사이트"]} if r["사이트"] else {}), **({"link": unquote(r["이을 쪽"])} if urlparse(r["이을 쪽"]).path.strip("/") else {})} for r in plan}
 have = {r.get("id") for r in rows}
 split = lambda s: [x.strip() for x in s.split("/") if x.strip()]
 rows += [{"id": r["id"], "ch": "naver", "status": "대기", "cat": r["주제"], "title": r["제목"], "kw": r["검색어"], "kws": [], "score": int(r["점수(추정)"] or 0), "season": r["시기"],

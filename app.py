@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-357"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-358"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -1664,27 +1664,15 @@ def naver_topic_of(c, conf=None):
     return next((x["name"] for x in ts if x.get("rx") and re.search(x["rx"], kw)), "")
 
 
-# 네이버 상시 글이 살릴 홈페이지(호규상 2026-12-28 "내 홈페이지 떠나셈, 배우셈, 장사하셈, 북앤스터디를 살리는 컨텐츠 위주로 가자", 12/29 "떠나셈 글은 쓰기")
-# 사이트·이을 쪽은 data/naver_sites.json 한 곳에서만 정함(저장소에서 읽어 판을 올리지 않아도 바뀜).
+# 네이버 홈페이지 글 하루 1편(호규상 2026-12-29 "내 사이트들의 홍보가 우선이고 관련된 주제를 항상 하루에 1개 이상은 넣을 것. 모든 사이트를 통틀어서 1개고 너무 자주 넣으면 역효과가 있을 것.
+# 문제는 글들의 퀄리티와 주제성.", "그리고 항속성."). 글감 → 이을 쪽은 data/naver_sites.json 한 곳에서만 정함(저장소에서 읽어 판을 올리지 않아도 바뀜).
 NAVER_SITES_FILE = "data/naver_sites.json"
 
 
 def naver_site_link(c, conf):
-    """글감 → 글 끝에 넣을 홈페이지 쪽 하나 {site, host, title, url}. 상시 목록 글감은 목록의 사이트(맞는 안쪽 쪽이 없으면 첫 화면), 생활 정보는 내용이 맞는 안쪽 쪽이 있을 때만. 없으면 None."""
-    t, sites = c.get("eg_hub") or {}, conf.get("sites") or []
-    if t.get("id"):
-        sites = [s for s in sites if s["name"] == t.get("site")]
-    else:
-        sites = [s for s in sites if s.get("life")]
-    for s in sites:
-        p = next((p for p in s.get("pages") or [] if p["url"] == t.get("link")), None) \
-            or ({"url": t["link"], "title": t.get("title") or s["name"]} if t.get("link") else None) \
-            or next((p for text in (c.get("keyword", ""), t.get("title") or "") if text for p in s.get("pages") or [] if p["rx"] != "." and re.search(p["rx"], text)), None) \
-            or next((p for p in s.get("pages") or [] if p["rx"] == "."), None) \
-            or ({"url": s["url"], "title": f"{s['name']} 홈"} if t.get("id") else None)
-        if p:
-            return {"site": s["name"], "host": s["host"], "title": p["title"], "url": p["url"]}
-    return None
+    """상시 목록 글감 → 그 주제를 실제로 다루는 홈페이지 쪽 {site, host, title, url}. 설정에 적힌(확인한) 글감만, 없으면 None."""
+    i = (c.get("eg_hub") or {}).get("id")
+    return next(({"site": s["name"], "host": s["host"], "title": p["title"], "url": p["url"]} for s in conf.get("sites") or [] for p in s.get("pages") or [] if i and i in p["ids"]), None)
 
 
 def pick_top(items):
@@ -5318,7 +5306,7 @@ MORNING_EG_SKIP = ("건강·의학",)  # 의료 주제는 글로 쓰지 않음(n
 # 워드프레스는 하루 2편, 전기·문학·책·경제·여행 글만(호규상 2026-12-20 "앞으로 워드프레스에는 전기, 문학, 책, 경제, 여행 관련 얘기 이외의 블로그 글은 생성하지 말 것",
 # "그리고 2개만 생성할 것. 워드프레스용으로는.", "왜냐면 이미 다른 주제로 많이 글을 올리고 있음", "네이버 블로그 글을 위주로 생성할 것. 네이버 4개, 워드프레스 2개", "내일부터.")
 # 구성은 호규상 2026-12-28 "아침 글 구성 바꾸기"(상시 3 · 생활 정보 1 · 여행 1 · 이슈 심층 1 — "시류에 편승한 단기적 글은 최소한 줄이고, 상시적이고 항구적이며 좋은 글은 늘리자")
-# → 네이버(상시 2 = 서로 다른 홈페이지 · 생활 정보 1) + 워드프레스 2(상시 1 = 경제·문학 주제 · 이슈 심층 1 = 경제) = 5편. 네이버 편은 naver_topics() 주제 안에서만.
+# → 네이버(상시 2 = 홈페이지 글 1 + 일반 글 1 · 생활 정보 1) + 워드프레스 2(상시 1 = 경제·문학 주제 · 이슈 심층 1 = 경제) = 5편. 네이버 편은 naver_topics() 주제 안에서만.
 # 여행 칸은 naver_topics.json에 '여행'이 있을 때만 씀 — 호규상 12/28 "여행은 쓰지 말자"로 지금은 쉼(그 자리를 다른 글로 채우라는 지시는 없어 비워 둠)
 MORNING_SLOTS = (("travel", ("naver",)), ("evergreen", ("naver", "naver", "wp")), ("life", ("naver",)), ("issue", ("wp",)))
 EG_WP_CATS = ("경제", "금융 상식", "세금 원리", "창업·자영업", "문학")  # 허브 워드프레스용 상시 주제 가운데 호규상이 정한 분야(전기·문학·책·경제·여행)에 드는 것만
@@ -5416,9 +5404,9 @@ def already_written(kw, titles, travel=False):
     return same_first[0] if len(same_first) >= 2 and (travel or (len(first) >= 3 and first not in TOPIC_WIDE)) else None
 
 
-def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=(), hub=(), issues=(), naver=None, sites=None, site_last=None):
+def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=(), hub=(), issues=(), naver=None, sites=None, site_last=None, volumes=None):
     """아침 글 고르기(시험할 수 있게 따로). naver=네이버 새 글 주제 설정(없으면 naver_topics()). result=오늘 분석 기록(없으면 {}), idx=초안 목록, rows=겹침 장부(overlap_rows),
-    egs=상시 키워드 후보 [(키워드, 검증)] 순서대로, issues=많이 보도된 이슈 순(rank_issues), sites=살릴 홈페이지(data/naver_sites.json), site_last={사이트: 마지막으로 쓴 날}. 돌려줌: [{cat, channel, keyword, item}] + 못 고른 칸 목록."""
+    egs=상시 키워드 후보 [(키워드, 검증)] 순서대로, issues=많이 보도된 이슈 순(rank_issues), sites=살릴 홈페이지(data/naver_sites.json), site_last={사이트: 마지막으로 쓴 날}, volumes={norm(키워드): 월간 검색수}(잰 것만). 돌려줌: [{cat, channel, keyword, item}] + 못 고른 칸 목록."""
     written = {norm(r.get("keyword", "")) for r in idx}
     titles = list(my_titles) + [r.get("title", "") for r in rows] + [r.get("title") or "" for r in idx]  # 블로그 전체 글 + 장부(다른 섹션·예정) + 초안
     dis = {norm(x) for x in dislikes}
@@ -5432,7 +5420,8 @@ def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=(), hub=(
 
     conf = naver_topics() if naver is None else naver
     sites, site_last = _repo_json(NAVER_SITES_FILE) if sites is None else sites, site_last or {}
-    turn = [s["name"] for s in sites.get("sites") or [] if s.get("rotate")]
+    turn = [s["name"] for s in sites.get("sites") or []]
+    site_only = {x["name"] for x in conf.get("topics") or [] if x.get("site_only")}  # 홈페이지 글에만 쓰는 주제
     turn.sort(key=lambda n: site_last.get(n, ""))  # 가장 오래 쉰 홈페이지부터(같으면 설정 순서)
     items = {c["id"]: c for t in (result or {}).get("topics", []) for c in t.get("items", []) if c.get("id")}
     ranked = [items[i] for i in (result or {}).get("top", []) if i in items]
@@ -5456,11 +5445,9 @@ def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=(), hub=(
                    "evergreen": [],  # 상시는 상시 사전·검증 결과에서만
                    "life": [c for c in ranked if (c.get("topic") in LIFE_TOPICS or naver_topic_of(c, conf) in ("교육", "시험")) and not _is_travel(c) and LIFE_RX.search(c.get("keyword", ""))],
                    "issue": list(issues)}
-    linked = lambda c: not naver_site_link(c, sites)  # 생활 정보도 네 홈페이지로 이어지는 글감 먼저(호규상 12/28). 오늘 분석 글감 → 연중 글감 순서는 그대로
-    from_result["life"].sort(key=linked)
-    fallback["life"].sort(key=linked)
     fallback["issue"] = []  # 보도가 확인된 이슈가 없으면 채우지 않고 '고르지 못함'
     hub_pool = {ch: eg_hub_pool([t for t in hub if (t.get("ch") or "naver") == ch], today) for ch, _ in MORNING_CHANNELS}
+    long_first = lambda c: (-lasting(c), -(volumes or {}).get(norm(c["keyword"]), 0))  # 항속성 → 잰 검색량 → (그대로) 목록 점수 순
     picks, missing = [], []
     cat_names, ch_names = dict(MORNING_CATS), dict(MORNING_CHANNELS)
     for cat, chs in MORNING_SLOTS:
@@ -5482,14 +5469,18 @@ def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=(), hub=(
                 return ok(c.get("keyword", ""), cat)
             kinds = lambda c: {c.get("topic"), naver_topic_of(c, conf)} - {None, ""}
             prev = {k for p in picks if p["cat"] == "evergreen" for k in kinds(p["item"])} if cat == "evergreen" else set()
-            c = None
-            if cat == "evergreen" and ch == "naver":  # 홈페이지를 돌아가며: 오늘 아직 안 쓴 곳 가운데 가장 오래 쉰 곳의 점수 높은 글감
-                today_sites = {(p["item"].get("eg_hub") or {}).get("site") for p in picks}
-                for n in [n for n in turn if n not in today_sites]:
-                    c = next((c for c in hub_pool[ch] if (c["eg_hub"].get("site") or "") == n and ok_c(c)), None)
-                    if c:
-                        break
-                pool = [c for c in pool if (c.get("eg_hub") or {}).get("site") not in turn] + pool  # 네 곳에 쓸 것이 없을 때만 사이트 없는 글감·혜택마당
+            c = link = None
+            if cat == "evergreen" and ch == "naver":
+                if not any(p["cat"] == cat for p in picks):  # 상시 첫 편 = 홈페이지 글: 가장 오래 쉰 곳에서, 항속성 → 잰 검색량 → 목록 점수 순
+                    own = sorted(((naver_site_link(c, sites), c) for c in hub_pool[ch] if naver_site_link(c, sites)), key=lambda lc: long_first(lc[1]))
+                    link, c = next(((l, c) for n in turn for l, c in own if l["site"] == n and ok_c(c)), (None, None))
+                    if not c:
+                        missing.append("홈페이지 글·네이버 블로그")  # 일반 글로 채워 두되 알림에 남김
+                pool = [c for c in pool if not naver_site_link(c, sites)]  # 둘째 편은 일반 글(홈페이지 글감은 남겨 둠)
+            if ch == "naver":
+                pool = [c for c in pool if naver_topic_of(c, conf) not in site_only]
+            if ch == "naver" and cat in ("evergreen", "life"):
+                pool = sorted((c for c in pool if c.get("eg_hub")), key=long_first) + sorted((c for c in pool if not c.get("eg_hub")), key=lambda c: -lasting(c))  # 오래 찾는 주제 먼저(호규상 12/29 "그리고 항속성.")
             c = c or next((c for c in pool if ok_c(c) and not kinds(c) & prev), None) \
                 or next((c for c in pool if ok_c(c)), None)  # 상시 글은 서로 다른 분야 먼저
             if not c:
@@ -5497,7 +5488,6 @@ def pick_morning(result, idx, rows, today, egs, my_titles=(), dislikes=(), hub=(
                 continue
             used.add(norm(c["keyword"]))
             used_titles.append(c["keyword"] + (" 여행" if cat == "travel" else ""))  # 같은 날 두 편이 같은 주제가 되지 않게
-            link = naver_site_link(c, sites) if ch == "naver" and cat in ("evergreen", "life") else None
             picks.append({"cat": cat, "cat_name": cat_name, "channel": ch, "channel_name": ch_name, "keyword": c["keyword"], "item": c, **({"site_link": link} if link else {})})
     return picks, missing
 
@@ -5593,8 +5583,41 @@ def site_done(idx, today_s):
 def site_note(link, sites):
     """작가에게: 링크는 프로그램이 글 끝에 넣으므로 본문은 글감 설명만(홈페이지 문단을 베끼지 않음)."""
     extra = next((s.get("note") or "" for s in sites.get("sites") or [] if s["name"] == link["site"]), "")
-    return (f"\n- {extra}" if extra else "") + (f"\n- 글 끝에 {link['site']}({link['host']}) 관련 쪽 링크 1개를 프로그램이 넣습니다. 본문·참고 자료에는 {link['site']} 주소·소개·홍보 문구를 쓰지 말고, "
-            f"{link['site']}에 실린 문단을 옮겨 쓰지도 않습니다. 사실은 공식 자료로 확인해 새로 씁니다.")
+    return (f"\n- {extra}" if extra else "") + ("\n- 링크를 누르지 않아도 이 글만으로 독자의 궁금증이 풀리게 씁니다."
+            f"\n- 글 끝에 {link['site']}({link['host']}) 관련 쪽 링크 1개를 프로그램이 넣습니다. 본문·참고 자료에는 {link['site']} 주소·소개·홍보 문장을 쓰지 말고, 그곳에 실린 문단을 옮겨 쓰지도 않습니다. 사실은 공식 자료로 확인해 새로 씁니다.")
+
+
+LAST_NOTE = ("\n- 날짜가 지나도 계속 찾는 글로 씁니다(호규상 12/29 '항속성'). 제도의 뜻·계산 원리·구조를 본문의 뼈대로 두고, 해마다 바뀌는 금액·일정은 기준일을 적은 표나 칸 하나에만 모아 그 칸만 고치면 되게 합니다."
+             " 제목에 '오늘·이번 주·마감 임박'을 넣지 않습니다.")
+LIFE_DAILY_RX = re.compile(r"오늘|내일|이번 ?주|임박|속보|발표일|등급컷|가채점|\d+월|20\d\d")   # 하루·한철 소식
+LIFE_YEARLY_RX = re.compile(r"기간|일정|마감|접수일")                                          # 해마다 날짜가 바뀌는 것
+LIFE_RULE_RX = re.compile(r"계산|차이|기준|조건|자격(?!증)|구조|종류|뜻|공제")                     # 제도·계산·구조
+
+
+def lasting(c):
+    """항속성 1~5(추정): 상시 목록은 적힌 값, 생활 정보는 검색어 꼴로. 5 제도·계산·구조 / 4 신청·발급 방법 / 3 해마다 날짜가 바뀜 / 2 하루·한철 소식."""
+    v = (c.get("eg_hub") or {}).get("lasting")
+    kw = c.get("keyword", "")
+    return v or (2 if LIFE_DAILY_RX.search(kw) else 3 if LIFE_YEARLY_RX.search(kw) else 5 if LIFE_RULE_RX.search(kw) else 4)
+
+
+def site_volumes(cfg, hub, results, state):
+    """네이버 상시 목록 글감의 월간 검색수: 상시 검증 결과에 있으면 그 값, 없으면 검색광고로 재고 30일 동안 다시 씀(키가 없거나 못 재면 빈칸 → 목록 점수 순). 돌려줌: (고르는 데 쓸 값, 저장할 값, 잰 날)."""
+    kws = [t["kw"] for t in hub if t.get("focus")]
+    known = {norm(k): r["volume"] for k, r in results.items() if r.get("volume") is not None}
+    vols, at = state.get("volumes") or {}, state.get("volumes_at") or ""
+    today = datetime.now(KST).date()
+    try:
+        fresh = (today - date.fromisoformat(at)).days < 30 and all(norm(k) in vols for k in kws)
+    except ValueError:
+        fresh = False
+    if not fresh and has_searchad(cfg):
+        try:
+            got = searchad_volumes(cfg, kws)
+            vols, at = {norm(k): (got.get(norm(k)) or {}).get("total", 0) for k in kws}, today.isoformat()
+        except Exception:
+            traceback.print_exc()
+    return {**vols, **known}, vols, at
 
 
 def issue_note(c, guide):
@@ -5636,7 +5659,8 @@ def run_morning(force=False):
         return {"ok": False, "error": "이미 진행 중이에요"}
     MORNING["running"] = True
     now = datetime.now(KST)
-    out = {"date": now.date().isoformat(), "at": now.strftime("%H:%M"), "rev": MORNING_REV, "picks": [], "errors": []}
+    out = {"date": now.date().isoformat(), "at": now.strftime("%H:%M"), "rev": MORNING_REV, "picks": [], "errors": [],
+           **{k: v for k, v in _morning_state().items() if k in ("issues", "sites", "volumes", "volumes_at")}}  # 도중에 멈춰도 쉬는 날짜 기록은 남김
     try:
         cfg = cfg_with_posts()
         if not ai_ready(cfg):
@@ -5658,15 +5682,16 @@ def run_morning(force=False):
                if not (str(r.get("item_id") or "").startswith("am-") and (r.get("created_at") or "").startswith(today_s))]
         naver_topics(refresh=True)
         iss, done = _repo_json(ISSUE_FILE), issue_done(idx, today_s)
-        sites, last = _repo_json(NAVER_SITES_FILE), site_done(idx, today_s)
+        sites, last, hub = _repo_json(NAVER_SITES_FILE), site_done(idx, today_s), load_eg_hub()
+        vols, out["volumes"], out["volumes_at"] = site_volumes(cfg, hub, res, _morning_state())
         picks, missing = pick_morning(result, idx, overlap_rows(cfg), now.date(), egs,
-                                      [p.get("title", "") for p in (cfg.get("_my_posts") or [])], cfg.get("dislikes", []), load_eg_hub(), rank_issues(iss.get("themes", []), done, now.date()), sites=sites, site_last=last)
+                                      [p.get("title", "") for p in (cfg.get("_my_posts") or [])], cfg.get("dislikes", []), hub, rank_issues(iss.get("themes", []), done, now.date()), sites=sites, site_last=last, volumes=vols)
         stamp = int(time.time())
         for n, p in enumerate(picks):
             c = p["item"]
             item = {**{k: c[k] for k in ("topic", "brief", "metrics", "src", "kind", "score", "intent", "event") if k in c},
                     "id": f"am-{p['cat']}-{p['channel']}-{stamp}-{n}", "keyword": p["keyword"],
-                    "user_note": f"[아침 자동 · {p['cat_name']} · {p['channel_name']}용] " + MORNING_NOTES[p["cat"]] + (eg_hub_note(c["eg_hub"]) if c.get("eg_hub") else "") + (issue_note(c, iss.get("guide", "")) if c.get("issue") else "") + (site_note(p["site_link"], sites) if p.get("site_link") else "")}
+                    "user_note": f"[아침 자동 · {p['cat_name']} · {p['channel_name']}용] " + MORNING_NOTES[p["cat"]] + (eg_hub_note(c["eg_hub"]) if c.get("eg_hub") else "") + (issue_note(c, iss.get("guide", "")) if c.get("issue") else "") + (LAST_NOTE if p["channel"] == "naver" and p["cat"] in ("evergreen", "life") else "") + (site_note(p["site_link"], sites) if p.get("site_link") else "")}
             if p.get("site_link"):
                 item["site_link"] = p["site_link"]
             if c.get("eg_hub"):

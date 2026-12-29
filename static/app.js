@@ -807,7 +807,7 @@ function renderAuto() {
     const ml = au.morning_last || {};
     $("#morningInfo").innerHTML = au.morning_running ? "아침 글을 고르고 쓰는 중이에요…" : ml.date
       ? `최근 실행: ${esc(ml.date)} ${esc(ml.at || "")} · ${ml.picks ? (ml.picks.length ? ml.picks.map(p => `${esc(p.channel === "wp" ? "워드프레스" : "네이버")}${p.cat === "evergreen" ? " 상시" : ""} <b>${esc(p.keyword)}</b>`).join(" · ") : "고른 글 없음") : `상시 <b>${esc(ml.evergreen || "없음")}</b> · 오늘 <b>${esc(ml.today || "없음")}</b>`}${(ml.errors || []).length ? " · " + esc(ml.errors.join(", ")) : ""}`
-      : "네이버 3편(상시 2 · 생활 정보 1)과 워드프레스 2편(상시 1 · 이슈 심층 1)을 써요. 네이버 상시 글은 떠나셈 · 배우셈 · 장사하셈 · 북앤스터디를 돌아가며 고르고, 글 끝에 그 홈페이지 관련 쪽 링크를 하나 넣어요. 상시는 상식·지식 주제 목록에서, 이슈 심층은 최근 이틀 여러 언론사가 다룬 이슈 하나를 골라 다른 관점에서 깊이 써요. 글은 설정의 AI 자동 작성(Antigravity · Gemini)으로 쓰고, 이미 쓴 글·내 블로그 글·최근 7일 같은 대상은 건너뛰어요. 그 시각에 PC가 꺼져 있으면 켜진 뒤 그날 한 번 실행해요.";
+      : "네이버 3편(상시 2 · 생활 정보 1)과 워드프레스 2편(상시 1 · 이슈 심층 1)을 써요. 네이버 상시 글 하나는 떠나셈 · 배우셈 · 장사하셈 · 북앤스터디 가운데 한 곳과 이어지는 글이고(글 끝 링크 하나), 나머지 네이버 글은 금리 · 세금 · 혜택 · 지원금 · 교육 · 시험의 일반 글이에요. 상시는 상식·지식 주제 목록에서, 이슈 심층은 최근 이틀 여러 언론사가 다룬 이슈 하나를 골라 다른 관점에서 깊이 써요. 글은 설정의 AI 자동 작성(Antigravity · Gemini)으로 쓰고, 이미 쓴 글·내 블로그 글·최근 7일 같은 대상은 건너뛰어요. 그 시각에 PC가 꺼져 있으면 켜진 뒤 그날 한 번 실행해요.";
   }
   if (document.activeElement !== $("#blogId")) $("#blogId").value = le.blog_id || "";
   $("#blogInfo").textContent = le.error ? le.error : le.posts != null ? `최근 글 ${le.posts}개를 읽었어요` : (le.blog_id ? "아직 안 읽음" : "");
@@ -2562,7 +2562,8 @@ const DDU_RE = /국내\s?여행|여행지|여행 코스|여행코스|가볼만�
 const DDU_ABROAD_RE = /해외|세계\s?여행|일본|도쿄|오사카|후쿠오카|교토|대만|타이베이|중국|홍콩|마카오|베트남|다낭|나트랑|태국|방콕|푸켓|필리핀|세부|괌|사이판|하와이|미국|뉴욕|유럽|파리|런던|로마|스페인|호주|싱가포르|발리|몽골/;
 function isTravelPost(md) {
   const t = String(md || "");
-  if (sitePart(t)) return false;   // 홈페이지 링크 1개가 이미 있는 글(writer.is_ddu_post와 같음)
+  const me = (typeof DRAFT !== "undefined" && DRAFT && DRAFT.text === md) ? DRAFT.item_id || "" : "";
+  if (sitePart(t) || /^am-(?:evergreen|life)-naver-/.test(me)) return false;   // 홈페이지 링크는 하루 1편에만 1개(writer.is_ddu_post와 같음)
   const kw = (t.match(/메인 키워드\s*[:：]\s*([^\n]+)/) || [])[1] || "";
   const title = (t.match(/^#\s+(.+)$/m) || [])[1] || "";
   const titles = ((t.match(/추천 제목[^\n]*\n((?:\s*\d\.[^\n]*\n?){1,3})/) || [])[1] || "");
