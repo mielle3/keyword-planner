@@ -311,7 +311,7 @@ for _b in ("A 공통 앞", "G 공통 앞"):
     ok(all(x in _p for x in ("slim full-width mustard band in bright mustard #F4C430, about 10% of the image width", "at least 6–8% of the image width completely empty below the source line", "crisp, flat and razor-sharp")), f"{_b}: 띠 너비 6.5%·하단 여백 6~8%·초선명 문장")
 for _b in ("A 공통 앞", "G 공통 앞"):
     _p = writer._frame_piece(_b); _o = _p.replace(writer.COMPARE_PICS, "")
-    ok(_p.endswith(writer.COMPARE_PICS) and _o != _p, f"{_b}: 비교하는 것마다 그림, 높이는 막대 대신 실제 비율 그림(호규상 12/30)")
+    ok(writer.COMPARE_PICS in _p and _o != _p, f"{_b}: 비교하는 것마다 그림, 높이는 막대 대신 실제 비율 그림(호규상 12/30)")
     ok("draw no bars at all" in _p and "drawn to true scale" in _p, f"{_b}: 높이·크기 비교에 막대 없음")
     _o1 = _p.replace(writer.COMPARE_PICS, writer._COMPARE_V1)
     for _a, _n in writer.OLD_STYLE_MAP:
@@ -527,11 +527,11 @@ ok(open(os.path.join(ROOT, "app.py"), encoding="utf-8").read().count("_writer.co
 # 포맷 고정표 대조(허브 rules/FORMATS.md 8d125eb · 호규상 12/1 "자꾸 뭐가 꼬여서 이상하게 바뀌어가"): 포맷마다 대표·본문 머리 문장의 필수 낱말·금지 요소
 _FP = writer._frame_piece
 FORMAT_TABLE = [
-    ("정보·읽을거리·할인", _FP("A 대표 앞"), ["Wide 16:9 image", "Tone:", "attention-grabbing phrase", "contemporary editorial cover", "Place the type freely", "do not default to a text block in the upper-left corner", "Flat, clean letters", "never cut off", "exactly as written in the body", "central square"], ["small tag", "full-width mustard band about", "small mustard badge", "scene frame", "Square 1:1", "clean outline", "dense and energetic", "video thumbnail"],
+    ("정보·읽을거리·할인", _FP("A 대표 앞"), ["Wide 16:9 image", "Tone:", "plain factual title", "contemporary editorial cover", "Place the type freely", "do not default to a text block in the upper-left corner", "Flat, clean letters", "never cut off", "exactly as written in the body", "central square"], ["small tag", "full-width mustard band about", "small mustard badge", "scene frame", "Square 1:1", "clean outline", "dense and energetic", "video thumbnail"],
                           _FP("A 공통 앞"), ["full-width mustard band", "#FFFFFF"], ["small tag"]),
     ("여행·맛집", _FP("T2 대표 앞"), ["white border reaches the edges", "of the same thin width on all four sides (about 2% of the width, never more than 3%)", "contemporary editorial cover", "Place the type freely", "do not default to a text block in the upper-left corner", "never cut off or truncated", "condenses the whole post title", "central square"], ["thicker at the bottom", "short caption", "small tag", "full-width mustard band about", "hairline", "1.8%", "92%", "deep navy pill", "Left-aligned magazine layout", "starting about 7% of the image width"],
                  _FP("T2 공통 앞"), ["white border reaches the edges", "only the photograph", "of the same thin width on all four sides (about 2% of the width, never more than 3%)", "Nothing is written on the white border"], ["thicker at the bottom", "short caption", "four outer edges", "shadow", "hairline", "1.8%", "92%", "small tag", "98%", "about 1% of the width", "about 6% of the height"]),
-    ("문화·컨셉", _FP("G 대표 앞"), ["Wide 16:9 image", "Tone:", "attention-grabbing phrase", "contemporary editorial cover", "Place the type freely", "never cut off"], ["small tag", "full-width mustard band about", "small mustard badge", "Square 1:1", "clean outline", "dense and energetic"],
+    ("문화·컨셉", _FP("G 대표 앞"), ["Wide 16:9 image", "Tone:", "plain factual title", "contemporary editorial cover", "Place the type freely", "never cut off"], ["small tag", "full-width mustard band about", "small mustard badge", "Square 1:1", "clean outline", "dense and energetic"],
                  _FP("G 공통 앞"), ["full-width mustard band", "scene frame"], ["small tag"]),
     ("그림만", writer.IMG_FORMAT_NOTE["pure"], ["No text, no letters, no numbers, no logos, no watermark"], ["Noto Sans KR(", "띠를 넣"], writer.IMG_FORMAT_NOTE["pure"], ["No text, no letters"], []),
     ("일러스트 코스", writer.LEAD_STYLE_NOTE["course"], ["16:9", "1일차", "맨 위 전폭 띠(겨자·차콜)는 넣지 않습니다"], ["small tag"], _FP("T2 공통 앞"), ["only the photograph"], []),

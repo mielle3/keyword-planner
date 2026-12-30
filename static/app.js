@@ -2710,7 +2710,7 @@ function wpInfo(md) {
     return { kind: m[1], file: f("파일명"), alt: f("alt"), where: f("위치") };
   });
   const rel = wpSection(t, "관련 글").split("\n").map(l => l.replace(/^\s*[-▪•]\s*/, "").trim()).filter(Boolean).map(l => {
-    const u = (l.match(/https?:\/\/\S+/) || [])[0] || ""; return { title: l.replace(u, "").replace(/\s*[–-]\s*(\(주소 확인 필요\))?\s*$/, "").trim(), url: u };
+    const u = (l.match(/https?:\/\/\S+/) || [])[0] || ""; return { title: l.replace(u, "").replace(/\s*[:–-]\s*(\(주소 확인 필요\))?\s*$/, "").trim(), url: u };
   });
   return { title, slug: wpField(t, "슬러그"), summary: wpField(t, "요약문"), cat: wpField(t, "카테고리").replace(/\s*\(카테고리 확인 필요\)/, ""),
            catUnsure: /카테고리 확인 필요/.test(wpField(t, "카테고리")), tags, imgs, rel,
@@ -2721,7 +2721,7 @@ function wpBody(md) {  // [본문 시작] ~ 첫 '---' 또는 '■' 앞
   const e = t.search(/\n\s*(?:-{3,}\s*\n|■)/); return (e >= 0 ? t.slice(0, e) : t).trim();
 }
 /* 워드프레스 글 포맷(호규상 2026-12-08 "2안 고고" — 정한 뒤 바꾸지 않음). 맨 위만 파격, 나머지는 같은 방식.
-   맨 위: 짙은 남색 #16233B 띠 안에 '한눈에 보기'(작은 하늘색 #9FB3D1 굵게) + 원고 '요약문'(흰 21px) — 요약문이 없으면 띠 없음
+   맨 위: 짙은 남색 #16233B 띠 안에 '요약'(작은 하늘색 #9FB3D1 굵게) + 원고 '요약문'(흰 21px) — 요약문이 없으면 띠 없음
    본문(요즘IT 참고, 12/8 실측 16px·줄 간격 1.875·짙은 회색): 글자 17px #313131 · 줄 간격 1.85 · 문단 아래 30px / 소제목 검정 #111111 굵게 H3 24px(위 72px) · H4 19px(위 40px)
    굵게는 굵게만(색·형광펜 없음) / 표는 블록 기본(칸에 직접 style을 넣으면 워드프레스가 '잘못된 블록'으로 봄), '자료' 줄은 회색 글자 / 색·간격은 블록마다 직접(테마가 바뀌어도 같게) */
 const WPF = { navy: "#16233B", label: "#9FB3D1", ink: "#313131", head: "#111111", sub: "#767676" };
@@ -2744,7 +2744,7 @@ function wpHtml(md, media) {  // media: {파일명: {id, url}} — 자동 올리
       : blk("image", null, `<figure class="wp-block-image"><img alt="${esc(x.alt)}"/></figure>`); };  // 빈 이미지 블록 = 편집기에서 그 자리에 '업로드' 칸
   const TOP = sum => blk("group", { style: { color: { background: C.navy, text: "#FFFFFF" }, spacing: { padding: { top: "36px", bottom: "36px", left: "36px", right: "36px" }, margin: { top: "0", bottom: "40px" } } } },
     `<div class="wp-block-group has-text-color has-background" style="color:#FFFFFF;background-color:${C.navy};margin-top:0;margin-bottom:40px;padding-top:36px;padding-right:36px;padding-bottom:36px;padding-left:36px">`
-    + blk("paragraph", { style: { typography: { fontSize: "14px", fontWeight: "700", letterSpacing: "0.08em" }, color: { text: C.label }, spacing: SP("0", "12px") } }, `<p class="has-text-color" style="color:${C.label};margin-top:0;margin-bottom:12px;font-size:14px;font-weight:700;letter-spacing:0.08em">한눈에 보기</p>`)
+    + blk("paragraph", { style: { typography: { fontSize: "14px", fontWeight: "700", letterSpacing: "0.08em" }, color: { text: C.label }, spacing: SP("0", "12px") } }, `<p class="has-text-color" style="color:${C.label};margin-top:0;margin-bottom:12px;font-size:14px;font-weight:700;letter-spacing:0.08em">요약</p>`)
     + "\n\n" + blk("paragraph", { style: { typography: { fontSize: "21px", lineHeight: "1.6" }, spacing: SP("0", "0") } }, `<p style="margin-top:0;margin-bottom:0;font-size:21px;line-height:1.6">${esc(sum)}</p>`) + `</div>`);
   const out = [], imgAt = {};
   if (info.summary) out.push(TOP(info.summary));  // 맨 위만 파격: 남색 띠 요약(호규상 12/8 "맨 위 부분만 파격을 주고 그 이후는 같은 방식으로", "2안 고고")
@@ -2790,7 +2790,7 @@ function wpHtml(md, media) {  // media: {파일명: {id, url}} — 자동 올리
   const rel = info.rel.filter(r => r.url);
   if (rel.length) out.push(H("함께 보면 좋은 글", 2), LIST(rel.map(r => `<a href="${esc(r.url)}">${esc(r.title)}</a>`)));
   if (info.refs.length) out.push(H("참고 자료", 2), LIST(info.refs.map(l => { const u = (l.match(/https?:\/\/[^\s)]+/) || [])[0];
-    const lab = esc(l.replace(u || "", "").replace(/\s*[–-]\s*$/, "").trim()); return u ? `<a href="${esc(u)}" target="_blank" rel="noreferrer noopener">${lab}</a>` : lab; })));
+    const lab = esc(l.replace(u || "", "").replace(/\s*[:–-]\s*$/, "").trim()); return u ? `<a href="${esc(u)}" target="_blank" rel="noreferrer noopener">${lab}</a>` : lab; })));
   const ddu = (dduPart(md) || DDU_TEXT).split("\n").slice(1).map(l => l.trim()).filter(Boolean);  // 떠나셈 안내: 워드프레스는 모든 글 말미(호규상 2026-12-22 "워드프레스 글에도 항상 말미에 떠나셈 간접홍보를 할 것")
   if (ddu.length) {
     const intro = ddu.filter(l => !/^[-▪•]/.test(l)), links = ddu.filter(l => /^[-▪•]/.test(l)).map(l => l.replace(/^[-▪•]\s*/, ""));

@@ -129,6 +129,42 @@ if "--no-table" not in sys.argv:
     w = subprocess.run(["node", "dev/check_wm.js", tempfile.mkdtemp()], capture_output=True, text=True, env=env, timeout=300)
     ok(w.returncode == 0, "그림 넣기(흰 띠만 자르기·내용 줄 빠짐 0): " + (w.stdout.strip().splitlines() or ["?"])[-1])
 
+# ⑧ 최상위 기준(호규상 2026-12-31 "아래 기준을 최상위 규칙으로 지켜줘", 허브 COMMON_RULES 20번 1·2항)
+for g in ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md", "writer_guide_ent.md"):
+    s = open(os.path.join(ROOT, g), encoding="utf-8").read()
+    ok(s.count(writer.TOP_RULES) == 1 and s.index(writer.TOP_RULES) == s.index("\n## ") + 1, f"{g}: 최상위 기준이 맨 앞 칸에 그대로")
+    rest = s.replace(writer.TOP_RULES, "")
+    ok(not re.search(r"[—–]", rest), f"{g}: 지침 속 긴 줄표 없음")
+    ok(not [l for l in rest.split("\n") if "한눈에" in l and "금지" not in l], f"{g}: 글에 넣게 하는 '한눈에' 없음")
+for f in ("daily_plan_guide.md", "static/app.js", "data/evergreen_naver.json", "data/evergreen_wp.json"):
+    ok("한눈에" not in open(os.path.join(ROOT, f), encoding="utf-8").read(), f"{f}: '한눈에' 없음")
+for k, v in writer.LAYOUT_NOTE.items():
+    ok("한눈에" not in v and "물음 꼴로 씁니다" not in v, f"글 짜임 {k}: '한눈에'·물음 꼴 소제목 없음")
+ok(writer.system_prompt("# 고친 지침", "", True).startswith(writer.TOP_RULES), "사용자가 고친 지침에도 최상위 기준이 맨 앞")
+ok(writer.system_prompt(open("writer_guide.md", encoding="utf-8").read(), "", True).count(writer.TOP_RULES) == 1, "기본 지침에는 한 번만")
+for n_ in ("A 대표 앞", "G 대표 앞"):
+    p_ = writer._frame_piece(n_); ok("attention-grabbing" not in p_ and "plain factual title" in p_ and "no highlighter bar" in p_, f"{n_}: 담백한 사실 제목·형광 바탕 없음")
+for n_ in ("A 공통 앞", "G 공통 앞"):
+    ok(writer._frame_piece(n_).endswith(writer.TITLE_PLAIN), f"{n_}: 담백한 사실 제목·형광 바탕 없음")
+ok("담백한 사실 제목만" in writer.image_rules() and "담백한 사실 제목만" in writer.image_rules("wp"), "그림 규칙에 1항")
+_bad = {"긴 줄표": "이 제도는 — 다릅니다.", "한눈에": "표로 한눈에 들어옵니다.", "결론적으로": "결론적으로 같습니다.", "알아보겠습니다": "기준을 알아보겠습니다.",
+        "질문형": "## 누가 받을 수 있나", "질문형 2": "## 신청은 언제까지인가요?", "질문형 3": "## 왜 하필 20 대 80인가"}
+for k, v in _bad.items():
+    ok(writer.top_issues(v)[0], f"2항 검사가 '{k}'을 잡음")
+for v in ("신청에 있어서 필요합니다.", "계산하는 것을 가능하게 한다.", "장점을 가지고 있습니다.", "지급되어집니다.", "그것은 제도의 핵심이다."):
+    ok(writer.top_issues(v)[1], f"번역투 검사: {v}")
+_good = "## 신청 대상과 금액\n한도는 10~20만 원입니다.\n신분증을 가지고 있으면 됩니다.\n**Q. 누가 받을 수 있나요?**\n## 바나나 하나\n## 겨울 코로나\n- 자료: https://a.kr/x–y"
+ok(writer.top_issues(_good) == ([], []), f"멀쩡한 글은 통과: {writer.top_issues(_good)}")
+_f = writer.top_fix("## 기준 — 금액\n이 제도는 — 3년째 — 있습니다. 10–20만 원, 3%–5%.\n결론적으로, 같습니다.\n| 가 | — |\n기온은 –3도입니다.\n- 국세청 자료 – https://nts.go.kr/a\n호수를 한눈에 보려면\n~~~\nA slide — clean. Title '연표 — 규격'.\n~~~")
+ok(_f == "## 기준: 금액\n이 제도는, 3년째, 있습니다. 10~20만 원, 3%~5%.\n같습니다.\n| 가 | - |\n기온은 -3도입니다.\n- 국세청 자료: https://nts.go.kr/a\n호수를 보려면\n~~~\nA slide — clean. Title '연표: 규격'.\n~~~", "새 초안 줄표 다듬기: " + _f)
+ok(writer.top_fix("■ 검색 의도: 정보 — 차이") == "■ 검색 의도: 정보, 차이", "쌍점이 이미 있으면 쉼표로")
+for q in ("한 자루에 담긴 네 가지 숫자", "겉모습은 그대로, 속을 다듬었다"):
+    ok(writer.FIG_COPY_RX.search(q), f"1항 검사가 그림 제목 '{q}'를 잡음")
+for q in ("주요 규격", "주요 사양", "연표 (2004~2026)", "2025년 복각판 변경 사항", "레귤레이터 심 배출량 조절", "겨울 바다", "캐나다"):
+    ok(not writer.FIG_COPY_RX.search(q), f"1항 검사: '{q}'는 통과")
+_n = lambda img: [x["name"] for x in writer.check_draft("## 왜 그런가\n글 — 글", "info", img=img)["items"] if x["name"].startswith(("최상위", "번역투"))]
+ok(len(_n(True)) == 2 and not _n(False), "최상위 기준 검사는 새로 쓴 초안에만(이미 쓴 초안은 그대로)")
+
 if FAIL:
     print(f"✗ 고정 규칙 시험 {len(FAIL)}곳 실패 — 판을 올리지 않음")
     for x in FAIL[:30]:

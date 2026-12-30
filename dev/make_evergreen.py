@@ -8,6 +8,8 @@ from urllib.parse import unquote, urlparse
 src = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "command-center" / "content" / "evergreen" / "topics.jsonl")
 keep = ("id", "cat", "sub", "title", "kw", "kws", "type", "outline", "src", "season", "score", "demand")
 rows = [json.loads(l) for l in src.read_text(encoding="utf-8").splitlines() if l.strip()]
+for r in rows:  # 제목에 "한눈에"를 쓰지 않음(호규상 2026-12-31, 허브 COMMON_RULES 20번)
+    r["title"] = r["title"].replace(" 한눈에", "")
 WP_CATS = ("경제", "금융 상식", "세금 원리", "창업·자영업", "문학")  # app.py EG_WP_CATS와 같음(워드프레스 주제: 전기·문학·책·경제·여행, 호규상 12/20)
 # Daily ops E칸과 같은 순서: 허브 schedule.json의 배치 날짜 순(같은 날은 점수 순), 배치되지 않은 주제는 그 뒤 점수 순.
 # 단 사람들이 많이 찾는 주제(허브 demand 4~5)를 앞에 둠(호규상 12/28 "너무 시류를 벗어나지는 말자는거야", "사람들은 어차피 정보가 필요하니까")

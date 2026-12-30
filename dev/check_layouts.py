@@ -74,10 +74,10 @@ GOOD = {
     "compare": ([("한 표로 보는 둘의 차이", TB), ("돈이 빠져나가는 때", ""), ("쌓이는 기록", ""), ("체크카드가 맞는 경우", ""), ("신용카드가 맞는 경우", "")], ""),
     "case": ([("계산에 쓰는 기준", TB), ("사례 1. 월급 250만 원 직장인", "가상 예시입니다.\n\n① 가\n\n② 나"), ("사례 2. 부양가족이 둘", "① 가\n\n② 나"), ("사례 3. 중간에 퇴사", "① 가\n\n② 나"), ("세 사례를 나란히 놓으면", TB)], ""),
     "story": ([("소금으로 월급을 받던 병사들", ""), ("장부에 처음 적힌 이름", ""), ("뜻밖에 바뀐 주인", ""), ("오늘 계산대에 남은 말", "")], ""),
-    "explain": ([("왜 하필 20 대 80인가", ""), ("숫자는 어디서 왔나", TB), ("모든 가게에 들어맞나", ""), ("내 가게에서는 어떻게 쓰나", "")], "> 💡 답은 한 문장입니다.\n\n"),
+    "explain": ([("20 대 80이 나타나는 까닭", ""), ("숫자가 나온 곳", TB), ("들어맞지 않는 가게", ""), ("내 가게에서 쓰는 법", "")], "> 💡 답은 한 문장입니다.\n\n"),
     "list": ([(f"{i}. 항목{i}", "") for i in range(1, 7)] + [("모아 보기", TB)], ""),
 }
-TOTAL_FRAME = [("핵심만 먼저 보기", "✔ 가: 1\n\n✔ 나: 2\n\n✔ 다: 3\n\n✔ 라: 4"), ("목차", "1. 가")] + [(f"{i}. 소제목{i}", TB + "> 💡 결론") for i in range(1, 6)] + [("한눈에 요약", "▪ 가"), ("자주 묻는 질문", "\n\n".join(f"**Q. 물음{i}**\n답입니다." for i in range(4)))]
+TOTAL_FRAME = [("핵심만 먼저 보기", "✔ 가: 1\n\n✔ 나: 2\n\n✔ 다: 3\n\n✔ 라: 4"), ("목차", "1. 가")] + [(f"{i}. 소제목{i}", TB + "> 💡 결론") for i in range(1, 6)] + [("요약", "▪ 가"), ("자주 묻는 질문", "\n\n".join(f"**Q. 물음{i}**\n답입니다." for i in range(4)))]
 for k, (parts, box) in GOOD.items():
     t = doc(k, parts, box)
     c = w.check_draft(t, "info")
@@ -90,7 +90,7 @@ for k, (parts, box) in GOOD.items():
 for key in ("total", ""):
     c = w.check_draft(doc(key, TOTAL_FRAME), "info")
     names = [x["name"] for x in c["items"]]
-    ok(any("핵심만 먼저" in n for n in names) and not any(n.startswith("짜임") for n in names) and all(x["ok"] for x in c["items"] if x["name"].startswith(("핵심만", "목차", "소제목 5", "섹션마다", "표 3", "한눈에", "자주"))), ("총정리형" if key else "짜임 줄 없는 예전 초안") + ": 전과 같은 검사")
+    ok(any("핵심만 먼저" in n for n in names) and not any(n.startswith("짜임") for n in names) and all(x["ok"] for x in c["items"] if x["name"].startswith(("핵심만", "목차", "소제목 5", "섹션마다", "표 3", "요약", "자주"))), ("총정리형" if key else "짜임 줄 없는 예전 초안") + ": 전과 같은 검사")
 u = w._fix_request("## 이번 글 짜임: 이야기형\n", "글", {"items": [{"name": "짜임", "ok": False, "note": ""}]})
 ok("9. 출력 양식" not in u and "이번 글 짜임'" in u, "고쳐 쓰기 요청이 총정리 양식으로 되돌리지 않음")
 # ⑥ 저장
