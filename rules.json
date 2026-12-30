@@ -36,11 +36,11 @@
   "text": "#2B2B2B"
  },
  "guides": {
-  "writer_guide.md": "62252545125b8ed946bb47a2bf4609642e04c32d814be694bbaebbe4f61c9928",
-  "writer_guide_deal.md": "07fa02eb2115a7ff9e3886c0b09520726b925be7b9c8c193dfe5bb0ed99199ba",
+  "writer_guide.md": "02486934c9c535bb0f8f79630146e62fc6d3227dbe066702139cc5c09bfec883",
+  "writer_guide_deal.md": "4579e25d2671c4860c06338b307937fd495ec31276e3d99c61a710c47cea696d",
   "writer_guide_ent.md": "705cc0d9037ad5fd30bdf3214f8cc0975e8a0999029b2f6aec4533cedfc7d9d7",
-  "writer_guide_essay.md": "02dd477d8a46b1349b204cce1650de3585125bee710cc0076fb1b04b4b47ab1a",
-  "writer_guide_wp.md": "3ee8a8dd2ac783603d3ea042116c9e92a7b70c5ba475298d761b2bb68d76b2ea"
+  "writer_guide_essay.md": "584bed7d686ace8231aa9320e9491d53f15cdb77ad40a5c5d3877a2b82dbb084",
+  "writer_guide_wp.md": "3fbb82a321ce02861855e3735bad6d951f20375c3259d0e44b1ab54190751d65"
  },
- "rules_ver": "2026-12-31-03"
+ "rules_ver": "2026-12-31-04"
 }

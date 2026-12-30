@@ -175,7 +175,8 @@ def guide_fingerprint(text):
     return hashlib.sha256(str(text).strip().encode("utf-8")).hexdigest()
 
 
-OLD_DEFAULT_GUIDES = {"2ee8b7d0a8977e4cc66760f7a4a25022300c38baec25885a284e6768f63bac05",  # 12/31 v362 허브 WRITING 8절(AI 말투) 넣기 전
+OLD_DEFAULT_GUIDES = {"62252545125b8ed946bb47a2bf4609642e04c32d814be694bbaebbe4f61c9928",  # 12/31 v363 말의 세기는 문맥대로 넣기 전
+    "2ee8b7d0a8977e4cc66760f7a4a25022300c38baec25885a284e6768f63bac05",  # 12/31 v362 허브 WRITING 8절(AI 말투) 넣기 전
     "55abc90e264f7912756d4a961dfd613c4f5510003254efc2f04576ded519f737",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
     "8f439e89519cf09893adeb6a7330f5b63d857d04d9186a9ac8dcd9044cc66819",  # 12/28 v354 모든 그림 1:1 문장 빼기 전
     "3cf34b3dfde2a438439e240feecde01f518be79320560492072c579721db801d",  # 12/28 v353 글 짜임 나누기 전(총정리형 하나)
@@ -208,7 +209,7 @@ VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에
 # 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
 # (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
 # rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
-RULES_VER = "2026-12-31-03"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+RULES_VER = "2026-12-31-04"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
 REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE", "LAYOUT_NOTE")
 REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md", "writer_guide_ent.md")  # wp: 12/7부터 워드프레스 지침도 판 없이 저장소에서
 NB_BASE_BAND = ("(about 11% of height)", "(about 10% of the image width, the same on every image)")  # naver blog BASE를 옮길 때 바꾸는 곳(띠 높이: 허브 IMAGE_FRAME 3-1) — dev/make_rules.py가 원천과 대조
@@ -317,7 +318,8 @@ def fetch_repo_file(name):
 OLD_ENT_GUIDES = {"31fc94c124198afce3eedc5e4a76006219eb198714149d7e1f99021adcc775e8",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
     "74960a3beb612f8c57cf967e64a9a9938ad69457652c5b6ebd18b153ed7a5e60",  # 12/22 v345 보도문 말투(연예 글 다시 씀 전)
                   "b500487309977b6ce92eca81f540034ab899e7a9ea03a1a3bf572933b9a05ff3", "4ebb84e838a649f2b834f73fe4371b59046594eb3427dd027dc1aa25efbae7b0"}  # 연예형 지침 예전 판(12/22 처음 만듦) — 고치면 dev/check_guides.py가 넣을 지문을 알려 줌
-OLD_ESSAY_GUIDES = {"c595ad07125a4b1a092672a36794ee62d03ad85c80e1b54507b87ea832a64e3f",  # 12/31 v362 허브 WRITING 8절(AI 말투) 넣기 전
+OLD_ESSAY_GUIDES = {"02dd477d8a46b1349b204cce1650de3585125bee710cc0076fb1b04b4b47ab1a",  # 12/31 v363 말의 세기는 문맥대로 넣기 전
+    "c595ad07125a4b1a092672a36794ee62d03ad85c80e1b54507b87ea832a64e3f",  # 12/31 v362 허브 WRITING 8절(AI 말투) 넣기 전
     "db2be75f8543630a1e64082512c3ede1f9a581c8d4280b99275dbb131548db51",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
     "69d1b6592e731945763ee7c32ff9046c4d280c025ebdfa96632c949852e8297a",  # 12/28 v354 모든 그림 1:1 문장 빼기 전
     "dbf0da94911d6040a84978a7a64ab00c6795c26600bafdf73e2b4c8963285db3",  # 12/28 v349 위치 개념도 빼기 전
@@ -343,7 +345,8 @@ GUIDE_FILES = {"info": "writer_guide.md", "essay": "writer_guide_essay.md", "dea
 ENT_RE = re.compile(r"연예|아이돌|걸그룹|보이그룹|컴백|팬미팅|예능|시청률|소속사|데뷔|시상식|가요대전|가요대축제|연기대상|연예대상|가요제|직캠|열애|결혼 발표|입대|전역")
 CULTURE_RE = re.compile(r"영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니메이션|웹툰|(?<![정대산방시])책(?![임정])|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|"
                         r"전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우")
-OLD_WP_GUIDES = {"7e62f69f1289427fe4c1fd586b09573b5e9af694dd50d5af8128daaac6edc83b",  # 12/31 v362 허브 WRITING 8절(AI 말투) 넣기 전
+OLD_WP_GUIDES = {"3ee8a8dd2ac783603d3ea042116c9e92a7b70c5ba475298d761b2bb68d76b2ea",  # 12/31 v363 말의 세기는 문맥대로 넣기 전
+    "7e62f69f1289427fe4c1fd586b09573b5e9af694dd50d5af8128daaac6edc83b",  # 12/31 v362 허브 WRITING 8절(AI 말투) 넣기 전
     "1483648b6fe10034ff2b286320ca35ee2ca3cf3d564be41c34c3aa98595d091e",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
     "b85daf35ae03c2d38cccbc5f4b7fac7166b1c4b4071a2343e1e332f10ebdbfc4",  # 12/28 v349 위치 개념도 빼기 전
     "37e1c0b4ef857dcdcd49bfe7f0ab90f214dfceb62abe3b7ee930a60e6a08063c",  # 12/22 v348 떠나셈 안내 줄 넣기 전
@@ -364,7 +367,8 @@ OLD_WP_GUIDES = {"7e62f69f1289427fe4c1fd586b09573b5e9af694dd50d5af8128daaac6edc8
                  "d330b599c2fafdfc6654fada6f8228ae4764e3546b106712bc3be7cd8ae53240",
                  "4638452acac5cd82ec9dc7b0a1e231fca088b3dffbefb96756c61c3fd4a8a7f8",  # v294(그림 틀 통일·청록 띠 전)
                  }  # v293(워드프레스 전용 그림 디자인 → 12/7 "이미지 조건은 똑같잖아")  # v292(이미지를 사용자가 직접 만든다고 했던 판 → 12/7 "AI로 만들거야")
-OLD_DEAL_GUIDES = {"1b536023da707d98c1ee41bd02e3b0cf8478c67ff5963ad6e8ec59601184781a",  # 12/31 v362 허브 WRITING 8절(AI 말투) 넣기 전
+OLD_DEAL_GUIDES = {"07fa02eb2115a7ff9e3886c0b09520726b925be7b9c8c193dfe5bb0ed99199ba",  # 12/31 v363 말의 세기는 문맥대로 넣기 전
+    "1b536023da707d98c1ee41bd02e3b0cf8478c67ff5963ad6e8ec59601184781a",  # 12/31 v362 허브 WRITING 8절(AI 말투) 넣기 전
     "4bd34ea79ac3ae18b3a4616a258074e5e6d257bbb10f0cb362180fda8cc48b97",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
     "bf5c2cd3b7a8de80e18c395efb7ddbf05dea5a60e599ce1561f02a2a9561169f",  # 12/28 v354 모든 그림 1:1 문장 빼기 전
     "4bba0a1f09ccbc911056f1440b0b3055f0097f051afb6fe2be9364344ba59945",  # 12/28 v349 위치 개념도 빼기 전
@@ -4756,7 +4760,7 @@ def polish_find(text):
             left -= 1
             if _OPENER_RX.search(b):
                 n["opener"] += 1; add("'~하는 분들이 많습니다·일이 흔합니다'로 여는 도입(구체적인 장면으로)")
-        for k, rx, r in (("notbut", _NOTBUT_RX, "'A가 아니라 B'(글에 한 번만 · 바로 사실로)"), ("safer", _SAFER_RX, "'~하시는 편이 ~합니다'(글에 한 번만 · '~해 보시길 권합니다'나 사실로)")):
+        for k, rx, r in (("notbut", _NOTBUT_RX, "'A가 아니라 B'(글에 한 번만 · 바로 사실로)"), ("safer", _SAFER_RX, "'~하시는 편이 ~합니다'(글에 한 번만 · 바로 말할지 권할지는 이 문장의 내용에 맞게)")):
             for _ in rx.findall(b):
                 n[k] += 1
                 if n[k] > 1:
@@ -4828,6 +4832,12 @@ def polish_line_ok(old, new, rest):
     fresh = w(new) - w(old) - w("권합니다 있습니다 됩니다 합니다 입니다 그래서 때문 이유 먼저 바로 그대로 좋습니다")
     if len(fresh) > max(3, len(w(new)) * 0.3):
         return "새 낱말이 많음: " + "·".join(sorted(fresh)[:4])
+    qo, qn = _QUOTED.sub(" ", old), _QUOTED.sub(" ", new)
+    if len(re.findall(r"요[.!?]", qn)) > len(re.findall(r"요[.!?]", qo)):  # 한 문장을 둘로 나누며 앞 문장만 '~해 주세요'가 된 일(12/31 실측)
+        return "해요체가 새로 생김"
+    for rx, r, lit in [(PREVIEW_RX, "예고 문장", None), (_NOTBUT_RX, "'A가 아니라 B'", None), (_SAFER_RX, "'편이 ~합니다'", None)] + _STOCK_RX:  # '보탬이 됩니다' → '개선으로도 이어집니다'(12/31 실측)
+        if len(rx.findall(qn)) > len(rx.findall(qo)) and not (lit and lit.search(qn)):
+            return "피하려던 말이 새로 생김: " + r
     if [a for a in _AI_PHRASES if a in new and a not in old]:
         return "AI 상투 표현이 새로 생김"
     if any(top_issues(new)) or "?" in new or "!" in new or re.search(r"(?:[아어여해]요|죠|네요)[.]", new):
@@ -4839,6 +4849,7 @@ POLISH_SYSTEM = """당신은 한국어 교열자입니다. 이미 사실 확인�
 - 숫자·날짜·이름·영문·따옴표 안·괄호 안·**굵은 글씨**와 조건('일부', '최대', '이상', '까지', '~할 수 있다', '예정', '않다')은 글자 그대로 둡니다. 새 사실·비유·예시·감상을 넣지 않습니다.
 - 문장마다 적힌 이유의 꼴만 고칩니다. 문체(~입니다)와 문장의 호흡은 살립니다. 'A가 아니라 B'가 사실을 바로잡는 문장이면 원문 그대로 둡니다.
 - 예고 문장은 뺍니다. '꼭 남길 것'이 적혀 있으면, 원래 문장이 그것에 대해 말한 내용만 '~다.'로 끝나는 짧은 사실 문장 하나로 남깁니다(예: '섬 8곳을 차례로 담았습니다' → '둘러볼 섬은 8곳입니다.', 'IRP(개인형 퇴직연금)로 옮길 때 공제는 무엇인지 다룹니다' → 'IRP(개인형 퇴직연금)로 옮길 때도 공제가 있습니다.'). 낱말 뜻만 푸는 문장을 만들지 않고, '차례로·담았습니다·정리했습니다·다룹니다'를 남기지 않습니다. 주어와 서술어가 맞는지 읽어 봅니다. 남길 것이 없으면 '삭제'라고만 적습니다.
+- 말의 세기는 내용과 상황에 맞춥니다. 안전·법으로 정한 의무·마감·남에게 폐가 되는 일은 바로 말하고, 독자의 돈·형편·취향이 걸린 선택은 권하는 말로, 재난·사고·갈등처럼 민감한 일은 조심스럽게 씁니다. 원문에 없는 의무나 금지를 만들지 않습니다.
 - 한 꼴을 없애려고 모든 문장을 같은 새 표현으로 바꾸지 않습니다. 고치면 뜻이 달라지는 문장은 원문 그대로 적습니다.
 - 줄표(—, –), 물음표, 느낌표, 해요체를 쓰지 않습니다.
 출력: 받은 문장마다 '[번호] 고친 문장' 한 줄씩. 설명·머리말 없이."""
