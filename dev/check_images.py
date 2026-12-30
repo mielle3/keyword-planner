@@ -309,6 +309,12 @@ ok(all(x in writer.image_frame() for x in ("너비의 약 10%", "6~8%", "3~4행"
 for _b in ("A 공통 앞", "G 공통 앞"):
     _p = writer._frame_piece(_b)
     ok(all(x in _p for x in ("slim full-width mustard band in bright mustard #F4C430, about 10% of the image width", "at least 6–8% of the image width completely empty below the source line", "crisp, flat and razor-sharp")), f"{_b}: 띠 너비 6.5%·하단 여백 6~8%·초선명 문장")
+for _b in ("A 공통 앞", "G 공통 앞"):
+    _p = writer._frame_piece(_b); _o = _p.replace(writer.COMPARE_PICS, "")
+    ok(_p.endswith(writer.COMPARE_PICS) and _o != _p, f"{_b}: 비교하는 것마다 같은 크기 그림(호규상 12/30)")
+    for _a, _n in writer.OLD_STYLE_MAP:
+        _o = re.sub(_a, lambda m, n=_n: n, _o)
+    ok(_o.count(writer.COMPARE_PICS) == 1, f"{_b}: 옛 틀 문장에도 비교 그림 문장이 한 번만 들어감")
 ok("wide 3:2 layout" in writer._frame_piece("A 공통 앞"), "A 공통 앞: 3~4행은 가로 3:2 콤팩트")
 # 여행·맛집 흰 매트(2026-12-17 호규상 "좌, 우, 상 테두리는 너무 두꺼워"): 위좌우 얇고 균일 2%(3% 넘지 않게)·사진 96%·아래 8%(10% 넘지 않게)·아래 설명 한 줄
 for _n in ("T2 공통 앞", "T2 대표 앞"):
