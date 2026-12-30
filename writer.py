@@ -59,7 +59,7 @@ IMAGE_CONCEPT = """# 그림 내용 (고정 · 구성은 유연하게 · 허브 r
 - **시각적 시인성과 정보 전달성을 극대화한 편집·조판:** 가장 중요한 한 가지를 가장 크고 진하게, 덜 중요한 것은 확실히 작게(크기 차이를 크게), 글자와 바탕의 명도 대비를 크게, 글자 덩어리는 최소로 합니다. **큰 글자 몇 줄로 지면을 갈음하지 않습니다**(호규상 "큰 글자 몇 줄로 갈음하면 촌스럽고 경쟁력이 떨어짐"): 정보는 시각 요소(실사 사진·삽화·도표·그래프·도안·수식·구체 사물)가 싣고, 글자는 그것을 읽게 돕는 제목·이름표·숫자로만 씁니다. 글자만 있는 그림, 제목이 지면 절반을 넘는 그림은 쓰지 않습니다.
 - **기준 품질(최소 수준) = 호규상이 고른 그림**(호규상 2026-11-30 05:29 "최소 이정도 퀄리티", "정보/읽을거리 이미지 프롬프트의 기본으로 삼을 것"): `rules/assets/기준품질_*.webp` 5장(주문유형·계좌형태·매매방식표·휴장결제표·휴장안전장치주문). 앞의 '깔끔함이 먼저다'(띠·제목·시각 요소 하나·출처만)는 이것으로 바꾼다 — 요소를 빼는 것이 아니라 **잘 짜인 정보 슬라이드**가 기준이다. 공통 짜임: 맨 위 겨자 띠 → 큰 제목 + 한 줄 부제(+ 긴 파란 구분선) → 같은 크기 카드가 한 줄로(카드 머리띠는 진한 파랑·청록 면에 흰 그림 기호와 흰 글자, 카드 안에 작은 도표나 그림 기호, '체결 조건' 같은 연파랑 이름 칩, 연한 노랑 장점·주의점 상자) 또는 그림 기호가 붙은 줄 목록(이름 칸·설명 칸) → 아래 그림 기호 3칸 정보 띠, 필요하면 둥근 모서리 실사 사진 띠. 비교표 카드(진한 파랑 머리 줄, 첫 열은 그림 기호+이름), 연파랑 탭 모양 번호 소제목, 연노랑 결론 상자, 맨 아래 진한 파랑 결론 막대(핵심 낱말만 겨자 글자), 알약 모양 한 줄 요약도 같은 짜임에 든다. 모든 칸은 같은 폭·같은 높이·같은 여백으로 정렬하고, 글자는 짧은 말머리. 혼잡하게 보이면 실패다: 요소가 많아도 격자·위계가 분명해야 한다.  (허브 IMAGE_CONCEPT 0절 25837e6)
 - **정보·읽을거리 그림 지시문 = 고른 비율(그림 틀 ① — 짜임에 따라 정사각·3:2·2:1·4:5) + 공통 문장(BASE) + 그 그림의 Band·Title·Subtitle·Main(카드·표·도표 구성과 숫자)·Bottom strip 3칸·Source**(호규상 2026-11-30 "기본적인 예시를 주었으니 KEYWORD PLANNER의 이미지 프롬프트에 적용해 둘 것", "최소 이정도 퀄리티" · 원천 naver-blog scripts/prompt_base.py BASE, 띠 높이만 허브 IMAGE_FRAME 약 10%(너비 기준)로(2026-12-17 슬림)). 정보·읽을거리 글의 후속 그림(#2부터) 지시문마다 'A 공통 앞'(또는 'G 공통 앞') 다음에 아래 문장을 **한 글자도 바꾸지 않고 그대로** 넣고, 이어서 그 그림의 띠 글자·제목·부제·본문 구성(카드·표·도표와 확인한 숫자)·아래 3칸 띠·출처를 적습니다. 카드 수·줄 수는 내용에 맞게(보통 3~4). 본보기 지시문은 naver blog guides/미국주식_가이드/이미지프롬프트.txt와 같은 꼴입니다.
-  BASE: `Quality target (the minimum standard): a polished Korean financial-information infographic of the kind made by premium securities firms and banks — clear numbered section headings in bold blue (e.g. '1-2. 거래 시간') followed by a long thin #3F78B0 rule; content in rounded white cards (16 px radius) with soft subtle shadows on a white page; consistent rounded line icons in #3F78B0 (same size, 2 px stroke), often inside light pale-blue circular or rounded tiles; card header strips in solid navy #1F4E79 or teal #1F7A8C with a white icon and white bold label; list rows made of a left label cell (icon + bold name, the first or key row filled #3F78B0 with white text, the others pale blue #D6E7F5) and a right description cell; small pale-blue label chips; pill-shaped chips for summaries; small clean charts and proportional time or value bars inside cards; small '장점/주의점' boxes in a very light warm tint #FFF4D6 with a check or warning icon; a bottom strip of three equal icon cells; comparison tables inside cards with a navy #1F4E79 header row in white text and a first column of icon + label cells in pale blue; section labels as numbered pale-blue tab-shaped headers or small navy tags; a quote-style key conclusion in a warm #FFF4D6 box; a full-width navy #1F4E79 conclusion bar at the bottom with white text and only the key words in mustard; one-line summary rows in rounded pale-blue pills with an icon and a thin divider; a real photograph is welcome as a rounded banner when it helps (cityscape, objects), never with real logos or trademarks. Everything aligned in strict rows and columns with equal gutters and even padding; text as short phrases, crisp and readable. Production quality; 2D or 3D graphics only where the content needs them, kept clean without excessive detail (only real photographs are fully detailed); nothing experimental: no glass or chrome pedestals, no glow, no lens flare, no cartoons, no clip art, no piles of cash, no real people's faces. Colors: pure white background #FFFFFF; charcoal text #2B2B2B; bright mustard #F4C430 for the full-width top band with dark charcoal #1F1A0E text, and mustard accent #E2A72A only for one or two small key highlights (a key bar segment, a badge or key words); no other large mustard areas; navy #1F4E79 and teal #1F7A8C for card headers, blue #3F78B0 and pale blue #D6E7F5 for icons, charts and chips; light gray #E6E7EA for secondary segments; hairlines #C8C8C8. Font: Noto Sans KR only — title Bold, section headings and labels SemiBold, body Regular; never heavier than Bold. Render Korean text exactly as written inside quotes. Top: a slim full-width mustard band in bright mustard #F4C430 (about 10% of the image width, the same on every image) with one centered dark charcoal #1F1A0E label. Finishing: every bar length, angle and area exactly proportional to its value; tick and time labels centered under their ticks, including both ends; every segment labeled; equal sizes and gaps for repeated cards; icons and text vertically centered. Small source line at the bottom left, with at least 6–8% of the image width left completely empty below it so it is never clipped. Fill the page compactly — a 3–4 row list or a few cards belongs in the wide 3:2 layout with tight even row gaps, never a large empty square; every letter crisp and razor-sharp at high contrast with no blur or shadow. Minimal text: on-image text is only a short title plus a few key words and numbers — no sentences, no long lists; most of the canvas is taken by large real photographs, 3D objects, big icons or charts; cards of the same kind are the same size in one aligned row.`
+  BASE: `Quality target (the minimum standard): a polished Korean financial-information infographic of the kind made by premium securities firms and banks — clear numbered section headings in bold blue (e.g. '1-2. 거래 시간') followed by a long thin #3F78B0 rule; content in rounded white cards (16 px radius) with soft subtle shadows on a white page; consistent rounded line icons in #3F78B0 (same size, 2 px stroke), often inside light pale-blue circular or rounded tiles; card header strips in solid navy #1F4E79 or teal #1F7A8C with a white icon and white bold label; list rows made of a left label cell (icon + bold name, the first or key row filled #3F78B0 with white text, the others pale blue #D6E7F5) and a right description cell; small pale-blue label chips; pill-shaped chips for summaries; small clean charts and proportional time or value bars inside cards; small '장점/주의점' boxes in a very light warm tint #FFF4D6 with a check or warning icon; a bottom strip of three equal icon cells; comparison tables inside cards with a navy #1F4E79 header row in white text and a first column of icon + label cells in pale blue; section labels as numbered pale-blue tab-shaped headers or small navy tags; a quote-style key conclusion in a warm #FFF4D6 box; a full-width navy #1F4E79 conclusion bar at the bottom with white text and only the key words in mustard; one-line summary rows in rounded pale-blue pills with an icon and a thin divider; a real photograph is welcome as a rounded banner when it helps (cityscape, objects), never with real logos or trademarks. Everything aligned in strict rows and columns with equal gutters and even padding; text as short phrases, crisp and readable. Production quality; 2D or 3D graphics only where the content needs them, kept clean without excessive detail (only real photographs are fully detailed); nothing experimental: no glass or chrome pedestals, no glow, no lens flare, no cartoons, no clip art, no piles of cash, no real people's faces. Colors: pure white background #FFFFFF; charcoal text #2B2B2B; bright mustard #F4C430 for the full-width top band with dark charcoal #1F1A0E text, and mustard accent #E2A72A only for one or two small key highlights (a key bar segment, a badge or key words); no other large mustard areas; navy #1F4E79 and teal #1F7A8C for card headers, blue #3F78B0 and pale blue #D6E7F5 for icons, charts and chips; light gray #E6E7EA for secondary segments; hairlines #C8C8C8. Font: Noto Sans KR only — title Bold, section headings and labels SemiBold, body Regular; never heavier than Bold. Render Korean text exactly as written inside quotes. Top: a slim full-width mustard band in bright mustard #F4C430 (about 10% of the image width, the same on every image) with one centered dark charcoal #1F1A0E label. Finishing: every bar length, angle and area exactly proportional to its value; tick and time labels centered under their ticks, including both ends; every segment labeled; equal sizes and gaps for repeated cards; icons and text vertically centered. Small source line at the bottom left, with at least 6–8% of the image width left completely empty below it so it is never clipped. Fill the page compactly — a 3–4 row list or a few cards belongs in the wide 3:2 layout with tight even row gaps, never a large empty square; every letter crisp and razor-sharp at high contrast with no blur or shadow. Minimal text: on-image text is only a short title plus a few key words and numbers — no sentences, no long lists; most of the canvas is taken by large real photographs, 3D objects, big icons or charts; cards of the same kind are the same size in one aligned row. Titles and card headings are plain factual labels exactly as given; do not add slogans, metaphors or taglines. Title text is pure black #000000 with no yellow highlight bar or marker effect behind the words.`
 - **숫자는 뜻이 바로 읽히게 편집한다**(호규상 2026-11-30 "66/98년이 뭐 밑에 오른 해라고 하면 다야? 98년 간 66년이 상승이라는 부분을 좀 더 강조하는 편집이 필요하지", "너무 평이해"): '66/98년 + 오른 해'처럼 숫자와 짧은 이름표만 나란히 두지 않는다. 숫자가 말하는 문장('98년 중 66년 상승')을 제목·이름표로 쓰고, 비율·횟수는 시각 요소로 함께 보인다(98칸 중 66칸을 칠한 격자, 막대, 원그래프 등). 가장 중요한 숫자 하나는 크기·강조색으로 확실히 앞세우고, 나머지 숫자 칸은 보조로 작게 둔다. 같은 크기 숫자 칸을 셋 나란히 두는 평이한 꼴을 기본값으로 쓰지 않는다.  (허브 IMAGE_CONCEPT 0절 6fa7a97)
 - **이미지·글자 균형과 선·도형 마감**(호규상 2026-11-30 "이미지 텍스트 간의 균형, 선과 도형의 깔끔한 마감이 안돼", 미국 주식 거래 시간 막대를 보고): 실측 예 — 시간 막대가 5.5시간 127px·6.5시간 222px·4시간 144px로 길이가 시간에 비례하지 않았고, 구간 이름(프리마켓·정규장·애프터마켓)이 없었고, 양 끝 시각 글자가 눈금이 아니라 그림 가장자리에 붙었다. ① 길이·면적·각도는 값에 정확히 비례(시간 막대는 시간, 막대그래프는 값) ② 눈금 글자는 눈금 한가운데 아래에, 양 끝도 같은 규칙으로 정렬 ③ 구간·막대마다 이름표를 붙이고 색만으로 뜻을 전하지 않는다 ④ 선·막대는 썸네일에서도 보이는 굵기, 끝 모양(둥근/각진)·모서리 반경·선 굵기를 한 그림 안에서 통일, 구간 사이 이음매는 같은 간격 ⑤ 글자와 도형의 크기 비율을 맞춰 도형이 너무 가늘거나 글자가 지면을 누르지 않게, 여백은 위아래·좌우 같게.  (허브 IMAGE_CONCEPT 0절 0ffc9db)
 - **대표 이미지(#1, 가장 중요한 그림):** 잡지 표지 수준의 디자인 완성도와 시인성. 휴대폰 검색 썸네일(가로 약 100px)에서도 주제와 핵심 메시지가 즉시 읽혀야 합니다. 주제에 따라 실사 사진·일러스트·도안·도표·수식·인포그래픽·캐릭터를 자유롭게 쓰고, 같은 카드 구조를 강제하지 않습니다. 글마다 핵심 한 가지(독자 대부분이 할 일이 있는 가장 가까운 마감·금액·순위·변화·장면)를 정해 지면에서 가장 크게, 가장 강하게 보이게 합니다. 글이 읽히는 기간 내내 맞아야 하므로 발행 뒤 며칠 안에 지나가는 날짜·기준일·시작일을 주인공으로 두지 않고, '오늘·내일·지금·긴급·마감 임박' 같은 때에 묶인 말·부풀린 말을 넣지 않습니다(호규상 2026-11-30 "정말 실망이다").
@@ -175,7 +175,8 @@ def guide_fingerprint(text):
     return hashlib.sha256(str(text).strip().encode("utf-8")).hexdigest()
 
 
-OLD_DEFAULT_GUIDES = {"55abc90e264f7912756d4a961dfd613c4f5510003254efc2f04576ded519f737",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
+OLD_DEFAULT_GUIDES = {"2ee8b7d0a8977e4cc66760f7a4a25022300c38baec25885a284e6768f63bac05",  # 12/31 v362 허브 WRITING 8절(AI 말투) 넣기 전
+    "55abc90e264f7912756d4a961dfd613c4f5510003254efc2f04576ded519f737",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
     "8f439e89519cf09893adeb6a7330f5b63d857d04d9186a9ac8dcd9044cc66819",  # 12/28 v354 모든 그림 1:1 문장 빼기 전
     "3cf34b3dfde2a438439e240feecde01f518be79320560492072c579721db801d",  # 12/28 v353 글 짜임 나누기 전(총정리형 하나)
     "ee96461c941fcae42597fde2b883bccfb1171f92871208ad9173a6f820f57ffb",  # 12/28 v349 위치 개념도 빼기 전
@@ -207,7 +208,7 @@ VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에
 # 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
 # (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
 # rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
-RULES_VER = "2026-12-31-01"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+RULES_VER = "2026-12-31-03"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
 REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE", "LAYOUT_NOTE")
 REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md", "writer_guide_ent.md")  # wp: 12/7부터 워드프레스 지침도 판 없이 저장소에서
 NB_BASE_BAND = ("(about 11% of height)", "(about 10% of the image width, the same on every image)")  # naver blog BASE를 옮길 때 바꾸는 곳(띠 높이: 허브 IMAGE_FRAME 3-1) — dev/make_rules.py가 원천과 대조
@@ -316,7 +317,8 @@ def fetch_repo_file(name):
 OLD_ENT_GUIDES = {"31fc94c124198afce3eedc5e4a76006219eb198714149d7e1f99021adcc775e8",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
     "74960a3beb612f8c57cf967e64a9a9938ad69457652c5b6ebd18b153ed7a5e60",  # 12/22 v345 보도문 말투(연예 글 다시 씀 전)
                   "b500487309977b6ce92eca81f540034ab899e7a9ea03a1a3bf572933b9a05ff3", "4ebb84e838a649f2b834f73fe4371b59046594eb3427dd027dc1aa25efbae7b0"}  # 연예형 지침 예전 판(12/22 처음 만듦) — 고치면 dev/check_guides.py가 넣을 지문을 알려 줌
-OLD_ESSAY_GUIDES = {"db2be75f8543630a1e64082512c3ede1f9a581c8d4280b99275dbb131548db51",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
+OLD_ESSAY_GUIDES = {"c595ad07125a4b1a092672a36794ee62d03ad85c80e1b54507b87ea832a64e3f",  # 12/31 v362 허브 WRITING 8절(AI 말투) 넣기 전
+    "db2be75f8543630a1e64082512c3ede1f9a581c8d4280b99275dbb131548db51",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
     "69d1b6592e731945763ee7c32ff9046c4d280c025ebdfa96632c949852e8297a",  # 12/28 v354 모든 그림 1:1 문장 빼기 전
     "dbf0da94911d6040a84978a7a64ab00c6795c26600bafdf73e2b4c8963285db3",  # 12/28 v349 위치 개념도 빼기 전
     "cd070eb9015c6a74d2a29125da0c47c714052a9459945531df0b5a7f46231c97",  # 12/22 v345 서론(왜 알아야 하는지) 넣기 전
@@ -341,7 +343,8 @@ GUIDE_FILES = {"info": "writer_guide.md", "essay": "writer_guide_essay.md", "dea
 ENT_RE = re.compile(r"연예|아이돌|걸그룹|보이그룹|컴백|팬미팅|예능|시청률|소속사|데뷔|시상식|가요대전|가요대축제|연기대상|연예대상|가요제|직캠|열애|결혼 발표|입대|전역")
 CULTURE_RE = re.compile(r"영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니메이션|웹툰|(?<![정대산방시])책(?![임정])|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|"
                         r"전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우")
-OLD_WP_GUIDES = {"1483648b6fe10034ff2b286320ca35ee2ca3cf3d564be41c34c3aa98595d091e",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
+OLD_WP_GUIDES = {"7e62f69f1289427fe4c1fd586b09573b5e9af694dd50d5af8128daaac6edc83b",  # 12/31 v362 허브 WRITING 8절(AI 말투) 넣기 전
+    "1483648b6fe10034ff2b286320ca35ee2ca3cf3d564be41c34c3aa98595d091e",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
     "b85daf35ae03c2d38cccbc5f4b7fac7166b1c4b4071a2343e1e332f10ebdbfc4",  # 12/28 v349 위치 개념도 빼기 전
     "37e1c0b4ef857dcdcd49bfe7f0ab90f214dfceb62abe3b7ee930a60e6a08063c",  # 12/22 v348 떠나셈 안내 줄 넣기 전
                  "43cc6775bdfb80ac3cb01bda8d684c23a2273db2dc9b623bee6f9ad19278d529",  # 12/22 v345 서론(왜 알아야 하는지) 넣기 전
@@ -361,7 +364,8 @@ OLD_WP_GUIDES = {"1483648b6fe10034ff2b286320ca35ee2ca3cf3d564be41c34c3aa98595d09
                  "d330b599c2fafdfc6654fada6f8228ae4764e3546b106712bc3be7cd8ae53240",
                  "4638452acac5cd82ec9dc7b0a1e231fca088b3dffbefb96756c61c3fd4a8a7f8",  # v294(그림 틀 통일·청록 띠 전)
                  }  # v293(워드프레스 전용 그림 디자인 → 12/7 "이미지 조건은 똑같잖아")  # v292(이미지를 사용자가 직접 만든다고 했던 판 → 12/7 "AI로 만들거야")
-OLD_DEAL_GUIDES = {"4bd34ea79ac3ae18b3a4616a258074e5e6d257bbb10f0cb362180fda8cc48b97",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
+OLD_DEAL_GUIDES = {"1b536023da707d98c1ee41bd02e3b0cf8478c67ff5963ad6e8ec59601184781a",  # 12/31 v362 허브 WRITING 8절(AI 말투) 넣기 전
+    "4bd34ea79ac3ae18b3a4616a258074e5e6d257bbb10f0cb362180fda8cc48b97",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
     "bf5c2cd3b7a8de80e18c395efb7ddbf05dea5a60e599ce1561f02a2a9561169f",  # 12/28 v354 모든 그림 1:1 문장 빼기 전
     "4bba0a1f09ccbc911056f1440b0b3055f0097f051afb6fe2be9364344ba59945",  # 12/28 v349 위치 개념도 빼기 전
     "5b47c830d0fb65af3420ffdfc88c3a05444f3435b14974bd3ff11e1948a9ee58",  # 12/22 v345 서론(왜 알아야 하는지) 넣기 전
@@ -462,13 +466,13 @@ LAYOUT_NOTE = {
 [📸 이미지 #1 삽입 위치: 대표 썸네일]
 > 💡 (글 전체의 답을 한두 문장으로. 상자는 여기 하나만)
 ## (첫 물음의 답: 무엇을 말하는지)
-(첫 문장이 답 → 까닭 → 생활 속 예 하나. 문단 3~4개)
-## (둘째: 그렇게 되는 까닭)
+(첫 문장이 답 → 이유 → 생활 속 예 하나. 문단 3~4개)
+## (둘째: 그렇게 되는 이유)
 ## (셋째: 실제로 보이는 곳)
 ## (넷째: 들어맞지 않는 경우, 한계와 반론)
 ## (다섯째: 내 생활에서 쓰는 법)
 ```
-- 소제목은 4~6개, 번호 없이 그 물음의 답을 담은 짧은 명사구로 씁니다(예: '20 대 80이 나타나는 까닭', '들어맞지 않는 가게'). 물음 꼴로 끝내지 않습니다. 앞 답에서 다음 물음이 나오게 잇습니다.
+- 소제목은 4~6개, 번호 없이 그 물음의 답을 담은 짧은 명사구로 씁니다(예: '20 대 80이 나타나는 이유', '들어맞지 않는 가게'). 물음 꼴로 끝내지 않습니다. 앞 답에서 다음 물음이 나오게 잇습니다.
 - 표는 1~2개(예시 숫자·비슷한 개념 비교). 어려운 말은 처음 나온 자리에서 바로 풉니다.""",
     "list": """**꼽아 보기형** — 가짓수가 있는 글감을 하나씩 짧고 알차게 소개하는 글.
 ```
@@ -1482,7 +1486,7 @@ def system_prompt(guide, memory, web, style="info"):
             "- 이미지는 사용자가 직접 만듭니다. 당신은 이미지를 만들지 않고, 참고 자료 아래·태그 바로 위의 '■ Gemini 이미지 프롬프트'에 대표 1장 + 보여 줄 내용이 있는 소제목마다 1장(합계 3~6장, 본문 그림 자리와 번호·개수를 같게)을 ~~~ 블록 하나씩 씁니다. 그림 규칙은 이 요청문 맨 끝 '그림 틀(고정)'(비율·배색 4번·서체·정렬·출처)과 '그림 내용(고정)'(대표 기준·장면·장수·지시문 쓰는 법) 두 칸만 따릅니다.",
             "- 지침의 '사람이 쓴 글로 읽히게'(첫 문장은 독자가 이 글감을 마주치는 구체적 장면이나 사실, 섹션마다 모양 다르게, 문장 길이 섞기, 같은 말 시작 연속 금지, 어미 다양화, 섹션 끝 요약 금지, 근거 있는 판단 한 줄)를 반드시 적용합니다.",
             "- 글 전체는 지침의 'AI 티 빼기'를 최우선으로 지킵니다: 해요체(~해요·~예요·~거든요·~죠) 금지, '알아보겠습니다·살펴보겠습니다·결론적으로·요약하자면·여러분·다양한·효과적인' 같은 AI 상투 표현 금지, 느낌표·문장 끝 이모지·말줄임표 금지(줄 머리 그림 기호는 지침 4절대로), 문단은 요점부터 짧고 구체적으로, 설명이 이어지면 표·▪ 줄·그림으로 보여 주기(지침 4절 '설명하지 말고 보여 줍니다').",
-            "- 글 전체는 지침 3절 '글의 흐름 — 기승전결'대로 씁니다: 바로 본론으로 뛰어들지 않고, 서론 첫 문단(2~4문장)에서 먼저 왜 이 글이 필요한지(독자가 이 글감을 마주치는 장면 → 모르면 생기는 일·알면 달라지는 것, 정의·연도·숫자로 시작 금지)를 쓰고(호규상 12/22 \"왜 이런 글이 필요하며 어떤 상황이나 인과관계로 이런 것을 알 필요가 있으니 한 번 알아보자 그런 식의 도입부가 항상 필요\"), 첫 소제목까지 글감을 소개(무엇·어디·생긴 까닭·짧은 역사·흥미로운 이야기 · 위치는 글로만, 위치 지도 그림은 넣지 않음)한 뒤 본론 → 한 번 더 보기 → 마무리(호규상 12/15 \"바로 본론으로 들어가니까 진짜 AI 스러운거 같아\").",
+            "- 글 전체는 지침 3절 '글의 흐름 — 기승전결'대로 씁니다: 바로 본론으로 뛰어들지 않고, 서론 첫 문단(2~4문장)에서 먼저 왜 이 글이 필요한지(독자가 이 글감을 마주치는 장면 → 모르면 생기는 일·알면 달라지는 것, 정의·연도·숫자로 시작 금지)를 쓰고(호규상 12/22 \"왜 이런 글이 필요하며 어떤 상황이나 인과관계로 이런 것을 알 필요가 있으니 한 번 알아보자 그런 식의 도입부가 항상 필요\"), 첫 소제목까지 글감을 소개(무엇·어디·생긴 이유·짧은 역사·흥미로운 이야기 · 위치는 글로만, 위치 지도 그림은 넣지 않음)한 뒤 본론 → 한 번 더 보기 → 마무리(호규상 12/15 \"바로 본론으로 들어가니까 진짜 AI 스러운거 같아\").",
             "- 제목·소제목·목차·본문 어디에도 '~습니까?/~입니까?/~됩니까?' 같은 하십시오체 질문을 쓰지 않습니다(공문서·시험지 말투). 해요체를 피하려고 하십시오체 질문으로 바꾸는 것도 금지입니다. 제목은 명사구나 숫자로 끝내고(예: '기저귀 바우처 잔액조회 3가지 경로, 월 9만 원 소멸 전 확인법'), 소제목은 짧은 명사구(예: '2026년 지원 대상과 금액')로 씁니다(물음 풀이형도 명사구). 지침의 '사람이 쓴 문장' 규칙을 지킵니다.",
             "- 독자는 10대부터 70대까지, 형편과 배경이 다른 여러 계층입니다(지침의 '읽는 사람'). 정중하게 권하고('~해 보시길 권합니다'), 줄임말·신조어 없이 누구나 아는 말로 쓰며, 영어·전문 용어는 처음에 풀어 쓰고, 나이·성별·지역·형편을 가르거나 낮추는 말을 쓰지 않습니다.",
             "- '함께 읽으면 좋은 글'에는 아래 블로그 기억의 '내 네이버 블로그에 이미 올린 글' 목록에 있는 제목만 씁니다. 목록이 없거나 관련 글이 없으면 그 섹션을 뺍니다."]
@@ -1610,7 +1614,7 @@ def _subscription_env():
     return env
 
 
-def call_claude_code(system, user, web=True, exe="", work_dir=None, model="opus"):
+def call_claude_code(system, user, web=True, exe="", work_dir=None, model="opus", note=None):
     """PC의 Claude Code(Max 구독 로그인)로 초안 작성. 공식 CLI의 -p(자동 실행) 모드 사용."""
     import os, subprocess, tempfile
     exe = find_claude_code(exe)
@@ -1621,7 +1625,7 @@ def call_claude_code(system, user, web=True, exe="", work_dir=None, model="opus"
     work.mkdir(parents=True, exist_ok=True)  # 빈 폴더에서 실행: 다른 프로젝트의 CLAUDE.md 등이 섞이지 않게
     sys_file = work / "system_prompt.md"
     sys_file.write_text(system, encoding="utf-8")
-    cmd = [exe, "-p", "Write the Naver blog draft exactly as instructed by the system prompt, using the request given on stdin. Output only the finished draft in Korean.",
+    cmd = [exe, "-p", note or "Write the Naver blog draft exactly as instructed by the system prompt, using the request given on stdin. Output only the finished draft in Korean.",
            "--output-format", "json", "--system-prompt-file", str(sys_file), "--permission-mode", "dontAsk", "--max-turns", "30"]
     if model:
         cmd += ["--model", model]
@@ -1651,7 +1655,7 @@ def call_claude_code(system, user, web=True, exe="", work_dir=None, model="opus"
         if "limit" in low or "usage" in low:
             raise WriterError("Max 구독 사용 한도에 걸렸어요. 한도가 풀린 뒤 다시 시도해 주세요. " + (text or err)[:120])
         raise WriterError("Claude Code 실행 중 문제가 생겼어요: " + ((text or err or out)[:200] or f"종료 코드 {p.returncode}"))
-    if len(text) < 200:
+    if len(text) < (200 if not note else 5):
         raise WriterError("Claude Code가 초안을 돌려주지 않았어요: " + (text or err)[:200])
     return text, sources_from_text(text), f"Claude Code ({model or '기본'})"
 
@@ -1784,7 +1788,7 @@ def call_agy(system, user, web=True, exe="", work_dir=None, model="", note=None)
     text = (data.get("response") or "").strip()
     status = str(data.get("status", "")).upper()
     low = (out + " " + err).lower()
-    if status != "SUCCESS" or len(text) < (200 if not note else 20):
+    if status != "SUCCESS" or len(text) < (200 if not note else 5):
         if "auth" in low or "login" in low or "sign in" in low or "credential" in low:
             raise WriterError("Antigravity CLI에 로그인되어 있지 않아요. 명령 창에서 agy 를 한 번 실행해 구독 계정으로 로그인해 주세요.")
         # 진짜 한도 초과만 한도로 안내 (예전엔 출력 어디에든 'limit'이 있으면 한도로 잘못 안내했음)
@@ -1907,7 +1911,7 @@ def find_gemini_cli(custom=""):
     return None
 
 
-def call_gemini_cli(system, user, web=True, exe="", work_dir=None, model=""):
+def call_gemini_cli(system, user, web=True, exe="", work_dir=None, model="", note=None):
     """PC의 Gemini CLI(구글 계정 로그인 = Gemini 구독 한도)로 초안 작성. 공식 CLI의 -p(자동 실행) 모드."""
     import os, subprocess, tempfile
     exe = find_gemini_cli(exe)
@@ -1916,7 +1920,7 @@ def call_gemini_cli(system, user, web=True, exe="", work_dir=None, model=""):
     work = Path(work_dir or tempfile.gettempdir()) / "keywordplanner_gemini"
     work.mkdir(parents=True, exist_ok=True)  # 빈 폴더에서 실행: 다른 프로젝트의 GEMINI.md 등이 섞이지 않게
     stdin = system + "\n\n---\n\n# 이번 요청\n\n" + user + ("\n\n(웹 검색은 수치·날짜·제도처럼 틀리면 안 되는 핵심 사실 확인에만 2~3번 이내로 쓰고, 바로 작성하세요.)" if web else "")
-    cmd = [exe, "-p", "Write the Naver blog draft exactly as instructed in the input. Output only the finished draft in Korean.",
+    cmd = [exe, "-p", note or "Write the Naver blog draft exactly as instructed in the input. Output only the finished draft in Korean.",
            "--output-format", "json"]
     if model:
         cmd += ["-m", model]
@@ -1938,7 +1942,7 @@ def call_gemini_cli(system, user, web=True, exe="", work_dir=None, model=""):
     text = (data.get("response") or "").strip() if isinstance(data, dict) else ""
     e = data.get("error") if isinstance(data, dict) else None
     low = (json.dumps(e, ensure_ascii=False) if e else "") + " " + err.lower()
-    if p.returncode != 0 or e or len(text) < 200:
+    if p.returncode != 0 or e or len(text) < (200 if not note else 5):
         if "auth" in low or "login" in low or "credential" in low:
             raise WriterError("Gemini CLI에 로그인되어 있지 않아요. 명령 창에서 gemini 를 실행해 'Login with Google'로 구독 계정에 로그인해 주세요.")
         if "429" in low or "quota" in low or "exhausted" in low:
@@ -2482,6 +2486,9 @@ def check_draft(text, style="info", img=False, fmt=None, lead_style=None):
         ti, tr = top_issues(text)
         r["items"].append({"name": "최상위 기준: 긴 줄표·'한눈에·결론적으로·알아보겠습니다'·질문형 소제목 없음", "ok": not ti, "note": " · ".join(ti)})
         r["items"].append({"name": "번역투 없음(에 있어서·를 가지고 있다·되어진다 등)", "ok": not tr, "note": " · ".join(tr[:4])})
+        if style != "ent":
+            pn = polish_note(polish_find(text)[1])
+            r["items"].append({"name": "AI 말투 되풀이 없음(예고 문장, 'A가 아니라 B'·'편이 ~합니다' 두 번 이상, 연결 어미 뒤 쉼표)", "ok": not pn, "note": pn})
     sp = img_spot_issues(text)
     r["items"].append({"name": "그림 자리가 본문 사이에 나뉨(끝에 몰리거나 붙어 있지 않음)", "ok": not sp, "note": " · ".join(sp)})
     c = coined_left(text)
@@ -4678,16 +4685,249 @@ def _caller(provider, cfg, store, system, web, note=None):
                 model = ""
         def run(u):
             try:
-                return call_gemini_cli(system, u, web, cfg.get("gemini_cli_path", ""), store.data, model)
+                return call_gemini_cli(system, u, web, cfg.get("gemini_cli_path", ""), store.data, model, note=note)
             except WriterError as e:
                 if model and not cfg.get("gemini_model") and re.search(r"model|not found|404|permission|unsupported", str(e), re.I):
-                    return call_gemini_cli(system, u, web, cfg.get("gemini_cli_path", ""), store.data, "")
+                    return call_gemini_cli(system, u, web, cfg.get("gemini_cli_path", ""), store.data, "", note=note)
                 raise
         return run
     if provider == "claude_code":
-        return lambda u: call_claude_code(system, u, web, cfg.get("claude_code_path", ""), store.data, cfg.get("claude_code_model", "opus"))
+        return lambda u: call_claude_code(system, u, web, cfg.get("claude_code_path", ""), store.data, cfg.get("claude_code_model", "opus"), note=note)
     # 유료 API(Gemini API·Claude API)로 글을 쓰는 경로는 막혀 있음: 추가 결제가 생기지 않게
     raise WriterError("유료 API로는 글을 쓰지 않도록 막혀 있어요. 설정 → AI 글쓰기에서 'Gemini 구독'을 골라 주세요.")
+
+
+# ───────── 윤문(허브 WRITING.md 8절, 호규상 2026-12-31 "고민하고 적용할 것은 적용할 것")
+# 1단계는 사실과 짜임, 2단계는 문장만. 본문에서 아래 꼴이 든 문장만 AI에 보내고, 돌아온 문장을 하나씩 원문과 대조해 사실이 하나라도 달라졌으면 그 문장은 원문 그대로 둔다.
+# 나머지 문장과 줄(표·소제목·링크·그림 자리·지시문·태그)은 보내지도 고치지도 않는다. 시험 dev/check_polish.py. 찾는 꼴은 naver-blog scripts/style8.py와 같은 기준.
+_SAY = r"(?:정리|소개|설명|비교)(?:했|합|해\s?(?:드|보))[가-힣]*니다|(?:담았|담아|다룹|다뤘|다루었|살펴|풀었|풀어|짚었|짚어|짚습|알아)[가-힣]*(?:\s?[가-힣]*니다)"
+PREVIEW_RX = re.compile(r"(?:이번?|본)\s?(?:글|포스팅|포스트)(?:에서는|에서|에는|에|은)\s[^.!?\n]*?(?:" + _SAY + r")|(?:^|(?<=[.!?]\s))아래(?:에서는|에는)\s[^.!?\n]*?(?:" + _SAY + r")|(?:차례로|차례대로|순서대로|하나씩|한 번에)\s?(?:[가-힣]+\s)?(?:" + _SAY + r")", re.M)
+_OPENER_RX = re.compile(r"(?:분들?이|사람이|경우가)\s많습니다|일이\s(?:흔합|많습)니다")
+_NOTBUT_RX = re.compile(r"(?<!뿐 )(?<!뿐만 )(?<!만 )아니라(?!고|는|면)")
+_SAFER_RX = re.compile(r"[가-힣][는은]\s편이\s(?!있|없)[^.!?\n]*?니다(?![가-힣])")
+_COMMA_RX = re.compile(r"[가-힣]+(?:고|며|지만|면서),")
+_COMMA_NOT = re.compile(r"^(?:하지만|그렇지만|그리고|그러면서|[가-힣]*(?:창고|광고|신고|최고|재고|참고|경고|원고|예고|금고|국고|권고|충고|사고|보고)),$")
+_STOCK_RX = [(re.compile(r"로 이어집니다"), "'~로 이어집니다'", re.compile(r"길|도로|호선|능선|계단|다리|통로|바다|출구|페이지|화면")), (re.compile(r"[는은한된] 이유입니다"), "'~하는 이유입니다'", None),
+             (re.compile(r"다는 뜻입니다"), "'~다는 뜻입니다'", None), (re.compile(r"(?<![가-힣])결국(?![가-힣])"), "'결국'", None),
+             (re.compile(r"(?<![가-힣])(?:두|세|네|다섯) (?:축|갈래)(?! ?(?:길|물|강))"), "'세 축·두 갈래'", re.compile(r"좌표|그래프|회전")), (re.compile(r"의 렌즈"), "'~의 렌즈'", re.compile(r"카메라|안경|망원|현미")),
+             (re.compile(r"결을 살[리려린릴]"), "'결을 살리다'", re.compile(r"고기|나무|머리")), (re.compile(r"보탬이 [됩되된]"), "'보탬이 됩니다'", None), (re.compile(r"까닭"), "'까닭'", None),
+             (re.compile(r"읽힌다|읽힙니다|여겨진다|여겨집니다"), "'읽힌다·여겨진다'", None), (re.compile(r"혁신적인|놀라운|진정한"), "'혁신적인·놀라운·진정한'", None)]
+_POLISH_PRE = re.compile(r"^\s*(?:>\s*)*(?:(?:[▪✔•·✅❌]|💡|⚠️?|[-*]|\d{1,2}[.)]|[①-⑳])\s+)?(?:\*\*(?:A|Q\d*)[.:]\*\*\s*|A[.:]\s*)?(?:\*{0,2}[^:.\n*]{1,24}:\*{0,2}\s+)?")
+_QUOTED = re.compile(r"“[^”\n]*”|\"[^\"\n]*\"|‘[^’\n]*’|'[^'\n]*'|「[^」\n]*」|『[^』\n]*』|《[^》\n]*》")
+
+
+def _polish_lines(text):
+    """윤문할 수 있는 본문 줄: [(줄 번호, 앞머리, 문장)]. 표·소제목·그림 자리·출처·면책·주소 줄과 지시문 울타리는 뺌."""
+    s, e = _body_bounds(text)
+    out, pos, fence = [], 0, False
+    for i, l in enumerate((text or "").split("\n")):
+        a = pos; pos += len(l) + 1
+        if a < s or a >= e:
+            continue
+        if re.match(r"\s*(?:~~~|```)", l):
+            fence = not fence
+            continue
+        t = l.strip()
+        if fence or not t or re.match(r"(?:[#|\[※]|■|\**(?:출처|자료|사진)\**\s*[:：])", t) or "http" in t or not re.search(r"다[.](?:\*\*|[\"'”’)])*(?:\s|$)", t):
+            continue
+        p = _POLISH_PRE.match(l).group(0)
+        out.append((i, p, l[len(p):].rstrip()))
+    return out
+
+
+def _sents(b):
+    """문장 나누기('다.' 뒤에서만, 날짜·소수점은 그대로). 이어 붙이면 원문과 같음."""
+    return re.findall(r".+?(?:다\.(?:\*\*|['\"’”)])*(?=\s|$)|$)\s*", b)
+
+
+def polish_find(text):
+    """8절 2·3번 꼴 찾기: ({(줄, 문장 순서): [이유…]}, 셈). 찾기만 한다. 따옴표 안은 인용이라 보지 않음."""
+    why, n = {}, {"preview": 0, "opener": 0, "notbut": 0, "safer": 0, "comma": 0, "stock": 0}
+    rows = [((i, k), _QUOTED.sub(" ", x)) for i, _p, b in _polish_lines(text) for k, x in enumerate(_sents(b))]
+    b0 = _body_bounds(text)[0]
+    m = re.search(r"(?m)^##\s", (text or "")[b0:])
+    head = (text or "")[:b0 + m.start()].count("\n") if m else -1
+    commas, left = [], 3
+    for i, b in rows:
+        add = lambda r: why.setdefault(i, []).append(r)
+        for _ in PREVIEW_RX.findall(b):
+            n["preview"] += 1; add("글을 소개하는 예고 문장(빼고 바로 내용으로)")
+        if i[0] < head and left > 0:
+            left -= 1
+            if _OPENER_RX.search(b):
+                n["opener"] += 1; add("'~하는 분들이 많습니다·일이 흔합니다'로 여는 도입(구체적인 장면으로)")
+        for k, rx, r in (("notbut", _NOTBUT_RX, "'A가 아니라 B'(글에 한 번만 · 바로 사실로)"), ("safer", _SAFER_RX, "'~하시는 편이 ~합니다'(글에 한 번만 · '~해 보시길 권합니다'나 사실로)")):
+            for _ in rx.findall(b):
+                n[k] += 1
+                if n[k] > 1:
+                    add(r)
+        for rx, r, lit in _STOCK_RX:
+            if rx.search(b) and not (lit and lit.search(b)):
+                n["stock"] += 1; add(r + (" (빼거나 사실로 · '도움이 됩니다'도 쓰지 않음)" if "보탬" in r else " (평범한 말로)"))
+        c = [x.group(0) for x in _COMMA_RX.finditer(b) if not _COMMA_NOT.match(x.group(0))]
+        n["comma"] += len(c)
+        if c:
+            commas.append((i, c))
+    size = len(re.sub(r"\s", "", "".join(b for _i, b in rows)))
+    n["comma_many"] = n["comma"] >= 3 and n["comma"] * 500 >= size  # naver-blog style8.py와 같은 기준: 3번 이상이면서 500자에 한 번꼴 이상
+    if n["comma_many"]:
+        for i, c in commas:
+            why.setdefault(i, []).append("연결 어미 뒤 쉼표 " + "·".join(f"'{x}'" for x in c[:3]) + "(쉼표 빼기 · 견주는 두 절이 길어 헷갈리면 그대로)")
+    return why, n
+
+
+def polish_note(n):
+    """검사 표시용 한 줄. 문제 없으면 ''."""
+    out = [f"예고 문장 {n['preview']}번"] if n["preview"] else []
+    out += [f"'A가 아니라 B' {n['notbut']}번"] if n["notbut"] > 1 else []
+    out += [f"'~는 편이 ~합니다' {n['safer']}번"] if n["safer"] > 1 else []
+    out += [f"연결 어미 뒤 쉼표 {n['comma']}곳"] if n.get("comma_many") else []
+    return " · ".join(out)
+
+
+_COND_RX = re.compile(r"이상|이하|미만|초과|최대|최소|일부|예정|추정|제외|안팎|가량|수 있|까지|부터|다만|경우|확인 필요|보도|발표|약 (?=\d)")
+_NEG_RX = re.compile(r"않|없|못|안 ")
+
+
+def polish_line_ok(old, new, rest):
+    """고친 문장이 원문과 같은 사실인가. 달라진 것이 있으면 그 이유, 없으면 ''. rest: 이 문장을 뺀 나머지 본문(예고 문장을 뺄 때 그 값이 다른 곳에 남아 있는지 봄)."""
+    from collections import Counter
+    prev, flat = bool(PREVIEW_RX.search(_QUOTED.sub(" ", old))), re.sub(r"[\s,]", "", rest)
+    gone = lambda a, b: [x for x in (Counter(a) - Counter(b)).elements() if not (prev and re.sub(r"[\s,]", "", x) in flat)]
+    for x in re.findall(r"([가-힣A-Za-z0-9·]+?)[이가]\s아니라", _QUOTED.sub(" ", old)):  # '총급여가 아니라 종합소득금액': 바로잡는 말이 사라지면 뜻이 달라짐
+        if x not in new:
+            return f"바로잡는 말이 빠짐: {x}"
+    if old.count("**") != new.count("**") and not (prev and not new and old.count("**") % 2 == 0):
+        return "굵은 글씨 표시가 달라짐"
+    if new and not re.search(r"다[.](?:\*\*|[\"'”’)])*$", new):
+        return "문장이 '~다.'로 끝나지 않음"
+    if new and re.search(r"니다[.]", old) and re.search(r"(?<!니)다[.]", _QUOTED.sub(" ", new)):
+        return "존댓말이 아님"
+    if re.search(r"[은는]\s\d+\s*(?:곳|가지|편|개|명|종)[을를]\s(?:꼽|들)", new) and not re.search(r"[을를]\s(?:꼽|들)", old):
+        return "주어와 서술어가 어긋남"  # '들를 수 있는 곳은 6곳을 꼽습니다'(12/31 실측)
+    for nm, rx in (("숫자", r"\d+(?:[,.]\d+)*\s*(?:[가-힣%]{1,2})?"), ("따옴표", _QUOTED.pattern), ("영문", r"[A-Za-z][A-Za-z0-9.&-]*"), ("괄호", r"\([^)]*\)"), ("굵은 글씨", r"\*\*[^*]+\*\*")):
+        a, b = re.findall(rx, old), re.findall(rx, new)
+        if nm == "숫자":  # 단위는 첫 글자까지(조사가 바뀌는 것은 괜찮음)
+            f = lambda xs: [re.match(r"[\d,.]+", x).group(0).rstrip(".,") + (re.sub(r"[\d,.\s]", "", x)[:1]) for x in xs]
+            a, b = f(a), f(b)
+        if gone(a, b):
+            return f"{nm} 빠짐: {gone(a, b)[0]}"
+        if Counter(b) - Counter(a):
+            return f"{nm} 새로 생김: {next(iter(Counter(b) - Counter(a)))}"
+    if not prev:
+        a, b = Counter(_COND_RX.findall(old)), Counter(_COND_RX.findall(new))
+        if a != b:
+            return "조건이 달라짐: " + ", ".join(((a - b) + (b - a)).keys())
+        if not _NOTBUT_RX.search(old) and len(_NEG_RX.findall(old)) != len(_NEG_RX.findall(new)):
+            return "부정하는 말이 달라짐"
+        if len(new) < len(old) * 0.6:
+            return "너무 짧아짐"
+    if len(new) > len(old) * 1.25 + 10:
+        return "길어짐(새 내용)"
+    w = lambda t: {x[:2] for x in re.findall(r"[가-힣]{2,}", t)}
+    fresh = w(new) - w(old) - w("권합니다 있습니다 됩니다 합니다 입니다 그래서 때문 이유 먼저 바로 그대로 좋습니다")
+    if len(fresh) > max(3, len(w(new)) * 0.3):
+        return "새 낱말이 많음: " + "·".join(sorted(fresh)[:4])
+    if [a for a in _AI_PHRASES if a in new and a not in old]:
+        return "AI 상투 표현이 새로 생김"
+    if any(top_issues(new)) or "?" in new or "!" in new or re.search(r"(?:[아어여해]요|죠|네요)[.]", new):
+        return "쓰지 않는 말투"
+    return ""
+
+
+POLISH_SYSTEM = """당신은 한국어 교열자입니다. 이미 사실 확인이 끝난 블로그 글에서 뽑은 문장만 다듬습니다. 새 글을 쓰지 않습니다.
+- 숫자·날짜·이름·영문·따옴표 안·괄호 안·**굵은 글씨**와 조건('일부', '최대', '이상', '까지', '~할 수 있다', '예정', '않다')은 글자 그대로 둡니다. 새 사실·비유·예시·감상을 넣지 않습니다.
+- 문장마다 적힌 이유의 꼴만 고칩니다. 문체(~입니다)와 문장의 호흡은 살립니다. 'A가 아니라 B'가 사실을 바로잡는 문장이면 원문 그대로 둡니다.
+- 예고 문장은 뺍니다. '꼭 남길 것'이 적혀 있으면, 원래 문장이 그것에 대해 말한 내용만 '~다.'로 끝나는 짧은 사실 문장 하나로 남깁니다(예: '섬 8곳을 차례로 담았습니다' → '둘러볼 섬은 8곳입니다.', 'IRP(개인형 퇴직연금)로 옮길 때 공제는 무엇인지 다룹니다' → 'IRP(개인형 퇴직연금)로 옮길 때도 공제가 있습니다.'). 낱말 뜻만 푸는 문장을 만들지 않고, '차례로·담았습니다·정리했습니다·다룹니다'를 남기지 않습니다. 주어와 서술어가 맞는지 읽어 봅니다. 남길 것이 없으면 '삭제'라고만 적습니다.
+- 한 꼴을 없애려고 모든 문장을 같은 새 표현으로 바꾸지 않습니다. 고치면 뜻이 달라지는 문장은 원문 그대로 적습니다.
+- 줄표(—, –), 물음표, 느낌표, 해요체를 쓰지 않습니다.
+출력: 받은 문장마다 '[번호] 고친 문장' 한 줄씩. 설명·머리말 없이."""
+POLISH_NOTE = "입력의 지시대로 받은 문장만 다듬어 '[번호] 고친 문장' 꼴로만 출력하세요. 파일을 만들거나 고치지 말고, 다른 말은 쓰지 마세요."
+
+
+def _polish_units(text):
+    """윤문할 문장들: [(줄, 문장 순서, 문장, 이유들, 그 줄 전체)]. 순서가 요청문의 번호."""
+    why, _n = polish_find(text)
+    return [(i, k, x.strip(), list(dict.fromkeys(why[(i, k)])), b) for i, _p, b in _polish_lines(text) for k, x in enumerate(_sents(b)) if (i, k) in why]
+
+
+_KEEP_RX = re.compile(r"[가-힣A-Za-z0-9]*\([^)\n]*\)|" + _QUOTED.pattern + r"|\d+(?:[,.]\d+)*\s*[가-힣%]{0,2}|[A-Za-z][A-Za-z0-9.&-]*")
+
+
+def polish_request(text):
+    """윤문 요청문(찾은 문장만). 고칠 것이 없으면 ''. 앞뒤 문단을 함께 보내면 AI가 옆 문장을 옮겨 적어서(12/31 실측) 보내지 않음."""
+    out, (s, e) = [], _body_bounds(text)
+    for no, (_i, _k, x, why, _b) in enumerate(_polish_units(text), 1):
+        if any("예고" in w for w in why):  # 예고 문장을 뺄 때 사라지면 안 되는 값(다른 곳에 없는 것)을 알려 줌
+            flat = re.sub(r"[\s,]", "", text[s:e].replace(x, " ", 1))
+            keep = [m.group(0).strip() for m in _KEEP_RX.finditer(x) if re.sub(r"[\s,]", "", m.group(0)) not in flat]
+            why = why + ["이 문장에만 있어 꼭 남길 것: " + ", ".join(dict.fromkeys(keep))] if keep else why
+        out.append(f"[{no}] {x}\n  이유: {' / '.join(why)}")
+    return "\n\n".join(out)
+
+
+def polish_apply(text, answer):
+    """AI가 돌려준 문장을 하나씩 대조해 넣음: (글, 고친 문장 수, [(번호, 원문 그대로 둔 이유)])."""
+    got = {}
+    for m in re.finditer(r"(?m)^\s*\**\[(\d+)\]\**\s*(.+?)\s*$", answer or ""):
+        got.setdefault(int(m.group(1)), m.group(2))
+    lines, (s, e) = text.split("\n"), _body_bounds(text)
+    body = text[s:e]
+    parts = {i: (p, _sents(b)) for i, p, b in _polish_lines(text)}
+    done, back = 0, []
+    for no, (i, k, x, _w, _b) in enumerate(_polish_units(text), 1):
+        v = got.get(no)
+        if v is None or v == x:
+            continue
+        p, ss = parts[i]
+        v, bad = ("" if v.strip(" .'\"") == "삭제" else v), ""
+        if not v and not PREVIEW_RX.search(_QUOTED.sub(" ", x)):
+            bad = "예고 문장이 아닌데 지움"
+        elif not v and p.strip() and not "".join(ss[:k] + ss[k + 1:]).strip():
+            bad = "상자·목록 줄이 빔"
+        rest = body.replace(x, " ", 1)
+        bad = bad or polish_line_ok(x, v, rest)
+        if bad and v and PREVIEW_RX.search(_QUOTED.sub(" ", x)) and not (p.strip() and not "".join(ss[:k] + ss[k + 1:]).strip()) and not polish_line_ok(x, "", rest):
+            v, bad = "", ""  # 다시 쓴 문장이 어긋났지만, 그 예고 문장에만 있는 사실이 없으면 빼는 것은 안전함
+        if bad:
+            back.append((no, bad))
+            continue
+        tail = ss[k][len(ss[k].rstrip()):]
+        ss[k] = v + tail if v else ""
+        done += 1
+    drop = []
+    for i, (p, ss) in parts.items():
+        lines[i] = (p + "".join(ss)).rstrip()
+        drop += [i] if not lines[i] else []
+    for i in sorted(drop, reverse=True):  # 지운 줄의 빈 줄까지 정리
+        del lines[i:i + (2 if i + 1 < len(lines) and not lines[i + 1].strip() else 1)]
+    return "\n".join(lines), done, back
+
+
+def polish_draft(text, call, check, say=lambda m: None):
+    """저장 직전 윤문 한 번: (글, 기록). 실패하거나 사실·분량·양식이 나빠지면 윤문 전 글 그대로."""
+    req = polish_request(text)
+    if not req:
+        return text, {"found": 0, "fixed": 0, "note": "고칠 곳 없음"}
+    found = req.count("\n  이유: ")
+    say(f"문장만 다듬는 중(윤문 {found}문장)")
+    try:
+        ans = call(req)[0]
+    except DraftCancelled:
+        raise
+    except Exception as e:
+        return text, {"found": found, "fixed": 0, "note": "윤문하지 못함: " + str(e)[:120]}
+    new, done, back = polish_apply(text, ans)
+    rec = {"found": found, "fixed": done, "kept": len(back), "note": " / ".join(dict.fromkeys(b for _i, b in back))[:200]}
+    if not done:
+        return text, rec
+    miss, fresh = compare_facts(extract_facts(text), new)
+    c0, c1 = check(text), check(new)
+    ok0 = {x["name"] for x in c0["items"] if x["ok"]}
+    worse = [x["name"] for x in c1["items"] if not x["ok"] and x["name"] in ok0 and x["name"].startswith(MAJOR)]
+    why = ("사실이 달라짐: " + ", ".join((miss + fresh)[:3]) if miss or fresh else "분량이 줄어듦" if body_chars(new) < body_chars(text) * 0.9
+           else "양식 검사 통과가 줄어듦: " + ", ".join(worse or [x["name"] for x in c1["items"] if not x["ok"] and x["name"] in ok0])[:80] if c1["passed"] < c0["passed"] or worse else "")
+    return (text, {**rec, "fixed": 0, "note": "윤문 전 글로 저장: " + why}) if why else (new, rec)
 
 
 def make_draft(store, cfg, item, saved, today, progress=None):
@@ -4736,9 +4976,13 @@ def make_draft(store, cfg, item, saved, today, progress=None):
             raise
         except WriterError:
             pass  # 고쳐 쓰기가 실패하면 첫 초안을 그대로 저장 (검사 결과는 화면에 표시)
+    polish = None
+    if style != "ent" and not item.get("revise_instruction"):  # 연예 글 말투와 사용자가 시킨 부분 수정은 그대로
+        text, polish = polish_draft(text, _caller(provider, cfg, store, POLISH_SYSTEM, False, note=POLISH_NOTE),
+                                    lambda t: issue_check(check_draft(t, style, img=True, fmt=item.get("img_format"), lead_style=item.get("lead_style")), t, item.get("id")), say)
     say("저장하는 중")
     rec = save_draft(store, cfg, item, saved, text, provider, model, bool(web), sources, round(time.time() - t0), style=style)
-    store.set_meta(rec["id"], fixed=fixed, auto=bool(cfg.get("_auto")), first_seconds=t_first, intent=intent)
+    store.set_meta(rec["id"], polish=polish, fixed=fixed, auto=bool(cfg.get("_auto")), first_seconds=t_first, intent=intent)
     return {**rec, "fixed": fixed, "auto": bool(cfg.get("_auto")), "first_seconds": t_first}
 
 
