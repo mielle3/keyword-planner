@@ -311,7 +311,12 @@ for _b in ("A 공통 앞", "G 공통 앞"):
     ok(all(x in _p for x in ("slim full-width mustard band in bright mustard #F4C430, about 10% of the image width", "at least 6–8% of the image width completely empty below the source line", "crisp, flat and razor-sharp")), f"{_b}: 띠 너비 6.5%·하단 여백 6~8%·초선명 문장")
 for _b in ("A 공통 앞", "G 공통 앞"):
     _p = writer._frame_piece(_b); _o = _p.replace(writer.COMPARE_PICS, "")
-    ok(_p.endswith(writer.COMPARE_PICS) and _o != _p, f"{_b}: 비교하는 것마다 같은 크기 그림(호규상 12/30)")
+    ok(_p.endswith(writer.COMPARE_PICS) and _o != _p, f"{_b}: 비교하는 것마다 그림, 높이는 막대 대신 실제 비율 그림(호규상 12/30)")
+    ok("draw no bars at all" in _p and "drawn to true scale" in _p, f"{_b}: 높이·크기 비교에 막대 없음")
+    _o1 = _p.replace(writer.COMPARE_PICS, writer._COMPARE_V1)
+    for _a, _n in writer.OLD_STYLE_MAP:
+        _o1 = re.sub(_a, lambda m, n=_n: n, _o1)
+    ok(_o1.count(writer.COMPARE_PICS) == 1 and writer._COMPARE_V1 not in _o1, f"{_b}: 12/30 오전 판 문장도 새 문장으로")
     for _a, _n in writer.OLD_STYLE_MAP:
         _o = re.sub(_a, lambda m, n=_n: n, _o)
     ok(_o.count(writer.COMPARE_PICS) == 1, f"{_b}: 옛 틀 문장에도 비교 그림 문장이 한 번만 들어감")
