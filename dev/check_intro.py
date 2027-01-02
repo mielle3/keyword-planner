@@ -35,7 +35,7 @@ iss_good = ("[본문 시작]\n# 우주정거장 전기\n\n해 질 녘 하늘에�
             "발전소도 전선도 없는 곳에서 전기를 어떻게 마련하는지 알면 밤하늘의 그 점이 달리 보입니다.\n\n## 1. 국제우주정거장 개요\n본문입니다.\n")
 ok(writer.intro_issue(iss_bad) and writer.intro_issue(iss_bad2) and not writer.intro_issue(iss_good), "오늘 문제 글(우주정거장): 핵심 수치·'결론부터'로 시작 → 실패, 생활 장면으로 시작 → 통과")
 wp = open(os.path.join(ROOT, "writer_guide_wp.md"), encoding="utf-8").read()
-ok("예고 문장만 빼고 도입은 살립니다" in wp and "쓰지 않고 바로 내용으로 들어갑니다" not in wp, "워드프레스 지침: 허브 8절 2항 새 문장(도입은 살림), 옛 '바로 내용으로' 없음")
+ok("이 글에서 다룰 것을 한 문장으로 알립니다" in wp and "쓰지 않고 바로 내용으로 들어갑니다" not in wp and "예고 문장(\"이 글에서는" not in wp, "워드프레스 지침: 허브 8절 2항(bddfa74) 도입 짜임·소개 문장 한 문장, 옛 금지 없음")
 ok("첫머리를 결론·핵심 수치로 시작하지 않습니다" in open(os.path.join(ROOT, "writer_guide.md"), encoding="utf-8").read(), "정보 지침: 첫 화면은 생활 장면 먼저, 이어서 핵심 답")
 c = writer.check_draft(bad, "info")
 ok(any(x["name"].startswith("서론: 바로 본론 아님") and not x["ok"] for x in c["items"]) and "서론: 바로 본론 아님" in writer.MAJOR, "검사 항목에 들어가고 고쳐 쓰기 대상(MAJOR)")

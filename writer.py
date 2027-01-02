@@ -211,7 +211,7 @@ VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에
 # 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
 # (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
 # rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
-RULES_VER = "2027-01-02-01"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+RULES_VER = "2027-01-02-02"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
 REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE", "LAYOUT_NOTE")
 REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md", "writer_guide_ent.md")  # wp: 12/7부터 워드프레스 지침도 판 없이 저장소에서
 NB_BASE_BAND = ("(about 11% of height)", "(about 10% of the image width, the same on every image)")  # naver blog BASE를 옮길 때 바꾸는 곳(띠 높이: 허브 IMAGE_FRAME 3-1) — dev/make_rules.py가 원천과 대조
@@ -320,7 +320,8 @@ def fetch_repo_file(name):
 OLD_ENT_GUIDES = {"31fc94c124198afce3eedc5e4a76006219eb198714149d7e1f99021adcc775e8",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
     "74960a3beb612f8c57cf967e64a9a9938ad69457652c5b6ebd18b153ed7a5e60",  # 12/22 v345 보도문 말투(연예 글 다시 씀 전)
                   "b500487309977b6ce92eca81f540034ab899e7a9ea03a1a3bf572933b9a05ff3", "4ebb84e838a649f2b834f73fe4371b59046594eb3427dd027dc1aa25efbae7b0"}  # 연예형 지침 예전 판(12/22 처음 만듦) — 고치면 dev/check_guides.py가 넣을 지문을 알려 줌
-OLD_ESSAY_GUIDES = {"02dd477d8a46b1349b204cce1650de3585125bee710cc0076fb1b04b4b47ab1a",  # 12/31 v363 말의 세기는 문맥대로 넣기 전
+OLD_ESSAY_GUIDES = {"584bed7d686ace8231aa9320e9491d53f15cdb77ad40a5c5d3877a2b82dbb084",  # 1/2 v369 글 소개 문장 한 문장 허용 전
+                    "02dd477d8a46b1349b204cce1650de3585125bee710cc0076fb1b04b4b47ab1a",  # 12/31 v363 말의 세기는 문맥대로 넣기 전
     "c595ad07125a4b1a092672a36794ee62d03ad85c80e1b54507b87ea832a64e3f",  # 12/31 v362 허브 WRITING 8절(AI 말투) 넣기 전
     "db2be75f8543630a1e64082512c3ede1f9a581c8d4280b99275dbb131548db51",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
     "69d1b6592e731945763ee7c32ff9046c4d280c025ebdfa96632c949852e8297a",  # 12/28 v354 모든 그림 1:1 문장 빼기 전
@@ -347,7 +348,8 @@ GUIDE_FILES = {"info": "writer_guide.md", "essay": "writer_guide_essay.md", "dea
 ENT_RE = re.compile(r"연예|아이돌|걸그룹|보이그룹|컴백|팬미팅|예능|시청률|소속사|데뷔|시상식|가요대전|가요대축제|연기대상|연예대상|가요제|직캠|열애|결혼 발표|입대|전역")
 CULTURE_RE = re.compile(r"영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니메이션|웹툰|(?<![정대산방시])책(?![임정])|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|"
                         r"전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우")
-OLD_WP_GUIDES = {"3fbb82a321ce02861855e3735bad6d951f20375c3259d0e44b1ab54190751d65",  # 1/2 도입 순서(예고 문장만 빼고 도입은 살림) 넣기 전
+OLD_WP_GUIDES = {"6c9409f21777973d676b4a6078c9db24a59fff4419456aaa1c6eb0df5f4d56c2",  # 1/2 v369 도입 본보기(호규상 문법 2) 전
+                 "3fbb82a321ce02861855e3735bad6d951f20375c3259d0e44b1ab54190751d65",  # 1/2 도입 순서(예고 문장만 빼고 도입은 살림) 넣기 전
                  "3ee8a8dd2ac783603d3ea042116c9e92a7b70c5ba475298d761b2bb68d76b2ea",  # 12/31 v363 말의 세기는 문맥대로 넣기 전
     "7e62f69f1289427fe4c1fd586b09573b5e9af694dd50d5af8128daaac6edc83b",  # 12/31 v362 허브 WRITING 8절(AI 말투) 넣기 전
     "1483648b6fe10034ff2b286320ca35ee2ca3cf3d564be41c34c3aa98595d091e",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
@@ -1480,28 +1482,85 @@ TOP_RULES = """## 최상위 기준 (다른 모든 규칙보다 먼저)
 3. **전기·이론 글**은 뻔한 반복을 줄이고 핵심만 정리합니다. 쉬운 생활 비유·예시 → 원리 → 공식·문제 풀이 순서로 설명하고, 긴 증명은 본문에 풀지 않고 기획 칸에 '긴 증명: A4 PDF로 분리'라고 적습니다."""  # 작가 지침 5종의 같은 칸과 글자까지 같음(dev/check_fixed.py가 대조). 사용자가 고친 지침에 이 칸이 없으면 맨 앞에 넣음
 
 
-KO_FIRST = """# 먼저 읽을 것: 처음부터 한국어로 짜기 (허브 WRITING 8절 7항, 호규상 2027-01-02 "너의 AI번역투 자체가 영어를 기반으로 하는것 같은데 그걸 고치지 못하면 언제너나 이런 어색한 글을 쓸 수 밖에 없어")
-다 쓴 뒤 고치는 것으로는 모자라서, 쓰기 전과 쓰는 중에 영어 틀을 막습니다. 아래 지침의 다른 규칙보다 먼저 지킵니다.
-- 본보기를 먼저 읽습니다. {voice}웹 검색으로 같은 주제의 국내 자료(법령·정부 보도자료·국내 교과서·국내 신문) 한 편을 먼저 읽고, 그 문단의 말 순서와 낱말로 씁니다. 그 문단을 옮겨 적지는 않습니다.
-- 자료는 한국어 원문을 먼저 씁니다. 영어 자료는 숫자·날짜 같은 사실 확인에만 쓰고, 영어 문장을 옮겨 적지 않습니다.
-- 한국 사람이 말하는 순서(누가 무엇을 어떻게)로 씁니다. 영어에서 온 틀을 쓰지 않습니다:
-  - 사물이 주어인 문장: ✕ "이 표는 세 가지 차이를 보여 줍니다", "이 제도는 청년에게 기회를 줍니다" → ○ "세 가지 차이를 표로 정리했습니다", "청년은 이 제도로 ~을 받을 수 있습니다"
+KO_FIRST = """# 먼저 읽을 것: 처음부터 한국어로 짜기 (허브 WRITING 8절 7항, 호규상 2027-01-02 "너의 AI번역투 자체가 영어를 기반으로 하는것 같은데 그걸 고치지 못하면 언제너나 이런 어색한 글을 쓸 수 밖에 없어", "앞으로 모든 섹션은 글을 쓰기 전에 이 문서의 0장 요약 가이드와 해당 분야 표본 2~3편을 먼저 읽고 작성해라.")
+다 쓴 뒤 고치는 것으로는 모자라서, 쓰기 전과 쓰는 중에 영어 틀을 막습니다. 아래 작가 지침의 다른 규칙보다 먼저 지킵니다.
+1. 쓰기 전에 아래 '한국어 본보기'의 발췌문을 소리 내어 읽듯 먼저 읽고, 그 말 순서(누가 무엇을 어떻게)와 낱말로 씁니다. {voice}웹 검색을 쓸 수 있으면 같은 주제의 국내 자료(법령·정부 보도자료·국내 교과서·국내 신문)도 한 편 먼저 읽습니다.
+2. 본보기 문장을 글에 그대로 옮기지 않습니다. 본보기에서 배우는 것은 호흡·말 순서·낱말입니다.
+3. 도입 본보기 1순위는 사용자가 직접 불러 준 도입입니다(호규상 2027-01-02, 허브 voice-profile 5절): "학교 영어에서는 미래 시제 will을 be going to와 같은 뜻으로 배우는 경우가 많다. 하지만 실제로는 쓰는 때가 조금씩 다르다. 이 글에서는 네 가지 미래 표현을 각각 언제 쓰는지 실제 대화와 함께 정리해 보자." 짜임은 독자가 이미 알거나 겪은 것 → '하지만'으로 한 번 꺾기 → 이 글에서 다룰 것이고, 답은 본문에서 말합니다. 글을 소개하는 문장은 도입 끝에 한 문장까지 씁니다. 옆 사람에게 설명하듯 평범한 말로 쓰되, 글마다 이 세 문장을 틀처럼 찍어 내지 않습니다. ✕ 장면을 소설처럼 짧게 던지고 곧바로 답을 말하는 도입("전화벨이 울린다. 「내가 받을게」는 I'll get it.이다.")은 뚝뚝 끊깁니다. 생활 장면은 억지로 만들지 않고, 독자가 이미 아는 것이나 겪은 일을 설명하는 문장으로 엽니다.
+4. 아래 표본은 대부분 보도자료라 결론이 첫 문장에 나옵니다. 혜택·제도 안내의 본문은 그 방식을 배우되, 글의 도입은 위 3번 짜임으로 열고 본문은 원리 → 숫자 순서를 지킵니다(학습·설명 글은 특히). 본보기의 긴 문장(평균 73~93자)은 따르지 않고 한 문장에 한 가지만 담습니다. 고전 문학 본보기는 짧은 호흡과 구체적 동사만 참고하고 옛 맞춤법·옛말투·방언은 쓰지 않습니다.
+5. 한국 사람이 말하는 순서(누가 무엇을 어떻게)로 씁니다. 영어에서 온 틀을 쓰지 않습니다:
+  - 어색한 사물 의인화: ✕ "데이터가 말한다", "숫자가 속삭인다", "공식이 안내한다", "이중모음은 움직인다", "경제의 엔진·열쇠" → ○ "자료를 보면 ~", "이 공식에 값을 넣으면 ~", "이중모음은 발음이 변한다". 한국어에 굳은 말("이 표가 보여 주는 내용은", "위 표를 보면", "자료를 보면", "전류가 흐른다")은 그대로 씁니다.
   - "~의 ~의" 겹침: ✕ "정부의 지원의 대상" → ○ "정부 지원 대상"
-  - "~에 대해·~을 통해·~를 가지다·~에 있어서": ✕ "신청을 통해 받을 수 있습니다", "큰 의미를 가집니다" → ○ "신청하면 받을 수 있습니다", "의미가 큽니다"
-  - 겹친 피동: ✕ "~되어지다·~되어집니다·~하게 되어졌다" → ○ "~됩니다·~했습니다"
+  - "~에 대해·~을 통해·~를 가지다·~에 있어서·~하는 것이 가능하다": ✕ "신청을 통해 받을 수 있습니다", "큰 의미를 가집니다" → ○ "신청하면 받을 수 있습니다", "의미가 큽니다"
+  - 겹친 피동과 누가 했는지 없는 피동: ✕ "~되어집니다", "결과가 확인되었다" → ○ "~됩니다", "~을 확인했다"
   - 'A가 아니라 B' 대구를 되풀이하지 않습니다(한 글에 한 번까지, 바로잡는 사실일 때만).
-  - 비유 제목과 사물 의인화: ✕ "모음 지도", "혀의 자리", "금리는 움직인다", "경제의 엔진·열쇠" → ○ "모음", "혀 위치", "금리 변동", 사실 그대로의 이름
-- 다 쓴 뒤 소리 내어 읽듯 한 번 읽고, 입에 붙지 않는 문장은 한국 사람이 말하는 순서로 다시 씁니다."""
+  - 비유 제목과 직역어: ✕ "모음 지도", "혀의 자리" → ○ "모음", "조음 위치"
+6. 자료는 한국어 원문을 먼저 씁니다. 영어 자료는 숫자·날짜 같은 사실 확인에만 쓰고, 영어 문장을 옮겨 적지 않습니다.
+7. 다 쓴 뒤 소리 내어 읽듯 한 번 읽고, 입에 붙지 않는 문장은 한국 사람이 말하는 순서로 다시 씁니다."""
+
+SAMPLES = {}
 
 
-def ko_first():
+def _samples():
+    if "d" not in SAMPLES:
+        try:
+            SAMPLES["d"] = json.loads((APP_DIR / "style_samples.json").read_text(encoding="utf-8"))
+        except Exception:
+            SAMPLES["d"] = None
+    return SAMPLES["d"]
+
+
+_SEC_SCI = re.compile(r"전기|전력|전압|전류|회로|변압기|콘덴서|역률|발전|에너지|배터리|태양|우주|과학|기술|반도체|인공지능|AI|로봇|물리|화학|위성|산업기사")
+_SEC_GOV = re.compile(r"세금|연금|보험료|지원금|혜택|공제|환급|정책|제도|청약|금리|대출|수당|장려금|바우처|법|신청|시험|수능|교육|장학")
+_SEC_BOOK = re.compile(r"책|소설|서평|시집|문학|작가|인문|에세이|철학")
+
+
+def sample_sections(style, topic=""):
+    """글 종류 → 표본 분야(허브 voice-profile 1절): 전기·과학·기술 02(+03) / 혜택·세금·제도 03(+04) / 생활 04(+01) / BOOK·인문 01(+05 호흡만)."""
+    t = topic or ""
+    if style in ("essay", "culture") or _SEC_BOOK.search(t):
+        return ["01", "05"]
+    if _SEC_SCI.search(t):
+        return ["02", "03"]
+    if _SEC_GOV.search(t):
+        return ["03", "04"]
+    return ["04", "01"]
+
+
+def pick_samples(style, topic=""):
+    """분야 표본 2편 + 함께 볼 분야 1편(주제마다 돌려 씀): [(분야, 제목, 발췌)]."""
+    d = _samples()
+    if not d:
+        return []
+    import hashlib
+    h = int(hashlib.sha1((topic or style).encode("utf-8")).hexdigest(), 16)
+    out = []
+    for sec, n in zip(sample_sections(style, topic), (2, 1)):
+        xs = d["sections"].get(sec) or []
+        for k in range(min(n, len(xs))):
+            x = xs[(h + k) % len(xs)]
+            out.append((sec, x["title"], x["text"]))
+    return out
+
+
+def ko_first(style="info", topic=""):
     voice = (VOICE.get("text") or "").strip()
-    return KO_FIRST.replace("{voice}", "1순위 본보기는 맨 아래 '내 문체 프로필'(사용자 본인 글)입니다. 그다음 " if voice else "")
+    head = KO_FIRST.replace("{voice}", "맨 아래 '내 문체 프로필'(사용자 본인 글)이 있으면 그것이 1순위 본보기입니다. " if voice else "")
+    d = _samples()
+    if not d:
+        return head
+    ex = "\n\n".join(f"[{sec} · {t}]\n" + "\n".join("> " + p for p in x.split("\n")) for sec, t, x in pick_samples(style, topic))
+    name = {"01": "현대 산문", "02": "과학·전기·기술 해설", "03": "정부·정책·법령 해설", "04": "경제·생활 정보", "05": "고전 문학(호흡만)"}
+    secs = " · ".join(name[x] for x in sample_sections(style, topic))
+    return (head + "\n\n## 한국어 본보기 (" + secs + " · 허브 표본집, 공공누리 제1유형·퍼블릭 도메인, 옮겨 적지 않음)\n" + ex
+            + "\n\n## 본보기에서 배운 작법 (허브 voice-profile 2~4절)\n" + d["voice"]
+            + "\n\n## 고칠 영어 틀 (허브 표본집 0-3·0-5)\n" + d["guide"])
 
 
-def system_prompt(guide, memory, web, style="info"):
+def system_prompt(guide, memory, web, style="info", topic=""):
     if style != "ent" and "# 먼저 읽을 것: 처음부터 한국어로" not in guide:  # 연예 글은 따로(친구에게 들려주듯) · 최상위 기준(COMMON_RULES 20번) 바로 다음
-        guide = (guide.replace(TOP_RULES, TOP_RULES + "\n\n---\n\n" + ko_first(), 1) if TOP_RULES in guide else ko_first() + "\n\n---\n\n" + guide)
+        kf = ko_first(style, topic)
+        guide = (guide.replace(TOP_RULES, TOP_RULES + "\n\n---\n\n" + kf, 1) if TOP_RULES in guide else kf + "\n\n---\n\n" + guide)
     if TOP_MARK not in guide:
         guide = TOP_RULES + "\n\n---\n\n" + guide
     if style == "wp":
@@ -2110,7 +2169,7 @@ def manual_prompt(store, cfg, item, saved, today):
     if style == "info" and not item.get("revise_instruction"):
         item = {**item, "layout": pick_layout(item, store.index())}
     user = draft_request(item, cfg, today)
-    full = system_prompt(guide, memory, None, style) + "\n\n---\n\n# 이번 요청\n\n" + user
+    full = system_prompt(guide, memory, None, style, item.get("keyword") or item.get("title") or "") + "\n\n---\n\n# 이번 요청\n\n" + user
     if style == "wp":  # 워드프레스 글: 지침만 다르고 그림 규칙은 네이버와 같음
         short = ("(작가 지침은 이 프로젝트/Gem에 들어 있는 워드프레스(booknstudy.com) 지침을 따르세요. 이미지는 만들지 말고 맨 아래 '■ 이미지 목록'과 같은 수의 '■ Gemini 이미지 프롬프트'를 아래 그림 규칙대로 쓰세요. 그림 장수는 여행·맛집이면 대표 1장 + 본문 4~5장(합계 5~6장), 그 밖은 대표 1장 + 본문 1~2장(합계 2~3장)입니다.)\n\n---\n\n"
                  + memory.strip() + "\n\n---\n\n" + image_rules("wp").rstrip() + "\n\n---\n\n# 이번 요청\n\n" + user)
@@ -2460,7 +2519,7 @@ _FENCE = re.compile(r"(?ms)^\s*(~~~|```)[^\n]*\n.*?^\s*\1\s*$")
 _Q_HEAD = re.compile(r"\?\s*$|(?:니까|나요|까요|일까|을까|할까|될까|인가|는가|은가|한가|던가|(?:었|았|였|했|됐|맞|있|없|되|쓰|받|내)나)\s*$")
 _BANNED = ("한눈에", "결론적으로", "알아보겠습니다")
 _TRANSLATED = re.compile(r"에 있어서|하는 것을 가능하게|[을를] 가지고 있(?:다|습니다)|되어(?:진다|집니다|졌)|(?:^|[.] )그것은 [^.\n]{1,40}(?:이다|입니다)[.]"
-                         r"|(?:(?<=\s)|^)(?:이|위|아래|다음|이번) (?:표|그림|자료|그래프|도표|글)(?:는|가|은) [^.\n]{0,40}?(?:보여 ?줍니다|보여 ?준다|말해 ?줍니다|알려 ?줍니다)"  # 사물 주어(허브 WRITING 8절 7항)
+                         r"|(?:데이터|숫자|수치|공식|지표|보고서|이 정책)(?:가|이|는|은) [^.\n]{0,30}?(?:말한다|말합니다|속삭|안내한다|안내합니다|제안한다|제안합니다|선택한다|선택합니다)|이중모음은 움직"  # 어색한 의인화만(허브 표본집 0-3, 호규상 1/2: '이 표가 보여 주는 내용은·위 표를 보면'은 둠)
                          r"|[가-힣]{2,}의 [가-힣]{2,}의 [가-힣]{2,}", re.M)  # '~의 ~의' 겹침
 
 
@@ -2535,17 +2594,17 @@ def check_draft(text, style="info", img=False, fmt=None, lead_style=None):
     if img:  # 새로 쓴 초안만(이미 쓴 초안은 고치지 않음 · 허브 orders 12/31)
         ti, tr = top_issues(text)
         r["items"].append({"name": "최상위 기준: 긴 줄표·'한눈에·결론적으로·알아보겠습니다'·질문형 소제목 없음", "ok": not ti, "note": " · ".join(ti)})
-        r["items"].append({"name": "번역투 없음(에 있어서·를 가지고 있다·되어진다·이 표는 ~보여 줍니다·~의 ~의 등)", "ok": not tr, "note": " · ".join(tr[:4])})
+        r["items"].append({"name": "번역투 없음(에 있어서·를 가지고 있다·되어진다·데이터가 말한다·~의 ~의 등)", "ok": not tr, "note": " · ".join(tr[:4])})
         if style != "ent":
             mt = ai_metrics(text)
-            r["items"].append({"name": "번역투 지수(im-not-ai 0.5 이하·사물 주어·겹친 피동 없음)", "ok": tr_gate_ok(mt),
+            r["items"].append({"name": "번역투 지수(im-not-ai 0.5 이하·겹친 피동 없음)", "ok": tr_gate_ok(mt),
                                "note": "" if tr_gate_ok(mt) else f"지수 {mt['tr']}" + (" · " + "·".join(mt["trf"]) if mt["trf"] else "")})
         if style != "ent":  # 연예 글은 짧은 소제목을 자유롭게(연예형 지침)
             hv = head_verb_issues(text)
             r["items"].append({"name": "소제목: 명사형 표제('~모은다·~본다' 같은 문장 꼴 없음)", "ok": not hv, "note": " · ".join(hv[:4])})
         if style != "ent":
             pn = polish_note(polish_find(text)[1])
-            r["items"].append({"name": "AI 말투 되풀이 없음(예고 문장, 'A가 아니라 B'·'편이 ~합니다' 두 번 이상, 연결 어미 뒤 쉼표)", "ok": not pn, "note": pn})
+            r["items"].append({"name": "AI 말투 되풀이 없음(글 소개 문장 두 번 이상, 'A가 아니라 B'·'편이 ~합니다' 두 번 이상, 연결 어미 뒤 쉼표)", "ok": not pn, "note": pn})
     sp = img_spot_issues(text)
     r["items"].append({"name": "그림 자리가 본문 사이에 나뉨(끝에 몰리거나 붙어 있지 않음)", "ok": not sp, "note": " · ".join(sp)})
     c = coined_left(text)
@@ -4843,11 +4902,15 @@ def polish_find(text):
     b0 = _body_bounds(text)[0]
     m = re.search(r"(?m)^##\s", (text or "")[b0:])
     head = (text or "")[:b0 + m.start()].count("\n") if m else -1
-    commas, left = [], 3
+    phead = head if m else (text or "").count("\n") + 1  # 소제목이 없으면 글 전체가 도입(글 소개 한 문장 둠)
+    commas, left, seen_prev = [], 3, []
     for i, b in rows:
         add = lambda r: why.setdefault(i, []).append(r)
-        for _ in PREVIEW_RX.findall(b):
-            n["preview"] += 1; add("글을 소개하는 예고 문장(예고 문장만 빼고 도입은 살림)")
+        for _ in PREVIEW_RX.findall(b):  # 도입 끝 한 문장은 둠(허브 WRITING 8절 2항 bddfa74, 호규상 1/2 문법 2 도입 "여기에선 전자가 나은데"): 두 번째부터, 또는 본문 속
+            if i[0] < phead and not seen_prev:
+                seen_prev.append(i)
+                continue
+            n["preview"] += 1; add("글을 소개하는 문장이 두 번째이거나 본문에 있음(도입 끝 한 문장만 둠)")
         if i[0] < head and left > 0:
             left -= 1
             if _OPENER_RX.search(b):
@@ -4893,7 +4956,7 @@ def polish_find(text):
 
 def polish_note(n):
     """검사 표시용 한 줄. 문제 없으면 ''."""
-    out = [f"예고 문장 {n['preview']}번"] if n["preview"] else []
+    out = [f"글 소개 문장 {n['preview']}번 더"] if n["preview"] else []
     out += [f"'A가 아니라 B' {n['notbut']}번"] if n["notbut"] > 1 else []
     out += [f"'~는 편이 ~합니다' {n['safer']}번"] if n["safer"] > 1 else []
     out += [f"연결 어미 뒤 쉼표 {n['comma']}곳"] if n.get("comma_many") else []
@@ -4979,7 +5042,7 @@ def head_line_ok(old, new, rest):
 POLISH_SYSTEM = """당신은 한국어 교열자입니다. 이미 사실 확인이 끝난 블로그 글에서 뽑은 문장만 다듬습니다. 새 글을 쓰지 않습니다.
 - 숫자·날짜·이름·영문·따옴표 안·괄호 안·**굵은 글씨**와 조건('일부', '최대', '이상', '까지', '~할 수 있다', '예정', '않다')은 글자 그대로 둡니다. 새 사실·비유·예시·감상을 넣지 않습니다.
 - 문장마다 적힌 이유의 꼴만 고칩니다. 문체(~입니다)와 문장의 호흡은 살립니다. 'A가 아니라 B'가 사실을 바로잡는 문장이면 원문 그대로 둡니다.
-- 예고 문장은 뺍니다. '꼭 남길 것'이 적혀 있으면, 원래 문장이 그것에 대해 말한 내용만 '~다.'로 끝나는 짧은 사실 문장 하나로 남깁니다(예: '섬 8곳을 차례로 담았습니다' → '둘러볼 섬은 8곳입니다.', 'IRP(개인형 퇴직연금)로 옮길 때 공제는 무엇인지 다룹니다' → 'IRP(개인형 퇴직연금)로 옮길 때도 공제가 있습니다.'). 낱말 뜻만 푸는 문장을 만들지 않고, '차례로·담았습니다·정리했습니다·다룹니다'를 남기지 않습니다. 주어와 서술어가 맞는지 읽어 봅니다. 남길 것이 없으면 '삭제'라고만 적습니다.
+- 글을 소개하는 문장이 걸려 오면(두 번째이거나 본문 속) 뺍니다. '꼭 남길 것'이 적혀 있으면, 원래 문장이 그것에 대해 말한 내용만 '~다.'로 끝나는 짧은 사실 문장 하나로 남깁니다(예: '섬 8곳을 차례로 담았습니다' → '둘러볼 섬은 8곳입니다.', 'IRP(개인형 퇴직연금)로 옮길 때 공제는 무엇인지 다룹니다' → 'IRP(개인형 퇴직연금)로 옮길 때도 공제가 있습니다.'). 낱말 뜻만 푸는 문장을 만들지 않고, '차례로·담았습니다·정리했습니다·다룹니다'를 남기지 않습니다. 주어와 서술어가 맞는지 읽어 봅니다. 남길 것이 없으면 '삭제'라고만 적습니다.
 - 말의 세기는 내용과 상황에 맞춥니다. 안전·법으로 정한 의무·마감·남에게 폐가 되는 일은 바로 말하고, 독자의 돈·형편·취향이 걸린 선택은 권하는 말로, 재난·사고·갈등처럼 민감한 일은 조심스럽게 씁니다. 원문에 없는 의무나 금지를 만들지 않습니다.
 - 한 꼴을 없애려고 모든 문장을 같은 새 표현으로 바꾸지 않습니다. 고치면 뜻이 달라지는 문장은 원문 그대로 적습니다.
 - 문장 꼴 소제목은 검색어를 앞에 둔 짧은 명사구 표제로 바꿉니다(예: '햇빛을 모은다' → '태양전지 날개와 발전량'). 소제목의 숫자·이름은 그대로 둡니다.
@@ -5248,13 +5311,13 @@ def ai_metrics(text):
     b = _QUOTED.sub(" ", b)  # 따옴표 안(작품 제목·인용)은 글쓴이 문장이 아님: 「씌여진 영화」가 겹친 피동으로 잡힘(11/29 원고)
     r = m.compute_all_v2(b, genre="blog")
     ii, v = r.get("v2_interference_index") or {}, r["v2_metrics"]
-    flags = [nm for nm, k in (("사물 주어", "inanimate_subject_rate"), ("by 피동", "by_passive_count"), ("겹친 피동", "double_passive_count")) if v.get(k)]
+    flags = [nm for nm, k in (("by 피동", "by_passive_count"), ("겹친 피동", "double_passive_count")) if v.get(k)]  # 사물 주어는 빼고(허브 1/2 바로잡음: 한국어에 굳은 '위 표를 보면'은 둠)
     return {"band": r["risk_band"], "score": r.get("risk_score"), "heads": v["declarative_heading_count"],
             "tr": round(float(ii.get("weighted_total") or 0), 3), "trf": flags}
 
 
 def tr_gate_ok(mt):
-    """번역투 지수(허브 WRITING 8절 7항): weighted_total 0.5 이하이고 사물 주어·by 피동·겹친 피동이 없음."""
+    """번역투 지수(허브 WRITING 8절 7항): weighted_total 0.5 이하이고 by 피동·겹친 피동이 없음(사물 주어는 허브 1/2 바로잡음으로 뺌)."""
     return mt is None or (mt.get("tr", 0) <= 0.5 and not mt.get("trf"))
 
 
@@ -5323,7 +5386,7 @@ def make_draft(store, cfg, item, saved, today, progress=None):
     layout = pick_layout(item, store.index()) if style == "info" and not item.get("revise_instruction") else ""
     if layout:
         item = {**item, "layout": layout}
-    system, user = system_prompt(guide, memory, web, style), draft_request(item, cfg, today)
+    system, user = system_prompt(guide, memory, web, style, item.get("keyword") or item.get("title") or ""), draft_request(item, cfg, today)
     t0 = time.time()
     stage_visit_photos(store, item)
     call = _caller(provider, cfg, store, system, web)
