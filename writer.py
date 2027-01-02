@@ -1480,7 +1480,28 @@ TOP_RULES = """## 최상위 기준 (다른 모든 규칙보다 먼저)
 3. **전기·이론 글**은 뻔한 반복을 줄이고 핵심만 정리합니다. 쉬운 생활 비유·예시 → 원리 → 공식·문제 풀이 순서로 설명하고, 긴 증명은 본문에 풀지 않고 기획 칸에 '긴 증명: A4 PDF로 분리'라고 적습니다."""  # 작가 지침 5종의 같은 칸과 글자까지 같음(dev/check_fixed.py가 대조). 사용자가 고친 지침에 이 칸이 없으면 맨 앞에 넣음
 
 
+KO_FIRST = """# 먼저 읽을 것: 처음부터 한국어로 짜기 (허브 WRITING 8절 7항, 호규상 2027-01-02 "너의 AI번역투 자체가 영어를 기반으로 하는것 같은데 그걸 고치지 못하면 언제너나 이런 어색한 글을 쓸 수 밖에 없어")
+다 쓴 뒤 고치는 것으로는 모자라서, 쓰기 전과 쓰는 중에 영어 틀을 막습니다. 아래 지침의 다른 규칙보다 먼저 지킵니다.
+- 본보기를 먼저 읽습니다. {voice}웹 검색으로 같은 주제의 국내 자료(법령·정부 보도자료·국내 교과서·국내 신문) 한 편을 먼저 읽고, 그 문단의 말 순서와 낱말로 씁니다. 그 문단을 옮겨 적지는 않습니다.
+- 자료는 한국어 원문을 먼저 씁니다. 영어 자료는 숫자·날짜 같은 사실 확인에만 쓰고, 영어 문장을 옮겨 적지 않습니다.
+- 한국 사람이 말하는 순서(누가 무엇을 어떻게)로 씁니다. 영어에서 온 틀을 쓰지 않습니다:
+  - 사물이 주어인 문장: ✕ "이 표는 세 가지 차이를 보여 줍니다", "이 제도는 청년에게 기회를 줍니다" → ○ "세 가지 차이를 표로 정리했습니다", "청년은 이 제도로 ~을 받을 수 있습니다"
+  - "~의 ~의" 겹침: ✕ "정부의 지원의 대상" → ○ "정부 지원 대상"
+  - "~에 대해·~을 통해·~를 가지다·~에 있어서": ✕ "신청을 통해 받을 수 있습니다", "큰 의미를 가집니다" → ○ "신청하면 받을 수 있습니다", "의미가 큽니다"
+  - 겹친 피동: ✕ "~되어지다·~되어집니다·~하게 되어졌다" → ○ "~됩니다·~했습니다"
+  - 'A가 아니라 B' 대구를 되풀이하지 않습니다(한 글에 한 번까지, 바로잡는 사실일 때만).
+  - 비유 제목과 사물 의인화: ✕ "모음 지도", "혀의 자리", "금리는 움직인다", "경제의 엔진·열쇠" → ○ "모음", "혀 위치", "금리 변동", 사실 그대로의 이름
+- 다 쓴 뒤 소리 내어 읽듯 한 번 읽고, 입에 붙지 않는 문장은 한국 사람이 말하는 순서로 다시 씁니다."""
+
+
+def ko_first():
+    voice = (VOICE.get("text") or "").strip()
+    return KO_FIRST.replace("{voice}", "1순위 본보기는 맨 아래 '내 문체 프로필'(사용자 본인 글)입니다. 그다음 " if voice else "")
+
+
 def system_prompt(guide, memory, web, style="info"):
+    if style != "ent" and "# 먼저 읽을 것: 처음부터 한국어로" not in guide:  # 연예 글은 따로(친구에게 들려주듯) · 최상위 기준(COMMON_RULES 20번) 바로 다음
+        guide = (guide.replace(TOP_RULES, TOP_RULES + "\n\n---\n\n" + ko_first(), 1) if TOP_RULES in guide else ko_first() + "\n\n---\n\n" + guide)
     if TOP_MARK not in guide:
         guide = TOP_RULES + "\n\n---\n\n" + guide
     if style == "wp":
@@ -2438,7 +2459,9 @@ def intro_issue(text):
 _FENCE = re.compile(r"(?ms)^\s*(~~~|```)[^\n]*\n.*?^\s*\1\s*$")
 _Q_HEAD = re.compile(r"\?\s*$|(?:니까|나요|까요|일까|을까|할까|될까|인가|는가|은가|한가|던가|(?:었|았|였|했|됐|맞|있|없|되|쓰|받|내)나)\s*$")
 _BANNED = ("한눈에", "결론적으로", "알아보겠습니다")
-_TRANSLATED = re.compile(r"에 있어서|하는 것을 가능하게|[을를] 가지고 있(?:다|습니다)|되어(?:진다|집니다|졌)|(?:^|[.] )그것은 [^.\n]{1,40}(?:이다|입니다)[.]", re.M)
+_TRANSLATED = re.compile(r"에 있어서|하는 것을 가능하게|[을를] 가지고 있(?:다|습니다)|되어(?:진다|집니다|졌)|(?:^|[.] )그것은 [^.\n]{1,40}(?:이다|입니다)[.]"
+                         r"|(?:(?<=\s)|^)(?:이|위|아래|다음|이번) (?:표|그림|자료|그래프|도표|글)(?:는|가|은) [^.\n]{0,40}?(?:보여 ?줍니다|보여 ?준다|말해 ?줍니다|알려 ?줍니다)"  # 사물 주어(허브 WRITING 8절 7항)
+                         r"|[가-힣]{2,}의 [가-힣]{2,}의 [가-힣]{2,}", re.M)  # '~의 ~의' 겹침
 
 
 _HEAD_LINE = re.compile(r"(?m)^(?:#{2,4}\s+|■\s*)(.+?)\s*$")
@@ -2512,7 +2535,11 @@ def check_draft(text, style="info", img=False, fmt=None, lead_style=None):
     if img:  # 새로 쓴 초안만(이미 쓴 초안은 고치지 않음 · 허브 orders 12/31)
         ti, tr = top_issues(text)
         r["items"].append({"name": "최상위 기준: 긴 줄표·'한눈에·결론적으로·알아보겠습니다'·질문형 소제목 없음", "ok": not ti, "note": " · ".join(ti)})
-        r["items"].append({"name": "번역투 없음(에 있어서·를 가지고 있다·되어진다 등)", "ok": not tr, "note": " · ".join(tr[:4])})
+        r["items"].append({"name": "번역투 없음(에 있어서·를 가지고 있다·되어진다·이 표는 ~보여 줍니다·~의 ~의 등)", "ok": not tr, "note": " · ".join(tr[:4])})
+        if style != "ent":
+            mt = ai_metrics(text)
+            r["items"].append({"name": "번역투 지수(im-not-ai 0.5 이하·사물 주어·겹친 피동 없음)", "ok": tr_gate_ok(mt),
+                               "note": "" if tr_gate_ok(mt) else f"지수 {mt['tr']}" + (" · " + "·".join(mt["trf"]) if mt["trf"] else "")})
         if style != "ent":  # 연예 글은 짧은 소제목을 자유롭게(연예형 지침)
             hv = head_verb_issues(text)
             r["items"].append({"name": "소제목: 명사형 표제('~모은다·~본다' 같은 문장 꼴 없음)", "ok": not hv, "note": " · ".join(hv[:4])})
@@ -4683,7 +4710,7 @@ def local_fix(text):
 
 
 # AI에게 다시 쓰게 할 만큼 큰 문제 (나머지는 프로그램이 고치거나 화면에 표시만)
-MAJOR = ("서론: 바로 본론 아님", "소제목: 명사형 표제", "짜임", "보도문 아님", "안내 소제목·목록 없음", "같은 사실 되풀이 없음", "기획", "슬러그", "요약문", "도입 2~3줄 뒤 H2", "메인 키워드: 도입", "보조 키워드가 소제목", "마지막 H2", "이미지 목록: 대표", "제목 1개", "핵심만 먼저", "요약 (✔", "최상위 기준", "소제목 5~6개", "소제목 3~6개", "소제목 1~5", "표 3개", "대표 제품 실가격", "이미지 삽입", "Gemini 카드뉴스", "Gemini 이미지 프롬프트", "자주 묻는", "섹션마다 핵심", "그림 지시문")
+MAJOR = ("서론: 바로 본론 아님", "소제목: 명사형 표제", "번역투 없음", "번역투 지수", "짜임", "보도문 아님", "안내 소제목·목록 없음", "같은 사실 되풀이 없음", "기획", "슬러그", "요약문", "도입 2~3줄 뒤 H2", "메인 키워드: 도입", "보조 키워드가 소제목", "마지막 H2", "이미지 목록: 대표", "제목 1개", "핵심만 먼저", "요약 (✔", "최상위 기준", "소제목 5~6개", "소제목 3~6개", "소제목 1~5", "표 3개", "대표 제품 실가격", "이미지 삽입", "Gemini 카드뉴스", "Gemini 이미지 프롬프트", "자주 묻는", "섹션마다 핵심", "그림 지시문")
 
 
 def _needs_rewrite(chk):
@@ -5218,12 +5245,21 @@ def ai_metrics(text):
         return None
     b = _FENCE.sub("", body_part(text) if "[본문 시작]" in (text or "") else (text or ""))
     b = re.sub(r"(?m)^\s*\[📸[^\n]*$", "", b)
+    b = _QUOTED.sub(" ", b)  # 따옴표 안(작품 제목·인용)은 글쓴이 문장이 아님: 「씌여진 영화」가 겹친 피동으로 잡힘(11/29 원고)
     r = m.compute_all_v2(b, genre="blog")
-    return {"band": r["risk_band"], "score": r.get("risk_score"), "heads": r["v2_metrics"]["declarative_heading_count"]}
+    ii, v = r.get("v2_interference_index") or {}, r["v2_metrics"]
+    flags = [nm for nm, k in (("사물 주어", "inanimate_subject_rate"), ("by 피동", "by_passive_count"), ("겹친 피동", "double_passive_count")) if v.get(k)]
+    return {"band": r["risk_band"], "score": r.get("risk_score"), "heads": v["declarative_heading_count"],
+            "tr": round(float(ii.get("weighted_total") or 0), 3), "trf": flags}
+
+
+def tr_gate_ok(mt):
+    """번역투 지수(허브 WRITING 8절 7항): weighted_total 0.5 이하이고 사물 주어·by 피동·겹친 피동이 없음."""
+    return mt is None or (mt.get("tr", 0) <= 0.5 and not mt.get("trf"))
 
 
 def ai_gate_ok(mt):
-    return mt is None or (mt["band"] == "low" and not mt["heads"])
+    return mt is None or (mt["band"] == "low" and not mt["heads"] and tr_gate_ok(mt))
 
 
 def polish_draft(text, call, check, say=lambda m: None):
@@ -5241,7 +5277,7 @@ def polish_draft(text, call, check, say=lambda m: None):
            "note": " / ".join(dict.fromkeys(r["note"] for r in recs if r.get("note")))[:200]}
     if m0 is not None:
         m1 = ai_metrics(cur)
-        out["ai"] = f"AI 말투 {m0['band']}→{m1['band']} · 문장 꼴 소제목 {m0['heads']}→{m1['heads']}"
+        out["ai"] = f"AI 말투 {m0['band']}→{m1['band']} · 문장 꼴 소제목 {m0['heads']}→{m1['heads']} · 번역투 지수 {m0['tr']}→{m1['tr']}"
     return cur, out
 
 

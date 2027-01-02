@@ -163,7 +163,7 @@ for q in ("한 자루에 담긴 네 가지 숫자", "겉모습은 그대로, 속
 for q in ("주요 규격", "주요 사양", "연표 (2004~2026)", "2025년 복각판 변경 사항", "레귤레이터 심 배출량 조절", "겨울 바다", "캐나다"):
     ok(not writer.FIG_COPY_RX.search(q), f"1항 검사: '{q}'는 통과")
 _n = lambda img: [x["name"] for x in writer.check_draft("## 왜 그런가\n글 — 글", "info", img=img)["items"] if x["name"].startswith(("최상위", "번역투"))]
-ok(len(_n(True)) == 2 and not _n(False), "최상위 기준 검사는 새로 쓴 초안에만(이미 쓴 초안은 그대로)")
+ok(len(_n(True)) == 3 and not _n(False), "최상위 기준·번역투 검사는 새로 쓴 초안에만(이미 쓴 초안은 그대로)")
 
 if FAIL:
     print(f"✗ 고정 규칙 시험 {len(FAIL)}곳 실패 — 판을 올리지 않음")
