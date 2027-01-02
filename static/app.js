@@ -1779,7 +1779,16 @@ function renderDrafts() {
       : `<div class="dv-body">${draftMd(d.text)}</div>`}`;
   $("#dvStatus").onchange = async e => { DRAFT = await api("/api/drafts/" + d.id, { action: "status", status: e.target.value }); DRAFTS = await api("/api/drafts"); renderDrafts(); toast(`‘${e.target.value}’로 바꿨어요`); };
   if (d.visit && !d.visit.imported) visitMatsPaint();  // 내 사진 흰 테두리 미리보기
-  const cp = d.style === "wp" ? copyWp : copySmart;  // 워드프레스 글은 블록 편집기용 HTML로
+  const cp0 = d.style === "wp" ? copyWp : copySmart;  // 워드프레스 글은 블록 편집기용 HTML로
+  // 네이버 붙여넣기 전 확인(허브 COMMON_RULES 21번, 호규상 2027-01-02 "좀 글을 게재할 때 카테고리와 모든 상황을 생각해보고 글을 올려."): 걸리면 이유를 보이고 묻기
+  const cp = async t => {
+    if (d.style !== "wp") {
+      let r = {}; try { r = await api("/api/precheck", { draft_id: d.id }); } catch (e) { r = { issues: [], error: e.message }; }
+      if (r.issues?.length && !confirm("올리기 전 확인에서 걸린 것:\n\n- " + r.issues.join("\n- ") + "\n\n네이버 편집기에서 분류(카테고리)도 맞는 곳인지 봐 주세요.\n그래도 복사할까요?")) return;
+      if (r.error) toast(r.error);
+    }
+    return cp0(t);
+  };
   $("#dvCopyBody").onclick = () => cp(d.text);
   if ($("#dvCopyBody2")) $("#dvCopyBody2").onclick = () => { $(".dv-more").open = false; cp(d.text); };
   $("#dvCopyAll").onclick = () => copy(d.text);
@@ -2851,6 +2860,11 @@ async function wpAutoRun(did) {
   try {
     let d = await api("/api/drafts/" + did);
     if (d.wp_post) return;
+    // 올리기 전 확인(허브 COMMON_RULES 21번): 분류·연재·겹침·되풀이·AI 말투 중 하나라도 걸리면 그림을 만들기 전에 멈추고 이유를 보임
+    wpRunSay(did, { stage: "올리기 전 확인 중(분류·연재·겹침)", error: "" });
+    { const i0 = wpInfo(d.text), pc = await api("/api/precheck", { draft_id: did, wp: true, title: i0.title || d.title || d.keyword, cat: i0.cat });
+      if (pc.error) throw new Error(pc.error);
+      if (pc.issues?.length) throw new Error("올리기 전 확인에서 걸려 멈췄어요 · " + pc.issues.join(" / ")); }
     const ps = imagePrompts(d.text);
     // 그림 카드에 직접 넣어 이미 사이트에 올린 그림(wp_media)은 다시 만들거나 올리지 않음(서버 genimg도 그 번호를 건너뜀)
     const had = {}; for (const [n, m] of Object.entries(d.wp_media || {})) if (m && Number.isInteger(m.i)) had[m.i] = { ...m, name: n };

@@ -5029,6 +5029,175 @@ def polish_apply(text, answer):
     return "\n".join(lines), done, back
 
 
+# ── 올리기 전 확인(허브 COMMON_RULES 21번, 호규상 2027-01-02 "좀 글을 게재할 때 카테고리와 모든 상황을 생각해보고 글을 올려.", "가치없는 사이트라는 말을 또 듣고 싶은거야?", "사람이 쓴 글이라는 인상을 줘야 한 단 말이야")
+_SERIES_NUM = re.compile(r"^\s*(.{1,20}?)\s*(\d{1,3})\s*[.)]\s")
+_SERIES_COLON = re.compile(r"^\s*([^:：\d]{2,14}?)\s*[:：]\s")
+_GENERIC_HEADS = {"자주 묻는 질문", "참고 자료", "요약", "관련 글", "함께 보면 좋은 글", "함께 볼 곳", "출처", "마무리", "정리", "한 장 요약", "faq", "참고", "목차"}
+_TITLE_STOP = {"방법", "정리", "총정리", "기준", "이유", "뜻", "차이", "비교", "계산", "신청", "대상", "조건", "완벽", "가이드", "핵심", "알아보기", "2025", "2026", "2027", "2025년", "2026년", "2027년"}
+
+
+def _norm(t):
+    return re.sub(r"[\s·,:：()\[\]《》〈〉'\"“”‘’!?.~-]+", "", strip_html(t)).lower()
+
+
+def strip_html(t):
+    import html as _h
+    return _h.unescape(re.sub(r"<[^>]+>", " ", t or "")).strip()
+
+
+def _title_words(t):
+    return {w for w in re.findall(r"[가-힣A-Za-z0-9]{2,}", strip_html(t)) if w not in _TITLE_STOP}
+
+
+def series_issue(title, cat_titles):
+    """같은 분류에 번호 연재('관용구 12. …')나 머리말 연재('일일학습메모 : …')가 있으면 그 꼴을 잇는지. 어긋나면 이유, 맞으면 ''."""
+    ts = [strip_html(x) for x in cat_titles if x]
+    if len(ts) < 3:
+        return ""
+    nums = {}
+    for x in ts:
+        m = _SERIES_NUM.match(x)
+        if m:
+            nums.setdefault(_norm(m.group(1)), []).append((int(m.group(2)), m.group(1).strip()))
+    if nums:
+        key, got = max(nums.items(), key=lambda kv: len(kv[1]))
+        if len(got) >= 3 and len(got) * 2 >= len(ts):
+            nxt, name = max(n for n, _ in got) + 1, got[0][1]
+            m = _SERIES_NUM.match(title or "")
+            if not m or _norm(m.group(1)) != key:
+                return f"이 분류는 「{name} N.」 연재입니다(지금 {len(got)}편) · 제목을 「{name} {nxt}. …」 꼴로"
+            if int(m.group(2)) in {n for n, _ in got}:
+                return f"연재 번호 {m.group(2)}은 이미 있습니다 · 다음 번호는 {nxt}"
+            return ""
+    heads = {}
+    for x in ts:
+        m = _SERIES_COLON.match(x)
+        if m:
+            heads.setdefault(_norm(m.group(1)), []).append(m.group(1).strip())
+    if heads:
+        key, got = max(heads.items(), key=lambda kv: len(kv[1]))
+        if len(got) >= 3 and len(got) * 5 >= len(ts) * 3:
+            m = _SERIES_COLON.match(title or "")
+            if not m or _norm(m.group(1)) != key:
+                return f"이 분류 글 {len(got)}/{len(ts)}편이 「{got[0]} : …」 꼴입니다 · 같은 꼴로 잇기"
+    return ""
+
+
+def overlap_issue(keyword, title, site_titles):
+    """사이트 안에 같은 대상·같은 제목 글이 있는가: [(제목, 주소)] 중 겹치는 것의 이유, 없으면 ''."""
+    kw, tw = _norm(keyword or ""), _title_words(title)
+    for t, link in site_titles:
+        n = _norm(t)
+        if not n:
+            continue
+        if (len(kw) >= 3 and kw in n) or (tw and len(tw & _title_words(t)) * 2 >= max(len(tw), 2) + 1):
+            return f"사이트에 같은 주제 글이 있습니다: 「{strip_html(t)[:40]}」 {link} · 새 글 대신 그 글을 보강"
+    return ""
+
+
+def _heads_of(text):
+    if "<h" in (text or ""):
+        hs = re.findall(r"<h[234][^>]*>(.*?)</h[234]>", text, re.S)
+    else:
+        hs = re.findall(r"(?m)^#{2,4}\s+(?:\d{1,2}[.)]\s*)?(.+?)\s*$", body_part(text) if "[본문 시작]" in (text or "") else text or "")
+    out = []
+    for h in hs:
+        h = re.sub(r"^\s*\d{1,2}[.)]\s*", "", strip_html(h)).strip()
+        if h and h.lower() not in _GENERIC_HEADS and _norm(h) not in {_norm(x) for x in _GENERIC_HEADS}:
+            out.append(_norm(h))
+    return out
+
+
+def _opener_of(text):
+    if "<p" in (text or ""):
+        ps = [strip_html(p) for p in re.findall(r"<p[^>]*>(.*?)</p>", text, re.S)]
+    else:
+        b = _FENCE.sub("", body_part(text) if "[본문 시작]" in (text or "") else text or "")
+        ps = [l.strip() for l in b.split("\n") if l.strip() and not re.match(r"[#|\[>■※-]", l.strip())]
+    p = next((x for x in ps if len(x) >= 20), "")
+    return _norm(p)[:22]
+
+
+def repeat_issue(text, others):
+    """사이트·블로그 안 다른 글과 같은 소제목 둘 넘게, 또는 같은 첫머리가 되풀이되는가. others: [(제목, 본문 html·md)]."""
+    from collections import Counter
+    hs, op = set(_heads_of(text)), _opener_of(text)
+    oh = [(t, body, set(_heads_of(body))) for t, body in others]
+    freq = Counter(h for _t, _b, s in oh for h in s)
+    frame = {h for h, c in freq.items() if c >= 3}  # 연재·분류의 정해진 틀 소제목('연습 문제·더 읽을거리')은 되풀이로 안 셈
+    hs -= frame
+    for t, body, s in oh:
+        same = hs & s
+        if len(same) >= 2:
+            return f"「{strip_html(t)[:30]}」과 같은 소제목 {len(same)}개 · 글마다 소제목을 다르게"
+        if op and len(op) >= 15 and op == _opener_of(body):
+            return f"「{strip_html(t)[:30]}」과 첫머리가 같음 · 첫 문단을 다르게"
+    return ""
+
+
+WP_PERSON_ONLY_CATS = {"일일 학습 메모": "김도현이 그날 직접 공부해 보낸 사진·PDF·요점만 올리는 곳(허브 orders 2027-01-02 @booknstudy) · 맞는 과목 분류(회로이론·전기자기학·전력공학·전기기기·전기설비기술기준·왕초보 전기상식 등)로"}
+
+
+def person_only_issue(cat):
+    for k, why in WP_PERSON_ONLY_CATS.items():
+        if _norm(k) == _norm(cat or ""):
+            return f"「{k}」은 {why}"
+    return ""
+
+
+TERM_KO = {"이디엄": "관용구", "프로버브": "속담", "페이즈럴 버브": "구동사", "페이즈럴버브": "구동사"}  # 허브 WRITING 9절(호규상 2027-01-02 "이디엄이 뭐야 우리 말")
+
+
+def ko_terms(t):
+    """소리만 옮긴 외국어를 우리말 용어로 바꾼 글(찾기용)."""
+    for a, b in TERM_KO.items():
+        t = (t or "").replace(a, b)
+    return t
+
+
+def term_issue(title, text):
+    """제목·소제목에 소리만 옮긴 외국어(이디엄 등)가 있으면 이유."""
+    hs = " ".join([title or ""] + re.findall(r"(?m)^#{2,4}\s+(.+)$", text or ""))
+    bad = [f"'{a}' → '{b}'" for a, b in TERM_KO.items() if a in hs]
+    return ("우리말 용어로: " + ", ".join(dict.fromkeys(bad))) if bad else ""
+
+
+def series_site_issue(title, cat_titles, site_titles):
+    """사이트 다른 분류에 같은 주제 번호 연재가 있는데 이 글이 그 꼴·분류 밖에서 올라가는가."""
+    got = {}
+    for t, _l in site_titles:
+        m = _SERIES_NUM.match(strip_html(t))
+        if m:
+            got.setdefault(m.group(1).strip(), set()).add(int(m.group(2)))
+    tt = _norm(ko_terms(title))
+    in_cat = {_norm(m.group(1)) for x in (cat_titles or []) for m in [_SERIES_NUM.match(strip_html(x))] if m}
+    for name, ns in got.items():
+        if len(ns) >= 2 and _norm(name) in tt and _norm(name) not in in_cat:
+            return f"사이트에 「{name} N.」 연재가 있습니다(찾은 번호 {max(ns)}까지) · 그 연재 분류에서 「{name} {max(ns) + 1}. …」처럼 잇기(정확한 다음 번호는 분류 글 목록으로)"
+    return ""
+
+
+def publish_issues(draft, title, cat_titles=None, site_titles=None, others=None, check_series=True, series_titles=None):
+    """올리기 전 확인(COMMON_RULES 21번 2·3·7): 걸린 이유 목록(비면 올려도 됨). 분류(1)는 사이트 분류 목록으로 app.py가 봄."""
+    out = []
+    text = draft.get("text", "")
+    if check_series and cat_titles is not None:
+        r = series_issue(title, cat_titles)
+        r and out.append("연재: " + r)
+        r = series_site_issue(title, cat_titles, (site_titles or []) + (series_titles or []))
+        r and out.append("연재: " + r)
+    r = term_issue(title, text)
+    r and out.append("제목·소제목: " + r)
+    r = overlap_issue(draft.get("keyword", ""), title, site_titles or [])
+    r and out.append("겹침: " + r)
+    r = repeat_issue(text, others or [])
+    r and out.append("되풀이: " + r)
+    mt = ai_metrics(text)
+    if mt is not None and not ai_gate_ok(mt):
+        out.append(f"AI 말투: 점수 {mt['band']}·문장 꼴 소제목 {mt['heads']}개 · 윤문 다시(초안 '전체 수정')")
+    return out
+
+
 POLISH_ROUNDS = 2  # 허브 1/2 지시: metrics_v2 게이트가 low가 아니거나 문장 꼴 소제목이 남으면 한 번 더(최대 두 번)
 _HK = {}
 

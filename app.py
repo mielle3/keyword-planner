@@ -116,7 +116,7 @@ EVERGREEN_CHECK_PATH = DATA / "evergreen_check.json"
 import writer as _writer  # AI 글쓰기 (작가 지침·블로그 기억·초안 보관·docx)
 WRITER = _writer.Store(DATA)
 KST = timezone(timedelta(hours=9))
-APP_VERSION = "2026.11.21-366"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
+APP_VERSION = "2026.11.21-367"  # 화면 파일을 바꿀 때마다 올림 (예전 창·브라우저 캐시와 구분)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
 DEFAULT_CONFIG = {
@@ -2979,6 +2979,50 @@ def wp_term_ids(cfg, kind, names, create):
     return ids, miss
 
 
+def wp_precheck(cfg, did, b):
+    """올리기 전 확인(허브 COMMON_RULES 21번, 호규상 2027-01-02): 분류·연재·겹침·되풀이·AI 말투. 걸린 이유 목록(비면 올려도 됨)."""
+    rec = WRITER.get(did) or {}
+    title = str(b.get("title") or rec.get("title") or rec.get("keyword") or "")
+    out = []
+    cat = str(b.get("cat") or "").strip()
+    cats, cmiss = wp_term_ids(cfg, "categories", [cat], create=False) if cat else ([], [])
+    if not cats:
+        out.append("분류: " + (f"사이트에 「{cat}」 분류가 없습니다" if cat else "초안에 카테고리가 없습니다") + " · 사이트에 이미 있는 분류 가운데서 고르기(새로 만들지 않음)")
+    po = _writer.person_only_issue(cat)
+    po and out.append("분류: " + po)
+    cat_posts = wp_call(cfg, "GET", "/wp/v2/posts", query={"categories": cats[0], "per_page": 100, "_fields": "id,title,link"}) if cats else []
+    recent = wp_call(cfg, "GET", "/wp/v2/posts", query={"categories": cats[0], "per_page": 20, "_fields": "id,title,content"}) if cats else []
+    hits = []
+    kw = str(rec.get("keyword") or "").strip()
+    for q in dict.fromkeys(x for x in (kw, title, _writer.ko_terms(kw), _writer.ko_terms(title)) if x):  # '이디엄' 글도 '관용구' 연재·글을 찾게
+        hits += wp_call(cfg, "GET", "/wp/v2/posts", query={"search": q[:60], "per_page": 20, "_fields": "id,title,link"}) or []
+    t = lambda p: (p.get("title") or {}).get("rendered", "")
+    # 제목에 이름이 든 다른 분류(예: '이디엄' 글 → 「관용구」 분류)의 글 목록: 그 분류의 번호 연재를 잇는지 봄(17395, 1/2)
+    tt, series = _writer._norm(_writer.ko_terms(title)), []
+    for c in wp_call(cfg, "GET", "/wp/v2/categories", query={"per_page": 100, "_fields": "id,name"}) or []:
+        nm = _writer._norm(c.get("name", ""))
+        if len(nm) >= 2 and nm in tt and (not cats or c["id"] != cats[0]):
+            series += wp_call(cfg, "GET", "/wp/v2/posts", query={"categories": c["id"], "per_page": 100, "_fields": "id,title,link"}) or []
+    out += _writer.publish_issues(rec, title, [t(p) for p in cat_posts or []], [(t(p), p.get("link", "")) for p in hits],
+                                  [(t(p), (p.get("content") or {}).get("rendered", "")) for p in recent or []],
+                                  series_titles=[(t(p), p.get("link", "")) for p in series])
+    return out
+
+
+def naver_precheck(cfg, did):
+    """네이버 붙여넣기 전 확인: 내 블로그 전체 글 제목과 겹침·연재 꼴, 다른 초안과 같은 소제목·첫머리, AI 말투. 분류는 네이버 편집기에서 사람이 고름."""
+    rec = WRITER.get(did) or {}
+    posts = my_blog_posts(cfg) or []
+    title = str(rec.get("title") or rec.get("keyword") or "")
+    titles = [(p.get("title", ""), p.get("link", "")) for p in posts]
+    others = []
+    for d in WRITER.index()[:60]:
+        if d.get("id") != did and d.get("style") != "wp":
+            o = WRITER.get(d["id"]) or {}
+            others.append((o.get("title") or o.get("keyword") or "", o.get("text", "")))
+    return _writer.publish_issues(rec, title, None, titles, others, check_series=False)
+
+
 def wp_publish(cfg, did, b):
     """글 하나 올리기. 같은 초안(기록) 또는 같은 슬러그 글이 사이트에 있으면 다시 올리지 않음(두 PC 겹침 방지)."""
     rec = WRITER.get(did) or {}
@@ -2991,6 +3035,10 @@ def wp_publish(cfg, did, b):
             out = {"id": same[0]["id"], "link": same[0].get("link", ""), "status": same[0].get("status", ""), "at": datetime.now(KST).isoformat(timespec="seconds"), "already": True}
             WRITER.set_meta(did, wp_post=out)
             return out
+    issues = wp_precheck(cfg, did, b)
+    if issues:
+        WRITER.set_meta(did, wp_block=issues)
+        raise WPError("올리기 전 확인에서 걸려 올리지 않았어요 · " + " / ".join(issues))
     cats, cmiss = wp_term_ids(cfg, "categories", [str(b.get("cat") or "")], create=False)
     tags, _ = wp_term_ids(cfg, "tags", [str(t) for t in (b.get("tags") or [])][:15], create=True)
     post = {"title": str(b.get("title") or rec.get("title") or rec.get("keyword") or "")[:200], "content": str(b.get("content") or ""),
@@ -4621,6 +4669,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, genimg_state(m.group(1)))
             except Exception as e:
                 return self._send(400, {"error": str(e)})
+        if path == "/api/precheck":  # 올리기 전 확인(COMMON_RULES 21번): 워드프레스는 사이트에서, 네이버는 내 블로그 목록·초안에서
+            cfg, did = load_config(), str(body.get("draft_id", ""))
+            if not WRITER.get(did):
+                return self._send(400, {"error": "초안을 찾지 못했어요"})
+            try:
+                return self._send(200, {"issues": wp_precheck(cfg, did, body) if body.get("wp") else naver_precheck(cfg, did)})
+            except Exception as e:
+                return self._send(200, {"issues": [], "error": f"올리기 전 확인을 하지 못했어요: {e}"})
         if path in ("/api/wp/test", "/api/wp/media", "/api/wp/post", "/api/wp/image"):
             cfg = load_config()
             try:
