@@ -28,6 +28,15 @@ ok(writer.intro_issue(bad) and writer.intro_issue(bad2) and not writer.intro_iss
 olds = ("첫 문장에는 글의 핵심 사실(숫자·순위·날짜)을 먼저", "3~4문장: 글감 소개", "결론·핵심 답 먼저)", "첫 문장이 답: 도입 첫 문장", "첫 문장은 글감을 소개하는 구체적 사실", "- 문단의 첫 문장에 그 문단의 답")
 left = [(f, o) for f in ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md", "rules.json") for o in olds if o in open(os.path.join(ROOT, f), encoding="utf-8").read()]
 ok(not left, f"새 서론 규칙과 반대인 옛 문장이 지침에 없음 {left or ''}")
+# 1/2 허브 WRITING 8절 2항: 예고 문장만 빼고 도입은 살림, 첫머리에서 결론·핵심 수치부터 꺼내지 않음(호규상 2027-01-02 "또 바로 본론과 핵심을 말해버리고")
+iss_bad = "[본문 시작]\n# 우주정거장 전기\n\n국제우주정거장은 하루에 해가 16번 지는 곳입니다. 전기는 태양전지로 만듭니다.\n\n## 1. 궤도 90분과 그림자 35분\n본문입니다.\n"
+iss_bad2 = "[본문 시작]\n# 우주정거장 전기\n\n결론부터 말하면 우주정거장은 태양전지와 배터리로 전기를 씁니다. 전압은 160V입니다.\n\n## 1. 궤도 90분과 그림자 35분\n본문입니다.\n"
+iss_good = ("[본문 시작]\n# 우주정거장 전기\n\n해 질 녘 하늘에서 깜빡이지 않는 밝은 점이 몇 분 만에 하늘을 건너갈 때가 있습니다. 그 안에는 지금도 사람이 살고, 공기와 물과 온도가 모두 전기로 돌아갑니다. "
+            "발전소도 전선도 없는 곳에서 전기를 어떻게 마련하는지 알면 밤하늘의 그 점이 달리 보입니다.\n\n## 1. 국제우주정거장 개요\n본문입니다.\n")
+ok(writer.intro_issue(iss_bad) and writer.intro_issue(iss_bad2) and not writer.intro_issue(iss_good), "오늘 문제 글(우주정거장): 핵심 수치·'결론부터'로 시작 → 실패, 생활 장면으로 시작 → 통과")
+wp = open(os.path.join(ROOT, "writer_guide_wp.md"), encoding="utf-8").read()
+ok("예고 문장만 빼고 도입은 살립니다" in wp and "쓰지 않고 바로 내용으로 들어갑니다" not in wp, "워드프레스 지침: 허브 8절 2항 새 문장(도입은 살림), 옛 '바로 내용으로' 없음")
+ok("첫머리를 결론·핵심 수치로 시작하지 않습니다" in open(os.path.join(ROOT, "writer_guide.md"), encoding="utf-8").read(), "정보 지침: 첫 화면은 생활 장면 먼저, 이어서 핵심 답")
 c = writer.check_draft(bad, "info")
 ok(any(x["name"].startswith("서론: 바로 본론 아님") and not x["ok"] for x in c["items"]) and "서론: 바로 본론 아님" in writer.MAJOR, "검사 항목에 들어가고 고쳐 쓰기 대상(MAJOR)")
 ok(not any(x["name"].startswith("서론") for x in writer.check_draft(bad, "ent")["items"]), "연예 글은 서론 검사 안 함(장면 한 줄로 바로 소식)")

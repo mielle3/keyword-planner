@@ -175,7 +175,8 @@ def guide_fingerprint(text):
     return hashlib.sha256(str(text).strip().encode("utf-8")).hexdigest()
 
 
-OLD_DEFAULT_GUIDES = {"62252545125b8ed946bb47a2bf4609642e04c32d814be694bbaebbe4f61c9928",  # 12/31 v363 말의 세기는 문맥대로 넣기 전
+OLD_DEFAULT_GUIDES = {"02486934c9c535bb0f8f79630146e62fc6d3227dbe066702139cc5c09bfec883",  # 1/2 도입 순서(생활 장면 먼저, 허브 WRITING 8절 2항) 넣기 전
+                      "62252545125b8ed946bb47a2bf4609642e04c32d814be694bbaebbe4f61c9928",  # 12/31 v363 말의 세기는 문맥대로 넣기 전
     "2ee8b7d0a8977e4cc66760f7a4a25022300c38baec25885a284e6768f63bac05",  # 12/31 v362 허브 WRITING 8절(AI 말투) 넣기 전
     "55abc90e264f7912756d4a961dfd613c4f5510003254efc2f04576ded519f737",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
     "8f439e89519cf09893adeb6a7330f5b63d857d04d9186a9ac8dcd9044cc66819",  # 12/28 v354 모든 그림 1:1 문장 빼기 전
@@ -209,7 +210,7 @@ VOICE = {"text": ""}  # make_draft 때 store.voice()로 채움 (system_prompt에
 # 자주 바뀌는 규칙(그림 틀·그림 내용·그림 포맷·대표 그림·배색 + 작가 지침 3종)은 글을 쓸 때 공개 저장소에서 읽어 옴
 # (호규상 2026-11-30 "매일 글을 쓸 때마다 KEYWORD PLANNER를 업데이트할 수는 없어"). 판 올림은 기능이 바뀔 때만.
 # rules.json은 dev/make_rules.py가 이 파일의 상수로 만듦(손으로 고치지 않음). 원격 판이 이 프로그램 판보다 새것일 때만 씀.
-RULES_VER = "2026-12-31-04"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
+RULES_VER = "2027-01-02-01"  # 그림 규칙·배색·포맷·대표 그림 문장을 바꾸면 올리고 dev/make_rules.py 실행
 REMOTE_RULE_KEYS = ("IMAGE_FRAME", "IMAGE_CONCEPT", "IMG_FORMAT_NOTE", "LEAD_STYLE_NOTE", "PALETTE", "LAYOUT_NOTE")
 REMOTE_GUIDES = ("writer_guide.md", "writer_guide_essay.md", "writer_guide_deal.md", "writer_guide_wp.md", "writer_guide_ent.md")  # wp: 12/7부터 워드프레스 지침도 판 없이 저장소에서
 NB_BASE_BAND = ("(about 11% of height)", "(about 10% of the image width, the same on every image)")  # naver blog BASE를 옮길 때 바꾸는 곳(띠 높이: 허브 IMAGE_FRAME 3-1) — dev/make_rules.py가 원천과 대조
@@ -345,7 +346,8 @@ GUIDE_FILES = {"info": "writer_guide.md", "essay": "writer_guide_essay.md", "dea
 ENT_RE = re.compile(r"연예|아이돌|걸그룹|보이그룹|컴백|팬미팅|예능|시청률|소속사|데뷔|시상식|가요대전|가요대축제|연기대상|연예대상|가요제|직캠|열애|결혼 발표|입대|전역")
 CULTURE_RE = re.compile(r"영화|드라마|넷플릭스|티빙|디즈니\+|웨이브|쿠팡플레이|OTT|애니메이션|웹툰|(?<![정대산방시])책(?![임정])|소설|에세이|도서|시집|음악|앨범|플레이리스트|노래|"
                         r"전시|공연|뮤지컬|연극|오페라|발레|콘서트|축제|문화유산|박물관|미술관|개봉|시사회|박스오피스|관객|흥행|시즌\s?\d|원작|작가|감독|배우")
-OLD_WP_GUIDES = {"3ee8a8dd2ac783603d3ea042116c9e92a7b70c5ba475298d761b2bb68d76b2ea",  # 12/31 v363 말의 세기는 문맥대로 넣기 전
+OLD_WP_GUIDES = {"3fbb82a321ce02861855e3735bad6d951f20375c3259d0e44b1ab54190751d65",  # 1/2 도입 순서(예고 문장만 빼고 도입은 살림) 넣기 전
+                 "3ee8a8dd2ac783603d3ea042116c9e92a7b70c5ba475298d761b2bb68d76b2ea",  # 12/31 v363 말의 세기는 문맥대로 넣기 전
     "7e62f69f1289427fe4c1fd586b09573b5e9af694dd50d5af8128daaac6edc83b",  # 12/31 v362 허브 WRITING 8절(AI 말투) 넣기 전
     "1483648b6fe10034ff2b286320ca35ee2ca3cf3d564be41c34c3aa98595d091e",  # 12/31 v361 최상위 기준(허브 COMMON_RULES 20번) 넣기 전
     "b85daf35ae03c2d38cccbc5f4b7fac7166b1c4b4071a2343e1e332f10ebdbfc4",  # 12/28 v349 위치 개념도 빼기 전
@@ -2423,6 +2425,8 @@ def intro_issue(text):
     if sents < 2:
         return f"첫 소제목 앞 서론 {sents}문장(독자가 왜 알아야 하는지 2문장 이상 필요)"
     first = re.split(r"(?<=[다요])[.。]", re.sub(r"[*\"'“”‘’]", "", lines[0]).strip())[0]
+    if re.match(r"(?:결론부터|결론은|정답은|핵심은|요약하면|한마디로|결론적으로)", first) or (re.match(r"[^,'\"‘“「]{1,25}?(?:은|는)\s", first) and re.search(r"\d[\d,.]*\s*(?:%|퍼센트|만|억|원|위|점|배|명|개국|회|시간|분|번(?!\s*국도)|kW|kWh|V\b)", first)):  # 'X은 ~16번·117위·3.25%' 핵심 수치로 시작(주소·도로 번호는 뺌)
+        return f"첫 문장이 결론·핵심부터 꺼냄('{first[:24]}…') — 생활 장면·예시로 상황과 필요 먼저(허브 WRITING 8절 2항)"
     if re.match(r"(?:기원전\s*|서기\s*)?\d", first) or re.match(r"[^,]{1,30}?(?:은|는|이란|란)\s.*(?:법칙|제도|개념|이론|원리|현상|용어|지표|지수|말|뜻|것|값|양|방향|경험칙|보험료|세금|비율)입니다$", first):
         return f"첫 문장이 정의·연도·숫자로 시작('{first[:24]}…') — 독자가 마주치는 장면부터"
     if sents < 3 and INTRO_BARE_HEAD.search(m.group(1)):
@@ -4776,7 +4780,7 @@ def polish_find(text):
     for i, b in rows:
         add = lambda r: why.setdefault(i, []).append(r)
         for _ in PREVIEW_RX.findall(b):
-            n["preview"] += 1; add("글을 소개하는 예고 문장(빼고 바로 내용으로)")
+            n["preview"] += 1; add("글을 소개하는 예고 문장(예고 문장만 빼고 도입은 살림)")
         if i[0] < head and left > 0:
             left -= 1
             if _OPENER_RX.search(b):
